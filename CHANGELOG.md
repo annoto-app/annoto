@@ -13,6 +13,8 @@ All notable changes to Annoto are documented here. Format follows
 - **Windows**: Annoto no longer fails to start with "state not managed for field 'state' on command
   'calendars_list'". The window asked for calendars, sync and AI settings before the app had set
   them up.
+- **Desktop**: Annoto no longer fails to start with "trigger sync_object_types_ai already exists"
+  from its second launch on. Two database connections disagreed on whether the trigger was there.
 
 ## [0.2.0] — 2026-11-30
 
