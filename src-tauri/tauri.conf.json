@@ -59,6 +59,10 @@
     "android": {
       "debugApplicationIdSuffix": ".debug"
     },
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "createUpdaterArtifacts": true
   },
   "plugins": {

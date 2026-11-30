@@ -15,6 +15,9 @@ All notable changes to Annoto are documented here. Format follows
   them up.
 - **Desktop**: Annoto no longer fails to start with "trigger sync_object_types_ai already exists"
   from its second launch on. Two database connections disagreed on whether the trigger was there.
+- **macOS**: Allowing the microphone sticks. The downloaded app asked three or four times in a row
+  and still said the microphone was needed: its signature did not name it Annoto, so macOS could
+  not keep the answer. After each update macOS may ask once more.
 
 ## [0.2.0] — 2026-11-30
 
