@@ -9,7 +9,8 @@ All notable changes to Annoto are documented here. Format follows
 ## [0.2.0] — 2026-11-30
 
 The biggest step since the first alpha: Annoto syncs between devices with end-to-end encryption,
-records and summarizes meetings on the computer, reads your calendars, and updates itself.
+records and summarizes meetings and takes dictation on the computer, reads your calendars, and
+updates itself.
 
 ### Added
 
@@ -23,11 +24,16 @@ records and summarizes meetings on the computer, reads your calendars, and updat
 - **Meeting recording**: records the microphone and the call, transcribes on the computer (Parakeet)
   and summarizes locally (Qwen3.5-2B through llama.cpp). No audio or text leaves the computer.
   Key moments link to their place in the recording.
+- **Dictation**: hold ⌘⇧D (Ctrl+Shift+D on Windows and Linux), speak, let go, and the text lands
+  where the cursor is, cleaned up on the computer by the same two models: fillers and
+  self-corrections go, a spoken list becomes a list, names are spelled the way you write them.
+  Select text and say what to do with it ("make it shorter") to edit by voice. On macOS it also
+  types into any app.
 - **Calendars**: add any calendar's ICS link. Today's meetings show in the Daily side column, and
   one click makes a meeting note that knows its attendees.
-- **Home briefing**: today, who is waiting on you, and projects in motion. An AI you already use
-  (Claude Code, Claude Desktop, Cursor) fills it through a local MCP server that Annoto runs; Annoto
-  holds no model key.
+- **Home briefing**: today, who is waiting on you, and projects in motion. Any AI client that speaks
+  MCP fills it, reading the chat, email and task tracker you choose with its own connectors. Annoto
+  runs the MCP server on the computer, never talks to those sources and holds no model key.
 - **Quick-actions launcher** (⌘⌥A, changeable): capture a thought, a link, a screenshot, an image
   or an audio note from any app, or search and open an object.
 - **Habits**, set per Daily Note template.
