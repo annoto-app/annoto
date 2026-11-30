@@ -6,6 +6,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-01
+
 ### Fixed
 
 - **Windows**: Annoto no longer fails to start with "state not managed for field 'state' on command
