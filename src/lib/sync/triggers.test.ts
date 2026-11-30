@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTestClient } from '../db/testClient';
 import { runMigrations } from '../db/migrations';
@@ -66,6 +69,21 @@ describe('sync triggers', () => {
     await installSyncTriggers(db);
     expect(await count()).toBe(before);
     expect(before).toBe(SYNCED_TABLES.length * 3);
+  });
+
+  it('reinstalls through a pool whose other connection cached the old triggers', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'annoto-pool-'));
+    const conns = [createTestClient(join(dir, 'a.db')), createTestClient(join(dir, 'a.db'))];
+    let next = 0;
+    // Like the desktop driver's sqlx pool: consecutive statements can run on different connections.
+    const pool: SqlClient = {
+      execute: (sql, params) => conns[next++ % 2].execute(sql, params),
+      select: (sql, params) => conns[next++ % 2].select(sql, params),
+    };
+    await runMigrations(conns[0]);
+    for (const c of conns) await c.select('SELECT 1 FROM sqlite_master'); // both cache a schema with the triggers
+    await expect(installSyncTriggers(pool)).resolves.toBeUndefined();
+    rmSync(dir, { recursive: true });
   });
 
   it('fingerprint is stable and sees new columns', async () => {
