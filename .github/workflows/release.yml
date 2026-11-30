@@ -1,6 +1,6 @@
 name: Release
 
-# Push a semver tag (e.g. v0.1.0-alpha.1) to build installers for
+# Push a semver tag (e.g. v0.2.0) to build installers for
 # macOS / Windows / Linux and publish them to a GitHub Release.
 # See RELEASING.md for the full process.
 on:

@@ -6,6 +6,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-11-30
+
 The biggest step since the first alpha: Annoto syncs between devices with end-to-end encryption,
 records and summarizes meetings on the computer, reads your calendars, and updates itself.
 
@@ -13,10 +15,9 @@ records and summarizes meetings on the computer, reads your calendars, and updat
 
 - **End-to-end encrypted sync** between the desktop app, a browser and a phone, through a small
   self-hosted server that stores only ciphertext. The passphrase never leaves your devices; a
-  recovery key is shown once. Edits that overlap keep both versions, one set aside in a banner
-  (#96).
+  recovery key is shown once. Edits that overlap keep both versions, one set aside in a banner.
 - **Self-hosting**: the same app runs in a browser, served by `server/serve.ts`. One script deploys
-  it to Fly.io (#99, #100). Each release publishes the server image
+  it to Fly.io. Each release publishes the server image
   `ghcr.io/annoto-app/annoto-server` (amd64 and arm64) with a compose file, and the self-hosting
   docs cover Docker, Tailscale, Fly.io, upgrades and backups.
 - **Meeting recording**: records the microphone and the call, transcribes on the computer (Parakeet)
@@ -33,7 +34,7 @@ records and summarizes meetings on the computer, reads your calendars, and updat
 - **Settings**: one page for the theme, keyboard shortcuts, calendars, meeting recording, AI, sync
   and types.
 - **First-launch wizard**: start fresh or join another device, pick what you track, try the
-  launcher (#101).
+  launcher.
 - **Automatic updates**: a newer release shows in the sidebar, and one click installs it and
   restarts.
 
@@ -48,8 +49,7 @@ records and summarizes meetings on the computer, reads your calendars, and updat
 
 ### Fixed
 
-- Many fixes across tables, boards, properties, the Daily note, the Inbox and the editor (#88–#95,
-  #97, #98).
+- Many fixes across tables, boards, properties, the Daily note, the Inbox and the editor.
 
 ## [0.1.0-alpha.4] — 2026-07-08
 
@@ -60,38 +60,38 @@ the Inbox gets its dedicated triage view — and two critical checkbox bugs
 ### Added
 
 - **Inbox triage surface** — a dedicated view for processing captures,
-  restoring spec §3.6.1 (#67).
+  restoring spec §3.6.1.
 - **Task objects in the task index and Carried over** — objects whose status
-  lives in a label property now count and surface as tasks (#73).
+  lives in a label property now count and surface as tasks.
 - **TaskRow** — Task objects render as chips; doc todos gain a hover
-  **Promote** action to become full Task objects (#76).
+  **Promote** action to become full Task objects.
 - **Checkbox + state everywhere** — Task objects show their three-state
-  checkbox in every surface: collections, embeds, task lists (#78).
+  checkbox in every surface: collections, embeds, task lists.
 
 ### Changed
 
 - Internal task-shape consolidation: one `resolveTaskDef` winning-def rule for
   the three task-shape sites, `buildCarriedProperties` extracted from
-  `promoteTodo`, and a dead Inbox guard dropped (#82, #83, #84).
+  `promoteTodo`, and a dead Inbox guard dropped.
 
 ### Fixed
 
 - **Task checkbox visuals desynced from state** — clicking cycled the state and
   strikethrough but the box stayed stale (struck text next to an unchecked
   box). The NodeView now listens on `change` instead of a canceled `click`,
-  whose browser-side revert clobbered the synced visuals (#85).
+  whose browser-side revert clobbered the synced visuals.
 - **Writes silently wedging the app** — raw `BEGIN`/`COMMIT` through the pooled
   tauri-plugin-sql backend could strand a connection inside an open
   transaction, after which every save failed on the 5s busy timeout (carried-over
   checkbox clicks did nothing). Link/relation sync now serializes through a
   write queue with no SQL transactions — reverting alpha.3's transaction
-  wrapper, whose assumption of a single connection did not hold (#85).
-- **Task checkboxes are DS-styled** with proper checked + indeterminate states (#65).
+  wrapper, whose assumption of a single connection did not hold.
+- **Task checkboxes are DS-styled** with proper checked + indeterminate states.
 - **Done tasks stay reachable** — no state rule in the seeded collection, and
-  the agenda gains a Done bucket (#66).
+  the agenda gains a Done bucket.
 - **Duplicated taskItem ids deduped** so checkbox clicks hit the right todo
-  after Enter-splits and pastes (#72).
-- **Status-label Task types** behave task-shaped consistently across surfaces (#79).
+  after Enter-splits and pastes.
+- **Status-label Task types** behave task-shaped consistently across surfaces.
 
 ## [0.1.0-alpha.3] — 2026-07-01
 
@@ -100,39 +100,39 @@ search, editor, and data-layer fixes.
 
 ### Added
 
-- **Capture → today** now redirects to today's daily note after capturing (#55).
+- **Capture → today** now redirects to today's daily note after capturing.
 
 ### Changed
 
 - **Collections are deletable** — each sidebar collection has a hover delete, and
   the collection view gains a "Delete collection" action. Deleting the open
   collection returns Home. Deleting removes only the definition, never the
-  underlying objects (#60).
+  underlying objects.
 - **Consolidated collection menu** — the two ambiguous icon menus (view options
   `⋯` + settings `⚙`) merge into one **Collection options** popover: Appearance
-  (icon/color), This view (rename/reorder/delete view), and Delete collection (#60).
+  (icon/color), This view (rename/reorder/delete view), and Delete collection.
 - **Inbox** now reads from a single source of truth (the stored flag), retiring
   the derived "uncatalogued" concept.
 
 ### Fixed
 
 - **Day editor** refreshes on capture-to-today, and redundant explicit remounts
-  were dropped (#53).
-- **Block ordering** — positions renumber when the float midpoint collapses (#34).
-- **Data integrity** — LinkRepo/RelationRepo sync now runs in a transaction (#22).
+  were dropped.
+- **Block ordering** — positions renumber when the float midpoint collapses.
+- **Data integrity** — LinkRepo/RelationRepo sync now runs in a transaction.
 - **Linked References** de-duplicate when one source links a target via multiple paths.
 - **Tasks** distinguish an explicit unchecked checkbox from an unset one, and the
-  open-task count is reconciled (#35, #37).
+  open-task count is reconciled.
 - **Types** — owner-scoped collection cleanup on type delete, legacy icon
-  normalization, and hardened seeding (#41, #42, #44).
-- **Search** indexes inline wikilink labels in plaintext extraction (#40).
+  normalization, and hardened seeding.
+- **Search** indexes inline wikilink labels in plaintext extraction.
 - **Calendar / UI** — "today" refresh, persisted sidebar groups, embed error UX,
   enforced docVersion bump; purged dead `ibx-`/`tk-` CSS and added an
-  agenda/timeline gutter (#45).
+  agenda/timeline gutter.
 
 ### Tests
 
-- Cover the `next7` +7 inclusive upper bound (#46).
+- Cover the `next7` +7 inclusive upper bound.
 
 ## [0.1.0-alpha.2] — 2026-06-30
 

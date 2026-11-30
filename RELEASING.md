@@ -18,13 +18,14 @@ strictly `x.y.z`: Windows (WiX/MSI) and macOS bundlers reject `-alpha` or `+buil
 
 ### Where the version lives
 
-The number is in three files that must agree:
+The number is in four places that must agree:
 
 - `src-tauri/tauri.conf.json` → `version`: **source of truth** (the bundled app's version)
 - `package.json` → `version`
 - `src-tauri/Cargo.toml` → `version`
+- `src/lib/mcp/protocol.ts` → `SERVER_INFO.version` (what the AI client sees from Annoto's MCP server)
 
-> ponytail: bumping three files by hand is fine at this cadence. Add a `scripts/bump.mjs` only
+> ponytail: bumping four places by hand is fine at this cadence. Add a `scripts/bump.mjs` only
 > when it becomes a chore.
 
 ## Cutting a release
@@ -32,7 +33,8 @@ The number is in three files that must agree:
 1. **Be green.** `main` passes CI (lint, type-check, tests, Rust build on three systems).
 2. **Update the changelog.** Move the `## [Unreleased]` items into a new
    `## [x.y.z] — YYYY-MM-DD` section in [CHANGELOG.md](CHANGELOG.md).
-3. **Bump the version** in the three files above.
+3. **Bump the version** in the four places above (`npm version x.y.z --no-git-tag-version` also updates
+   `package-lock.json`; a Rust build updates `src-tauri/Cargo.lock`).
 4. **Commit:** `chore(release): v0.2.0`.
 5. **Tag and push:**
    ```bash
