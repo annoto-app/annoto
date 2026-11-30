@@ -369,9 +369,10 @@ mod win {
   use std::time::Duration;
   use windows_sys::Win32::Foundation::{CloseHandle, GlobalFree, HWND};
   use windows_sys::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, OpenClipboard, SetClipboardData,
+    CloseClipboard, CountClipboardFormats, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
   };
-  use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
+  use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE, GMEM_ZEROINIT};
   use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
   use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_CONTROL};
   use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
@@ -382,7 +383,8 @@ mod win {
   const RESTORE_AFTER: Duration = Duration::from_millis(600);
 
   /// tao shows a window with SW_SHOW, which activates it: the paste would land in the panel.
-  /// Both ways go through ShowWindow, so tao's own visible flag is never half in step.
+  /// Both ways go through ShowWindow. ponytail: tao keeps believing the panel hidden, so a window flag
+  /// changed through tao after it is built (always on top, resizable, decorations) would hide it.
   pub fn show<R: Runtime>(w: &tauri::WebviewWindow<R>, visible: bool) {
     let Ok(hwnd) = w.hwnd() else { return };
     // SAFETY: a window handle this process owns, for as long as the window lives.
@@ -458,6 +460,36 @@ mod win {
     }
   }
 
+  /// What the clipboard held before the dictation.
+  enum Saved {
+    Text(String),
+    Empty,
+    /// An image or files, which don't come back. ponytail: as on macOS, only text is put back.
+    Other,
+  }
+
+  fn save(owner: HWND) -> Saved {
+    // SAFETY: a plain query.
+    if unsafe { CountClipboardFormats() } == 0 {
+      return Saved::Empty;
+    }
+    read_text(owner).map_or(Saved::Other, Saved::Text)
+  }
+
+  /// Keeps what Annoto puts on the clipboard out of Windows' clipboard history and cloud sync (Win+V):
+  /// a dictation, or the person's text put back, is not a new copy. Called with the clipboard open.
+  unsafe fn exclude_from_history() {
+    let name: Vec<u16> = "ExcludeClipboardContentFromMonitorProcessing\0".encode_utf16().collect();
+    let format = RegisterClipboardFormatW(name.as_ptr());
+    if format == 0 {
+      return;
+    }
+    let block = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, 4);
+    if !block.is_null() && SetClipboardData(format, block).is_null() {
+      GlobalFree(block);
+    }
+  }
+
   /// Puts `text` alone on the clipboard; returns its sequence number, to know later if someone copied since.
   fn write_text(owner: HWND, text: &str) -> Result<u32, String> {
     let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
@@ -480,6 +512,7 @@ mod win {
         GlobalFree(block);
         return Err("The clipboard refused the text".into());
       }
+      exclude_from_history();
     }
     drop(open);
     // SAFETY: a plain query.
@@ -499,10 +532,9 @@ mod win {
     unsafe { SendInput(keys.len() as u32, keys.as_ptr(), std::mem::size_of::<INPUT>() as i32) as usize == keys.len() }
   }
 
-  /// The paste, the clipboard put back after. ponytail: only text comes back; an image or files on
-  /// the clipboard give way to the dictation.
+  /// The paste, the clipboard put back after: its text, or empty as it was.
   pub fn paste_now(owner: HWND, text: &str) -> Result<Pasted, String> {
-    let saved = read_text(owner);
+    let saved = save(owner);
     let ours = write_text(owner, text)?;
     if !ctrl_v() {
       // The text stays on the clipboard for the person to paste.
@@ -511,8 +543,20 @@ mod win {
     std::thread::sleep(RESTORE_AFTER);
     // Something copied since is the person's: leave it.
     // SAFETY: a plain query.
-    if let (Some(saved), true) = (saved, unsafe { GetClipboardSequenceNumber() } == ours) {
-      let _ = write_text(owner, &saved);
+    if unsafe { GetClipboardSequenceNumber() } != ours {
+      return Ok(Pasted::Pasted);
+    }
+    match saved {
+      Saved::Text(text) => {
+        let _ = write_text(owner, &text);
+      }
+      Saved::Empty => {
+        if let Some(_open) = Clipboard::open(owner) {
+          // SAFETY: the clipboard is open.
+          unsafe { EmptyClipboard() };
+        }
+      }
+      Saved::Other => {}
     }
     Ok(Pasted::Pasted)
   }
