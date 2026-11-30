@@ -72,6 +72,11 @@ jobs:
       # "latest" skips prereleases, so a prerelease would never reach anyone's app.
       # ponytail: installers are not code-signed (no Apple Developer ID / Windows certificate);
       # add those secrets here when leaving alpha (RELEASING.md).
+      # The macOS app is ad-hoc signed as a whole (tauri.conf.json bundle.macOS.signingIdentity "-"):
+      # only linker-signed, its signature named it "app" with Info.plist unbound, and macOS asked for
+      # the microphone again and again without keeping the Allow. Hardened runtime stays off: on, it
+      # blocks the microphone unless the app carries the audio-input entitlement. A Developer ID
+      # needs hardened runtime, so it comes with an entitlements file that grants audio-input.
       - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
