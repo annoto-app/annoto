@@ -1,0 +1,302 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import { AtSign, Mail, MessageSquare, Plug, RefreshCw } from 'lucide-react';
+import { Hash } from '../../lib/icons/ui';
+import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
+import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
+import { useIsWebBuild } from '../../stores/syncController';
+import type { FeedItem } from '../../lib/feed/types';
+import { aiName, sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
+import { todayIso } from '../../lib/date/day';
+import { initials, waitingRows, type PersonRow } from '../../lib/home/waiting';
+import { askProject } from '../../lib/home/askProject';
+import { FeedActions } from './FeedActions';
+import { useNow } from './useNow';
+
+const PEOPLE_CAP = 6;
+const TICK_MS = 60_000;
+const RUNNING_TICK_MS = 1_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+const UNDO_MS = 5_000;
+const WHEN = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+
+/** Compact waiting time and its spoken form: `5h` / "5 hours". */
+function waitTime(ms: number): [string, string] {
+  if (ms < HOUR) {
+    const m = Math.max(0, Math.floor(ms / 60_000));
+    return [`${m}m`, plural(m, 'minute')];
+  }
+  if (ms < DAY) {
+    const h = Math.floor(ms / HOUR);
+    return [`${h}h`, plural(h, 'hour')];
+  }
+  const d = Math.floor(ms / DAY);
+  return [`${d}d`, plural(d, 'day')];
+}
+
+function SourceIcon({ item, size = 13 }: { item: FeedItem; size?: number }): ReactElement {
+  if (item.source === 'gmail') return <Mail size={size} aria-hidden="true" />;
+  if (item.source === 'slack') return item.where === 'DM' ? <AtSign size={size} aria-hidden="true" /> : <Hash size={size} aria-hidden="true" />;
+  return <MessageSquare size={size} aria-hidden="true" />;
+}
+
+function Actions({ item, today, openExternal }: { item: FeedItem; today: string; openExternal(url: string): void }): ReactElement {
+  const feed = useFeedStoreApi();
+  return (
+    <FeedActions
+      item={item}
+      today={today}
+      onToday={() => void feed.getState().toDaily(item.id)}
+      onSchedule={(date) => void feed.getState().toTask(item.id, date)}
+      onDone={() => void feed.getState().dismiss(item.id)}
+      onReply={item.url ? () => openExternal(item.url!) : null}
+    />
+  );
+}
+
+export function WaitTime({ ms }: { ms: number | null }): ReactElement {
+  if (ms === null) return <span />;
+  const [short, spoken] = waitTime(ms);
+  return <span className={ms >= DAY ? 'home-wait home-wait--long' : 'home-wait'} aria-label={`waiting ${spoken}`}>{short}</span>;
+}
+
+function ProjectChip({ item, items }: { item: FeedItem; items: FeedItem[] }): ReactElement | null {
+  const project = askProject(item, items);
+  return project ? <span className="home-chip home-chip--project">{project.name}</span> : null;
+}
+
+/**
+ * An ask's thread, shown when its person is opened (LifeOS history, B + C): a short timeline —
+ * how and when it was asked, with the quote; then the latest message, when there was one.
+ */
+function Details({ item, now }: { item: FeedItem; now: Date }): ReactElement {
+  const ask = item.data.kind === 'ask' ? item.data : null;
+  const source = sourceLabel(item.source);
+  const ago = (iso: string) => `${waitTime(now.getTime() - Date.parse(iso))[1]} ago`;
+  const asked = ask?.askedAt ?? null;
+  // Later activity in the thread, when the AI said and it is at least an hour after the ask.
+  const latest = asked && Date.parse(item.lastActivityAt) - Date.parse(asked) >= HOUR ? item.lastActivityAt : null;
+  const how = [
+    item.where && item.where !== source ? `${source} · ${item.where}` : source,
+    ask?.whoOrg,
+    asked ? WHEN.format(new Date(asked)) : null,
+    asked ? ago(asked) : null,
+    ask?.related.length ? ask.related.join(', ') : null,
+  ].filter(Boolean).join(' · ');
+  return (
+    <ol className="home-thread">
+      <li className="home-thread__step">
+        <p className="home-thread__how"><SourceIcon item={item} />{how}</p>
+        {ask?.excerpt ? <p className="home-thread__quote">“{ask.excerpt}”</p> : null}
+      </li>
+      {latest ? (
+        <li className="home-thread__step"><p className="home-thread__how">Latest message · {ago(latest)}</p></li>
+      ) : null}
+    </ol>
+  );
+}
+
+interface PersonProps { row: PersonRow; items: FeedItem[]; today: string; now: Date; openExternal(url: string): void }
+
+/**
+ * One line per person: who (the avatar badge says where from), how many more asks, what they
+ * ask, the project, how long they have waited; actions on hover. A click opens the details.
+ */
+function Person({ row, items, today, now, openExternal }: PersonProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [first, ...rest] = row.asks;
+  return (
+    <li className="home-person">
+      <div className="home-person__line">
+        <span className="home-av" aria-hidden="true">
+          {initials(row.who)}
+          <span className="home-av__src"><SourceIcon item={first} size={9} /></span>
+          {row.urgent ? <span className="home-av__urgent" /> : null}
+        </span>
+        <button type="button" className={open ? 'home-person__main' : 'home-person__main home-trunc'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {row.urgent ? <span className="home-sr">urgent </span> : null}
+          <span className="home-person__who">{row.who}</span>
+          <span className="home-sr"> via {sourceLabel(first.source)}</span>
+          {rest.length > 0 ? <><span className="home-plus" aria-hidden="true">+{rest.length}</span><span className="home-sr"> and {rest.length} more</span></> : null}{' '}
+          <span className="home-ask">{first.title}</span>
+        </button>
+        <span className="home-person__tags"><ProjectChip item={first} items={items} /></span>
+        <WaitTime ms={row.waitingMs} />
+        <Actions item={first} today={today} openExternal={openExternal} />
+      </div>
+      {open ? (
+        <>
+          <Details item={first} now={now} />
+          {rest.length > 0 ? (
+            <ul className="home-person__more">
+              {rest.map((a) => {
+                const at = a.data.kind === 'ask' ? a.data.askedAt : null;
+                return (
+                  <li key={a.id}>
+                    <div className="home-person__line home-person__line--sub">
+                      <span />
+                      <p className="home-person__text home-trunc"><span className="home-ask">{a.title}</span></p>
+                      <span className="home-person__tags"><ProjectChip item={a} items={items} /></span>
+                      <WaitTime ms={at ? now.getTime() - Date.parse(at) : null} />
+                      <Actions item={a} today={today} openExternal={openExternal} />
+                    </div>
+                    <Details item={a} now={now} />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+    </li>
+  );
+}
+
+interface EmptyProps {
+  refreshCommand: string;
+  intervalMin: number;
+  claudePath: string | null;
+  /** The web build: the AI connects only to the desktop app, and only that runs the refresh command. */
+  web: boolean;
+  onRefresh(): void;
+  onUseClaude(): void;
+  onConnect(): void;
+}
+
+/** Nothing has come back yet: say who Annoto will ask, or the quickest way to set that up. */
+function Empty({ web, refreshCommand, intervalMin, claudePath, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+  if (web) {
+    return (
+      <div className="home-empty">
+        <p className="home-empty__title">Connect an AI in the desktop app to see who is waiting on you</p>
+        <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and writes this list through the desktop app. What it lists there shows here too.</p>
+      </div>
+    );
+  }
+  if (refreshCommand) {
+    return (
+      <div className="home-empty">
+        <p className="home-empty__title">Ready to ask {aiName(refreshCommand)}</p>
+        <p className="home-empty__text">Annoto asks it while this window is open, at most every {intervalMin} minutes, and lists here who is waiting on you.</p>
+        <div className="home-empty__cta"><Button variant="primary" size="sm" onClick={onRefresh}>Refresh now</Button></div>
+      </div>
+    );
+  }
+  if (claudePath) {
+    return (
+      <div className="home-empty">
+        <p className="home-empty__title">See who is waiting on you with Claude Code</p>
+        <p className="home-empty__text">Annoto asks Claude Code, with your own Slack, Gmail and ClickUp connectors, while this window is open. It can read those sources and fill this page; it cannot read your notes.</p>
+        <div className="home-empty__cta">
+          <Button variant="primary" size="sm" onClick={onUseClaude}>Use Claude Code</Button>
+          <Button variant="secondary" size="sm" onClick={onConnect}>Other AI…</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="home-empty">
+      <p className="home-empty__title">Connect an AI to see who is waiting on you</p>
+      <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and lists the people waiting on you, your active tasks and projects.</p>
+      <div className="home-empty__cta"><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button></div>
+    </div>
+  );
+}
+
+interface Props {
+  openExternal(url: string): void;
+  onConnect(): void;
+}
+
+/** "Waiting on you" (LifeOS spec §4.3): one row per person, with the refresh line. */
+export function WaitingSection({ openExternal, onConnect }: Props): ReactElement {
+  const items = useFeedSelector((s) => s.items);
+  const syncs = useFeedSelector((s) => s.syncs);
+  const error = useFeedSelector((s) => s.error);
+  const refresh = useFeedSelector((s) => s.refresh);
+  const refreshCommand = useFeedSelector((s) => s.refreshCommand);
+  const intervalMin = useFeedSelector((s) => s.intervalMin);
+  const claudePath = useFeedSelector((s) => s.claudePath);
+  const lastDone = useFeedSelector((s) => s.lastDone);
+  const feed = useFeedStoreApi();
+  const web = useIsWebBuild();
+  // Undo stays for a few seconds, then the ask is done for good.
+  useEffect(() => {
+    if (!lastDone) return;
+    const t = setTimeout(() => feed.getState().clearDone(), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [lastDone, feed]);
+  const [allPeople, setAllPeople] = useState(false);
+  // Seconds while a run is going, so its elapsed time visibly moves.
+  const now = useNow(refresh.state === 'running' ? RUNNING_TICK_MS : TICK_MS);
+  const today = todayIso();
+  const sync = syncLabel(syncs, now, intervalMin, refresh, aiName(refreshCommand));
+  const rows = waitingRows(items, now);
+  const shown = allPeople ? rows : rows.slice(0, PEOPLE_CAP);
+  const refreshNow = () => void feed.getState().refreshNow();
+
+  return (
+    <section className="home-sec" aria-labelledby="home-waiting">
+      <div className="home-sec__h">
+        <h2 id="home-waiting" className="home-sec__title">
+          Waiting on you{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
+        </h2>
+        {/* Never synced: the empty card below carries the one call to action, so no second set up here. */}
+        {sync.tone !== 'never' || rows.length > 0 ? (
+          <div className="home-sync">
+            {sync.tone !== 'never' ? <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p> : null}
+            {/* No command: Annoto has no AI to ask yet, so ↻ leads to setting one up. Neither works on the web. */}
+            {web ? null : (
+              <>
+                <IconButton size="sm" label="Refresh" disabled={sync.tone === 'running'} onClick={refreshCommand ? refreshNow : onConnect}>
+                  <RefreshCw size={14} />
+                </IconButton>
+                <Button variant="ghost" size="sm" leadingIcon={<Plug size={14} />} onClick={onConnect}>Connect AI</Button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+      {sync.tone === 'error' && refresh.error ? (
+        <details className="home-sync__details">
+          <summary>Details</summary>
+          <pre>{refresh.error}</pre>
+        </details>
+      ) : null}
+      {error ? <p className="home-alert" role="alert">Couldn't update the list: {error}</p> : null}
+
+      {sync.tone === 'never' ? (
+        <Empty
+          web={web}
+          refreshCommand={refreshCommand}
+          intervalMin={intervalMin}
+          claudePath={claudePath}
+          onRefresh={refreshNow}
+          onUseClaude={() => void feed.getState().enableClaudeCode()}
+          onConnect={onConnect}
+        />
+      ) : rows.length === 0 && syncs.length > 0 ? (
+        <p className="home-quiet">Nobody is waiting on you.</p>
+      ) : null}
+
+      {rows.length > 0 ? (
+        <ul className="home-list home-people">
+          {shown.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} openExternal={openExternal} />)}
+        </ul>
+      ) : null}
+      {!allPeople && rows.length > PEOPLE_CAP ? (
+        <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>
+      ) : null}
+      {lastDone ? (
+        <div className="home-toast" role="status">
+          {lastDone.who ? `${lastDone.who} · ` : ''}done
+          <button type="button" className="home-toast__undo" onClick={() => void feed.getState().undoDone()}>Undo</button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a branch/PR cancels the previous in-flight run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The image self-hosters pull (release.yml pushes it): it builds, starts with deploy/compose.yml, and answers.
+  server-image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Build the server image
+        run: docker build --target plain -t ghcr.io/annoto-app/annoto-server:ci .
+
+      - name: Start it with the compose file and check it answers
+        working-directory: deploy
+        env:
+          ANNOTO_VERSION: ci
+          ANNOTO_PASSWORD: ci-password-0123456789
+        run: |
+          docker compose up -d --wait --wait-timeout 60
+          curl -fsS -o /dev/null -u "any:$ANNOTO_PASSWORD" http://127.0.0.1:8080/
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = 401
+          docker compose down
+
+
+  build-and-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26 # matches mise.toml
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # `npm run build` = tsc -b (type-check) + vite build → dist/.
+      # dist/ must exist before `cargo build` because tauri's
+      # generate_context! embeds the frontend at compile time.
+      - name: Type-check & build frontend
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev \
+            librsvg2-dev patchelf libgtk-3-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri -> target
+
+      # The speech engine's native libraries, checked against pinned sha256 before cargo links them.
+      # sherpa-onnx-sys unpacks them into target/sherpa-onnx-prebuilt/, and rust-cache restores that
+      # folder with its files pruned: the build script sees the folder, skips unpacking, and the crate
+      # fails to compile. Removing the folder and the crate's build state makes it unpack them again.
+      - name: Fetch speech engine libraries
+        shell: bash
+        run: |
+          scripts/sherpa-onnx-libs.sh "$RUNNER_TEMP/sherpa-onnx" linux-x64
+          echo "SHERPA_ONNX_ARCHIVE_DIR=$RUNNER_TEMP/sherpa-onnx" >> "$GITHUB_ENV"
+          find src-tauri/target \( -name sherpa-onnx-prebuilt -o -path '*/build/sherpa-onnx-sys' -o -path '*/build/sherpa-onnx-sys-*' -o -path '*/.fingerprint/sherpa-onnx-sys-*' \) -prune -exec rm -rf {} + 2>/dev/null || true
+
+      - name: Build Rust shell
+        run: cargo build --manifest-path src-tauri/Cargo.toml --locked
+
+      - name: Test Rust shell
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+
+  # The meeting recorder links native audio and speech libraries per platform (spec 2026-10-19
+  # meeting recording §3): build them on Windows and macOS too, not first at a release tag.
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            libs: win-x64
+          - platform: macos-latest
+            libs: osx-arm64
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26 # matches mise.toml
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri -> target
+
+      # The speech engine's native libraries, checked against pinned sha256 before cargo links them.
+      # sherpa-onnx-sys unpacks them into target/sherpa-onnx-prebuilt/, and rust-cache restores that
+      # folder with its files pruned: the build script sees the folder, skips unpacking, and the crate
+      # fails to compile. Removing the folder and the crate's build state makes it unpack them again.
+      - name: Fetch speech engine libraries
+        shell: bash
+        run: |
+          scripts/sherpa-onnx-libs.sh "$RUNNER_TEMP/sherpa-onnx" ${{ matrix.libs }}
+          echo "SHERPA_ONNX_ARCHIVE_DIR=$RUNNER_TEMP/sherpa-onnx" >> "$GITHUB_ENV"
+          find src-tauri/target \( -name sherpa-onnx-prebuilt -o -path '*/build/sherpa-onnx-sys' -o -path '*/build/sherpa-onnx-sys-*' -o -path '*/.fingerprint/sherpa-onnx-sys-*' \) -prune -exec rm -rf {} + 2>/dev/null || true
+
+      - name: Build Rust shell
+        run: cargo build --manifest-path src-tauri/Cargo.toml --locked

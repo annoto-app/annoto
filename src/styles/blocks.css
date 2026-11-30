@@ -1,0 +1,301 @@
+/* Annoto — note blocks (Checklist, Decision, Link preview, Tracker) + slash
+   "Blocks" section. Card vocabulary: raised surface, subtle border, radius-lg,
+   a header with a customizable icon tile (icon + type colour) and an editable
+   name. `--_s` / `--_b` are the block colour's solid + soft type tokens. */
+.doc-editor .ProseMirror .bk { position: relative; margin: 6px 0 20px; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); font-family: var(--font-sans); color: var(--text-primary); }
+.doc-editor .ProseMirror .bk.ProseMirror-selectednode { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.bk__h { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 10px; min-width: 0; }
+.bk__h + .bk__b, .bk__h + [data-node-view-content] { border-top: 1px solid var(--border-subtle); }
+.bk__b { padding: 6px 6px 8px; }
+.bk__name { flex: 1; min-width: 0; border: 0; background: none; padding: 2px 4px; margin-left: -4px; border-radius: var(--radius-sm); font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); text-overflow: ellipsis; }
+.bk__name::placeholder { color: var(--text-tertiary); }
+.bk__meta { flex: none; display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-2xs) var(--font-mono); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+
+/* icon tile + customizer */
+.bk-ic { position: relative; flex: none; }
+.bk-ic__btn { width: 28px; height: 28px; border: 0; padding: 0; border-radius: var(--radius-md); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--_s); background: var(--_b); transition: box-shadow var(--dur-fast) var(--ease-standard); }
+.bk-ic__btn:hover { box-shadow: 0 0 0 2px var(--_b), 0 0 0 3px color-mix(in oklch, var(--_s) 35%, transparent); }
+.bk-ic__btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.bk-ic__btn svg { width: 15px; height: 15px; }
+.bk-ic--sm .bk-ic__btn { width: 22px; height: 22px; border-radius: var(--radius-sm); }
+.bk-ic--sm .bk-ic__btn svg { width: 12px; height: 12px; }
+.bk-pop { position: absolute; top: 34px; left: 0; width: 236px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.bk-pop__colors { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.bk-sw { width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--_s); box-shadow: 0 0 0 2px var(--surface-raised); }
+.bk-sw.on { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--_s); }
+.bk-sw:focus-visible, .bk-ico:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.bk-pop__icons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.bk-ico { height: 30px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.bk-ico:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bk-ico.on { background: var(--_b); color: var(--_s); }
+.bk-ico svg { width: 15px; height: 15px; }
+.bk-pop__field { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bk-pop__field input { width: 64px; height: 28px; padding: 0 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); font: var(--text-sm) var(--font-mono); }
+
+/* mini progress */
+.bk-prog { width: 48px; height: 4px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+.bk-prog span { display: block; height: 100%; border-radius: inherit; background: var(--_s); transition: width var(--dur-base) var(--ease-standard); }
+.bk-prog.full span { background: var(--status-success); }
+.bk-goal { color: var(--status-success); }
+
+/* ---------- checklist: a native task list inside the card ---------- */
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] { margin: 0; }
+/* Body size like the rest of the note; each todo gets its own breathing room, however many lines it has. */
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li { align-items: flex-start; padding: 5px 8px 5px 10px; border-radius: var(--radius-md); font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
+/* Only the todo under the pointer lights up, not the parent around a child. */
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li:hover:not(:has(li:hover)) { background: var(--surface-hover); }
+/* The box sits on the todo's first line, not in the middle of its notes or children. */
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li > label { margin-top: calc((1lh - 18px) / 2); }
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li > div p { margin: 0; }
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li > div > ul[data-type="taskList"] { margin-top: 3px; }
+/* tri-state colours (design .dn-tri): amber = in progress, green = done */
+.doc-editor .ProseMirror .bk-cl li[data-state="doing"] > label input[type="checkbox"] { background: var(--status-warning-soft); border-color: var(--status-warning); }
+.doc-editor .ProseMirror .bk-cl li[data-state="done"] > label input[type="checkbox"] { background: var(--status-success-soft); border-color: var(--status-success); }
+/* Done strikes the todo's own lines; its child todos keep their own state. */
+.doc-editor .ProseMirror .bk-cl li[data-state="done"] > div > p { color: var(--text-tertiary); text-decoration: line-through; }
+
+/* ---------- decision ---------- */
+.bk-pill { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: var(--radius-pill); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); letter-spacing: var(--tracking-wide); }
+.bk-pill--open { background: var(--surface-sunken); color: var(--text-secondary); }
+.bk-pill--ok { background: var(--status-success-soft); color: var(--status-success); }
+.bk-pill svg { width: 11px; height: 11px; }
+.bk-dc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; padding: 6px; }
+.bk-opt { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-app); transition: opacity var(--dur-base), border-color var(--dur-fast); }
+.bk-opt.is-chosen { border-color: var(--status-success); box-shadow: 0 0 0 1px var(--status-success); background: var(--surface-raised); }
+.bk-opt.is-dim { opacity: 0.5; }
+.bk-opt--add { align-items: center; justify-content: center; flex-direction: row; gap: 6px; min-height: 96px; border-style: dashed; cursor: pointer; color: var(--text-tertiary); font: var(--weight-medium) var(--text-xs) var(--font-sans); }
+.bk-opt--add:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.bk-opt--add svg { width: 14px; height: 14px; }
+.bk-opt__h { display: flex; align-items: center; gap: 8px; }
+.bk-opt__t { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-sans); color: var(--text-primary); }
+.bk-x { flex: none; width: 22px; height: 22px; border: 0; background: none; border-radius: var(--radius-sm); color: var(--text-tertiary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity var(--dur-fast); }
+.bk-opt:hover .bk-x, .bk-x:focus-visible { opacity: 1; }
+.bk-x:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bk-x svg { width: 12px; height: 12px; }
+.bk-opt__l { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.bk-opt__l li { display: flex; align-items: baseline; gap: 7px; }
+.bk-opt__l input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font: var(--text-xs)/1.45 var(--font-sans); color: var(--text-secondary); }
+.bk-opt__l input::placeholder { color: var(--text-tertiary); }
+.bk-opt__l .s { flex: none; width: 14px; font: var(--weight-bold) var(--text-xs) var(--font-mono); text-align: center; }
+.bk-opt__l .pro .s { color: var(--status-success); }
+.bk-opt__l .con .s { color: var(--status-danger); }
+.bk-opt__btn { align-self: flex-start; margin-top: auto; }
+.bk-dc__foot { display: flex; align-items: center; gap: 10px; padding: 8px 12px 4px; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.bk-dc__why { flex: 1; min-width: 0; border: 0; background: none; font: var(--text-xs) var(--font-sans); color: var(--text-primary); padding: 4px 0; }
+.bk-dc__why::placeholder { color: var(--text-tertiary); }
+.bk-link-btn { border: 0; background: none; padding: 0; cursor: pointer; font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.bk-link-btn:hover { color: var(--text-link); }
+
+/* ---------- link preview ---------- */
+.bk-lp { display: flex; align-items: stretch; }
+.bk-lp__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 12px 14px 12px 12px; }
+.bk-lp__src { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bk-lp__dom { font: var(--weight-medium) var(--text-2xs) var(--font-mono); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-lp__t, .bk-lp__d, .bk-lp__url { border: 0; background: none; padding: 0; min-width: 0; width: 100%; }
+.bk-lp__t { font: var(--weight-semibold) var(--text-sm)/1.35 var(--font-sans); color: var(--text-primary); }
+.bk-lp__d { font: var(--text-xs)/1.5 var(--font-sans); color: var(--text-secondary); }
+.bk-lp__t::placeholder, .bk-lp__d::placeholder, .bk-lp__url::placeholder { color: var(--text-tertiary); }
+.bk-lp--empty { flex-direction: column; gap: 4px; padding: 12px 14px; }
+.bk-lp__url { font: var(--text-sm) var(--font-mono); color: var(--text-primary); }
+.bk-lp__err { font: var(--text-2xs) var(--font-sans); color: var(--status-danger); }
+
+/* ---------- tracker ---------- */
+.bk-tr { display: flex; align-items: center; gap: 14px; padding: 10px 12px 12px; }
+.bk-tr__pips { flex: 1; min-width: 0; display: flex; gap: 5px; }
+.bk-pip { flex: 1; max-width: 34px; height: 22px; border: 0; padding: 0; cursor: pointer; border-radius: var(--radius-sm); background: var(--surface-sunken); transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast); }
+.bk-pip.on { background: var(--_s); }
+.bk-pip:hover { transform: translateY(-1px); }
+.bk-pip:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.bk-tr.is-goal .bk-pip.on { background: var(--status-success); }
+.bk-step { display: flex; align-items: center; gap: 2px; flex: none; border: 1px solid var(--border-default); border-radius: var(--radius-pill); padding: 2px; }
+.bk-step button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+.bk-step button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.bk-step button:disabled { opacity: 0.35; cursor: default; background: none; }
+.bk-step svg { width: 14px; height: 14px; }
+.bk-step__v { min-width: 38px; text-align: center; font: var(--weight-semibold) var(--text-sm) var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- slash menu ----------
+   The shared menu recipe (app.css); groups open a submenu to the right.
+   Keyboard selection drives the highlight, so plain hover stays quiet. */
+.doc-slash-menu { min-width: 232px; }
+.doc-slash-menu__li { position: relative; }
+.slash-menu.doc-slash-menu button:hover:not([aria-selected="true"]) { background: none; }
+.doc-slash-menu button { color: var(--text-secondary); }
+.doc-slash-menu button[aria-selected="true"], .doc-slash-menu button[aria-expanded="true"] { color: var(--text-primary); }
+.doc-slash-menu__ic { display: inline-flex; flex: none; color: var(--text-tertiary); }
+.doc-slash-menu button[aria-selected="true"] .doc-slash-menu__ic { color: var(--text-primary); }
+.doc-slash-menu__n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--type-ui); color: inherit; }
+.doc-slash-menu__crumb { flex: none; font: var(--text-2xs) var(--font-sans); color: var(--text-tertiary); }
+.doc-slash-menu__k { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
+.doc-slash-menu__chev { flex: none; color: var(--text-tertiary); }
+.doc-slash-menu--sub { position: absolute; left: calc(100% + 4px); top: calc(-1 * var(--space-1) - 1px); min-width: 212px; z-index: 1; animation: doc-slash-in var(--dur-fast) var(--ease-out); }
+.doc-slash-menu--sub.doc-slash-menu--left { left: auto; right: calc(100% + 4px); }
+@keyframes doc-slash-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .doc-slash-menu--sub { animation: none; } }
+
+/* ---------- selection bar (bencho icon bar / magnifying dock) ----------
+   Icon-only pill over a text selection; hover dilates the glyph and shows its
+   label as a tooltip. */
+.sel-bar { display: flex; align-items: center; gap: 2px; padding: 4px; z-index: var(--z-float);
+  background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-popover); }
+.sel-bar__btn { position: relative; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; padding: 0; background: none; border-radius: var(--radius-pill); color: var(--text-secondary); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+.sel-bar__btn svg { transition: transform var(--dur-fast) var(--ease-out); }
+.sel-bar__btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+.sel-bar__btn:hover svg { transform: scale(1.15); }
+.sel-bar__btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.sel-bar__btn:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+.sel-bar__btn::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 2px);
+  white-space: pre; pointer-events: none; opacity: 0; padding: 3px 8px; border-radius: var(--radius-sm);
+  font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--surface-raised); background: var(--text-primary);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.sel-bar__btn:hover::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 350ms; }
+.sel-bar__sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border-subtle); }
+/* Collapsed state: a small chip over the selection (microkit "expanding button");
+   opening it wipes the pill out from the centre. */
+.sel-bar:not(.sel-bar--open) { padding: 0; border: 0; background: none; box-shadow: none; }
+.sel-bar__chip { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-tertiary);
+  box-shadow: var(--shadow-popover); animation: sel-chip-in 160ms var(--ease-out) both;
+  transition: color var(--dur-fast) var(--ease-standard), scale var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-standard); }
+.sel-bar__chip:hover { color: var(--accent); border-color: color-mix(in oklch, var(--accent) 40%, var(--border-subtle)); scale: 1.12; }
+.sel-bar__chip:active { scale: .94; }
+.sel-bar__chip:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.sel-bar--open { animation: sel-bar-open 200ms var(--ease-out) both; }
+.sel-bar--open > * { animation: sel-bar-fade 180ms var(--ease-out) 60ms both; }
+@keyframes sel-chip-in { from { opacity: 0; scale: .5; } }
+@keyframes sel-bar-open { from { clip-path: inset(0 calc(50% - 10px) round var(--radius-pill)); } to { clip-path: inset(0 0 round var(--radius-pill)); } }
+@keyframes sel-bar-fade { from { opacity: 0; } }
+.sel-bar__link { display: flex; align-items: center; gap: 2px; }
+.sel-bar__link input { width: 220px; height: 30px; padding: 0 10px; border: 0; background: none; font: var(--type-ui); color: var(--text-primary); outline: none; }
+@media (prefers-reduced-motion: reduce) { .sel-bar__btn svg, .sel-bar__btn::after, .sel-bar__chip { transition: none; }
+  .sel-bar__chip, .sel-bar--open, .sel-bar--open > * { animation: none; } }
+
+
+/* ---------- block toolbar (microkit "preview hover toolbar" + 21st.dev "border beam", ocean) ----------
+   Esc selects the whole block: a beam of ocean light (indigo → blue → teal →
+   violet) runs around its edge, and the toolbar wipes open from a thin pill on
+   its bottom edge, growing down so the block stays readable. The beam is a
+   conic mask spun through a registered angle, so it's all compositor work. */
+@property --_beam { syntax: "<angle>"; initial-value: 0deg; inherits: true; }
+.doc-editor { position: relative; }
+.doc-editor.block-mode .ProseMirror > .ProseMirror-selectednode:not(.bk) { border-radius: var(--radius-md); background: color-mix(in oklch, var(--type-blue-solid) 5%, transparent); box-shadow: 0 0 0 6px color-mix(in oklch, var(--type-blue-solid) 5%, transparent); }
+.block-beam { --_ocean: conic-gradient(from 30deg, var(--type-indigo-solid), var(--type-blue-solid), var(--type-teal-solid), var(--type-blue-solid), var(--type-violet-solid), var(--type-indigo-solid));
+  --_arc: conic-gradient(from var(--_beam), transparent 0% 30%, #fff 52% 80%, transparent 95%);
+  position: absolute; z-index: 4; pointer-events: none; margin: -6px; padding: 6px; box-sizing: content-box; border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--type-blue-solid) 18%, transparent);
+  animation: beam-spin 3.2s linear infinite, beam-hue 12s ease-in-out infinite, block-bar-in 500ms ease both; }
+.block-beam::before, .block-beam__halo > span { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--_ocean);
+  -webkit-mask: var(--_arc), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: source-in, xor;
+  mask: var(--_arc), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: intersect, exclude; }
+/* the beam itself: a 1.5px stroke */
+.block-beam::before { padding: 1.5px; }
+/* its light spilling inside the edge */
+.block-beam::after { content: ""; position: absolute; inset: 6px; border-radius: var(--radius-sm); box-shadow: inset 0 0 14px var(--type-blue-solid); opacity: .22;
+  -webkit-mask: var(--_arc); mask: var(--_arc); }
+/* and a soft halo: the ring is masked first, then its wrapper blurs it (no hard edge) */
+.block-beam__halo { position: absolute; inset: 0; border-radius: inherit; filter: blur(6px); opacity: .6; }
+.block-beam__halo > span { padding: 3px; }
+@keyframes beam-spin { to { --_beam: 360deg; } }
+@keyframes beam-hue { 50% { filter: hue-rotate(-18deg); } }
+.block-bar { position: absolute; z-index: var(--z-float); display: flex; gap: 2px; padding: 3px; transform: translate(-50%, -5px);
+  background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-popover);
+  clip-path: inset(0 -24px -44px round var(--radius-pill)); animation: block-bar-open 170ms cubic-bezier(.34, .8, .5, 1) both; }
+@keyframes block-bar-open { from { clip-path: inset(0 calc(50% - 20px) calc(100% - 10px) round var(--radius-pill)); } }
+.block-bar__btn { position: relative; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none;
+  border-radius: var(--radius-pill); color: var(--text-secondary); cursor: pointer;
+  animation: block-btn-in 90ms cubic-bezier(.34, .8, .5, 1) 80ms both;
+  transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+@keyframes block-btn-in { from { opacity: 0; scale: .55; } }
+.block-bar__btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+.block-bar__btn--danger:hover { color: var(--status-danger); }
+.block-bar__btn:focus-visible { outline: 1.5px solid var(--border-focus); outline-offset: 1px; }
+.block-bar__btn::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -5px) scale(.94);
+  white-space: pre; pointer-events: none; opacity: 0; padding: 3px 8px; border-radius: var(--radius-sm);
+  font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--surface-raised); background: var(--text-primary); box-shadow: var(--shadow-popover);
+  transition: opacity .18s ease, transform .3s cubic-bezier(.22, 1, .36, 1); }
+.block-bar__btn:hover::after { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.block-menu { position: fixed; min-width: 212px; display: flex; flex-direction: column; transform: translateX(-50%);
+  animation: block-bar-in var(--dur-fast) var(--ease-out) both; }
+.block-menu__item { color: var(--text-secondary); }
+.block-menu__item > svg { flex: none; color: var(--text-tertiary); }
+.block-menu__item > span { flex: 1; }
+.block-menu__item:is(:hover, :focus-visible) { color: var(--text-primary); }
+.block-menu__item:is(:hover, :focus-visible) > svg { color: var(--text-primary); }
+.block-menu__item kbd { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
+@keyframes block-bar-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .block-bar, .block-bar__btn, .block-bar__btn::after, .block-menu, .block-beam { animation: none; transition: none; } }
+
+/* ---------- media blocks: image + audio note ----------
+   Same card vocabulary as the note blocks. The image sits bare (its own radius);
+   the audio note is a single row: round play/record control, waveform, time. */
+.doc-editor .ProseMirror .media-block { margin: 6px 0 20px; font-family: var(--font-sans); color: var(--text-primary); }
+.media-image { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); }
+.media-image--loading { width: 100%; aspect-ratio: 16 / 9; background: var(--surface-sunken); animation: media-pulse 1.2s var(--ease-standard) infinite alternate; }
+.media-empty, .audio-note { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 56px;
+  background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); }
+.media-empty__ic { flex: none; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md);
+  background: var(--accent-soft); color: var(--accent); }
+.media-empty__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.media-empty__txt strong { font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-display); letter-spacing: var(--tracking-snug); }
+.media-empty__txt span { font: var(--type-caption); color: var(--text-tertiary); }
+.audio-note__play, .audio-note__stop { flex: none; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%;
+  background: var(--accent); color: var(--text-on-accent); cursor: pointer; transition: scale var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-standard); }
+.audio-note__play:hover, .audio-note__stop:hover { scale: 1.06; }
+.audio-note__play:active, .audio-note__stop:active { scale: .94; }
+.audio-note__stop { background: var(--status-danger); }
+.audio-note__icon { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--text-tertiary); cursor: pointer; }
+.audio-note__icon:hover { background: var(--surface-hover); color: var(--text-primary); }
+.audio-note__time { flex: none; min-width: 38px; text-align: right; font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.audio-note__dot { flex: none; width: 10px; height: 10px; margin: 0 12px; border-radius: 50%; background: var(--status-danger); animation: media-pulse .9s var(--ease-standard) infinite alternate; }
+.audio-note--busy { gap: 10px; font: var(--type-caption); color: var(--text-tertiary); }
+.audio-note__spinner { width: 16px; height: 16px; margin: 0 9px; border-radius: 50%; border: 2px solid var(--border-subtle); border-top-color: var(--accent); animation: media-spin .8s linear infinite; }
+.audio-wave { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 2px; }
+.audio-wave[role="slider"] { cursor: pointer; }
+.audio-wave__bar { flex: 1; min-width: 2px; height: 100%; border-radius: 2px; background: var(--border-default); transition: background var(--dur-fast) var(--ease-standard); }
+.audio-wave__bar--on { background: var(--accent); }
+.audio-note--rec .audio-wave__bar { background: color-mix(in oklch, var(--status-danger) 70%, transparent); transition: transform 90ms var(--ease-out); }
+/* name + optional description: quiet inputs that read as text until edited */
+.media-figure { margin: 0; }
+.media-figure .media-meta { padding: 8px 2px 0; }
+.audio-note--player { align-items: flex-start; padding-block: 12px; }
+.audio-note--player .audio-note__play { margin-top: 2px; }
+.media-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.media-meta__head { display: flex; align-items: center; gap: 8px; }
+.media-meta .audio-wave { flex: none; margin: 4px 0 2px; }
+.media-meta__title, .media-meta__caption { width: 100%; min-width: 0; border: 0; padding: 2px 4px; margin-left: -4px; background: none; border-radius: var(--radius-sm);
+  color: var(--text-primary); outline: none; transition: background var(--dur-fast) var(--ease-standard); }
+.media-meta__title { flex: 1; font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-display); letter-spacing: var(--tracking-snug); text-overflow: ellipsis; }
+.media-meta__caption { resize: none; overflow: hidden; font: var(--type-caption); color: var(--text-secondary); }
+.media-meta__title::placeholder, .media-meta__caption::placeholder { color: var(--text-tertiary); }
+.media-meta__title:hover, .media-meta__caption:hover { background: var(--surface-hover); }
+.media-meta__title:focus-visible, .media-meta__caption:focus-visible { background: var(--surface-hover); box-shadow: 0 0 0 var(--ring-width) var(--border-focus); }
+/* an empty description stays out of the way until the block is hovered or it's being edited */
+.media-meta__caption:placeholder-shown:not(:focus) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.media-block:hover .media-meta__caption:placeholder-shown { opacity: 1; }
+@keyframes media-pulse { to { opacity: .45; } }
+@keyframes media-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .media-image--loading, .audio-note__dot, .audio-note__spinner { animation: none; } }
+/* meeting recording: the audio card, then its transcript, folded until opened (spec §4.3) */
+.rec-block__head { display: flex; flex-direction: column; gap: 6px; }
+.rec-block__toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 4px; margin-left: 6px; border: 0; border-radius: var(--radius-pill);
+  background: none; font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+.rec-block__toggle:hover { background: var(--surface-hover); color: var(--text-primary); }
+.rec-block__toggle:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.rec-block__toggle svg { transition: rotate var(--dur-fast) var(--ease-out); }
+.rec-block[data-open] .rec-block__toggle svg { rotate: 90deg; }
+.rec-block:not([data-open]) .rec-block__body { display: none; }
+.rec-block__body { margin: 6px 0 0 12px; padding-left: 14px; border-left: 2px solid var(--border-subtle); }
+.doc-editor .ProseMirror .rec-block__body p { margin: 0 0 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) { .rec-block__toggle svg { transition: none; } }
+
+/* Inline-edit fields inside blocks: borderless text that hangs 4px into the gutter,
+   tints on hover and sinks on focus, so keyboard focus is always visible. */
+:is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url) {
+  padding-inline: 4px; margin-inline-start: -4px; border-radius: var(--radius-sm); transition: background var(--dur-fast) var(--ease-standard); }
+:is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url):hover { background: var(--surface-hover); }
+:is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url):focus { outline: none; background: var(--surface-sunken); }

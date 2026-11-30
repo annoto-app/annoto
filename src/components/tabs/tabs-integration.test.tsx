@@ -1,0 +1,112 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider } from '../../stores/NavContext';
+import { createFeedStore } from '../../stores/useFeedStore';
+import { FeedProvider } from '../../stores/FeedContext';
+import { todayIso } from '../../lib/date/day';
+import { WorkspaceShell } from '../../App';
+
+/** Query only the TabStrip tablist, not in-view segmented Tabs (Content/Properties/Backlinks). */
+function tabStrip() {
+  return within(screen.getByRole('tablist', { name: /open tabs/i }));
+}
+
+async function renderShell() {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const store = createWorkspaceStore(repos, pageTypeId);
+  await store.getState().loadObjectTypes();
+  await store.getState().loadObjects();
+  const feed = createFeedStore(repos.feed, { captureBlock: store.getState().captureBlock, loadTasks: store.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
+  render(
+    <WorkspaceProvider store={store}>
+      <FeedProvider store={feed}>
+        <NavProvider>
+          <WorkspaceShell />
+        </NavProvider>
+      </FeedProvider>
+    </WorkspaceProvider>,
+  );
+  return store;
+}
+
+describe('tabs integration', () => {
+  it('starts with one Home tab showing the Home view', async () => {
+    await renderShell();
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(1);
+    expect(tabStrip().getByRole('tab', { name: /Home/ })).toBeInTheDocument();
+  });
+
+  /** Seed an existing object so the search palette has something to find. */
+  async function seedRoadmap(store: Awaited<ReturnType<typeof renderShell>>) {
+    const id = await store.getState().createObject(store.getState().pageTypeId);
+    await store.getState().renameObject(id, 'Roadmap');
+    return id;
+  }
+
+  it('the new-tab button opens search; selecting an existing object opens it in a new tab', async () => {
+    const store = await renderShell();
+    await seedRoadmap(store);
+    fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+    const dialog = await screen.findByRole('dialog', { name: /command palette/i });
+    fireEvent.change(within(dialog).getByLabelText(/search/i), { target: { value: 'road' } });
+    fireEvent.click(await within(dialog).findByText('Roadmap'));
+    expect(await tabStrip().findByRole('tab', { name: /Roadmap/ })).toBeInTheDocument();
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('Cmd+W closes the active tab', async () => {
+    const store = await renderShell();
+    await seedRoadmap(store);
+    fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+    const dialog = await screen.findByRole('dialog', { name: /command palette/i });
+    fireEvent.change(within(dialog).getByLabelText(/search/i), { target: { value: 'road' } });
+    fireEvent.click(await within(dialog).findByText('Roadmap'));
+    await tabStrip().findByRole('tab', { name: /Roadmap/ });
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
+    fireEvent.keyDown(window, { key: 'w', metaKey: true });
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(1);
+  });
+
+  it('Cmd+W does not close a tab while the search palette is open', async () => {
+    const store = await renderShell();
+    await seedRoadmap(store);
+    // open Roadmap in a new tab via search
+    fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+    const dialog = await screen.findByRole('dialog', { name: /command palette/i });
+    fireEvent.change(within(dialog).getByLabelText(/search/i), { target: { value: 'road' } });
+    fireEvent.click(await within(dialog).findByText('Roadmap'));
+    await tabStrip().findByRole('tab', { name: /Roadmap/ });
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
+    // re-open the palette, then Cmd+W must be ignored (guard — no tab closes behind the overlay)
+    fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
+    await screen.findByRole('dialog', { name: /command palette/i });
+    fireEvent.keyDown(window, { key: 'w', metaKey: true });
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('the Types + with a single type creates a page and opens it, title ready to type', async () => {
+    const store = await renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'New object' }));
+    await waitFor(() => expect(store.getState().objects).toHaveLength(1));
+    const title = await screen.findByRole('heading', { name: 'Title' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
+  it('Cmd+N with several types asks which one in the palette', async () => {
+    const store = await renderShell();
+    await store.getState().createType({ name: 'Task' });
+    fireEvent.keyDown(window, { key: 'n', metaKey: true });
+    const dialog = await screen.findByRole('dialog', { name: /command palette/i });
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'Ship it' } });
+    fireEvent.click(within(dialog).getByRole('option', { name: 'Task' }));
+    await waitFor(() => expect(store.getState().objects.map((o) => o.title)).toContain('Ship it'));
+  });
+});

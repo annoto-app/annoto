@@ -1,0 +1,80 @@
+import { useEffect } from 'react';
+import { useNav } from '../../stores/NavContext';
+import { openExternal } from '../../lib/openExternal';
+import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { useFeedSelector } from '../../stores/FeedContext';
+import { useCalendarSelector } from '../../stores/CalendarContext';
+import { dayMeetings } from '../../lib/calendar/today';
+import { attachedNotes } from '../../lib/calendar/meetingNotes';
+import type { Occurrence } from '../../lib/calendar/types';
+import { ViewShell } from '../shell/ViewShell';
+import { todayIso } from '../../lib/date/day';
+import { homeSummary } from '../../lib/home/summary';
+import { useIsWebBuild } from '../../stores/syncController';
+import { todayAgenda } from '../../lib/home/agenda';
+import { todayTasks } from '../../lib/home/todayTasks';
+import { waitingRows } from '../../lib/home/waiting';
+import { findProjectType, projectsInMotion } from '../../lib/home/projects';
+import { BriefingHeader } from './BriefingHeader';
+import { WaitingSection } from './WaitingSection';
+import { ProjectsSection } from './ProjectsSection';
+import { useNow } from './useNow';
+
+const MINUTE = 60_000;
+const NO_OCCURRENCES: Occurrence[] = [];
+
+/** The LifeOS Home (spec 2026-10-18 LifeOS): the day, who is waiting on you, projects in motion. */
+export function HomeView() {
+  const objects = useWorkspaceSelector((s) => s.objects);
+  const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
+  const tasks = useWorkspaceSelector((s) => s.tasks);
+  const activity = useWorkspaceSelector((s) => s.activity);
+  const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
+  const loadActivity = useWorkspaceSelector((s) => s.loadActivity);
+  const items = useFeedSelector((s) => s.items);
+  const calendars = useCalendarSelector((s) => s.calendars);
+  const days = useCalendarSelector((s) => s.days);
+  const loadDay = useCalendarSelector((s) => s.loadDay);
+  const noteLinks = useCalendarSelector((s) => s.noteLinks);
+  const { openTarget } = useNav();
+  const openConnect = () => openTarget({ kind: 'settings', section: 'ai' });
+
+  // Doc edit times and links decide which projects are moving; fresh each time the Home shows.
+  useEffect(() => { void loadActivity(); }, [loadActivity]);
+
+  // Ticks each minute: the window stays mounted while hidden, so the morning must not show yesterday.
+  const now = useNow(MINUTE);
+  const today = todayIso();
+  useEffect(() => { void loadDay(today); }, [loadDay, today]);
+  const occurrences = days[today] ?? NO_OCCURRENCES;
+  const calendar = dayMeetings(occurrences, calendars, today, now);
+  // Meetings are listed in the Daily, not here; the summary counts them, and a note that
+  // belongs to a meeting is reached from its meeting in the Daily, not listed as "All day".
+  const attached = attachedNotes(calendar.meetings.map((m) => m.occ), today, objects, objectTypes, noteLinks);
+  const projectTypeId = findProjectType(objectTypes)?.id ?? null;
+  const agenda = todayAgenda(objects, objectTypes, dailyNoteTypeId, today, tasks).filter((e) => !attached.has(e.object.id));
+  const next = calendar.meetings.find((m) => m.next);
+  const todays = todayTasks(tasks, items, objects, projectTypeId, today);
+  const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, dailyNoteTypeId, today, now });
+  const behind = projects.reduce<(typeof projects)[number] | null>((top, p) => (p.overdue > (top?.overdue ?? 0) ? p : top), null);
+  const web = useIsWebBuild();
+  const summary = homeSummary({
+    events: agenda.length,
+    meetings: calendar.meetings.length,
+    nextAt: next ? next.time.slice(0, 5) : null,
+    tasks: todays.length,
+    overdue: todays.filter((t) => t.overdue).length,
+    people: waitingRows(items, now).length,
+    calendars: !web,
+  });
+
+  return (
+    <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
+      <div className="home">
+        <BriefingHeader today={today} summary={summary} alert={behind ? `${behind.name} ${behind.overdue} overdue` : null} />
+        <WaitingSection openExternal={openExternal} onConnect={openConnect} />
+        <ProjectsSection rows={projects} openExternal={openExternal} />
+      </div>
+    </ViewShell>
+  );
+}

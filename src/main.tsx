@@ -1,0 +1,25 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './styles/annoto/styles.css'
+import './styles/app.css'
+import './styles/home.css'
+import './styles/connect-ai.css'
+import './styles/calendars.css'
+import './styles/recording.css'
+import './styles/settings.css'
+import './styles/onboarding.css'
+import App from './App.tsx'
+
+// macOS draws the window with an overlay title bar (tauri.conf titleBarStyle): CSS keeps room for the traffic lights.
+if (/Mac/.test(navigator.userAgent)) document.documentElement.dataset.platform = 'mac'
+
+// Dev-only browser preview with synthetic data (src/preview/); a build never includes it.
+const preview = import.meta.env.DEV && new URLSearchParams(location.search).has('preview')
+  ? import('./preview/appPreview').then((m) => m.installAppPreview())
+  : Promise.resolve()
+
+void preview.then(() => createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+))

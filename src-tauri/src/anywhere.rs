@@ -1,0 +1,345 @@
+//! Dictation in any app: the dictate shortcut registered system-wide (Settings › Dictation). Its
+//! presses go to the main window, whose store does the dictation as in a note; the text then goes
+//! to the app in front through the clipboard and a ⌘V, the clipboard put back after. A small
+//! floating panel (`dictation-hud.html`) shows what is going on without taking the keyboard.
+//!
+//! ponytail: typing into other apps is macOS only; elsewhere `dictation_paste` refuses and the
+//! window leaves the text to copy. Upgrade path: SendInput + the Win32 clipboard on Windows.
+
+// panel_event! wants its callbacks spelled `-> ()`.
+#![allow(clippy::unused_unit)]
+
+use std::sync::Mutex;
+
+use serde_json::json;
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
+
+const HUD: &str = "dictation-hud";
+/// Room under the panel: above the Dock or the taskbar.
+const HUD_BOTTOM: f64 = 96.0;
+
+#[cfg(target_os = "macos")]
+tauri_nspanel::tauri_panel! {
+  panel!(HudPanel {
+    config: {
+      can_become_key_window: false,
+      is_floating_panel: true
+    }
+  })
+}
+
+/// The system-wide dictate shortcut when on, and whether Esc is taken while a dictation shows.
+#[derive(Default)]
+pub struct Anywhere {
+  shortcut: Mutex<Option<Shortcut>>,
+  escape: Mutex<bool>,
+}
+
+fn escape() -> Shortcut {
+  Shortcut::new(None, Code::Escape)
+}
+
+pub fn setup(app: &AppHandle) -> tauri::Result<()> {
+  app.manage(Anywhere::default());
+  let window = WebviewWindowBuilder::new(app, HUD, WebviewUrl::App("dictation-hud.html".into()))
+    .title("Annoto dictation")
+    .inner_size(320.0, 56.0)
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .focused(false)
+    .visible(false)
+    .build()?;
+  #[cfg(target_os = "macos")]
+  {
+    use tauri_nspanel::{CollectionBehavior, PanelLevel, StyleMask, WebviewWindowExt};
+    let panel = window.to_panel::<HudPanel>()?;
+    if let Err(e) = panel.add_style_mask(StyleMask::empty().nonactivating_panel().into()) {
+      log::error!("dictation panel stays activating: {e:?}");
+    }
+    panel.set_level(PanelLevel::Floating.value());
+    panel.set_collection_behavior(CollectionBehavior::new().can_join_all_spaces().full_screen_auxiliary().value());
+  }
+  #[cfg(not(target_os = "macos"))]
+  drop(window);
+  Ok(())
+}
+
+/// The global-shortcut plugin's events that are dictation's: the shortcut (press and release, with
+/// where the keyboard was) and Esc while a dictation shows. False for the others (the launcher's).
+pub fn handle<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut, state: ShortcutState) -> bool {
+  let Some(anywhere) = app.try_state::<Anywhere>() else { return false };
+  if *shortcut == escape() && *anywhere.escape.lock().unwrap_or_else(|e| e.into_inner()) {
+    if state == ShortcutState::Pressed {
+      let _ = app.emit_to("main", "dictation://escape", ());
+    }
+    return true;
+  }
+  if anywhere.shortcut.lock().unwrap_or_else(|e| e.into_inner()).as_ref() != Some(shortcut) {
+    return false;
+  }
+  let in_annoto = app.get_webview_window("main").and_then(|w| w.is_focused().ok()).unwrap_or(false);
+  let front = if in_annoto { None } else { front_app() };
+  let _ = app.emit_to("main", "dictation://anywhere", json!({ "pressed": state == ShortcutState::Pressed, "inAnnoto": in_annoto, "app": front }));
+  true
+}
+
+/// Turns dictation in any app on (`accelerator`, as Settings › Keyboard writes it) or off (None).
+/// Another app holding the keys keeps it off and says so.
+#[tauri::command]
+pub fn dictation_anywhere(app: AppHandle, state: State<'_, Anywhere>, accelerator: Option<String>) -> Result<(), String> {
+  let next = accelerator.map(|a| a.parse::<Shortcut>().map_err(|e| format!("Not a shortcut: {e}"))).transpose()?;
+  let mut current = state.shortcut.lock().map_err(|_| "Dictation is busy".to_string())?;
+  if *current == next {
+    return Ok(());
+  }
+  let shortcuts = app.global_shortcut();
+  if let Some(old) = current.take() {
+    let _ = shortcuts.unregister(old);
+  }
+  if let Some(new) = next {
+    shortcuts.register(new).map_err(|e| format!("Another app uses these keys ({e})"))?;
+    *current = Some(new);
+  }
+  Ok(())
+}
+
+/// Lets go of the system-wide keys while Settings › Keyboard listens for new ones, and takes them back.
+#[tauri::command]
+pub fn dictation_anywhere_suspend(app: AppHandle, state: State<'_, Anywhere>, suspended: bool) -> Result<(), String> {
+  let Some(current) = *state.shortcut.lock().map_err(|_| "Dictation is busy".to_string())? else { return Ok(()) };
+  let shortcuts = app.global_shortcut();
+  if suspended {
+    let _ = shortcuts.unregister(current);
+  } else if !shortcuts.is_registered(current) {
+    shortcuts.register(current).map_err(|e| format!("Another app uses these keys ({e})"))?;
+  }
+  Ok(())
+}
+
+/// Shows the floating panel over the app in front (and takes Esc to cancel), or hides it.
+#[tauri::command]
+pub fn dictation_hud(app: AppHandle, state: State<'_, Anywhere>, visible: bool) {
+  let mut escape_on = state.escape.lock().unwrap_or_else(|e| e.into_inner());
+  if visible && !*escape_on {
+    *escape_on = app.global_shortcut().register(escape()).is_ok();
+  } else if !visible && *escape_on {
+    let _ = app.global_shortcut().unregister(escape());
+    *escape_on = false;
+  }
+  let Some(w) = app.get_webview_window(HUD) else { return };
+  if !visible {
+    #[cfg(target_os = "macos")]
+    if let Ok(panel) = tauri_nspanel::ManagerExt::get_webview_panel(&app, HUD) {
+      return panel.hide();
+    }
+    let _ = w.hide();
+    return;
+  }
+  place(&app, &w);
+  #[cfg(target_os = "macos")]
+  if let Ok(panel) = tauri_nspanel::ManagerExt::get_webview_panel(&app, HUD) {
+    return panel.show();
+  }
+  let _ = w.show();
+}
+
+/// The panel hugs the pill the page draws, bottom-centred on the screen under the cursor.
+#[tauri::command]
+pub fn dictation_hud_fit(app: AppHandle, width: f64, height: f64) {
+  let Some(w) = app.get_webview_window(HUD) else { return };
+  let _ = w.set_size(tauri::LogicalSize::new(width.clamp(120.0, 640.0), height.clamp(40.0, 320.0)));
+  place(&app, &w);
+}
+
+fn place<R: Runtime>(app: &AppHandle<R>, w: &tauri::WebviewWindow<R>) {
+  let monitor = app
+    .cursor_position()
+    .ok()
+    .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
+    .or_else(|| w.primary_monitor().ok().flatten());
+  let (Some(m), Ok(size)) = (monitor, w.outer_size()) else { return };
+  let (origin, area) = (m.position(), m.size());
+  let x = origin.x + (area.width as i32 - size.width as i32) / 2;
+  let y = origin.y + area.height as i32 - size.height as i32 - (HUD_BOTTOM * m.scale_factor()) as i32;
+  let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
+/// How the text reached the app in front: typed (pasted), or only put on the clipboard because
+/// Annoto may not send keys (Accessibility not allowed).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Pasted {
+  Pasted,
+  Copied,
+}
+
+/// Puts `text` into the app in front as if typed.
+#[tauri::command]
+pub async fn dictation_paste(text: String) -> Result<Pasted, String> {
+  paste::paste(&text).await
+}
+
+/// Whether Annoto may send keys to other apps (macOS Accessibility); `ask` shows the system's prompt.
+#[tauri::command]
+pub fn dictation_can_type(ask: bool) -> bool {
+  paste::trusted(ask)
+}
+
+/// The app in front: its bundle id and name (for the writing style: chat, email, notes).
+fn front_app() -> Option<serde_json::Value> {
+  #[cfg(target_os = "macos")]
+  {
+    let front = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let id = front.bundleIdentifier().map(|s| s.to_string());
+    let name = front.localizedName().map(|s| s.to_string());
+    Some(json!({ "id": id, "name": name }))
+  }
+  #[cfg(not(target_os = "macos"))]
+  None
+}
+
+#[cfg(target_os = "macos")]
+mod paste {
+  use super::*;
+  use objc2::rc::Retained;
+  use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
+  use objc2_foundation::{NSData, NSString};
+  use std::ffi::c_void;
+  use std::time::Duration;
+
+  /// Long enough for the app in front to read the clipboard after the ⌘V.
+  const RESTORE_AFTER: Duration = Duration::from_millis(600);
+  /// The V key's position: V on QWERTY, QWERTZ and AZERTY. ponytail: Dvorak puts another letter here.
+  const KEY_V: u16 = 9;
+  const FLAG_COMMAND: u64 = 0x0010_0000;
+  const HID_EVENT_TAP: u32 = 0;
+
+  #[link(name = "CoreGraphics", kind = "framework")]
+  extern "C" {
+    fn CGEventCreateKeyboardEvent(source: *const c_void, key: u16, down: bool) -> *mut c_void;
+    fn CGEventSetFlags(event: *mut c_void, flags: u64);
+    fn CGEventPost(tap: u32, event: *mut c_void);
+  }
+  #[link(name = "CoreFoundation", kind = "framework")]
+  extern "C" {
+    fn CFRelease(cf: *const c_void);
+  }
+  #[link(name = "ApplicationServices", kind = "framework")]
+  extern "C" {
+    fn AXIsProcessTrusted() -> bool;
+    fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
+  }
+
+  pub fn trusted(ask: bool) -> bool {
+    if !ask {
+      // SAFETY: a plain query with no arguments.
+      return unsafe { AXIsProcessTrusted() };
+    }
+    use objc2_foundation::{NSDictionary, NSNumber};
+    let key = NSString::from_str("AXTrustedCheckOptionPrompt");
+    let yes = NSNumber::new_bool(true);
+    let options = NSDictionary::from_slices(&[&*key], &[&*yes]);
+    // SAFETY: an NSDictionary is a CFDictionary (toll-free bridged); it outlives the call.
+    unsafe { AXIsProcessTrustedWithOptions(Retained::as_ptr(&options).cast()) }
+  }
+
+  /// What the clipboard held (its first item, every type), to put back after the paste.
+  /// ponytail: a clipboard of several items (files from Finder) comes back as its first one.
+  pub fn save(pb: &NSPasteboard) -> Vec<(Retained<NSString>, Retained<NSData>)> {
+    let Some(types) = pb.types() else { return Vec::new() };
+    types.iter().filter_map(|t| pb.dataForType(&t).map(|d| (t, d))).collect()
+  }
+
+  pub fn restore(pb: &NSPasteboard, saved: &[(Retained<NSString>, Retained<NSData>)]) {
+    pb.clearContents();
+    for (t, d) in saved {
+      pb.setData_forType(Some(d), t);
+    }
+  }
+
+  /// Puts `text` alone on `pb`; returns its change count, to know later if someone copied since.
+  pub fn put(pb: &NSPasteboard, text: &str) -> isize {
+    pb.clearContents();
+    // SAFETY: AppKit's pasteboard type names are immutable framework statics.
+    pb.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
+    pb.changeCount()
+  }
+
+  fn command_v() {
+    // SAFETY: CoreGraphics creates and posts its own event objects; each is released once posted.
+    unsafe {
+      for down in [true, false] {
+        let event = CGEventCreateKeyboardEvent(std::ptr::null(), KEY_V, down);
+        if event.is_null() {
+          continue;
+        }
+        CGEventSetFlags(event, FLAG_COMMAND);
+        CGEventPost(HID_EVENT_TAP, event);
+        CFRelease(event);
+      }
+    }
+  }
+
+  pub async fn paste(text: &str) -> Result<Pasted, String> {
+    // AppKit objects are not Send: the whole paste runs on one blocking thread.
+    let text = text.to_string();
+    tauri::async_runtime::spawn_blocking(move || paste_now(&text)).await.map_err(|e| e.to_string())
+  }
+
+  fn paste_now(text: &str) -> Pasted {
+    let pb = NSPasteboard::generalPasteboard();
+    let saved = save(&pb);
+    let ours = put(&pb, text);
+    if !trusted(false) {
+      // The text stays on the clipboard for the person to paste.
+      return Pasted::Copied;
+    }
+    command_v();
+    std::thread::sleep(RESTORE_AFTER);
+    // Something copied since is the person's: leave it.
+    if pb.changeCount() == ours {
+      restore(&pb, &saved);
+    }
+    Pasted::Pasted
+  }
+
+  #[cfg(test)]
+  mod tests {
+    use super::*;
+
+    #[test]
+    fn the_clipboard_comes_back_as_it_was() {
+      // A private pasteboard: the person's clipboard is never touched by a test.
+      let pb = NSPasteboard::pasteboardWithName(&NSString::from_str("app.annoto.test.dictation"));
+      let html = NSString::from_str("public.html");
+      pb.clearContents();
+      pb.setString_forType(&NSString::from_str("before"), unsafe { NSPasteboardTypeString });
+      pb.setData_forType(Some(&NSData::with_bytes(b"<b>before</b>")), &html);
+      let saved = save(&pb);
+      let ours = put(&pb, "dictated");
+      assert_eq!(pb.stringForType(unsafe { NSPasteboardTypeString }).unwrap().to_string(), "dictated");
+      assert_eq!(pb.changeCount(), ours);
+      restore(&pb, &saved);
+      assert_eq!(pb.stringForType(unsafe { NSPasteboardTypeString }).unwrap().to_string(), "before");
+      assert_eq!(pb.dataForType(&html).unwrap().to_vec(), b"<b>before</b>");
+    }
+  }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod paste {
+  use super::*;
+
+  pub fn trusted(_ask: bool) -> bool {
+    false
+  }
+
+  pub async fn paste(_text: &str) -> Result<Pasted, String> {
+    Err("Dictation into other apps isn't available on this computer yet.".into())
+  }
+}

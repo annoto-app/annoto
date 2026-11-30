@@ -1,0 +1,25 @@
+/** The Settings page's sections (settings spec §3), in their order. */
+export type SettingsSection = 'general' | 'types' | 'calendars' | 'recording' | 'dictation' | 'ai' | 'keyboard' | 'sync';
+
+export type ViewTarget =
+  | { kind: 'object'; objectId: string }
+  | { kind: 'day'; date: string }
+  | { kind: 'calendar' }
+  | { kind: 'tag'; tagId: string }
+  | { kind: 'collection'; collectionId: string } // collectionId = a collection_def id
+  | { kind: 'home' }
+  | { kind: 'tasks' }
+  | { kind: 'inbox' }
+  /** No section: it opens where something is missing, else on General. */
+  | { kind: 'settings'; section?: SettingsSection };
+
+/** Stable string identity for a target — used as a render key and for dedupe. */
+export function targetKey(t: ViewTarget): string {
+  switch (t.kind) {
+    case 'object': return `object:${t.objectId}`;
+    case 'day': return `day:${t.date}`;
+    case 'tag': return `tag:${t.tagId}`;
+    case 'collection': return `collection:${t.collectionId}`;
+    default: return t.kind;
+  }
+}

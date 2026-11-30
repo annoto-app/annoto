@@ -1,0 +1,22 @@
+# Annoto's sync server with Docker Compose. Next to this file, a .env made from example.env:
+#   cp example.env .env, set ANNOTO_PASSWORD, then: docker compose up -d
+# The server answers on 127.0.0.1:8080 only. Browsers need HTTPS to sync, so put Caddy, Tailscale or another
+# proxy with a certificate in front of it: docs/self-hosting/docker.md.
+services:
+  annoto:
+    image: ghcr.io/annoto-app/annoto-server:${ANNOTO_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      ANNOTO_PASSWORD: ${ANNOTO_PASSWORD:?set ANNOTO_PASSWORD in .env (16 or more characters)}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # The vault: vault.db and its -wal and -shm files, ciphertext only. Back up this folder.
+      - ./data:/data
+    healthcheck:
+      # Any answer below 500 means the server is up (without the password it is 401). The image has no curl.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s

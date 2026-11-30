@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in Annoto does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Open a Daily note
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Annoto version
+      description: Settings shows it. For the sync server, the image tag or the release you built.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Desktop app on macOS
+        - Desktop app on Windows
+        - Desktop app on Linux
+        - Browser (web app)
+        - Phone (web app)
+        - Sync server
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system and version; the browser and its version for the web app.
+      placeholder: macOS 26.1, Safari 26
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Leave out note content, passwords, passphrases and recovery keys.
+      render: text

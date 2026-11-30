@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-server
+coverage
+src-tauri/target
+spikes
+.superpowers
+.claude
+.git
+*.db
+*.db-shm
+*.db-wal
+.env

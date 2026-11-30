@@ -1,0 +1,52 @@
+# Sync between devices
+
+Annoto syncs your notes between the desktop app, a browser and your phone through a small server that
+you run. [Self-hosting](self-hosting/README.md) shows how to start one.
+
+The server keeps only ciphertext: an end-to-end encrypted sync vault (`vault.db`). Notes are encrypted
+on each device before they leave it, so the server never sees them or the key. Each browser keeps its
+own readable copy of the notes in its local storage, so lock any browser on a computer you don't
+control.
+
+## Start
+
+- **Create a vault** in the browser: the first time you open a server with no vault, Annoto asks you to
+  create one. Pick a passphrase of at least 12 characters. A recovery key is shown once; store it
+  somewhere safe, because it is the only way back in if you forget the passphrase.
+- **Join** from another browser or your phone by opening the same server and entering the passphrase.
+- **The desktop app syncs too** (Settings › Sync): enter the server address and its password, then create
+  the vault, join it, or reconnect. A desktop app that already has notes can only **create** the vault, so its
+  notes go in; joining a vault would mix two sets of notes. So if your notes live in the desktop app, create the
+  vault from there first, then join from the browser and the phone. Before it creates or joins a vault, the
+  app saves a copy of its database beside it (`annoto-before-sync-<date>.db`, in
+  `~/Library/Application Support/com.luigibarbato.annoto/` on macOS); Settings › Sync shows where.
+
+## Day to day
+
+- When two devices change the same note at the same time and the edits overlap, Annoto keeps one version
+  in the note and the other aside: a banner over the note shows it, and **Done** removes it everywhere.
+- Attachments up to 25 MB sync.
+- **Change passphrase** (Settings › Sync, any device) keeps every device syncing; the old passphrase stops
+  opening the vault.
+
+## Stop
+
+- **Lock this browser** (Settings › Sync) deletes that browser's copy of the notes, any changes it has
+  not synced yet, and the key. The vault keeps the rest; the passphrase brings it back.
+- **Disconnect this computer** (Settings › Sync) stops sync and removes the vault keys from the computer; its notes
+  stay. Reconnecting to the same vault with the passphrase picks up where it left off.
+- **Erase the server's vault** to start a new one: the desktop app offers it (Settings › Sync, behind a typed
+  confirmation) when the server holds a vault it never joined and it has notes of its own. Deleting `vault.db` on
+  the server does the same. Lock every browser first: a browser that still holds the old vault's keys stops syncing
+  when the vault is gone, and keeps its notes until you lock it.
+
+## Addresses
+
+The browser needs a secure context for its local storage (OPFS) and WebCrypto: serve over HTTPS.
+`localhost` counts as secure; plain http on another address does not. The desktop app accepts `https://`
+addresses, and plain `http://` only to `127.0.0.1` or `localhost`.
+
+## In the browser
+
+Not on the web yet: calendars, meeting recording, dictation, the AI connection and the launcher; they
+live in the desktop app's Rust side.

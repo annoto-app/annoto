@@ -1,0 +1,73 @@
+import type { SqlClient } from './SqlClient';
+import type { Backlink } from '../../types/domain';
+import { newId, nowIso } from './ids';
+import { createObjectDocRepo } from './ObjectDocRepo';
+import { backlinkMentions } from '../editor/doc';
+import { withWriteQueue } from './writeQueue';
+
+export interface LinkRepo {
+  syncForObject(sourceObjectId: string, targetIds: string[]): Promise<void>;
+  findBacklinks(targetObjectId: string): Promise<Backlink[]>;
+  /** Every source→target pair, once. */
+  allEdges(): Promise<{ sourceObjectId: string; targetObjectId: string }[]>;
+}
+
+export function createLinkRepo(db: SqlClient): LinkRepo {
+  const docs = createObjectDocRepo(db);
+  return {
+    async allEdges() {
+      const rows = await db.select<{ source_object_id: string; target_object_id: string }>(
+        'SELECT DISTINCT source_object_id, target_object_id FROM links',
+      );
+      return rows.map((r) => ({ sourceObjectId: r.source_object_id, targetObjectId: r.target_object_id }));
+    },
+    async syncForObject(sourceObjectId, targetIds) {
+      // DELETE-then-INSERT serialized (NOT a transaction — raw BEGIN wedges the
+      // pooled tauri backend, see writeQueue.ts). withWriteQueue keeps overlapping
+      // calls (React StrictMode double-invoke / rapid saves) from interleaving;
+      // INSERT OR IGNORE + the (source_object_id, target_object_id) UNIQUE index
+      // remain as a backstop that also heals any pre-existing duplicates — see
+      // migration. A crash mid-loop leaves a partial index that self-heals on the
+      // next save of this object.
+      await withWriteQueue(db, async () => {
+        await db.execute('DELETE FROM links WHERE source_object_id = ?', [sourceObjectId]);
+        const ts = nowIso();
+        const seen = new Set<string>();
+        for (const targetId of targetIds) {
+          if (seen.has(targetId)) continue; // one row per (source, target)
+          seen.add(targetId);
+          // Skip targets that no longer exist: deleting an object cascades its link
+          // rows away but leaves the dead [[wikilink]] in every citing doc, so the
+          // next save (and boot's rebuildLinksFromDocs) would re-insert it and trip
+          // the target FK. The EXISTS guard keeps that filtering in the DB.
+          await db.execute(
+            `INSERT OR IGNORE INTO links (id, source_object_id, target_object_id, created_at)
+             SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM objects WHERE id = ?)`,
+            [newId(), sourceObjectId, targetId, ts, targetId],
+          );
+        }
+      });
+    },
+    async findBacklinks(targetObjectId) {
+      const rows = await db.select<{ source_object_id: string; title: string }>(
+        `SELECT l.source_object_id, o.title AS title
+         FROM links l JOIN objects o ON o.id = l.source_object_id
+         WHERE l.target_object_id = ? ORDER BY o.title`,
+        [targetObjectId],
+      );
+      const out: Backlink[] = [];
+      for (const r of rows) {
+        const doc = await docs.get(r.source_object_id);
+        const mentions = doc ? backlinkMentions(doc, targetObjectId) : [];
+        out.push({
+          sourceObjectId: r.source_object_id,
+          sourceObjectTitle: r.title,
+          snippet: mentions[0]?.text ?? '',
+          snippets: mentions.map((m) => m.text),
+          sections: mentions.map((m) => m.section),
+        });
+      }
+      return out;
+    },
+  };
+}

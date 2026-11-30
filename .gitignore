@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.DS_Store
+src-tauri/target/
+coverage/
+new/
+
+# Local agent state and experiments: only the design skill in .claude/ is part of the project
+.claude/*
+!.claude/skills/
+.superpowers/
+spikes/
+
+# Self-hosted server: its bundle and database (npm run build:server, npm run serve)
+dist-server/
+annoto.db*
+
+# Secrets of a self-hosted server: the compose .env (deploy/example.env)
+.env

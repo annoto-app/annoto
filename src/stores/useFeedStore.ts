@@ -1,0 +1,152 @@
+import { createStore } from 'zustand/vanilla';
+import type { FeedRepo } from '../lib/db/FeedRepo';
+import type { FeedItem, FeedRejection, FeedSync, RefreshStatus } from '../lib/feed/types';
+import { parseFeedItems } from '../lib/feed/parse';
+import { sortFeed } from '../lib/feed/sort';
+import { feedTodoBlock, type NoteLink } from '../lib/feed/todo';
+import { askProject } from '../lib/home/askProject';
+import { newId, nowIso } from '../lib/db/ids';
+import { DEFAULT_REFRESH_INTERVAL_MIN } from '../lib/ai/snippets';
+import type { WorkspaceState } from './useWorkspaceStore';
+
+/** What the feed needs from the rest of the app (the workspace store owns daily notes and tasks). */
+export interface FeedDeps {
+  captureBlock: WorkspaceState['captureBlock'];
+  loadTasks(): Promise<void>;
+  today(): string;
+  /** Ask Rust to run the refresh command now (status arrives via `setRefresh`). */
+  runRefresh(): Promise<void>;
+  /** Save the Claude Code refresh preset; resolves to the saved command and interval. */
+  enableClaudeCode(): Promise<{ refreshCommand: string; intervalMin: number }>;
+  /** The note titled `name`, so a converted item links its person and project; absent = no links. */
+  findNote?(name: string): NoteLink | null;
+}
+
+export interface SetItemsResult {
+  accepted: number;
+  removed: number;
+  rejected: FeedRejection[];
+}
+
+export interface FeedState {
+  /** Open items in display order. */
+  items: FeedItem[];
+  syncs: FeedSync[];
+  /** Last failed row action, shown to the user; cleared by the next action. */
+  error: string | null;
+  /** The ask just marked done, so it can be undone for a few seconds; null when there is none. */
+  lastDone: { id: string; title: string; who: string | null } | null;
+  refresh: RefreshStatus;
+  /** The user's refresh command ('' = none): when set, Annoto asks that AI itself. */
+  refreshCommand: string;
+  intervalMin: number;
+  /** Where Claude Code is installed, or null when it isn't on the user's PATH. */
+  claudePath: string | null;
+  load(): Promise<void>;
+  setItems(source: string, raw: unknown, clientName: string | null): Promise<SetItemsResult>;
+  dismiss(id: string): Promise<void>;
+  undoDone(): Promise<void>;
+  clearDone(): void;
+  toDaily(id: string): Promise<void>;
+  toTask(id: string, dateIso: string): Promise<void>;
+  setRefresh(status: RefreshStatus): void;
+  setRefreshConfig(refreshCommand: string, intervalMin: number): void;
+  setClaudePath(path: string | null): void;
+  refreshNow(): Promise<void>;
+  /** One click: make Claude Code the AI Annoto asks, then ask it now. */
+  enableClaudeCode(): Promise<void>;
+}
+
+/**
+ * Home feed state, kept apart from the workspace store: feed rows are written by
+ * an external AI (MCP) and only touch notes through `captureBlock`.
+ */
+export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
+  return createStore<FeedState>((set, get) => {
+    async function guard(fn: () => Promise<void>): Promise<void> {
+      set({ error: null });
+      try {
+        await fn();
+      } catch (e) {
+        set({ error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+
+    async function convert(id: string, date: string | null): Promise<void> {
+      const item = get().items.find((i) => i.id === id);
+      if (!item) return;
+      const taskId = newId();
+      const block = feedTodoBlock(item, askProject(item, get().items), date, deps.today(), taskId, (name) => deps.findNote?.(name) ?? null);
+      await deps.captureBlock('today', item.title, block);
+      await repo.close(id, 'converted', taskId);
+      await deps.loadTasks();
+      await get().load();
+    }
+
+    return {
+      items: [],
+      syncs: [],
+      error: null,
+      lastDone: null,
+      refresh: { state: 'idle', at: null, error: null },
+      refreshCommand: '',
+      intervalMin: DEFAULT_REFRESH_INTERVAL_MIN,
+      claudePath: null,
+      load: async () => {
+        set({ items: sortFeed(await repo.all()), syncs: await repo.syncs() });
+      },
+      setItems: async (source, raw, clientName) => {
+        const now = nowIso();
+        const { items, rejected, keepIds } = parseFeedItems(raw, now);
+        // A payload that isn't a list at all must not read as "nothing is open any more".
+        const whole = rejected.find((r) => r.index === -1);
+        if (whole) throw new Error(whole.reason);
+        const { removed } = await repo.applySnapshot(source, items, clientName, now, new Set(keepIds));
+        await get().load();
+        const { refresh } = get();
+        if (refresh.state === 'running' && !refresh.done?.includes(source)) {
+          set({ refresh: { ...refresh, done: [...(refresh.done ?? []), source] } });
+        }
+        return { accepted: items.length, removed, rejected };
+      },
+      dismiss: (id) => guard(async () => {
+        const item = get().items.find((i) => i.id === id);
+        await repo.close(id, 'dismissed', null);
+        set({ lastDone: item ? { id, title: item.title, who: item.who } : null });
+        await get().load();
+      }),
+      undoDone: () => guard(async () => {
+        const done = get().lastDone;
+        if (!done) return;
+        await repo.reopen(done.id);
+        set({ lastDone: null });
+        await get().load();
+      }),
+      clearDone: () => set({ lastDone: null }),
+      toDaily: (id) => guard(() => convert(id, null)),
+      toTask: (id, dateIso) => guard(() => convert(id, dateIso)),
+      setRefresh: (status) => set({ refresh: status }),
+      setRefreshConfig: (refreshCommand, intervalMin) => set({ refreshCommand, intervalMin }),
+      setClaudePath: (claudePath) => set({ claudePath }),
+      refreshNow: async () => {
+        try {
+          await deps.runRefresh();
+        } catch (e) {
+          set({ refresh: { state: 'error', at: nowIso(), error: e instanceof Error ? e.message : String(e) } });
+        }
+      },
+      enableClaudeCode: async () => {
+        try {
+          const saved = await deps.enableClaudeCode();
+          set({ refreshCommand: saved.refreshCommand, intervalMin: saved.intervalMin });
+        } catch (e) {
+          set({ refresh: { state: 'error', at: nowIso(), error: e instanceof Error ? e.message : String(e) } });
+          return;
+        }
+        await get().refreshNow();
+      },
+    };
+  });
+}
+
+export type FeedStore = ReturnType<typeof createFeedStore>;

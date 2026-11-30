@@ -1,0 +1,45 @@
+/* ============================================================
+   ANNOTO — ELEVATION
+   Soft, low-contrast shadows. Neutral-tinted, never black.
+   Editorial calm: shadows are felt, not seen.
+   ============================================================ */
+
+:root {
+  --shadow-xs:  0 1px 2px oklch(0.2 0 0 / 0.05);
+  --shadow-sm:  0 1px 3px oklch(0.2 0 0 / 0.06),
+                0 1px 2px oklch(0.2 0 0 / 0.04);
+  --shadow-md:  0 2px 6px oklch(0.2 0 0 / 0.07),
+                0 1px 2px oklch(0.2 0 0 / 0.05);
+  --shadow-lg:  0 8px 24px oklch(0.2 0 0 / 0.10),
+                0 2px 6px oklch(0.2 0 0 / 0.06);
+  --shadow-xl:  0 16px 48px oklch(0.2 0 0 / 0.14),
+                0 4px 12px oklch(0.2 0 0 / 0.08);
+
+  /* Popover / menu — slightly tighter, with hairline */
+  --shadow-popover: 0 6px 20px oklch(0.2 0 0 / 0.12),
+                    0 0 0 1px oklch(0.2 0 0 / 0.05);
+
+  /* Inset for wells / pressed states */
+  --shadow-inset: inset 0 1px 2px oklch(0.2 0 0 / 0.06);
+
+  /* Layers — one scale, so floating UI stacks the same way everywhere */
+  --z-float:   20;  /* toolbars floating over content (selection, block bar) */
+  --z-overlay: 50;  /* modal scrim + dialog */
+  --z-popover: 60;  /* menus, pickers, suggestions — above the dialogs they open from */
+  --z-toast:   70;
+}
+
+[data-theme="dark"] {
+  --shadow-xs:  0 1px 2px oklch(0 0 0 / 0.30);
+  --shadow-sm:  0 1px 3px oklch(0 0 0 / 0.40),
+                0 1px 2px oklch(0 0 0 / 0.30);
+  --shadow-md:  0 2px 8px oklch(0 0 0 / 0.45),
+                0 1px 2px oklch(0 0 0 / 0.35);
+  --shadow-lg:  0 10px 28px oklch(0 0 0 / 0.55),
+                0 2px 6px oklch(0 0 0 / 0.40);
+  --shadow-xl:  0 20px 56px oklch(0 0 0 / 0.62),
+                0 4px 12px oklch(0 0 0 / 0.45);
+  --shadow-popover: 0 8px 24px oklch(0 0 0 / 0.55),
+                    0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-inset: inset 0 1px 2px oklch(0 0 0 / 0.35);
+}

@@ -1,0 +1,83 @@
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+import { seedPreview } from './seed';
+
+/**
+ * Dev-only: `index.html?preview` runs the whole app in a plain browser — real components,
+ * real CSS, synthetic data — so every screen can be looked at without the Tauri shell.
+ * SQL goes to the dev server (vite.preview.ts); the rest of the Rust side is stubbed with
+ * quiet, plausible answers. Never part of a build: main.tsx imports it behind import.meta.env.DEV.
+ */
+
+type Args = Record<string, unknown> | undefined;
+
+async function sql(op: 'execute' | 'select', args: Args): Promise<unknown> {
+  const res = await fetch('/__preview/sql', { method: 'POST', body: JSON.stringify({ op, query: args?.query, values: args?.values }) });
+  const body = (await res.json()) as { ok: boolean; out?: unknown; error?: string };
+  if (!body.ok) throw new Error(body.error);
+  return body.out;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** An ICS UTC stamp `days` from today at local `h:m`. */
+function icsAt(days: number, h: number, m: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(h, m, 0, 0);
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+}
+
+function calendarIcs(): string {
+  const ev = (uid: string, days: number, h: number, m: number, mins: number, summary: string, extra = '') => {
+    const end = new Date(); end.setDate(end.getDate() + days); end.setHours(h, m + mins, 0, 0);
+    return [
+      'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${icsAt(0, 8, 0)}`, `DTSTART:${icsAt(days, h, m)}`,
+      `DTEND:${icsAt(days, end.getHours(), end.getMinutes())}`, `SUMMARY:${summary}`, extra, 'END:VEVENT',
+    ].filter(Boolean).join('\r\n');
+  };
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Annoto preview//EN',
+    ev('e1', 0, 10, 0, 30, 'Design sync', 'LOCATION:https://meet.google.com/abc-defg-hij'),
+    ev('e2', 0, 14, 30, 45, '1:1 with Sam Lee'),
+    ev('e3', 0, 17, 0, 60, 'Website relaunch review', 'LOCATION:Room 4'),
+    ev('e4', 1, 9, 30, 30, 'Weekly planning', 'LOCATION:https://meet.google.com/xyz-abcd-efg'),
+    ev('e5', 2, 12, 0, 60, 'Lunch with Maya'),
+    'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+const CALENDARS = [{ id: 'cal-work', name: 'Work', color: 'blue', host: 'calendar.example.com', address: null }];
+
+function answer(cmd: string, args: Args): unknown {
+  switch (cmd) {
+    case 'plugin:sql|load': return args?.db;
+    case 'plugin:sql|execute': return sql('execute', args);
+    case 'plugin:sql|select': return sql('select', args);
+    case 'calendars_list': return CALENDARS;
+    case 'calendar_fetch': return calendarIcs();
+    case 'ai_settings_get': case 'ai_regenerate_tokens':
+      return { endpoint: null, fullToken: 'preview-full-token', feedToken: 'preview-feed-token', refreshCommand: '', intervalMin: 60 };
+    case 'ai_refresh_status': case 'ai_detect_claude': return null;
+    case 'listen_check':
+      return { supported: true, model: { state: 'ready' }, summaryModel: { state: 'ready' }, permissions: { mic: 'granted', call: 'askable' } };
+    case 'listen_status': return { running: false };
+    // Dictation: its lines are played from the page (plugin:event|emit, "dictation", session 1).
+    case 'dictation_start': return 1;
+    case 'dictation_tidy': return { text: String(args?.text ?? ''), note: null };
+    case 'dictation_edit': return String(args?.text ?? '');
+    case 'dictation_can_type': return true;
+    case 'plugin:app|version': return '0.0.0-preview';
+    // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
+    case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
+    default: return null;
+  }
+}
+
+export async function installAppPreview(): Promise<void> {
+  document.documentElement.classList.add('app-preview');
+  mockWindows('main');
+  mockIPC((cmd, args) => answer(cmd, args as Args), { shouldMockEvents: true });
+  // The preview stands in for the desktop webview: isTauri() must say so, or App boots the web (sync) build.
+  (globalThis as { isTauri?: boolean }).isTauri = true;
+  // `?preview&fresh` on a just-started dev server: a first-run workspace (no synthetic seed).
+  if (!new URLSearchParams(location.search).has('fresh')) await seedPreview();
+}

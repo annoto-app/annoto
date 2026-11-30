@@ -1,0 +1,9 @@
+/* The kept-version banner over a note (ConflictBanner.tsx). */
+.conflict-card { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--border-default); border-left: 3px solid var(--status-warning); border-radius: var(--radius-lg); background: var(--surface-sunken); }
+.conflict-card__text { margin: 0; font: var(--type-ui); color: var(--text-primary); }
+.conflict-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.conflict-card__doc { margin: 0; max-height: 320px; overflow: auto; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); font: var(--type-ui); white-space: pre-wrap; user-select: text; }
+.conflict-card__fields { margin: 0; display: grid; gap: var(--space-1); font: var(--type-ui); }
+.conflict-card__fields div { display: flex; gap: var(--space-2); }
+.conflict-card__fields dt { color: var(--text-secondary); }
+.conflict-card__fields dd { margin: 0; color: var(--text-primary); }

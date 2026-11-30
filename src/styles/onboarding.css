@@ -1,0 +1,160 @@
+/* ---------- first-launch wizard (components/onboarding) ----------
+   Seen once per computer: this is where the app's delight budget goes. The card
+   wears the ocean border beam (as the block toolbar does), an aurora drifts behind
+   it, each step's pieces rise one after another, and a step slides the way the
+   person moves (view transitions where the webview has them; the card morphs
+   between step heights for free). Reduced motion keeps the fades, drops the movement. */
+
+@property --onb-beam { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+
+/* flex + margin:auto centres the card, yet a card taller than the window still scrolls from its top */
+.onb { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; overflow: auto;
+  padding: var(--space-8) var(--space-6); background: var(--surface-app); isolation: isolate; }
+
+/* aurora: two soft blobs of the ocean palette drifting slowly behind the card */
+.onb-aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.onb-aurora > span { position: absolute; width: 56vmax; height: 56vmax; border-radius: var(--radius-round); filter: blur(80px); opacity: .32;
+  animation: onb-drift 24s ease-in-out infinite alternate; }
+.onb-aurora > span:first-child { top: -24vmax; left: -12vmax; background: radial-gradient(closest-side, var(--type-indigo-solid), transparent); }
+.onb-aurora > span:last-child { bottom: -28vmax; right: -14vmax; background: radial-gradient(closest-side, var(--type-teal-solid), transparent); animation-duration: 30s; animation-direction: alternate-reverse; }
+[data-theme="dark"] .onb-aurora > span { opacity: .22; }
+@keyframes onb-drift { to { transform: translate(8vmax, 6vmax) rotate(40deg); } }
+
+.onb-skip { position: fixed; top: var(--space-5); right: var(--space-5); }
+
+/* the card */
+.onb-card { position: relative; flex: none; margin: auto; width: min(600px, 100%); padding: var(--space-8) var(--space-8) var(--space-6);
+  background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl);
+  view-transition-name: onb-card; animation: onb-card-in 560ms var(--ease-out) both; }
+.onb-card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  --_arc: conic-gradient(from var(--onb-beam), transparent 0% 40%, #fff 62% 82%, transparent 96%);
+  background: conic-gradient(from 30deg, var(--type-indigo-solid), var(--type-blue-solid), var(--type-teal-solid), var(--type-violet-solid), var(--type-indigo-solid));
+  -webkit-mask: var(--_arc), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: source-in, xor;
+  mask: var(--_arc), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: intersect, exclude;
+  animation: onb-beam 7s linear infinite; opacity: .85; }
+@keyframes onb-beam { to { --onb-beam: 360deg; } }
+@keyframes onb-card-in { from { opacity: 0; transform: translateY(12px) scale(var(--enter-scale)); filter: blur(6px); } }
+
+/* progress: past steps filled, the current one marked by a pill that slides along */
+.onb-pips { position: relative; display: flex; gap: 8px; margin-bottom: var(--space-6); }
+.onb-pip { width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--border-default); transition: background-color var(--dur-slow) var(--ease-out); }
+.onb-pip--past { background: var(--text-tertiary); }
+.onb-pips__now { position: absolute; left: -3px; top: -2px; width: 12px; height: 10px; border-radius: var(--radius-pill); background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft); transform: translateX(calc(var(--step) * 14px)); transition: transform 420ms var(--ease-out); }
+
+/* each step's pieces rise in order (style="--i: n") */
+.onb-step { display: flex; flex-direction: column; view-transition-name: onb-step; }
+.onb-step > *, .onb-chip, .onb-type, .onb-caps kbd { animation: onb-rise 480ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+.onb-chips .onb-chip { animation-delay: calc(var(--i) * 50ms + 300ms); }
+.onb-types .onb-type { animation-delay: calc(var(--i) * 50ms + 200ms); }
+@keyframes onb-rise { from { opacity: 0; transform: translateY(calc(var(--enter-y) * 3)); } }
+
+.onb-title { margin: 0; font: var(--weight-bold) var(--text-3xl)/1.1 var(--font-display); letter-spacing: var(--tracking-tight); color: var(--text-primary); outline: none; }
+.onb-lede { margin: var(--space-3) 0 0; max-width: 46ch; font: var(--text-md)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
+
+/* welcome */
+.onb-logo { width: 52px; height: 52px; margin-bottom: var(--space-5); border-radius: var(--radius-xl); display: grid; place-items: center;
+  color: var(--accent-on);
+  background: linear-gradient(135deg, var(--type-indigo-solid), var(--type-blue-solid) 55%, var(--type-teal-solid));
+  box-shadow: 0 8px 24px -8px var(--type-indigo-solid); }
+.onb-logo__mark { width: 60%; height: 60%; } /* the app icon's proportion (brand kit) */
+.onb-step > .onb-logo { animation: onb-pop 640ms cubic-bezier(.34, 1.56, .64, 1) 80ms both; }
+@keyframes onb-pop { from { opacity: 0; transform: scale(.6) rotate(-8deg); } }
+.onb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+.onb-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 8px; border-radius: var(--radius-pill);
+  background: var(--_s); color: var(--text-primary); font: var(--weight-medium) var(--text-sm) var(--font-sans); }
+.onb-chip__ic { display: inline-flex; color: var(--_c); }
+.onb-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-8); }
+
+/* types: cards that take their type's colour when chosen */
+.onb-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-6); }
+.onb-type { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 14px 16px; text-align: left; cursor: pointer; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised);
+  transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-instant) var(--ease-out); }
+.onb-type:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.onb-type:active { transform: translateY(.5px); }
+@media (hover: hover) and (pointer: fine) { .onb-type:hover { border-color: var(--border-strong); } }
+.onb-type__ic { grid-row: span 2; width: 36px; height: 36px; border-radius: var(--radius-md); display: grid; place-items: center; background: var(--_s); color: var(--_c);
+  transition: transform var(--dur-base) cubic-bezier(.34, 1.56, .64, 1); }
+.onb-type__t { font: var(--weight-semibold) var(--text-base) var(--font-sans); color: var(--text-primary); }
+.onb-type__h { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.onb-type__check { position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: var(--radius-round); display: grid; place-items: center;
+  background: var(--_c); color: var(--accent-on); opacity: 0; transform: scale(.5);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) cubic-bezier(.34, 1.56, .64, 1); }
+.onb-type[aria-pressed="true"] { border-color: var(--_c); background: color-mix(in oklch, var(--_s) 45%, var(--surface-raised)); box-shadow: 0 0 0 3px var(--_s); }
+.onb-type[aria-pressed="true"] .onb-type__ic { transform: scale(1.08); }
+.onb-type[aria-pressed="true"] .onb-type__check { opacity: 1; transform: scale(1); }
+
+/* capture: the shortcut's keycaps, pressed one after another as if typed */
+.onb-stage { display: grid; place-items: center; margin-top: var(--space-6); padding: var(--space-6) 0; border-radius: var(--radius-xl);
+  background: radial-gradient(120% 90% at 50% 0%, var(--accent-soft), transparent 70%), var(--surface-sunken); }
+.onb-caps { display: inline-flex; gap: 6px; }
+.onb-caps kbd { min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border: 1px solid var(--border-default); border-bottom-width: 2px;
+  border-radius: var(--radius-sm); background: var(--surface-raised); font: var(--weight-medium) var(--text-xs) var(--font-mono); color: var(--text-secondary); }
+.onb-caps--big { gap: 10px; }
+.onb-caps--big kbd { min-width: 56px; height: 56px; padding: 0 14px; border-radius: var(--radius-lg); border-bottom-width: 4px; font-size: var(--text-xl); color: var(--text-primary);
+  box-shadow: var(--shadow-sm); animation: onb-rise 480ms var(--ease-out) both, onb-press 3.2s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 60ms + 240ms), calc(var(--i) * 140ms + 1200ms); }
+@keyframes onb-press { 0%, 14%, 100% { transform: none; border-bottom-width: 4px; } 6% { transform: translateY(3px); border-bottom-width: 1px; background: var(--surface-selected); } }
+.onb-list { margin-top: var(--space-4); }
+.onb-live { min-height: 52px; margin-top: var(--space-3); }
+.onb-wait { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 4px; font: var(--text-sm) var(--font-sans); color: var(--text-tertiary); }
+.onb-wait__dot { width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--accent); animation: onb-breathe 1.6s ease-in-out infinite; }
+@keyframes onb-breathe { 50% { opacity: .3; transform: scale(.7); } }
+.onb-landed { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius-lg);
+  background: var(--status-success-soft); animation: onb-rise 420ms var(--ease-out) both; }
+.onb-landed__ic { grid-row: span 2; width: 28px; height: 28px; border-radius: var(--radius-round); display: grid; place-items: center; background: var(--status-success); color: var(--accent-on);
+  animation: onb-pop 520ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.onb-landed__t { font: var(--weight-semibold) var(--text-sm) var(--font-sans); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onb-landed__s { font: var(--text-xs) var(--font-sans); color: var(--status-success); }
+
+/* connect */
+.onb-sec { margin-top: var(--space-6); }
+.onb-sec + .onb-sec { padding-top: var(--space-5); border-top: 1px solid var(--border-subtle); }
+.onb-sec__t { margin: 0; font: var(--weight-semibold) var(--text-base) var(--font-sans); color: var(--text-primary); }
+.onb-sec__s { margin: 4px 0 0; font: var(--text-sm)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); }
+.onb-sec .settings__sub { margin-top: var(--space-4); }
+
+/* done: the check draws itself inside a ring that ripples out once */
+.onb-done { position: relative; width: 56px; height: 56px; margin-bottom: var(--space-5); border-radius: var(--radius-round); display: grid; place-items: center;
+  background: var(--status-success-soft); color: var(--status-success); }
+.onb-step > .onb-done { animation: onb-pop 600ms cubic-bezier(.34, 1.56, .64, 1) 80ms both; }
+.onb-done::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--status-success); opacity: 0;
+  animation: onb-ripple 900ms var(--ease-out) 320ms both; }
+@keyframes onb-ripple { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+.onb-done path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; animation: onb-draw 420ms var(--ease-out) 260ms both; }
+@keyframes onb-draw { from { stroke-dashoffset: 22; } }
+.onb-tips { display: flex; flex-direction: column; gap: 6px; margin: var(--space-6) 0 0; padding: 0; list-style: none; animation: none; }
+.onb-tip { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--surface-sunken);
+  font: var(--text-sm) var(--font-sans); color: var(--text-primary); animation: onb-rise 480ms var(--ease-out) both; animation-delay: calc(var(--i) * 70ms + 120ms); }
+.onb-tip .onb-caps { min-width: 64px; }
+
+.onb-error { margin: var(--space-4) 0 0; font: var(--text-sm) var(--font-sans); color: var(--status-danger); }
+/* its own transition name: between two steps that have it, it rides the card's bottom edge; when it first appears it waits for the card to grow */
+.onb-foot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-8); view-transition-name: onb-foot; }
+
+/* step changes: the old step leaves and the new one arrives along the direction of travel */
+:root[data-onb-dir]::view-transition-old(root), :root[data-onb-dir]::view-transition-new(root) { animation: none; }
+::view-transition-group(onb-card) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(onb-step) { animation: onb-leave 200ms var(--ease-out) both; }
+::view-transition-new(onb-step) { animation: onb-arrive 420ms var(--ease-out) both; }
+::view-transition-group(onb-foot) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-new(onb-foot):only-child { animation: onb-fade 200ms var(--ease-out) 260ms both; }
+::view-transition-old(onb-foot):only-child { animation: onb-fade 120ms var(--ease-out) reverse both; }
+:root[data-onb-dir="back"]::view-transition-old(onb-step) { animation-name: onb-leave-back; }
+:root[data-onb-dir="back"]::view-transition-new(onb-step) { animation-name: onb-arrive-back; }
+@keyframes onb-leave { to { opacity: 0; transform: translateX(-28px); filter: blur(4px); } }
+@keyframes onb-arrive { from { opacity: 0; transform: translateX(28px); filter: blur(4px); } }
+@keyframes onb-leave-back { to { opacity: 0; transform: translateX(28px); filter: blur(4px); } }
+@keyframes onb-arrive-back { from { opacity: 0; transform: translateX(-28px); filter: blur(4px); } }
+
+@media (max-width: 520px) { .onb-types { grid-template-columns: 1fr; } .onb-card { padding: var(--space-6) var(--space-5) var(--space-5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-aurora > span, .onb-card::before, .onb-wait__dot { animation: none; }
+  .onb-card, .onb-step > *, .onb-chip, .onb-type, .onb-caps kbd, .onb-caps--big kbd, .onb-landed, .onb-tip { animation: onb-fade 240ms var(--ease-out) both; }
+  .onb-step > .onb-logo, .onb-step > .onb-done, .onb-landed__ic { animation: onb-fade 240ms var(--ease-out) both; }
+  .onb-done::after { animation: none; }
+  .onb-done path { animation: none; }
+}
+@keyframes onb-fade { from { opacity: 0; } }

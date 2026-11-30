@@ -1,0 +1,23 @@
+import type { ReactElement } from 'react';
+import { TriCheckbox } from '../../ui/TriCheckbox';
+import type { Row } from '../../../lib/collections/types';
+import type { DisplayRow, SurfaceCtx } from './surfaceTypes';
+
+export function SurfaceCheck({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: SurfaceCtx }): ReactElement | null {
+  if (!ctx.onToggle || !d.state) return null;
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <TriCheckbox state={d.state} onCycle={() => ctx.onToggle!(row)} ariaLabel={d.title || 'Untitled'} />
+    </span>
+  );
+}
+
+export function SurfaceTitle({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: SurfaceCtx }): ReactElement {
+  const cls = 'app-srow__t' + (d.done ? ' done' : '');
+  if (ctx.onNavigate && d.navable) {
+    return <button className={cls + ' link'} title="Open" onClick={() => ctx.onNavigate!(row)}>{d.title}</button>;
+  }
+  return <span className={cls}>{d.title}</span>;
+}
+
+export { DueBadge } from '../../ui/DueBadge';

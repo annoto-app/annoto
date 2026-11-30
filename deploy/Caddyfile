@@ -1,0 +1,18 @@
+# TLS for a sync server with no public address (deploy/start.sh, ANNOTO_DOMAIN set). Let's Encrypt cannot reach such a
+# server for its HTTP challenge, so the certificate comes from a DNS challenge at your DNS provider: ACME_DNS holds the
+# provider's block as its caddy-dns module's README shows it, keys included. Certificates live on the volume, so a
+# restart or a deploy asks for no new one.
+{
+	admin off
+	http_port 8081
+	https_port 8443
+	auto_https disable_redirects
+	storage file_system /data/caddy
+}
+
+{$ANNOTO_DOMAIN} {
+	tls {
+		dns {$ACME_DNS}
+	}
+	reverse_proxy 127.0.0.1:8080
+}

@@ -1,0 +1,57 @@
+/* ============================================================
+   ANNOTO — TYPOGRAPHY
+   Apfel Grotezk (display, editorial character — 400/700 only)
+   Hanken Grotesk (UI + reading workhorse)
+   JetBrains Mono (code, technical metadata)
+   ============================================================ */
+
+:root {
+  /* Families */
+  --font-display: "Apfel Grotezk", "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
+  --font-sans:    "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Weights */
+  --weight-regular:  400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  /* Type scale — fluid-friendly fixed px (rem-based) */
+  --text-2xs:  0.75rem;    /* 12px — same step as xs: sub-UI text is one tier; metadata vs caption differ by colour/weight, not 1px */
+  --text-xs:   0.75rem;    /* 12px — captions, property keys */
+  --text-sm:   0.875rem;   /* 14px — secondary UI, sidebar */
+  --text-base: 1.0625rem;  /* 17px — body / editor default */
+  --text-md:   1.1875rem;  /* 19px — lead paragraph */
+  --text-lg:   1.25rem;    /* 20px — H3 / card title */
+  --text-xl:   1.5rem;     /* 24px — H2 */
+  --text-2xl:  1.9375rem;  /* 31px — H1 */
+  --text-3xl:  2.5rem;     /* 40px — page title */
+  --text-4xl:  3.25rem;    /* 52px — hero / display */
+
+  /* Line heights */
+  --leading-tight:   1.12;  /* display headings */
+  --leading-snug:    1.28;  /* sub-headings */
+  --leading-normal:  1.5;   /* UI text */
+  --leading-relaxed: 1.6;   /* long-form reading (~26px at 16px) */
+
+  /* Letter spacing */
+  --tracking-tight:  -0.02em;
+  --tracking-snug:   -0.01em;
+  --tracking-normal: 0em;
+  --tracking-wide:   0.02em;
+  --tracking-caps:   0.06em;  /* uppercase eyebrows */
+
+  /* Composite roles — font/size/weight/leading bundles */
+  --type-display:   var(--weight-semibold) var(--text-4xl)/var(--leading-tight) var(--font-display);
+  --type-h1:        var(--weight-semibold) var(--text-3xl)/var(--leading-tight) var(--font-display);
+  --type-h2:        var(--weight-semibold) var(--text-2xl)/var(--leading-snug) var(--font-display);
+  --type-h3:        var(--weight-semibold) var(--text-xl)/var(--leading-snug) var(--font-display);
+  --type-h4:        var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-sans);
+  --type-body:      var(--weight-regular) var(--text-base)/var(--leading-relaxed) var(--font-sans);
+  --type-ui:        var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-sans);
+  --type-ui-medium: var(--weight-medium) var(--text-sm)/var(--leading-normal) var(--font-sans);
+  --type-caption:   var(--weight-regular) var(--text-xs)/var(--leading-normal) var(--font-sans);
+  --type-mono:      var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-mono);
+  --type-eyebrow:   var(--weight-semibold) var(--text-2xs)/var(--leading-normal) var(--font-sans); /* + uppercase, --tracking-caps */
+}

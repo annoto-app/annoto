@@ -1,0 +1,26 @@
+import type { AnnotoObject, Tag } from '../../types/domain';
+import type { CollectionDef } from '../collections/types';
+import type { ViewTarget } from './target';
+import { objectLabel } from '../objectLabel';
+
+export interface TabLabelLookups {
+  objects: AnnotoObject[];
+  tags: Tag[];
+  collectionDefs: CollectionDef[];
+}
+
+/** Human label for a tab, resolving names from the catalog. Pure. */
+export function tabLabel(t: ViewTarget, l: TabLabelLookups): string {
+  switch (t.kind) {
+    case 'home': return 'Home';
+    case 'tasks': return 'Tasks';
+    case 'inbox': return 'Inbox';
+    case 'calendar': return 'Calendar';
+    case 'settings': return 'Settings';
+    case 'day': return objectLabel(t.date);
+    case 'object': return objectLabel(l.objects.find((o) => o.id === t.objectId)?.title);
+    case 'tag': return l.tags.find((x) => x.id === t.tagId)?.name ?? 'Tag';
+    case 'collection': return l.collectionDefs.find((d) => d.id === t.collectionId)?.name ?? 'Collection';
+    default: { const _exhaustive: never = t; void _exhaustive; return 'Untitled'; }
+  }
+}

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas and feature requests
+    url: https://github.com/annoto-app/annoto/discussions/new?category=ideas
+    about: Share an idea in Discussions first. Issues track bugs and accepted work.
+  - name: Questions and help
+    url: https://github.com/annoto-app/annoto/discussions/new?category=q-a
+    about: Setting up sync, self-hosting, or anything that is not a bug.
+  - name: A security problem
+    url: https://github.com/annoto-app/annoto/security/advisories/new
+    about: Report it privately, not in a public issue (SECURITY.md).

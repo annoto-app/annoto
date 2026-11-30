@@ -1,0 +1,119 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider, useNav } from '../../stores/NavContext';
+import type { ViewTarget } from '../../lib/nav/target';
+
+let captured: ViewTarget | null = null;
+function NavProbe() { captured = useNav().currentTarget; return null; }
+import { todoBlock } from '../../lib/feed/todo';
+import { createFeedStore } from '../../stores/useFeedStore';
+import { FeedProvider } from '../../stores/FeedContext';
+import { addDays, todayIso } from '../../lib/date/day';
+import { createCalendarStore, type CalendarStore } from '../../stores/useCalendarStore';
+import { CalendarProvider } from '../../stores/CalendarContext';
+import type { CalendarClient } from '../../lib/calendar/client';
+import type { Repos } from '../../lib/db/index';
+import { HomeView } from './HomeView';
+
+
+/** A calendar store with one Work calendar whose cache already holds `meetings` (local times today). */
+async function calendarWith(repos: Repos, meetings: { title: string; from: [number, number]; to: [number, number] }[]): Promise<CalendarStore> {
+  const client: CalendarClient = {
+    list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+    probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+  };
+  const at = ([h, m]: [number, number]) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  await repos.calendar.replace('work', meetings.map((x) => ({
+    key: x.title, calendarId: 'work', start: at(x.from), end: at(x.to), allDay: false, title: x.title, location: null, description: null, attendees: [], videoUrl: null,
+  })), new Date().toISOString());
+  const store = createCalendarStore(repos.calendar, client, { now: () => new Date() });
+  await store.getState().load();
+  return store;
+}
+
+async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith>[1]) {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const s = createWorkspaceStore(repos, pageTypeId);
+  await s.getState().loadObjectTypes();
+  const projectTypeId = await s.getState().createType({ name: 'Project' });
+  const project = await s.getState().createObjectTitled('Apartment move', projectTypeId);
+  await repos.objectDocs.save(project, { type: 'doc', content: [todoBlock({ text: 'Book the movers', url: null, date: addDays(todayIso(), -1) }, todayIso(), 'h1')] });
+  await s.getState().loadObjects();
+  await s.getState().loadTasks();
+  const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  if (withAsk) await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Sam', ask: 'Give me GitHub access' }], 'Claude Code');
+  const home = <NavProvider><NavProbe /><WorkspaceProvider store={s}><FeedProvider store={feed}><HomeView /></FeedProvider></WorkspaceProvider></NavProvider>;
+  render(meetings ? <CalendarProvider store={await calendarWith(repos, meetings)}>{home}</CalendarProvider> : home);
+  return { s, feed };
+}
+
+describe('HomeView', () => {
+  it('renders the briefing in order: date, summary, Waiting on you, Projects in motion — no Today list for now', async () => {
+    await setup(true);
+    await screen.findByText('1 task (1 overdue) and 1 person waiting on you.');
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent);
+    expect(headings[0]).toMatch(/^\w+ \w{3} \d{1,2}$/);
+    expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Waiting on you', 'Projects in motion']);
+    expect(screen.queryByText('Book the movers')).toBeNull();
+  });
+
+  it('the summary counts tasks, overdue and people', async () => {
+    await setup(true);
+    expect(await screen.findByText('1 task (1 overdue) and 1 person waiting on you.')).toBeInTheDocument();
+    expect(screen.getByText('Apartment move 1 overdue')).toBeInTheDocument();
+  });
+
+  it("the summary names today's meetings and the next start; the meetings themselves are listed in the Daily, not here", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 19, 10, 40));
+    try {
+      await setup(true, [{ title: 'Daily standup', from: [9, 30], to: [9, 45] }, { title: 'Orion Pro sync', from: [11, 0], to: [12, 0] }]);
+      expect(await screen.findByText('2 meetings (next at 11:00), 1 task (1 overdue) and 1 person waiting on you.')).toBeInTheDocument();
+      expect(screen.queryByText('Orion Pro sync')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows Annoto projects with no AI configured', async () => {
+    await setup(false);
+    await waitFor(() => expect(screen.getByRole('button', { name: /apartment move.*overdue/i })).toBeInTheDocument());
+    expect(screen.getByText(/connect an ai to see who is waiting on you/i)).toBeInTheDocument();
+  });
+
+  it('no longer shows Keep in mind, Jump back in or Active projects', async () => {
+    await setup(false);
+    await screen.findByRole('heading', { name: /projects in motion/i });
+    expect(screen.queryByText(/keep in mind/i)).toBeNull();
+    expect(screen.queryByText(/jump back in/i)).toBeNull();
+    expect(screen.queryByText(/active projects/i)).toBeNull();
+  });
+
+  it('Connect AI opens Settings at AI', async () => {
+    await setup(false);
+    fireEvent.click(screen.getAllByRole('button', { name: /connect ai/i })[0]);
+    expect(captured).toEqual({ kind: 'settings', section: 'ai' });
+  });
+
+  it('moves to the new day after midnight while it stays open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'], now: new Date(2026, 9, 19, 23, 59, 30) });
+    try {
+      await setup(false);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Monday Oct 19' })).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(screen.getByRole('heading', { level: 1, name: 'Tuesday Oct 20' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+

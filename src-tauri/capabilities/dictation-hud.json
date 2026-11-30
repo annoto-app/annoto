@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dictation-hud",
+  "description": "dictation's floating panel over other apps: events only, no database access",
+  "windows": [
+    "dictation-hud"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

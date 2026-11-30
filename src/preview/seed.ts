@@ -1,0 +1,151 @@
+import { createTauriClient } from '../lib/db/tauriClient';
+import { runMigrations } from '../lib/db/migrations';
+import { createRepos } from '../lib/db/index';
+import { createWorkspaceStore } from '../stores/useWorkspaceStore';
+import { toNodes } from '../lib/mcp/blocks';
+import { newId } from '../lib/db/ids';
+import { todayIso } from '../lib/date/day';
+import type { PropertyDef } from '../types/domain';
+
+/** A day `n` from today, YYYY-MM-DD in local time. */
+function day(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const prop = (name: string, kind: PropertyDef['kind'], extra: Partial<PropertyDef> = {}): PropertyDef => ({ id: newId(), name, kind, ...extra });
+
+/** Synthetic workspace for the browser preview: a few types, linked notes, tasks across
+ *  dates and states, captures, tags and collections. Runs once per dev-server database. */
+export async function seedPreview(): Promise<void> {
+  const client = await createTauriClient();
+  await runMigrations(client);
+  const repos = createRepos(client);
+  const types = await repos.objectTypes.findAll();
+  const pageTypeId = types.find((t) => t.name === 'Page')!.id;
+  const s = createWorkspaceStore(repos, pageTypeId);
+  await s.getState().loadObjectTypes();
+  await s.getState().loadObjects();
+  if (s.getState().objects.length > 0) return; // already seeded on this server
+
+  const st = () => s.getState();
+  const projectStatus = prop('Status', 'label', { choices: ['Todo', 'Doing', 'Done'] });
+  const projectDue = prop('Due', 'date');
+  const personRole = prop('Role', 'text');
+  const personEmail = prop('Email', 'text');
+  const bookAuthor = prop('Author', 'text');
+  const bookRating = prop('Rating', 'number');
+
+  const project = await st().createType({ name: 'Project', icon: 'box', color: 'orange' });
+  const person = await st().createType({ name: 'Person', icon: 'user', color: 'violet' });
+  const book = await st().createType({ name: 'Book', icon: 'book', color: 'amber' });
+  const projectOwner = prop('Owner', 'object', { targetTypeId: person });
+  await st().updateType(project, { properties: [projectStatus, projectDue, projectOwner] });
+  await st().updateType(person, { properties: [personRole, personEmail] });
+  await st().updateType(book, { properties: [bookAuthor, bookRating] });
+  await st().loadObjectTypes();
+
+  const make = async (typeId: string, title: string) => st().createObject(typeId, title);
+  const ada = await make(person, 'Ada Lovelace');
+  const sam = await make(person, 'Sam Lee');
+  const maya = await make(person, 'Maya Chen');
+  const web = await make(project, 'Website relaunch');
+  const kitchen = await make(project, 'Kitchen renovation');
+  const q1 = await make(project, 'Q1 planning');
+  const pragmatic = await make(book, 'The Pragmatic Programmer');
+  const systems = await make(book, 'Thinking in Systems');
+  await make(book, 'A Pattern Language');
+  const reading = await make(pageTypeId, 'Reading list');
+  const garden = await make(pageTypeId, 'Garden plan');
+  const review = await make(pageTypeId, 'Weekly review');
+  await make(pageTypeId, 'Ideas for the offsite');
+  await st().loadObjects();
+
+  const set = (id: string, def: PropertyDef, v: string | number | string[]) => st().setPropertyValue(id, def.id, v);
+  await set(ada, personRole, 'Design lead'); await set(ada, personEmail, 'ada@example.com');
+  await set(sam, personRole, 'Engineer'); await set(sam, personEmail, 'sam@example.com');
+  await set(maya, personRole, 'Product manager');
+  await set(web, projectStatus, 'Doing'); await set(web, projectDue, day(5)); await set(web, projectOwner, [ada]);
+  await set(kitchen, projectStatus, 'Todo'); await set(kitchen, projectDue, day(21)); await set(kitchen, projectOwner, [sam]);
+  await set(q1, projectStatus, 'Done'); await set(q1, projectDue, day(-10));
+  await set(pragmatic, bookAuthor, 'Andrew Hunt, David Thomas'); await set(pragmatic, bookRating, 5);
+  await set(systems, bookAuthor, 'Donella Meadows'); await set(systems, bookRating, 4);
+
+  const titles = new Map(st().objects.map((o) => [o.title.toLowerCase(), { id: o.id, title: o.title }]));
+  const ctx = { today: todayIso(), findNote: (t: string) => titles.get(t.toLowerCase()) ?? null };
+  const write = (id: string, blocks: unknown[]) => st().saveDoc(id, { type: 'doc', content: toNodes(blocks, ctx).nodes });
+
+  await write(web, [
+    { type: 'paragraph', text: 'Ship the new marketing site before the spring campaign. [[Ada Lovelace]] owns design, [[Sam Lee]] the build.' },
+    { type: 'heading', level: 2, text: 'Goals', icon: 'target' },
+    { type: 'bullets', items: ['Cut the homepage load time in half', 'One clear call to action per page', 'Move the blog off the old CMS'] },
+    { type: 'heading', level: 2, text: 'Next steps' },
+    { type: 'tasks', items: [
+      { text: 'Hero copy for the homepage', due: day(-2) },
+      { text: 'Review the new navigation with **Ada**', due: day(0), state: 'doing' },
+      { text: 'Set up redirects for old blog URLs', due: day(3) },
+      { text: 'Pick the analytics provider', state: 'done' },
+    ] },
+    { type: 'decision', name: 'Which CMS for the blog?', options: [
+      { title: 'Keep the old CMS', pros: ['No migration'], cons: ['Slow', 'No previews'] },
+      { title: 'Markdown in the repo', pros: ['Fast', 'Versioned'], cons: ['Editors need Git'] },
+    ], chosen: 'Markdown in the repo', why: 'Speed matters more than the editing UI for now.' },
+    { type: 'tracker', name: 'Pages migrated', value: 7, goal: 12 },
+    { type: 'link', url: 'https://example.com/brand-guidelines', title: 'Brand guidelines', desc: 'Colours, type and logo usage' },
+  ]);
+  await write(kitchen, [
+    { type: 'paragraph', text: 'Budget is fixed; timeline is not. Start after the holidays.' },
+    { type: 'checklist', name: 'Before demolition', items: ['Measure the window', { text: 'Call the plumber', due: day(-1) }, { text: 'Pick tiles for the backsplash', due: day(4) }] },
+    { type: 'quote', text: 'Measure twice, cut once.' },
+  ]);
+  await write(reading, [
+    { type: 'paragraph', text: 'Books to read this winter, roughly in order.' },
+    { type: 'numbered', items: ['[[Thinking in Systems]]', '[[The Pragmatic Programmer]]', 'A Pattern Language'] },
+    { type: 'embed', title: 'The Pragmatic Programmer' },
+  ]);
+  await write(garden, [
+    { type: 'heading', level: 2, text: 'Spring' },
+    { type: 'tasks', items: [{ text: 'Order seeds', due: day(1) }, { text: 'Fix the fence by the shed', due: day(9) }] },
+    { type: 'divider' },
+    { type: 'paragraph', text: 'Tomatoes did *well* in the south bed last year; move the herbs to pots.' },
+  ]);
+  await write(review, [
+    { type: 'heading', level: 2, text: 'What went well', icon: 'pen' },
+    { type: 'bullets', items: ['Shipped the pricing page', 'Kept Friday afternoons free'] },
+    { type: 'heading', level: 2, text: 'What to change', icon: 'history' },
+    { type: 'tasks', items: [{ text: 'Send the quarterly report', due: day(0) }, { text: 'Book the offsite venue', due: day(-4) }] },
+  ]);
+  await write(sam, [{ type: 'paragraph', text: 'Prefers async updates. Working on [[Website relaunch]] and [[Kitchen renovation]].' }]);
+
+  await st().saveDaily(todayIso(), { type: 'doc', content: toNodes([
+    { type: 'paragraph', text: 'Quiet morning. Prep for the [[Website relaunch]] review at 5.' },
+    { type: 'tasks', items: ['Reply to Maya about the offsite', { text: 'Draft the launch email', state: 'doing' }, { text: 'Water the plants', state: 'done' }] },
+  ], ctx).nodes });
+  await st().saveDaily(day(-1), { type: 'doc', content: toNodes([{ type: 'paragraph', text: 'Long day of interviews.' }], ctx).nodes });
+
+  for (const text of ['Look into standing desks', 'Gift idea for Maya: a good fountain pen', 'https://example.com/article-on-calm-software']) {
+    await st().captureToInbox(text);
+  }
+  await st().addTag(web, 'design');
+  await st().addTag(web, 'work');
+  await st().addTag(garden, 'home');
+  await st().addTag(kitchen, 'home');
+  await st().addTag(reading, 'reading');
+
+  const active = await st().createCollectionDef('Active projects');
+  await st().updateCollectionDef(active, {
+    icon: 'box', color: 'orange',
+    source: { entity: 'object', typeIds: [project] },
+    views: [
+      { id: 'v-table', name: 'Table', surface: 'table', cols: ['title', projectStatus.id, projectDue.id, projectOwner.id] },
+      { id: 'v-board', name: 'Board', surface: 'board', group: [projectStatus.id] },
+    ],
+  });
+  const library = await st().createCollectionDef('Library');
+  await st().updateCollectionDef(library, {
+    icon: 'book', color: 'amber',
+    source: { entity: 'object', typeIds: [book] },
+    views: [{ id: 'v-gallery', name: 'Gallery', surface: 'gallery' }, { id: 'v-table', name: 'Table', surface: 'table', cols: ['title', bookAuthor.id, bookRating.id] }],
+  });
+}

@@ -1,0 +1,99 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => null) }));
+import { invoke } from '@tauri-apps/api/core';
+import { keysFor, resetKeys } from '../../lib/keymap/keymap';
+import { KeyboardSection } from './KeyboardSection';
+
+const asMac = () => Object.defineProperty(window.navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6)' });
+const field = (name: RegExp) => screen.getByRole('button', { name });
+const change = field;
+
+beforeEach(() => {
+  localStorage.clear();
+  resetKeys();
+  vi.mocked(invoke).mockReset().mockResolvedValue(null);
+  asMac();
+});
+
+describe('KeyboardSection', () => {
+  it('a shortcut changes to the keys pressed after a click, and is kept', async () => {
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Search or create: ⌘K/));
+    expect(screen.getByText('Type shortcut')).toBeInTheDocument();
+    fireEvent.keyDown(change(/^Search or create: listening/), { key: 'p', code: 'KeyP', metaKey: true });
+    expect(keysFor('search')).toBe('Mod+KeyP');
+    expect(await screen.findByRole('button', { name: /^Search or create: ⌘P/ })).toBeInTheDocument();
+    expect(localStorage.getItem('annoto-keymap')).toContain('Mod+KeyP');
+  });
+
+  it('a clash says what owns the keys and keeps listening; Esc keeps the old ones', () => {
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Search or create: ⌘K/));
+    fireEvent.keyDown(change(/^Search or create: listening/), { key: 't', code: 'KeyT', metaKey: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('⌘T: Already used for New tab');
+    expect(screen.getByText('Type shortcut')).toBeInTheDocument();
+    fireEvent.keyDown(change(/^Search or create: listening/), { key: 'Escape', code: 'Escape' });
+    expect(keysFor('search')).toBe('Mod+KeyK');
+    expect(screen.queryByText('Type shortcut')).toBeNull();
+  });
+
+  it('hears the keys even when the field never got focus (WebKit does not focus a clicked button)', async () => {
+    render(<KeyboardSection />);
+    fireEvent.click(field(/^New tab: ⌘T/));
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.keyDown(document.body, { key: 'Meta', code: 'MetaLeft', metaKey: true });
+    expect([...field(/^New tab: listening/).querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘']);
+    fireEvent.keyDown(document.body, { key: 'y', code: 'KeyY', metaKey: true });
+    expect(keysFor('newTab')).toBe('Mod+KeyY');
+    expect(await screen.findByRole('button', { name: /^New tab: ⌘Y/ })).toBeInTheDocument();
+  });
+
+  it('a click elsewhere stops listening and keeps the keys', () => {
+    render(<KeyboardSection />);
+    fireEvent.click(field(/^New tab: ⌘T/));
+    fireEvent.pointerDown(document.body);
+    expect(field(/^New tab: ⌘T/)).toBeInTheDocument();
+    expect(keysFor('newTab')).toBe('Mod+KeyT');
+  });
+
+  it('shows the modifiers held while listening, as keycaps', () => {
+    render(<KeyboardSection />);
+    fireEvent.click(field(/^New object: ⌘N/));
+    const listening = field(/^New object: listening/);
+    fireEvent.keyDown(listening, { key: 'Meta', code: 'MetaLeft', metaKey: true });
+    fireEvent.keyDown(listening, { key: 'Shift', code: 'ShiftLeft', metaKey: true, shiftKey: true });
+    expect([...listening.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘', '⇧']);
+    fireEvent.keyUp(listening, { key: 'Shift', code: 'ShiftLeft', metaKey: true });
+    expect([...listening.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘']);
+  });
+
+  it('a changed shortcut can go back to its default', async () => {
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Archive the item: E/));
+    fireEvent.keyDown(change(/^Archive the item: listening/), { key: 'x', code: 'KeyX' });
+    expect(keysFor('inboxArchive')).toBe('KeyX');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset Archive the item to E' }));
+    expect(keysFor('inboxArchive')).toBe('KeyE');
+  });
+
+  it('the launcher moves its global shortcut, and says so when another app holds the keys', async () => {
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Launcher, from any app: ⌘⌥A/));
+    fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'Dead', code: 'KeyL', metaKey: true, altKey: true });
+    expect(invoke).toHaveBeenCalledWith('launcher_suspend_shortcut', { suspended: true });
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'super+alt+KeyL' }));
+    await waitFor(() => expect(invoke).toHaveBeenLastCalledWith('launcher_suspend_shortcut', { suspended: false }));
+    await waitFor(() => expect(keysFor('launcher')).toBe('Mod+Alt+KeyL'));
+
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === 'launcher_set_shortcut') throw new Error('Another app uses it');
+      return null;
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /^Launcher, from any app: ⌘⌥L/ }));
+    fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'Dead', code: 'KeyS', metaKey: true, altKey: true });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another app uses it');
+    expect(keysFor('launcher')).toBe('Mod+Alt+KeyL');
+    expect(change(/^Launcher, from any app: listening/)).toBeInTheDocument(); // still listening
+  });
+});

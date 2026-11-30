@@ -1,0 +1,215 @@
+import { describe, it, expect } from 'vitest';
+import { makeMcpDeps } from './testDeps';
+import { REFRESH_HOME_RULES, SERVER_INSTRUCTIONS } from './rules';
+import { extractTodos } from '../editor/doc';
+import { addDays, todayIso } from '../date/day';
+
+describe('MCP tools', () => {
+  it('home_set_items then home_get_items round-trips and includes rules', async () => {
+    const { tool, rpc, feed, session } = await makeMcpDeps();
+    await rpc('initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'Cursor' } });
+    const res = await tool('home_set_items', { source: 'slack', items: [{ external_id: 'a', title: 'Check build', urgency: 'now' }, { title: 'no id' }] }, 'feed');
+    expect(res).toEqual({ accepted: 1, removed: 0, rejected: [{ index: 1, reason: expect.any(String) }] });
+    expect(feed.getState().syncs[0].clientName).toBe(session.clientName);
+
+    await feed.getState().dismiss(feed.getState().items[0].id);
+    await tool('home_set_items', { source: 'gmail', items: [{ external_id: 'm', title: 'Sign contract', urgency: 'today', rank: 2 }] }, 'feed');
+    const got = await tool('home_get_items', {}, 'feed');
+    expect(got.rules).toBe(REFRESH_HOME_RULES);
+    expect(got.open).toEqual([expect.objectContaining({ source: 'gmail', external_id: 'm', title: 'Sign contract', urgency: 'today', rank: 2, last_activity_at: expect.any(String) })]);
+    expect(got.closed).toEqual([{ source: 'slack', external_id: 'a', closed_at: expect.any(String) }]);
+  });
+
+  it('home_set_items refuses a missing or malformed source', async () => {
+    const { tool } = await makeMcpDeps();
+    expect(await tool('home_set_items', { items: [] })).toMatchObject({ isError: true });
+    expect(await tool('home_set_items', { source: 'Slack Channel!', items: [] })).toMatchObject({ isError: true });
+  });
+
+  it('get_daily returns empty text and creates nothing when the day has no note', async () => {
+    const { tool, workspace } = await makeMcpDeps();
+    const before = workspace.getState().objects.length;
+    expect(await tool('get_daily', { date: '2026-01-02' })).toEqual({ date: '2026-01-02', text: '' });
+    expect(await tool('get_daily')).toEqual({ date: todayIso(), text: '' });
+    expect(workspace.getState().objects.length).toBe(before);
+  });
+
+  it("add_todo appends a dated todo to today's daily", async () => {
+    const { tool, workspace } = await makeMcpDeps();
+    const tomorrow = addDays(todayIso(), 1);
+    const res = await tool('add_todo', { text: 'Reply to Marco', date: tomorrow, url: 'https://slack.com/x' });
+    expect(res).toEqual({ id: expect.any(String) });
+    const st = workspace.getState();
+    const daily = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === todayIso())!;
+    const todo = extractTodos(await st.getDoc(daily.id)).find((t) => t.taskId === res.id);
+    expect(todo).toMatchObject({ text: expect.stringContaining('Reply to Marco'), date: tomorrow });
+    expect(st.tasks.some((t) => t.taskId === res.id)).toBe(true);
+    expect((await tool('get_daily')).text).toContain('Reply to Marco');
+  });
+
+  it('add_todo rejects a malformed date or a non-https url', async () => {
+    const { tool } = await makeMcpDeps();
+    expect(await tool('add_todo', { text: 'x', date: 'Friday' })).toMatchObject({ isError: true });
+    expect(await tool('add_todo', { text: 'x', url: 'javascript:alert(1)' })).toMatchObject({ isError: true });
+    expect(await tool('add_todo', { text: '  ' })).toMatchObject({ isError: true });
+  });
+
+  it('create_object refuses unknown types and Daily Note with isError', async () => {
+    const { tool } = await makeMcpDeps();
+    const unknown = await tool('create_object', { type_name: 'Spaceship', title: 'x' });
+    expect(unknown).toMatchObject({ isError: true, text: expect.stringContaining('Page') });
+    expect(await tool('create_object', { type_name: 'Daily Note', title: 'x' })).toMatchObject({ isError: true });
+  });
+
+  it('create_object, search and get_object work together', async () => {
+    const { tool } = await makeMcpDeps();
+    const { id } = await tool('create_object', { type_name: 'page', title: 'OEM launch plan', text: 'Ship on Friday' });
+    const { results: hits } = await tool('search', { query: 'launch' });
+    expect(hits).toEqual([expect.objectContaining({ id, title: 'OEM launch plan', type: 'Page' })]);
+    expect(await tool('get_object', { id })).toMatchObject({ id, title: 'OEM launch plan', type: 'Page', properties: {}, text: expect.stringContaining('Ship on Friday') });
+    expect(await tool('get_object', { id: 'missing' })).toMatchObject({ isError: true });
+  });
+
+  it('list_tasks filters by state and due date', async () => {
+    const { tool } = await makeMcpDeps();
+    const soon = addDays(todayIso(), 1);
+    const late = addDays(todayIso(), 30);
+    await tool('add_todo', { text: 'Soon', date: soon });
+    await tool('add_todo', { text: 'Late', date: late });
+    const { tasks: due } = await tool('list_tasks', { state: 'not_done', due_before: addDays(todayIso(), 2) });
+    expect(due.map((t: { text: string }) => t.text)).toContain('Soon');
+    expect(due.map((t: { text: string }) => t.text)).not.toContain('Late');
+    expect(due[0]).toEqual(expect.objectContaining({ id: expect.any(String), state: 'open', source_title: expect.any(String) }));
+  });
+
+  it('capture_inbox files a new inbox object', async () => {
+    const { tool, workspace } = await makeMcpDeps();
+    expect(await tool('capture_inbox', { title: 'Idea from Slack', text: 'details' })).toEqual({ ok: true });
+    expect(workspace.getState().inboxObjects.map((o) => o.title)).toContain('Idea from Slack');
+  });
+
+  it('home_set_items with a malformed items field is an error and writes nothing', async () => {
+    const { tool, feed } = await makeMcpDeps();
+    await tool('home_set_items', { source: 'slack', items: [{ external_id: 'a', title: 'Keep me' }] });
+    expect(await tool('home_set_items', { source: 'slack', items: 'oops' })).toMatchObject({ isError: true, text: expect.stringMatching(/array/) });
+    expect(feed.getState().items.map((i) => i.title)).toEqual(['Keep me']);
+  });
+
+  it('home_get_items lists known ClickUp projects for reuse', async () => {
+    const { tool } = await makeMcpDeps();
+    await tool('home_set_items', { source: 'clickup', items: [
+      { kind: 'project', external_id: 'orion-pro', name: 'Orion Pro' },
+      { kind: 'task', external_id: '86x', title: 'Pricing page', project_id: 'orion-pro' },
+    ] }, 'feed');
+    const got = await tool('home_get_items', {}, 'feed');
+    expect(got.known_projects).toEqual([{ external_id: 'orion-pro', name: 'Orion Pro' }]);
+  });
+
+  it('home_set_items schema accepts kind and the new fields', async () => {
+    const { rpc } = await makeMcpDeps();
+    const list = await rpc('tools/list', {}, 'feed');
+    const setItems = list.result.tools.find((t: { name: string }) => t.name === 'home_set_items');
+    const fields = Object.keys(setItems.inputSchema.properties.items.items.properties);
+    expect(fields).toEqual(expect.arrayContaining(['kind', 'who_org', 'ask', 'related', 'key', 'status', 'reason', 'project_id', 'project_name', 'name', 'open_count', 'overdue_count', 'next_due', 'top_tasks', 'excerpt']));
+    expect(setItems.inputSchema.properties.items.items.required).toEqual(['external_id']);
+  });
+
+  describe('rich objects', () => {
+    async function withProps() {
+      const ctx = await makeMcpDeps();
+      const st = ctx.workspace.getState();
+      const typeId = await st.createType({ name: 'Plan' });
+      await st.updateType(typeId, { properties: [
+        { id: 'p-type', name: 'Type', kind: 'label', choices: ['Work', 'Personal'] },
+        { id: 'p-start', name: 'Start', kind: 'date' },
+      ] });
+      expect(ctx.workspace.getState().error).toBeNull();
+      return ctx;
+    }
+
+    it('create_object builds native blocks, sets properties and returns task ids', async () => {
+      const { tool, workspace } = await withProps();
+      const target = await tool('create_object', { type_name: 'Page', title: 'Taxes' });
+      const res = await tool('create_object', {
+        type_name: 'Plan', title: 'Finances',
+        properties: { type: 'Personal', Start: '2026-11-24' },
+        blocks: [
+          { type: 'heading', text: 'Goals', icon: 'target' },
+          { type: 'paragraph', text: 'See [[Taxes]] and **net**' },
+          { type: 'tasks', items: [{ text: 'F24', due: '2026-11-30' }, 'IMU'] },
+          { type: 'decision', name: 'Silver', options: [{ title: 'Keep', pros: ['zero taxes'] }, { title: 'Sell' }], chosen: 'Keep', why: 'deferral' },
+        ],
+      });
+      expect(res.task_ids).toHaveLength(2);
+      const st = workspace.getState();
+      const o = st.objects.find((x) => x.id === res.id)!;
+      expect(o.properties).toMatchObject({ 'p-type': 'Personal', 'p-start': '2026-11-24' });
+      const doc = await st.getDoc(res.id);
+      const json = JSON.stringify(doc);
+      expect(doc.content!.map((n: { type: string }) => n.type)).toEqual(['heading', 'paragraph', 'taskList', 'decision']);
+      expect(json).toContain(`"targetId":"${target.id}"`);
+      expect(json).toContain('"date":"2026-11-30"');
+      expect(doc.content![3].attrs!.chosen).toBe('a');
+    });
+
+    it('rejects bad blocks and properties without creating anything', async () => {
+      const { tool, workspace } = await withProps();
+      const before = workspace.getState().objects.length;
+      expect(await tool('create_object', { type_name: 'Page', title: 'x', blocks: [{ type: 'table' }] })).toMatchObject({ isError: true });
+      expect(await tool('create_object', { type_name: 'Page', title: 'x', blocks: [{ type: 'tasks', items: [{ text: 'a', due: 'tomorrow' }] }] })).toMatchObject({ isError: true });
+      expect(workspace.getState().objects.length).toBe(before);
+      const bad = await tool('create_object', { type_name: 'Plan', title: 'y', properties: { Type: 'Hobby' } });
+      expect(bad).toMatchObject({ isError: true });
+      expect(bad.text).toContain('Work, Personal');
+    });
+
+    it('update_object renames, appends and replaces', async () => {
+      const { tool, workspace } = await withProps();
+      const { id } = await tool('create_object', { type_name: 'Plan', title: 'A', blocks: [{ type: 'paragraph', text: 'uno' }] });
+      await tool('update_object', { id, title: 'B', properties: { Type: 'Work' }, blocks: [{ type: 'divider' }] });
+      let st = workspace.getState();
+      expect(st.objects.find((o) => o.id === id)!.title).toBe('B');
+      expect((await st.getDoc(id)).content!.map((n: { type: string }) => n.type)).toEqual(['paragraph', 'horizontalRule']);
+      await tool('update_object', { id, mode: 'replace', blocks: [{ type: 'quote', text: 'new' }] });
+      st = workspace.getState();
+      expect((await st.getDoc(id)).content!.map((n: { type: string }) => n.type)).toEqual(['blockquote']);
+      expect(await tool('update_object', { id: 'nope' })).toMatchObject({ isError: true });
+    });
+
+    it('update_task changes state and due, and clears due', async () => {
+      const { tool } = await makeMcpDeps();
+      const { id, task_ids } = await tool('create_object', { type_name: 'Page', title: 'T', blocks: [{ type: 'tasks', items: ['a', { text: 'b', due: '2026-12-01' }] }] });
+      expect(await tool('update_task', { id: task_ids[0], state: 'done', due: '2026-12-16' })).toMatchObject({ state: 'done', due: '2026-12-16' });
+      expect(await tool('update_task', { id: task_ids[1], due: null })).toMatchObject({ due: null });
+      const { tasks } = await tool('list_tasks', {});
+      const mine = tasks.filter((t: { object_id: string }) => t.object_id === id);
+      expect(mine.find((t: { id: string }) => t.id === task_ids[1]).date).toBeNull();
+      expect(await tool('update_task', { id: task_ids[0] })).toMatchObject({ isError: true });
+      expect(await tool('update_task', { id: 'nope', state: 'done' })).toMatchObject({ isError: true });
+    });
+    it('create_object builds numbered lists, trackers, link previews and embeds', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const target = await tool('create_object', { type_name: 'Page', title: 'Taxes' });
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'X', blocks: [
+        { type: 'numbered', items: ['uno', 'due'] },
+        { type: 'tracker', name: 'Deadlines', value: 1, goal: 4 },
+        { type: 'link', url: 'https://example.com', title: 'Example' },
+        { type: 'embed', title: 'Taxes' },
+      ] });
+      const doc = await workspace.getState().getDoc(id);
+      expect(doc.content!.map((n) => n.type)).toEqual(['orderedList', 'tracker', 'linkPreview', 'objectEmbed']);
+      expect(doc.content![1].attrs).toMatchObject({ value: 1, goal: 4 });
+      expect(doc.content![3].attrs).toEqual({ objectId: target.id });
+      for (const bad of [{ type: 'tracker', name: 't', goal: 0 }, { type: 'tracker', name: 't', value: 108, goal: 5400 }, { type: 'tracker', name: 't', value: 1.5, goal: 4 },{ type: 'link', url: 'http://x' }, { type: 'embed', title: 'Nessuna' }])
+        expect(await tool('create_object', { type_name: 'Page', title: 'y', blocks: [bad] })).toMatchObject({ isError: true });
+    });
+  });
+  it('get_writing_guide serves the guide, and the server instructions point to it within the client limit', async () => {
+    const { tool } = await makeMcpDeps();
+    const { guide } = await tool('get_writing_guide');
+    expect(guide).toContain('governing thought');
+    expect(SERVER_INSTRUCTIONS).toContain('get_writing_guide');
+    expect(SERVER_INSTRUCTIONS.length).toBeLessThan(2048); // Claude Code truncates instructions at 2,048 chars
+  });
+});
+

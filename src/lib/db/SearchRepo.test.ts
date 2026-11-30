@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { createTestClient } from './testClient';
+import { runMigrations } from './migrations';
+import { createSearchRepo } from './SearchRepo';
+
+async function repo() {
+  const db = createTestClient();
+  await runMigrations(db);
+  return createSearchRepo(db);
+}
+
+describe('SearchRepo', () => {
+  it('indexes and finds by title and body', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'a', title: 'Q3 Launch', body: 'pricing and marketing' });
+    await s.indexObject({ objectId: 'b', title: 'Notes', body: 'random text' });
+    expect((await s.search('launch')).map((h) => h.objectId)).toContain('a');
+    const byBody = await s.search('pricing');
+    expect(byBody.map((h) => h.objectId)).toContain('a');
+    expect(byBody.map((h) => h.objectId)).not.toContain('b');
+  });
+  it('matches a prefix', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'a', title: 'Launch plan', body: '' });
+    expect((await s.search('lau')).map((h) => h.objectId)).toContain('a');
+  });
+  it('reindex (delete+insert) is idempotent and updates content', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'a', title: 'Old', body: '' });
+    await s.indexObject({ objectId: 'a', title: 'New', body: '' });
+    expect((await s.search('New')).length).toBe(1);
+    expect((await s.search('Old')).length).toBe(0);
+  });
+  it('removeObject drops it', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'a', title: 'Gone', body: '' });
+    await s.removeObject('a');
+    expect((await s.search('Gone')).length).toBe(0);
+  });
+  it('blank query returns []', async () => {
+    const s = await repo();
+    expect(await s.search('   ')).toEqual([]);
+  });
+  it('reindexAll rebuilds from rows', async () => {
+    const s = await repo();
+    await s.reindexAll([{ objectId: 'a', title: 'Alpha', body: '' }, { objectId: 'b', title: 'Beta', body: '' }]);
+    expect(await s.count()).toBe(2);
+    expect((await s.search('Beta')).map((h) => h.objectId)).toEqual(['b']);
+  });
+});

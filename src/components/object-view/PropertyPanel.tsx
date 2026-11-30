@@ -1,0 +1,41 @@
+import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { useNav } from '../../stores/NavContext';
+import type { AnnotoObject } from '../../types/domain';
+import { getValue } from '../../lib/types/propertyValues';
+import { PropertyValueRow } from './PropertyValueRow';
+import { useMeetingPeople } from './useMeetingPeople';
+
+interface Props {
+  object: AnnotoObject;
+}
+
+export function PropertyPanel({ object }: Props) {
+  const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
+  const objects = useWorkspaceSelector((s) => s.objects);
+  const setPropertyValue = useWorkspaceSelector((s) => s.setPropertyValue);
+  const searchObjects = useWorkspaceSelector((s) => s.searchObjects);
+  const { openTarget } = useNav();
+  const meetingPeople = useMeetingPeople(object);
+
+  const type = objectTypes.find((t) => t.id === object.typeId) ?? null;
+  if (!type || type.properties.length === 0) return null;
+
+  return (
+    <section aria-label="Properties" className="property-panel">
+      {type.properties.map((def) => (
+        <PropertyValueRow
+          key={def.id}
+          def={def}
+          value={getValue(object.properties, def.id)}
+          onSetValue={(defId, value) => void setPropertyValue(object.id, defId, value)}
+          objects={objects}
+          objectTypes={objectTypes}
+          searchObjects={searchObjects}
+          onNavigate={(id) => openTarget({ kind: 'object', objectId: id })}
+          extra={meetingPeople?.defId === def.id ? meetingPeople.extra : undefined}
+          onRemove={meetingPeople?.defId === def.id ? meetingPeople.onRemove : undefined}
+        />
+      ))}
+    </section>
+  );
+}

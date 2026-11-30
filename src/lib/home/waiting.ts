@@ -1,0 +1,52 @@
+import type { FeedItem, FeedUrgency } from '../feed/types';
+import { sourceLabel } from '../feed/syncLabel';
+
+export interface PersonRow {
+  key: string;
+  who: string;
+  whoOrg: string | null;
+  /** Ordered: the first is the one the row shows. */
+  asks: FeedItem[];
+  /** How long the first ask has been waiting; null when the AI didn't say when it was asked. */
+  waitingMs: number | null;
+  urgent: boolean;
+}
+
+/** Avatar initials: the first letters of the first two words that start with a letter. */
+export function initials(name: string): string {
+  return name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+}
+
+const URGENCY_ORDER: Record<FeedUrgency, number> = { now: 0, today: 1, later: 2 };
+
+const askedAt = (i: FeedItem) => (i.data.kind === 'ask' ? i.data.askedAt : null);
+
+/** Urgency first, then the longest waiting; unknown ask times last. */
+function byUrgencyThenWaiting(a: FeedItem, b: FeedItem): number {
+  return URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (askedAt(a) ?? '9999').localeCompare(askedAt(b) ?? '9999');
+}
+
+/** "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. */
+export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
+  const groups = new Map<string, FeedItem[]>();
+  for (const item of feed) {
+    if (item.status !== 'open' || item.data.kind !== 'ask') continue;
+    // A legacy ask without who stays on its own row rather than merging strangers.
+    const key = item.who ? `who:${item.who.trim().replace(/\s+/g, ' ').toLowerCase()}` : `item:${item.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const rows = [...groups].map(([key, items]): PersonRow => {
+    const asks = [...items].sort(byUrgencyThenWaiting);
+    const first = asks[0];
+    const at = askedAt(first);
+    return {
+      key,
+      who: items[0].who?.trim().replace(/\s+/g, ' ') ?? sourceLabel(first.source),
+      whoOrg: asks.map((a) => (a.data.kind === 'ask' ? a.data.whoOrg : null)).find((o) => o !== null) ?? null,
+      asks,
+      waitingMs: at ? now.getTime() - Date.parse(at) : null,
+      urgent: asks.some((a) => a.urgency === 'now'),
+    };
+  });
+  return rows.sort((a, b) => byUrgencyThenWaiting(a.asks[0], b.asks[0]));
+}

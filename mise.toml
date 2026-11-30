@@ -1,0 +1,4 @@
+[tools]
+# Deps (jsdom → html-encoding-sniffer → @exodus/bytes) require Node with
+# require(esm) support: ^20.19 || ^22.12 || >=24. Pin the latest release.
+node = "26"

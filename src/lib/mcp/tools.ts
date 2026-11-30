@@ -1,0 +1,380 @@
+import type { ProseMirrorJSON } from '../../types/domain';
+import type { TaskState } from '../tasks/types';
+import { newId } from '../db/ids';
+import { docPlainText } from '../editor/doc';
+import { sortFeed } from '../feed/sort';
+import { noteTitled, todoBlock } from '../feed/todo';
+import { appendViaOpenEditor } from '../editor/appendBlocks';
+import { setTodoState } from '../editor/doc';
+import { formatDueLabel } from '../tasks/format';
+import { TASK_STATES } from '../tasks/types';
+import type { PropertyValue } from '../types/propertyValues';
+import { BLOCKS_SCHEMA, BlockInputError, toNodes } from './blocks';
+import { WRITING_GUIDE } from './writingGuide';
+import { REFRESH_HOME_RULES } from './rules';
+import type { McpDeps, McpScope, McpSession } from './protocol';
+
+/** A tool input the caller got wrong — reported as an `isError` tool result, not a protocol error. */
+export class ToolInputError extends Error {}
+
+type Args = Record<string, unknown>;
+
+export interface ToolDef {
+  name: string;
+  description: string;
+  /** `feed` tools are available to both tokens; `full` tools only to the full token. */
+  scope: McpScope;
+  inputSchema: Record<string, unknown>;
+  run(args: Args, deps: McpDeps, session: McpSession): Promise<Record<string, unknown>>;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SOURCE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const SEARCH_LIMIT = 20;
+const TASK_FILTERS = ['open', 'doing', 'done', 'not_done'] as const;
+
+function text(args: Args, key: string, max: number): string {
+  const v = typeof args[key] === 'string' ? (args[key] as string).trim() : '';
+  if (!v) throw new ToolInputError(`${key} is required`);
+  if (v.length > max) throw new ToolInputError(`${key} must be at most ${max} characters`);
+  return v;
+}
+
+function optText(args: Args, key: string, max: number): string | null {
+  return args[key] === undefined || args[key] === null || args[key] === '' ? null : text(args, key, max);
+}
+
+function optDay(args: Args, key: string): string | null {
+  const v = args[key];
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string' || !DAY_RE.test(v)) throw new ToolInputError(`${key} must be YYYY-MM-DD`);
+  return v;
+}
+
+function optHttps(args: Args, key: string): string | null {
+  const v = optText(args, key, 2000);
+  if (v === null) return null;
+  let protocol = '';
+  try {
+    protocol = new URL(v).protocol;
+  } catch {
+    // fall through to the error below
+  }
+  if (protocol !== 'https:') throw new ToolInputError(`${key} must be an https URL`);
+  return v;
+}
+
+function paragraph(value: string): ProseMirrorJSON {
+  return { type: 'paragraph', content: [{ type: 'text', text: value }] };
+}
+
+/** Store writes report failure via state.error instead of throwing; surface it so a failed write is never "ok". */
+async function must(deps: McpDeps, write: Promise<unknown>): Promise<void> {
+  await write;
+  const err = deps.workspace.getState().error;
+  if (err) throw new Error(err);
+}
+
+/** Agent blocks → editor nodes; a bad block is the caller's mistake, reported as isError. */
+function nodesFrom(blocks: unknown, deps: McpDeps): { nodes: ProseMirrorJSON[]; taskIds: string[] } {
+  const st = deps.workspace.getState();
+  try {
+    return toNodes(blocks, { today: deps.today(), findNote: (t) => noteTitled(st.objects, st.dailyNoteTypeId, t) });
+  } catch (e) {
+    if (e instanceof BlockInputError) throw new ToolInputError(e.message);
+    throw e;
+  }
+}
+
+/** Sets properties given by NAME, checked against the type's definitions (null clears one). */
+async function setProperties(deps: McpDeps, objectId: string, raw: unknown): Promise<void> {
+  if (raw === undefined || raw === null) return;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new ToolInputError('properties must be an object of name → value');
+  const st = deps.workspace.getState();
+  const o = st.objects.find((x) => x.id === objectId);
+  const defs = st.objectTypes.find((t) => t.id === o?.typeId)?.properties ?? [];
+  const values: [string, PropertyValue][] = Object.entries(raw as Args).map(([name, v]) => {
+    const def = defs.find((d) => d.name.toLowerCase() === name.toLowerCase());
+    if (!def) throw new ToolInputError(`Unknown property "${name}". Available: ${defs.map((d) => d.name).join(', ') || 'none'}`);
+    if (v === null) return [def.id, null];
+    const bad = (what: string) => new ToolInputError(`${def.name} must be ${what}`);
+    switch (def.kind) {
+      case 'text': if (typeof v !== 'string') throw bad('text'); return [def.id, v];
+      case 'number': if (typeof v !== 'number') throw bad('a number'); return [def.id, v];
+      case 'checkbox': if (typeof v !== 'boolean') throw bad('true or false'); return [def.id, v];
+      case 'date': if (typeof v !== 'string' || !DAY_RE.test(v)) throw bad('YYYY-MM-DD'); return [def.id, v];
+      case 'label': if (typeof v !== 'string' || !(def.choices ?? []).includes(v)) throw bad(`one of ${(def.choices ?? []).join(', ')}`); return [def.id, v];
+      default: throw bad('set in the app (object links are not supported here)');
+    }
+  });
+  for (const [defId, v] of values) await must(deps, st.setPropertyValue(objectId, defId, v)); // all validated before any write
+}
+
+/** The todo's due pill set to `date`, or removed when null. Other todos untouched. */
+function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, today: string): ProseMirrorJSON {
+  const map = (n: ProseMirrorJSON): ProseMirrorJSON => {
+    if (n.type === 'taskItem' && n.attrs?.id === taskId) {
+      const [first, ...rest] = n.content ?? [];
+      const kept = (first?.content ?? []).filter((c) => c.type !== 'dueDate');
+      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: { date, label: formatDueLabel(date, today) } }] : [];
+      return { ...n, content: [{ ...(first ?? { type: 'paragraph' }), content: [...kept, ...pill] }, ...rest] };
+    }
+    return n.content ? { ...n, content: n.content.map(map) } : n;
+  };
+  return map(doc);
+}
+
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
+const str = (description: string) => ({ type: 'string', description });
+const day = (description: string) => ({ type: 'string', pattern: DAY_RE.source, description });
+
+export const TOOLS: ToolDef[] = [
+  {
+    name: 'home_get_items',
+    description: 'Current Home feed: the rules for refreshing it, the open items, the threads the person dismissed or converted (with closed_at), and the project names already known (reuse them).',
+    scope: 'feed',
+    inputSchema: obj({}),
+    async run(_args, deps) {
+      const all = await deps.feedRepo.all();
+      return {
+        rules: REFRESH_HOME_RULES,
+        open: sortFeed(all).map((i) => ({ source: i.source, external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
+        closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: i.source, external_id: i.externalId, closed_at: i.closedAt })),
+        // Reusing these keeps project rows and stored ids stable across runs.
+        known_projects: [...new Map(all.filter((i) => i.data.kind === 'project').map((i) => [i.externalId, { external_id: i.externalId, name: i.title }])).values()],
+      };
+    },
+  },
+  {
+    name: 'home_set_items',
+    description: 'Replace the Home feed items of one source with the complete current list. Items left out are treated as resolved.',
+    scope: 'feed',
+    inputSchema: obj({
+      source: { type: 'string', pattern: SOURCE_RE.source, description: 'The connector\'s name in lowercase, e.g. "slack", "gmail", "linear".' },
+      items: {
+        type: 'array',
+        maxItems: 100,
+        items: obj({
+          kind: { type: 'string', enum: ['ask', 'task', 'project'], description: 'ask = someone waiting on the person (chat, email); task = a task from a tracker; project = what tasks belong to. Omitted = ask.' },
+          external_id: str('Stable id of the thread/conversation/task in its source; for a project, the theme slug (e.g. "orion-pro").'),
+          ask: str('ask: one action-first sentence, the person\'s language, ≤ 120 chars, no ids or status.'),
+          title: str('task: the clean task title (no theme prefix, status or brackets). Items without kind: the ask.'),
+          name: str('project: the theme as written, e.g. "Orion Pro".'),
+          who: str('ask: who is asking (required).'),
+          who_org: str('ask: their company, when it helps.'),
+          related: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'ask: short refs of tracker tasks it is about, e.g. "APP-2510".' },
+          excerpt: str('ask: the key sentence of the original message, verbatim, ≤ 280 chars.'),
+          key: str('task: its key, e.g. "APP-2510".'),
+          status: str('task: its status as the tracker names it.'),
+          reason: { type: 'string', enum: ['due', 'updated', 'mentioned'], description: 'task: why it is on Today.' },
+          project_id: str('task, ask: the slug of its project.'),
+          project_name: str('task, ask: the name of its project.'),
+          open_count: { type: 'integer', description: 'project: all open tasks assigned to the person.' },
+          overdue_count: { type: 'integer', description: 'project: how many of those are overdue.' },
+          next_due: day('project: the nearest due date.'),
+          top_tasks: {
+            type: 'array',
+            maxItems: 5,
+            description: 'project: its most urgent open tasks assigned to the person, most overdue first.',
+            items: obj({ key: str('e.g. "APP-2509".'), title: str('Clean title.'), status: str('As the tracker names it.'), due: day('Due date.'), url: str('https link to the task.') }, ['title']),
+          },
+          where: str('Channel, "DM", list or sprint.'),
+          url: str('https deep link to the item.'),
+          urgency: { type: 'string', enum: ['now', 'today', 'later'] },
+          rank: { type: 'integer', description: 'Order within the same urgency, 0 first.' },
+          occurred_at: str('ask: ISO time the person asked.'),
+          last_activity_at: str('ISO time of the latest activity.'),
+          due: day('Due date, when there is one.'),
+        }, ['external_id']),
+      },
+    }, ['source', 'items']),
+    async run(args, deps, session) {
+      const source = typeof args.source === 'string' ? args.source : '';
+      if (!SOURCE_RE.test(source)) throw new ToolInputError('source must be a lowercase id like "slack"');
+      return { ...(await deps.feed.getState().setItems(source, args.items, session.clientName)) };
+    },
+  },
+  {
+    name: 'search',
+    description: 'Full-text search over the person\'s notes and objects.',
+    scope: 'full',
+    inputSchema: obj({ query: str('Words to search for.') }, ['query']),
+    async run(args, deps) {
+      const st = deps.workspace.getState();
+      const hits = await st.searchHits(text(args, 'query', 200));
+      return {
+        results: hits.slice(0, SEARCH_LIMIT).map((h) => {
+          const typeId = st.objects.find((o) => o.id === h.objectId)?.typeId;
+          return { id: h.objectId, title: h.title, type: st.objectTypes.find((t) => t.id === typeId)?.name ?? null, snippet: h.snippet };
+        }),
+      };
+    },
+  },
+  {
+    name: 'get_object',
+    description: 'One object: title, type, property values by name, and its body as plain text.',
+    scope: 'full',
+    inputSchema: obj({ id: str('Object id from search or list_tasks.') }, ['id']),
+    async run(args, deps) {
+      const st = deps.workspace.getState();
+      const id = text(args, 'id', 200);
+      const o = st.objects.find((x) => x.id === id);
+      if (!o) throw new ToolInputError(`No object with id ${id}`);
+      const type = st.objectTypes.find((t) => t.id === o.typeId);
+      const properties = Object.fromEntries((type?.properties ?? []).map((d) => [d.name, o.properties?.[d.id] ?? null]));
+      return { id: o.id, title: o.title, type: type?.name ?? null, properties, text: docPlainText(await st.getDoc(o.id)) };
+    },
+  },
+  {
+    name: 'list_tasks',
+    description: 'Tasks (todos and task objects), optionally filtered by state and by a due date before a day.',
+    scope: 'full',
+    inputSchema: obj({ state: { type: 'string', enum: [...TASK_FILTERS] }, due_before: day('Only tasks due strictly before this day.') }),
+    async run(args, deps) {
+      const state = args.state ?? 'not_done';
+      if (!TASK_FILTERS.includes(state as (typeof TASK_FILTERS)[number])) throw new ToolInputError(`state must be one of ${TASK_FILTERS.join(', ')}`);
+      const before = optDay(args, 'due_before');
+      await deps.workspace.getState().loadTasks();
+      const matches = (s: TaskState) => (state === 'not_done' ? s !== 'done' : s === state);
+      return {
+        tasks: deps.workspace.getState().tasks
+          .filter((t) => matches(t.state) && (!before || (t.date !== null && t.date < before)))
+          .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, source_title: t.sourceTitle, object_id: t.objectId })),
+      };
+    },
+  },
+  {
+    name: 'get_daily',
+    description: 'A daily note as plain text (today by default). Never creates a note.',
+    scope: 'full',
+    inputSchema: obj({ date: day('The day, default today.') }),
+    async run(args, deps) {
+      const date = optDay(args, 'date') ?? deps.today();
+      const st = deps.workspace.getState();
+      const note = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === date);
+      return { date, text: note ? docPlainText(await st.getDoc(note.id)) : '' };
+    },
+  },
+  {
+    name: 'add_todo',
+    description: 'Append a todo to today\'s daily note, optionally due on a day and linking to a URL.',
+    scope: 'full',
+    inputSchema: obj({ text: str('The todo.'), date: day('Due day.'), url: str('https link.') }, ['text']),
+    async run(args, deps) {
+      const value = text(args, 'text', 500);
+      const date = optDay(args, 'date');
+      const url = optHttps(args, 'url');
+      const id = newId();
+      const st = deps.workspace.getState();
+      await st.captureBlock('today', value, todoBlock({ text: value, url, date }, deps.today(), id));
+      await st.loadTasks();
+      return { id };
+    },
+  },
+  {
+    name: 'capture_inbox',
+    description: 'File a new note in the Inbox for the person to triage.',
+    scope: 'full',
+    inputSchema: obj({ title: str('Note title.'), text: str('Optional body.') }, ['title']),
+    async run(args, deps) {
+      const title = text(args, 'title', 200);
+      const body = optText(args, 'text', 5000);
+      await deps.workspace.getState().captureBlock('inbox', title, body ? paragraph(body) : null);
+      return { ok: true };
+    },
+  },
+  {
+    name: 'create_object',
+    description: 'Read get_writing_guide before writing a body. Create a new object of an existing type (not Daily Note). Body as rich `blocks` (preferred) or plain `text`; `properties` by name. Returns its id and the ids of the todos it created.',
+    scope: 'full',
+    inputSchema: obj({
+      type_name: str('Existing type name, e.g. "Page".'),
+      title: str('Title.'),
+      text: str('Optional plain-text body (ignored when blocks are given).'),
+      blocks: BLOCKS_SCHEMA,
+      properties: { type: 'object', description: 'Property values by name, e.g. {"Type": "Personal", "Start": "2026-11-25"}. Label values must be one of the choices.' },
+    }, ['type_name', 'title']),
+    async run(args, deps) {
+      const st = deps.workspace.getState();
+      const wanted = text(args, 'type_name', 100).toLowerCase();
+      const types = st.objectTypes.filter((t) => t.id !== st.dailyNoteTypeId);
+      const type = types.find((t) => t.name.toLowerCase() === wanted);
+      if (!type) throw new ToolInputError(`Unknown type. Available: ${types.map((t) => t.name).join(', ')}`);
+      const body = optText(args, 'text', 5000);
+      const rich = args.blocks === undefined ? null : nodesFrom(args.blocks, deps); // validate before creating anything
+      const id = await st.createObjectTitled(text(args, 'title', 200), type.id);
+      await setProperties(deps, id, args.properties);
+      if (rich) await must(deps, st.saveDoc(id, { type: 'doc', content: rich.nodes }));
+      else if (body) await must(deps, st.saveDoc(id, { type: 'doc', content: [paragraph(body)] }));
+      return { id, task_ids: rich?.taskIds ?? [] };
+    },
+  },
+  {
+    name: 'update_object',
+    description: 'Read get_writing_guide before writing a body. Change an object (not a daily note): its title, properties by name, and/or its body. Blocks are appended at the end by default; mode "replace" rewrites the whole body. Returns the ids of the todos it created.',
+    scope: 'full',
+    inputSchema: obj({
+      id: str('Object id from search, create_object or list_tasks.'),
+      title: str('New title.'),
+      properties: { type: 'object', description: 'Property values by name; null clears one.' },
+      blocks: BLOCKS_SCHEMA,
+      mode: { type: 'string', enum: ['append', 'replace'], description: 'append (default) or replace the body.' },
+    }, ['id']),
+    async run(args, deps) {
+      const st = deps.workspace.getState();
+      const id = text(args, 'id', 200);
+      const o = st.objects.find((x) => x.id === id);
+      if (!o) throw new ToolInputError(`No object with id ${id}`);
+      if (o.typeId === st.dailyNoteTypeId) throw new ToolInputError('Daily notes are edited with add_todo');
+      const mode = args.mode ?? 'append';
+      if (mode !== 'append' && mode !== 'replace') throw new ToolInputError('mode must be append or replace');
+      const title = optText(args, 'title', 200);
+      const rich = args.blocks === undefined ? null : nodesFrom(args.blocks, deps); // validate before any write
+      if (title) await must(deps, st.renameObject(id, title));
+      await setProperties(deps, id, args.properties);
+      if (rich && mode === 'replace') await must(deps, st.replaceDoc(id, { type: 'doc', content: rich.nodes }));
+      if (rich && mode === 'append' && !appendViaOpenEditor(id, rich.nodes)) {
+        const doc = await st.getDoc(id);
+        await must(deps, st.replaceDoc(id, { ...doc, type: 'doc', content: [...(doc?.content ?? []), ...rich.nodes] }));
+      }
+      return { id, task_ids: rich?.taskIds ?? [] };
+    },
+  },
+  {
+    name: 'update_task',
+    description: 'Change a todo (from list_tasks): its state and/or its due day (null removes the due day).',
+    scope: 'full',
+    inputSchema: obj({
+      id: str('Task id from list_tasks.'),
+      state: { type: 'string', enum: [...TASK_STATES] },
+      due: { type: ['string', 'null'], pattern: DAY_RE.source, description: 'Due day YYYY-MM-DD, or null to remove it.' },
+    }, ['id']),
+    async run(args, deps) {
+      const st = deps.workspace.getState();
+      const id = text(args, 'id', 200);
+      await st.loadTasks();
+      const task = deps.workspace.getState().tasks.find((t) => t.taskId === id);
+      if (!task) throw new ToolInputError(`No task with id ${id}`);
+      if (task.kind === 'object') throw new ToolInputError('This task is an object: change it with update_object properties');
+      const state = args.state ?? null;
+      if (state !== null && !TASK_STATES.includes(state as (typeof TASK_STATES)[number])) throw new ToolInputError(`state must be one of ${TASK_STATES.join(', ')}`);
+      const hasDue = Object.prototype.hasOwnProperty.call(args, 'due');
+      const due = hasDue && args.due !== null ? optDay(args, 'due') : null;
+      if (state === null && !hasDue) throw new ToolInputError('Give state and/or due');
+      let doc = await st.getDoc(task.objectId);
+      if (state !== null) doc = setTodoState(doc, id, state as (typeof TASK_STATES)[number]);
+      if (hasDue) doc = setTodoDue(doc, id, due, deps.today());
+      await must(deps, st.replaceDoc(task.objectId, doc));
+      return { id, state: state ?? task.state, due: hasDue ? due : task.date };
+    },
+  },
+  {
+    name: 'get_writing_guide',
+    description: 'How to write pages in Annoto: logic, plain sentences, AI tells to remove, page shapes, when to use each native block. Read it before create_object or update_object with blocks.',
+    scope: 'full',
+    inputSchema: obj({}),
+    async run() {
+      return { guide: WRITING_GUIDE };
+    },
+  },
+];

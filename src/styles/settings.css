@@ -1,0 +1,120 @@
+/* Settings (spec 2026-10-21 settings §3): the section links on the left, the section on the right,
+   in the Calendars panel's type scale. */
+.app-view--settings .app-doc { max-width: 960px; }
+.settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-8); align-items: start; padding-top: var(--space-4); }
+.settings__nav { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: 1px; }
+.settings__heading { margin: 0 0 var(--space-3) var(--space-2); font: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); color: var(--text-primary); }
+.settings__body { min-width: 0; max-width: 640px; }
+.settings__title { margin: 0 0 var(--space-2); font: var(--type-h3); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
+.settings__sub { margin: var(--space-5) 0 var(--space-2); }
+.settings__text { margin: 0 0 var(--space-3); max-width: 64ch; font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
+.settings__actions { margin-top: var(--space-3); }
+/* Back from a type's page to the list. */
+.settings__back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 var(--space-3) -8px; padding: 4px 10px 4px 4px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font: var(--weight-medium) var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
+.settings__back:hover { background: var(--surface-hover); color: var(--text-primary); }
+.settings__title--type { display: flex; align-items: center; gap: var(--space-3); }
+/* Segmented control (the theme): radios under the hood, one sunken track. */
+.settings__seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); }
+.settings__seg-opt { position: relative; display: inline-flex; align-items: center; height: 26px; padding: 0 var(--space-3); border-radius: calc(var(--radius-md) - 2px); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); cursor: pointer; transition: var(--transition-colors); }
+.settings__seg-opt:hover { color: var(--text-primary); }
+.settings__seg-opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.settings__seg-opt:has(input:checked) { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.settings__seg-opt:has(input:focus-visible) { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+@media (max-width: 760px) {
+  .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .settings__nav { position: static; }
+}
+
+/* Meeting recording: setup rows (a status circle, a name over a quiet line, a state or an action). */
+.setup-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-subtle); }
+.setup-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.setup-row--bare { grid-template-columns: minmax(0, 1fr) auto; }
+.setup-row--icon { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.setup-row__lead { display: inline-flex; }
+/* A row that opens a page: the whole row is the button (stretched), the chevron answers the hover. */
+.setup-row--link { position: relative; }
+.setup-row__hit { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; }
+.setup-row__hit:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.setup-row__chev { color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-standard); }
+.setup-row--link:hover .setup-row__name, .setup-row--link:hover .setup-row__chev { color: var(--text-primary); }
+.setup-row--link:hover .setup-row__chev { transform: translateX(2px); }
+.type-badge { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); font-size: var(--text-md); }
+.type-badge svg { width: 16px; height: 16px; }
+.setup-row__mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--radius-round); font: var(--weight-bold) var(--text-xs) var(--font-sans); }
+.setup-row__mark svg { width: 11px; height: 11px; }
+.setup-row__mark--ok { background: var(--status-success-soft); color: var(--status-success); }
+.setup-row__mark--todo { background: var(--status-warning-soft); color: var(--status-warning); }
+.setup-row__mark--busy { border: 2px solid var(--border-default); border-top-color: var(--text-secondary); animation: setup-spin .9s linear infinite; }
+.setup-row__mark--idle { border: 2px solid var(--border-subtle); }
+@keyframes setup-spin { to { rotate: 360deg; } }
+.setup-row__about { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.setup-row__name { font: var(--weight-semibold) var(--text-sm) var(--font-sans); color: var(--text-primary); }
+.setup-row__line { font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--text-tertiary); }
+.setup-row__end { display: flex; align-items: center; gap: var(--space-1); }
+.setup-row__state { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.setup-row__bar { position: relative; display: block; width: 180px; height: 3px; margin-top: 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+.setup-row__bar > span { position: absolute; inset: 0; border-radius: inherit; background: var(--text-secondary); transform-origin: left center; transition: transform var(--dur-slow) var(--ease-out); }
+.setup-note { margin-top: var(--space-4); font-size: var(--text-xs); color: var(--text-tertiary); }
+
+/* The Test: two live meters in ink, then a verdict per side. */
+.setup-check { padding: var(--space-3) 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.setup-check__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.setup-check__live, .setup-check__result:not(:empty) { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); }
+.setup-meter { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: var(--space-2); }
+.setup-meter__name { font: var(--text-xs) var(--font-sans); color: var(--text-secondary); }
+.setup-meter__bars { display: flex; align-items: center; gap: 3px; height: 14px; }
+.setup-meter__bars i { flex: none; width: 3px; height: 100%; border-radius: var(--radius-pill); background: var(--border-default); transition: background-color var(--dur-instant) linear; }
+.setup-meter__bars i.is-lit { background: var(--text-secondary); }
+.setup-verdict { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: var(--text-sm) var(--font-sans); color: var(--text-primary); }
+.setup-verdict svg { flex: none; width: 14px; height: 14px; color: var(--status-warning); }
+.setup-verdict--ok svg { color: var(--status-success); }
+@media (prefers-reduced-motion: reduce) {
+  .setup-row__mark--busy { animation: none; }
+  .setup-row__bar > span, .setup-meter__bars i { transition: none; }
+}
+
+/* Sync (web): the settled status for screen readers only. */
+.settings__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Sync (web): Lock asks first, in a small dialog centred over the page. */
+.sync-lock { align-items: center; padding: var(--space-4); }
+.sync-lock__card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-popover); }
+.sync-lock__title { margin: 0; font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
+.sync-lock__text { margin: 0; font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
+.sync-lock__error { margin: 0; font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--status-danger); }
+.sync-lock__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* Settings › Sync on the Mac: setting sync up (SyncConnect.tsx). */
+.sync-setup { display: flex; flex-direction: column; gap: var(--space-4); max-width: 420px; }
+.sync-setup__url { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--text-xs); word-break: break-all; }
+.sync-setup .unlock__title { font-size: var(--text-lg); }
+.sync-setup__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+.sync-setup__actions--start { justify-content: flex-start; }
+/* Settings buttons keep their width; the unlock card's forms stretch theirs. */
+.sync-setup > .an-btn, .sync-setup .unlock__form > .an-btn { align-self: flex-start; }
+
+/* Settings › Keyboard: a shortcut is a field of keycaps; listening, it lights up and shows the
+   modifiers held; refused, it shakes (KeyCapture) and turns red; saved, it flashes green. */
+.hotkey-wrap { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* Keyboard lists many short rows: tighter than the other sections' setup rows. */
+.setup-list--compact .setup-row { padding: 6px 0; }
+.hotkey { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 26px; padding: 0 3px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard); }
+.hotkey:hover { border-color: var(--border-strong); }
+.hotkey:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-halo); }
+.hotkey kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--border-default); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--surface-app); font: var(--weight-medium) 11px/1 var(--font-sans); color: var(--text-primary); }
+.hotkey--on { border-color: var(--border-focus); box-shadow: var(--focus-halo); background: var(--accent-soft); }
+.hotkey__ph { padding: 0 6px; color: var(--accent); }
+.hotkey__caret { width: 1.5px; height: 14px; margin-left: 2px; background: var(--accent); animation: hotkey-blink 1s steps(1) infinite; }
+.hotkey--error { border-color: var(--status-danger); box-shadow: 0 0 0 3px color-mix(in oklch, var(--status-danger) 18%, transparent); }
+.hotkey--saved { border-color: var(--status-success); box-shadow: 0 0 0 3px color-mix(in oklch, var(--status-success) 18%, transparent); }
+.hotkey__error { color: var(--status-danger); }
+.hotkey__reset { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; transition: var(--transition-colors); }
+.hotkey__reset:hover { background: var(--surface-hover); color: var(--text-primary); }
+.hotkey--static { min-width: 0; padding: 0; border: 0; background: none; cursor: default; }
+.hotkey--static + .hotkey--static { margin-left: 2px; }
+.hotkey__or { margin-right: 4px; color: var(--text-tertiary); font-weight: var(--weight-regular); }
+@keyframes hotkey-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hotkey__caret { animation: none; } }
+
+/* The web build: a section only the desktop app can run (DesktopOnlySection) and its hint in the section list. */
+.settings__desktop-only { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-sunken); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); }
+.settings__nav-hint { display: inline-flex; color: var(--text-tertiary); }

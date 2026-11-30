@@ -1,0 +1,133 @@
+/* Meeting recording (spec 2026-10-19 meeting recording §4, §4.4): the Record control, the capsule at
+   the top of a Meeting note, the note's right column, and its sign in the sidebar. Red is the sign of recording
+   only — the status red, never Daily's type hue. Motion is transform/opacity, and stops under
+   reduced motion. */
+.rec { margin: 0 0 var(--space-4); font: var(--text-sm)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); }
+.rec svg { flex: none; width: 14px; height: 14px; }
+
+/* The dot: steady when idle; while recording a soft ring breathes out of it. */
+.rec__dot { position: relative; flex: none; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--status-danger); }
+.rec__dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--status-danger); animation: rec-ring 1.8s var(--ease-out) infinite; }
+.rec__dot--idle::after { content: none; }
+@keyframes rec-ring { from { transform: scale(1); opacity: 0.5; } to { transform: scale(2.8); opacity: 0; } }
+.rec__time { font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.rec__link { padding: 0; border: 0; background: none; color: var(--text-link); font: inherit; cursor: pointer; }
+.rec__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.rec__link:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); border-radius: var(--radius-xs); }
+.rec-elsewhere { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Idle: Record, and under it where the transcription happens or the model getting ready. */
+.rec-idle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.rec-idle__hint { font-size: var(--text-xs); color: var(--text-tertiary); }
+.rec-idle__model { display: inline-flex; align-items: center; gap: var(--space-2); }
+.rec-progress { position: relative; width: 88px; height: 3px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-subtle); overflow: hidden; }
+.rec-progress > span { position: absolute; inset: 0; border-radius: inherit; background: var(--text-tertiary); transform-origin: left center; transition: transform var(--dur-slow) var(--ease-out); }
+.rec-idle__pct { font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.rec-idle__warn { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary); }
+.rec-idle__warn > svg { color: var(--status-warning); }
+.rec-error { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--status-danger-soft); font-size: var(--text-xs); color: var(--text-primary); }
+.rec-error > svg { color: var(--status-danger); }
+
+/* Done: a quiet green line with Show and a dismiss, until the next recording. */
+.rec-done { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-lg); background: var(--status-success-soft); color: var(--text-primary); animation: rec-arrive var(--dur-base) var(--ease-out); }
+.rec-done > svg { color: var(--status-success); }
+.rec-done__text { flex: 1; min-width: 0; }
+
+/* The capsule while recording: the launcher's — a pill with the dot pulsing, the time in mono, both
+   sides' voices as red bars flowing right to left, then Stop. */
+.rec-capsule { display: flex; flex-direction: column; gap: var(--space-2); animation: rec-arrive var(--dur-base) var(--ease-out); }
+.rec-capsule__bar { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-2) 0 var(--space-4);
+  border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+.rec-capsule__dot { flex: none; width: 10px; height: 10px; border-radius: var(--radius-round); background: var(--status-danger); animation: rec-pulse 1.2s var(--ease-in-out) infinite; }
+.rec-capsule__dot--still { animation: none; opacity: 0.45; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+.rec-capsule__time { flex: none; min-width: 4ch; font: var(--weight-medium) var(--text-base) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.rec-capsule__state { flex: none; font-weight: var(--weight-medium); color: var(--text-primary); }
+.rec-capsule__wave, .rec-capsule__fill { flex: 1; min-width: 0; }
+.rec-capsule__wave { display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 24px; overflow: hidden; }
+.rec-capsule__wave i { display: block; flex: none; width: 3px; height: 100%; border-radius: var(--radius-pill); background: var(--status-danger); transform-origin: center; transition: transform var(--dur-instant) linear; }
+.an-btn.rec-capsule__stop, .rec-capsule__bar .an-btn { border-radius: var(--radius-pill); }
+@keyframes rec-arrive { from { opacity: 0; transform: translateY(-4px); } }
+
+/* Under the capsule, only what matters now: the model's progress, a warning, the reminder. */
+.rec-capsule__notes { display: flex; flex-direction: column; gap: var(--space-1); padding: 0 var(--space-4); }
+.rec-capsule__warn, .rec-capsule__notice { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--text-xs); }
+.rec-capsule__warn > svg, .rec-capsule__notice > svg { margin-top: 2px; }
+.rec-capsule__warn { padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); background: var(--status-warning-soft); color: var(--text-primary); }
+.rec-capsule__warn > svg { color: var(--status-warning); }
+.rec-capsule__notice { color: var(--text-tertiary); }
+
+/* The right column (as the Daily's): the live transcript while recording, then the summary. */
+.meeting-grid.day-grid { margin-top: 0; }
+.meeting-grid__col { min-width: 0; }
+.day-grid > .meeting-grid__col { padding-right: 44px; }
+.app-view--read .app-doc:has(.meeting-grid.day-grid) { max-width: calc(var(--content-read) + 368px); }
+.meeting-rail { font: var(--text-sm)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); animation: rec-arrive var(--dur-base) var(--ease-out); }
+.meeting-rail h2 { margin: 0; }
+.meeting-rail svg { flex: none; width: 14px; height: 14px; }
+.an-btn.meeting-rail__hide, .an-btn.meeting-rail__again { margin-left: auto; height: 24px; }
+.meeting-rail__quiet { margin: 0; color: var(--text-tertiary); }
+.meeting-rail__busy { animation: rec-pulse 1.6s var(--ease-in-out) infinite; }
+.meeting-rail__summary { margin: 0; color: var(--text-primary); text-wrap: pretty; }
+.an-btn.meeting-rail__make { align-self: flex-start; }
+.meeting-rail__error { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--status-warning-soft); font-size: var(--text-xs); color: var(--text-primary); }
+.meeting-rail__error > svg { margin-top: 2px; color: var(--status-warning); }
+.meeting-rail__error > .an-btn { grid-column: 2; justify-self: start; margin-left: calc(-1 * var(--space-2)); }
+.meeting-moments { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.meeting-moment { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: var(--space-2); }
+.meeting-moment__at { align-self: start; justify-self: start; padding: 1px 6px; margin-left: -6px; border: 0; border-radius: var(--radius-sm); background: none;
+  font: var(--text-xs)/var(--leading-normal) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard); }
+.meeting-moment__at:hover { background: var(--accent-soft); }
+.meeting-moment__at:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+.meeting-moment__title { display: block; font-weight: var(--weight-semibold); color: var(--text-primary); }
+.meeting-moment__line { margin: 0; text-wrap: pretty; }
+@media (max-width: 940px) { .day-grid > .meeting-grid__col { padding-right: 0; } }
+
+/* The conversation: turns with their clock time in the margin; the line being said is lighter. */
+.rec-convo { position: relative; }
+.rec-convo__list { display: flex; flex-direction: column; gap: var(--space-3); max-height: min(68vh, 640px); margin: 0; padding: 0 var(--space-2) var(--space-2) 0; overflow-y: auto; list-style: none; }
+.rec-turn { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--space-2); }
+.rec-turn__at { padding-top: 1px; font: var(--text-2xs)/var(--leading-normal) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.rec-turn__who { display: block; font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+.rec-turn__text { margin: 0; color: var(--text-primary); text-wrap: pretty; }
+.rec-live .rec-turn__text { color: var(--text-tertiary); }
+.rec-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; border-radius: 1px; background: currentColor; animation: rec-blink 1.1s steps(2, start) infinite; }
+@keyframes rec-blink { to { opacity: 0; } }
+.rec-latest { position: absolute; inset: auto 0 var(--space-2); display: flex; justify-content: center; pointer-events: none; animation: rec-arrive var(--dur-fast) var(--ease-out); }
+.an-btn.rec-latest__btn { pointer-events: auto; border-radius: var(--radius-pill); box-shadow: var(--shadow-sm); }
+
+/* Dictation (held shortcut in a note): a small pill floating over the bottom of the window, the
+   capsule's look — dot, state, the microphone's level — and, after, what went wrong with its text. */
+.dictation { position: fixed; left: 50%; bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-toast); transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--space-3); max-width: min(560px, calc(100vw - 2 * var(--space-4))); min-height: 40px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-md);
+  font: var(--text-sm)/var(--leading-normal) var(--font-sans); color: var(--text-primary); animation: dictation-arrive var(--dur-fast) var(--ease-out); }
+.dictation--message { align-items: flex-start; border-radius: var(--radius-xl); padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3); }
+.dictation__dot { flex: none; width: 10px; height: 10px; border-radius: var(--radius-round); background: var(--status-danger); animation: rec-pulse 1.2s var(--ease-in-out) infinite; }
+.dictation__dot--still { animation: none; opacity: 0.45; }
+.dictation__label { flex: none; font-weight: var(--weight-medium); }
+.dictation__level { display: flex; align-items: center; gap: 3px; height: 18px; }
+.dictation__level i { display: block; width: 3px; height: 100%; border-radius: var(--radius-pill); background: var(--status-danger); transform-origin: center; transition: transform var(--dur-instant) linear; }
+.dictation__hint { color: var(--text-tertiary); font-size: var(--text-xs); }
+.dictation .an-btn { flex: none; border-radius: var(--radius-pill); }
+.dictation__icon { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--text-tertiary); }
+.dictation__icon--warn { color: var(--status-warning); }
+.dictation__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; flex: 1; }
+.dictation__text { margin: 0; }
+.dictation__leftover { margin: 0; max-height: 8em; overflow: auto; padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-sunken); white-space: pre-wrap; user-select: text; }
+@keyframes dictation-arrive { from { opacity: 0; transform: translate(-50%, 4px); } }
+/* The floating panel over other apps (dictation-hud.html): a clear window that hugs the pill; the
+   padding is room for its shadow. */
+.dictation-hud { display: inline-block; padding: var(--space-2) var(--space-3) var(--space-4); }
+.dictation-hud .dictation { position: static; transform: none; animation: none; max-width: 560px; }
+html:has(.dictation-hud), html:has(.dictation-hud) body { background: transparent; margin: 0; overflow: hidden; }
+
+/* Settings › Dictation: the dictionary's field and its words. */
+.dictionary__add { display: flex; gap: var(--space-2); align-items: center; }
+.dictionary__words { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) 0 var(--space-3); list-style: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec__dot::after, .rec-caret, .rec-capsule, .rec-capsule__dot, .rec-done, .rec-latest, .meeting-rail, .meeting-rail__busy, .dictation, .dictation__dot { animation: none; }
+  .rec-progress > span, .rec-capsule__wave i, .dictation__level i { transition: none; }
+}

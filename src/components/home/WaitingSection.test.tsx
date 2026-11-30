@@ -1,0 +1,290 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { createFeedStore, type FeedStore } from '../../stores/useFeedStore';
+import { FeedProvider } from '../../stores/FeedContext';
+import { extractTodos } from '../../lib/editor/doc';
+import { addDays, todayIso } from '../../lib/date/day';
+import { SyncControllerContext } from '../../stores/syncController';
+import type { SyncController } from '../../lib/sync/lock';
+import { WaitingSection } from './WaitingSection';
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
+const ask = (id: string, who: string, extra: Record<string, unknown> = {}) => ({ kind: 'ask', external_id: id, who, ask: `Ask ${id}`, occurred_at: hoursAgo(1), ...extra });
+
+async function setup(items?: unknown[]) {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const ws = createWorkspaceStore(repos, pageTypeId);
+  await ws.getState().loadObjects();
+  await ws.getState().loadObjectTypes();
+  const runRefresh = vi.fn(async () => {});
+  const enableClaudeCode = vi.fn(async () => ({ refreshCommand: 'claude -p "go"', intervalMin: 60 }));
+  const feed = createFeedStore(repos.feed, { captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh, enableClaudeCode });
+  if (items) await feed.getState().setItems('slack', items, 'Claude Code');
+  return { ws, feed, repos, runRefresh, enableClaudeCode };
+}
+
+function show(feed: FeedStore, openExternal = vi.fn(), onConnect = vi.fn()) {
+  render(<FeedProvider store={feed}><WaitingSection openExternal={openExternal} onConnect={onConnect} /></FeedProvider>);
+  return { openExternal, onConnect };
+}
+
+const rowOf = (text: string) => screen.getByText(text).closest('li')!;
+
+async function todaysTodos(ws: Awaited<ReturnType<typeof setup>>['ws']) {
+  const st = ws.getState();
+  const daily = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === todayIso())!;
+  return extractTodos(await st.getDoc(daily.id));
+}
+
+describe('WaitingSection', () => {
+  it('one row per person: who, where from at a glance, the ask and waiting time; a click opens the thread: how and when it was asked, the quote, the latest message', async () => {
+    const { feed } = await setup();
+    await feed.getState().setItems('gmail', [
+      ask('m', 'Jordan Blake', { who_org: 'Northwind', ask: 'Fix the ticket #12 status', where: 'Email', related: ['APP-2510'], project_name: 'Harbor', excerpt: 'It still says waiting on customer.', occurred_at: hoursAgo(5), last_activity_at: hoursAgo(2) }),
+    ], 'Claude Code');
+    show(feed);
+    const row = rowOf('Fix the ticket #12 status');
+    const line = within(row).getByRole('button', { name: /jordan blake/i });
+    expect(line).toHaveTextContent(/via Email/);
+    expect(within(row).getByText('5h')).toBeInTheDocument();
+    expect(within(row).queryByText(/Northwind/)).toBeNull();
+    expect(screen.getByRole('heading', { name: /waiting on you/i })).toHaveTextContent('1');
+
+    expect(line).toHaveClass('home-trunc');
+    fireEvent.click(line);
+    expect(line).toHaveAttribute('aria-expanded', 'true');
+    // Open, the whole ask shows: the line wraps instead of cutting it.
+    expect(line).not.toHaveClass('home-trunc');
+    // The thread as a short timeline: how and when it was asked, with the quote; then the latest message.
+    const [asked, latest] = within(row).getAllByRole('listitem').filter((li) => li.classList.contains('home-thread__step'));
+    expect(within(asked).getByText(/^Email · Northwind · .+ · 5 hours ago · APP-2510$/)).toBeInTheDocument();
+    expect(within(asked).getByText('“It still says waiting on customer.”')).toBeInTheDocument();
+    expect(latest).toHaveTextContent('Latest message · 2 hours ago');
+    expect(row.querySelector('dl')).toBeNull();
+  });
+
+  it('labels an ask with the project it is about', async () => {
+    const { feed } = await setup([ask('r', 'Tom', { ask: 'Confirm the knob', project_name: 'Orion Pro' }), ask('n', 'Ada')]);
+    show(feed);
+    expect(within(rowOf('Confirm the knob')).getByText('Orion Pro')).toHaveClass('home-chip--project');
+    expect(within(rowOf('Ask n')).queryByText('Orion Pro')).toBeNull();
+  });
+
+  it('marks waiting of a day or more, in words for screen readers', async () => {
+    const { feed } = await setup([ask('s', 'Robin', { occurred_at: hoursAgo(50) })]);
+    show(feed);
+    const wait = within(rowOf('Ask s')).getByLabelText('waiting 2 days');
+    expect(wait).toHaveClass('home-wait--long');
+    expect(wait).toHaveTextContent('2d');
+  });
+
+  it('"+1" sits by the name, before the ask; a click on the line shows the other asks of the same person', async () => {
+    const { feed } = await setup([ask('a', 'Sam', { urgency: 'now' }), ask('b', 'sam ', { urgency: 'later' })]);
+    show(feed);
+    expect(screen.queryByText('Ask b')).toBeNull();
+    const line = screen.getByRole('button', { name: /sam.*and 1 more/i });
+    expect(within(line).getByText('+1').compareDocumentPosition(within(line).getByText('Ask a')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(line);
+    expect(screen.getByText('Ask b')).toBeInTheDocument();
+  });
+
+  it('caps at 6 people with "+N more"', async () => {
+    const { feed } = await setup(Array.from({ length: 8 }, (_, i) => ask(`p${i}`, `Person ${i}`, { occurred_at: hoursAgo(10 - i) })));
+    show(feed);
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: '+2 more people' }));
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(8);
+  });
+
+  it('Reply opens the source app, and is absent without a link', async () => {
+    const { feed } = await setup([ask('u', 'Marco', { url: 'https://slack.com/u' }), ask('n', 'Ada')]);
+    const { openExternal } = show(feed);
+    fireEvent.click(within(rowOf('Ask u')).getByRole('button', { name: 'Reply in Slack' }));
+    expect(openExternal).toHaveBeenCalledWith('https://slack.com/u');
+    expect(within(rowOf('Ask n')).queryByRole('button', { name: /reply/i })).toBeNull();
+  });
+
+  it('⋯ opens the plan menu; Escape closes it and returns focus to ⋯', async () => {
+    const { feed } = await setup([ask('m', 'Marco')]);
+    show(feed);
+    const more = within(rowOf('Ask m')).getByRole('button', { name: 'More actions' });
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    const menu = within(rowOf('Ask m')).getByRole('group', { name: /plan/i });
+    fireEvent.keyDown(within(menu).getByRole('button', { name: /^today/i }), { key: 'Escape' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveFocus();
+  });
+
+  it('⋯ › Today converts the ask into today\'s note and removes the row', async () => {
+    const { ws, feed } = await setup([ask('d', 'Marco', { ask: 'Check the OEM build' })]);
+    show(feed);
+    const row = rowOf('Check the OEM build');
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^today/i }));
+    await waitFor(() => expect(screen.queryByText('Check the OEM build')).toBeNull());
+    expect((await todaysTodos(ws)).some((t) => t.text === 'Check the OEM build')).toBe(true);
+  });
+
+  it('⋯ › Tomorrow writes a todo dated tomorrow; "Pick a date…" starts at the due date', async () => {
+    const { ws, feed } = await setup([ask('t', 'Marco', { ask: 'Send Thursday slides' }), ask('due', 'Ada', { ask: 'Ship it', due: '2026-12-01' })]);
+    show(feed);
+    const due = rowOf('Ship it');
+    fireEvent.click(within(due).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(within(due).getByRole('button', { name: /pick a date/i }));
+    expect(within(due).getByLabelText('Pick a date')).toHaveValue('2026-12-01');
+    const row = rowOf('Send Thursday slides');
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^tomorrow/i }));
+    await waitFor(() => expect(screen.queryByText('Send Thursday slides')).toBeNull());
+    expect((await todaysTodos(ws)).find((t) => t.text.startsWith('Send Thursday slides'))?.date).toBe(addDays(todayIso(), 1));
+  });
+
+  it('Done removes the row and offers Undo, which brings it back; a failing action shows an alert instead', async () => {
+    const { feed, repos } = await setup([ask('x', 'Marco', { ask: 'Read the RFC' })]);
+    show(feed);
+    fireEvent.click(within(rowOf('Read the RFC')).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByText('Read the RFC')).toBeNull());
+    const toast = screen.getByRole('status');
+    expect(toast).toHaveTextContent('Marco · done');
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Read the RFC')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+
+    const failing = createFeedStore({ ...repos.feed, close: async () => { throw new Error('disk full'); } }, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+    await failing.getState().setItems('slack', [ask('y', 'Ada', { ask: 'Approve it' })], null);
+    show(failing);
+    fireEvent.click(within(rowOf('Approve it')).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/disk full/);
+  });
+
+  it('Undo goes away by itself after 5 seconds', async () => {
+    const { feed } = await setup([ask('x', 'Marco', { ask: 'Read the RFC' })]);
+    show(feed);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await act(async () => { await feed.getState().dismiss(feed.getState().items[0].id); });
+    expect(screen.getByRole('status')).toHaveTextContent('Marco · done');
+    try {
+      act(() => vi.advanceTimersByTime(5_000));
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('renders markup in asks as text', async () => {
+    const { feed } = await setup([ask('h', 'Marco', { ask: '<b>bold</b>' })]);
+    show(feed);
+    expect(screen.getByText('<b>bold</b>')).toBeInTheDocument();
+  });
+
+  it('sync line: ↻ runs the command, running shows elapsed and done sources, errors show details', async () => {
+    const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
+    show(feed);
+    act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
+    fireEvent.click(screen.getByRole('button', { name: /^refresh$/i }));
+    await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
+    act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null, done: ['slack'] }));
+    expect(screen.getByText('Asking Claude Code… 0:00 · Slack ✓')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^refresh$/i })).toBeDisabled();
+    act(() => feed.getState().setRefresh({ state: 'error', at: new Date(Date.now() + 1000).toISOString(), error: 'Exited with 127\nclaude: command not found' }));
+    expect(screen.getByText('Last refresh failed')).toBeInTheDocument();
+    expect(screen.getByText(/claude: command not found/)).toBeInTheDocument();
+  });
+
+  it('counts the seconds while a run is going', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      show(feed);
+      act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null }));
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(screen.getByText('Asking your AI… 0:03')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('↻ without a command opens Connect AI; so does the Connect action', async () => {
+    const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
+    const { onConnect } = show(feed);
+    fireEvent.click(screen.getByRole('button', { name: /^refresh$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /connect ai/i }));
+    expect(onConnect).toHaveBeenCalledTimes(2);
+    expect(runRefresh).not.toHaveBeenCalled();
+  });
+
+  describe('on the web build (no MCP server, no refresh command)', () => {
+    const showWeb = (feed: FeedStore) => render(
+      <SyncControllerContext.Provider value={{} as SyncController}>
+        <FeedProvider store={feed}><WaitingSection openExternal={vi.fn()} onConnect={vi.fn()} /></FeedProvider>
+      </SyncControllerContext.Provider>,
+    );
+
+    it('never synced: says the AI connects in the desktop app, with no button that cannot work', async () => {
+      const { feed } = await setup();
+      showWeb(feed);
+      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you')).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it("the desktop app's list shows, without Refresh or Connect AI", async () => {
+      const { feed } = await setup([ask('a', 'Marco')]);
+      showWeb(feed);
+      expect(screen.getByText('Marco')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^refresh$/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /connect ai/i })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('empty states', () => {
+    it('never synced, no command: asks to connect an AI', async () => {
+      const { feed } = await setup();
+      const { onConnect } = show(feed);
+      expect(screen.getByText('Connect an AI to see who is waiting on you')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /connect ai/i })).toHaveLength(1); // the card's, not a second in the header
+      fireEvent.click(screen.getAllByRole('button', { name: /connect ai/i })[0]);
+      expect(onConnect).toHaveBeenCalled();
+    });
+
+    it('Claude Code installed: one click to use it', async () => {
+      const { feed, enableClaudeCode, runRefresh } = await setup();
+      show(feed);
+      act(() => feed.getState().setClaudePath('/opt/homebrew/bin/claude'));
+      fireEvent.click(screen.getByRole('button', { name: /use claude code/i }));
+      await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
+      expect(enableClaudeCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('command set, nothing back yet: ready to ask it', async () => {
+      const { feed, runRefresh } = await setup();
+      show(feed);
+      act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
+      expect(screen.getByText(/ready to ask claude code/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /refresh now/i }));
+      await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
+    });
+
+    it('synced and nobody waiting', async () => {
+      const { feed } = await setup([]);
+      show(feed);
+      expect(screen.getByText('Nobody is waiting on you.')).toBeInTheDocument();
+    });
+
+    it('first run in progress: only the status line', async () => {
+      const { feed } = await setup();
+      show(feed);
+      act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null }));
+      expect(screen.getByText('Asking your AI… 0:00')).toBeInTheDocument();
+      expect(screen.queryByText(/connect an ai to see/i)).toBeNull();
+      expect(screen.queryByText(/nobody is waiting/i)).toBeNull();
+    });
+  });
+});

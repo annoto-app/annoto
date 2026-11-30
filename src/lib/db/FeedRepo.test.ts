@@ -1,0 +1,82 @@
+import { describe, it, expect } from 'vitest';
+import { createTestClient } from './testClient';
+import { runMigrations } from './migrations';
+import { createFeedRepo } from './FeedRepo';
+import type { FeedItemInput } from '../feed/types';
+
+function input(externalId: string, extra: Partial<FeedItemInput> = {}): FeedItemInput {
+  return {
+    externalId, title: `t-${externalId}`, who: 'Marco', where: '#oem', url: 'https://slack.com/x', urgency: 'now', rank: 1,
+    occurredAt: '2026-10-18T08:00:00.000Z', lastActivityAt: '2026-10-18T08:00:00.000Z', due: '2026-10-20',
+    data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null }, ...extra,
+  };
+}
+
+async function setup() {
+  const db = createTestClient();
+  await runMigrations(db);
+  return createFeedRepo(db);
+}
+
+async function setupWithDb() {
+  const db = createTestClient();
+  await runMigrations(db);
+  return { db, repo: createFeedRepo(db) };
+}
+
+describe('FeedRepo', () => {
+  it('applySnapshot round-trips items and records the sync', async () => {
+    const repo = await setup();
+    const res = await repo.applySnapshot('slack', [input('a'), input('b')], 'Claude Code', '2026-10-18T09:00:00.000Z');
+    expect(res).toEqual({ upserted: 2, removed: 0 });
+    const all = await repo.all();
+    expect(all.map((i) => i.externalId).sort()).toEqual(['a', 'b']);
+    expect(all[0]).toMatchObject({ source: 'slack', who: 'Marco', where: '#oem', url: 'https://slack.com/x', urgency: 'now', rank: 1, due: '2026-10-20', status: 'open' });
+    expect(await repo.syncs()).toEqual([{ source: 'slack', lastSyncedAt: '2026-10-18T09:00:00.000Z', clientName: 'Claude Code' }]);
+  });
+
+  it('removes open items missing from the next snapshot', async () => {
+    const repo = await setup();
+    await repo.applySnapshot('slack', [input('a'), input('b')], null);
+    expect(await repo.applySnapshot('slack', [input('a')], null)).toEqual({ upserted: 1, removed: 1 });
+    expect((await repo.all()).map((i) => i.externalId)).toEqual(['a']);
+  });
+
+  it('keeps ids across identical snapshots', async () => {
+    const repo = await setup();
+    await repo.applySnapshot('slack', [input('a')], null);
+    const first = (await repo.all())[0].id;
+    await repo.applySnapshot('slack', [input('a')], null);
+    expect((await repo.all())[0].id).toBe(first);
+  });
+
+  it('close(dismissed) sets status and closedAt', async () => {
+    const repo = await setup();
+    await repo.applySnapshot('slack', [input('a')], null);
+    const id = (await repo.all())[0].id;
+    await repo.close(id, 'dismissed', null, '2026-10-18T10:00:00.000Z');
+    expect((await repo.all())[0]).toMatchObject({ status: 'dismissed', closedAt: '2026-10-18T10:00:00.000Z', convertedRef: null });
+  });
+
+  it('close(converted) stores the reference', async () => {
+    const repo = await setup();
+    await repo.applySnapshot('slack', [input('a')], null);
+    const id = (await repo.all())[0].id;
+    await repo.close(id, 'converted', 'task-1');
+    expect((await repo.all())[0]).toMatchObject({ status: 'converted', convertedRef: 'task-1' });
+  });
+
+  it('round-trips kind data through the JSON column', async () => {
+    const repo = await setup();
+    const data = { kind: 'task' as const, key: 'APP-2510', status: 'in progress', reason: 'mentioned' as const, projectId: 'orion-pro', projectName: 'Orion Pro' };
+    await repo.applySnapshot('clickup', [input('t', { data })], null);
+    expect((await repo.all())[0].data).toEqual(data);
+  });
+
+  it('reads an ask stored before excerpts and projects existed', async () => {
+    const { db, repo } = await setupWithDb();
+    await repo.applySnapshot('slack', [input('a')], null);
+    await db.execute(`UPDATE feed_items SET data = '{"kind":"ask","whoOrg":"Northwind","related":["APP-1"],"askedAt":null}'`);
+    expect((await repo.all())[0].data).toEqual({ kind: 'ask', whoOrg: 'Northwind', related: ['APP-1'], askedAt: null, excerpt: null, projectId: null, projectName: null });
+  });
+});

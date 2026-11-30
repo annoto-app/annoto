@@ -1,0 +1,228 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider } from '../../stores/NavContext';
+import { InboxView } from './InboxView';
+
+async function setup() {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const types = await repos.objectTypes.findAll();
+  const pageTypeId = types.find((t) => t.name === 'Page')!.id;
+  const s = createWorkspaceStore(repos, pageTypeId);
+  await s.getState().loadObjects();
+  await s.getState().loadObjectTypes();
+  await s.getState().loadInbox();
+  return s;
+}
+
+describe('InboxView', () => {
+  // Strategy: real timers + waitFor for async store actions.
+  // vi.useFakeTimers() deadlocks with promise-based store actions (SQLite async).
+  // The 170ms leave delay and 5s toast are short enough that waitFor covers them.
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the captures without an engine-speak query line', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().captureToInbox('Test capture');
+    });
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(await screen.findByText('Test capture')).toBeInTheDocument();
+    expect(screen.queryByText('system query')).toBeNull();
+  });
+
+  it('capture input creates an item on Enter', async () => {
+    const s = await setup();
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    const input = screen.getByPlaceholderText(/capture a thought/i);
+    fireEvent.change(input, { target: { value: 'New idea' } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      // Advance timers past the store async + re-render
+      vi.advanceTimersByTime(500);
+    });
+    expect(await screen.findByText('New idea')).toBeInTheDocument();
+    expect(input).toHaveValue('');
+  });
+
+  it('E archives the focused item (it leaves the list) and toast offers undo', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().captureToInbox('Item to archive');
+    });
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(await screen.findByText('Item to archive')).toBeInTheDocument();
+
+    // Press E to archive item 0 (focused by default)
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'e' });
+      // Advance past 170ms leave animation
+      vi.advanceTimersByTime(200);
+    });
+
+    // Wait for store to remove item from inboxObjects
+    await waitFor(() => {
+      expect(screen.queryByText('Item to archive')).not.toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Toast with 'Archived' and Undo button should appear
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getByText(/archived/i)).toBeInTheDocument();
+
+    // Click Undo → item restores
+    await act(async () => {
+      screen.getByRole('button', { name: /undo/i }).click();
+      vi.advanceTimersByTime(500);
+    });
+    expect(await screen.findByText('Item to archive')).toBeInTheDocument();
+  }, 10000);
+
+  it('T opens the type picker and filing converts + clears from inbox', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().captureToInbox('Type me');
+    });
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(await screen.findByText('Type me')).toBeInTheDocument();
+
+    // Press T to open type picker
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 't' });
+    });
+
+    // Type picker should be open with "File as…" title
+    expect(await screen.findByText('File as…')).toBeInTheDocument();
+
+    // Pick first option in the palette list
+    const paletteDlg = screen.getByRole('dialog', { name: /file as/i });
+    const rows = Array.from(paletteDlg.querySelectorAll('button'));
+    expect(rows.length).toBeGreaterThan(0);
+
+    await act(async () => {
+      rows[0].click();
+      vi.advanceTimersByTime(200);
+    });
+
+    // Wait for store to remove item from inbox
+    await waitFor(() => {
+      expect(screen.queryByText('Type me')).not.toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Toast should show "Filed as X"
+    expect(screen.getByText(/filed as/i)).toBeInTheDocument();
+  }, 10000);
+
+  it('app shortcuts (⌘T, ⌃L) are left to the app: no inbox picker opens', async () => {
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('Leave me'); });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Leave me')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 't', metaKey: true });
+      fireEvent.keyDown(window, { key: 'l', ctrlKey: true });
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('L opens the link picker, filtering objects, and links + clears', async () => {
+    const s = await setup();
+    // Create a capture item
+    await act(async () => {
+      await s.getState().captureToInbox('Link me');
+    });
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(await screen.findByText('Link me')).toBeInTheDocument();
+
+    // Press L to open link picker
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'l' });
+    });
+
+    // Link picker should be open with "Link to…" title
+    expect(await screen.findByText('Link to…')).toBeInTheDocument();
+
+    // Filter input should be present and focused
+    expect(screen.getByPlaceholderText(/filter objects/i)).toBeInTheDocument();
+
+    // Escape closes the picker
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Link to…')).not.toBeInTheDocument();
+    });
+  }, 10000);
+
+  it('celebrates inbox zero when the last capture was just filed', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().captureToInbox('Last one');
+    });
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(await screen.findByText('Last one')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'e' });
+      vi.advanceTimersByTime(200);
+    });
+    const title = await screen.findByText('Inbox zero', {}, { timeout: 3000 });
+    expect(title.closest('.zero')).toHaveClass('zero--cleared');
+  }, 10000);
+
+  it('an inbox that opens empty shows inbox zero without the celebration', async () => {
+    const s = await setup();
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(screen.getByText('Inbox zero').closest('.zero')).not.toHaveClass('zero--cleared');
+  });
+
+  it('shows inbox zero when empty', async () => {
+    const s = await setup();
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+      </NavProvider>,
+    );
+    expect(screen.getByText('Inbox zero')).toBeInTheDocument();
+    expect(screen.getByText(/everything is filed/i)).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,40 @@
+/* ============================================================
+   ANNOTO — base layer
+   Minimal element defaults so specimens & kits inherit
+   tokens without per-file boilerplate.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font: var(--type-body);
+  color: var(--text-primary);
+  background: var(--surface-app);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv01";
+}
+
+/* Balanced headings (no orphan word on a second line) and paragraphs that
+   avoid a lone last-line word. Progressive: ignored where unsupported. */
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
+p, li, blockquote { text-wrap: pretty; }
+
+::selection {
+  background: var(--selection-bg);
+}
+
+code, pre, kbd, samp {
+  font-family: var(--font-mono);
+  font-feature-settings: normal;
+}
+
+a { color: var(--text-link); }
+
+:focus-visible {
+  outline: var(--ring-width) solid var(--border-focus);
+  outline-offset: var(--ring-offset);
+}

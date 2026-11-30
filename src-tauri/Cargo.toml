@@ -1,0 +1,66 @@
+[package]
+name = "app"
+version = "0.1.0"
+description = "Annoto — an object-based, local-first knowledge management app"
+authors = ["Luigi Barbato"]
+license = "MIT"
+repository = "https://github.com/annoto-app/annoto"
+edition = "2021"
+rust-version = "1.91"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.2", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+base64 = "0.22"
+sha2 = "0.10"
+# Meeting recording (spec 2026-10-19, revised 2026-10-20 §3): the speech engine, echo, audio file.
+sherpa-onnx = "1.13.8"
+sonora = "0.2"
+unsafe-libopus = "0.2"
+webm = "2.2"
+cpal = "0.18.2"
+# Waiting for the summary engine to start (already in the tree through tauri).
+tokio = { version = "1", features = ["time"] }
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.11.2", features = ["macos-private-api", "tray-icon"] }
+tauri-plugin-log = "2"
+tauri-plugin-sql = { version = "2.4.0", features = ["sqlite"] }
+# ~2.5: newer releases need @tauri-apps/api / tauri 2.12.
+tauri-plugin-opener = "~2.5"
+tiny_http = "0.12"
+# HTTPS for calendar links (spec 2026-10-19 §5); already in the tree through tauri.
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+getrandom = "0.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+# ~2.4: 2.5 needs tauri 2.12.
+tauri-plugin-single-instance = "~2.4"
+# Updates from GitHub Releases (src/updates.rs). ~2.12: 2.13 needs tauri 2.12.
+tauri-plugin-updater = "~2.12"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The call is the speakers' .monitor source, through PulseAudio's protocol (PipeWire serves it too).
+cpal = { version = "0.18.2", features = ["pulseaudio"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+# NSPasteboard: the launcher's images, dictation's paste; NSWorkspace: the app dictation types into.
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSWorkspace", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSArray", "NSDictionary", "NSString", "NSValue", "NSUUID", "NSProcessInfo"] }
+# The call through a Core Audio process tap (src/listen/tap.rs).
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "objc2", "objc2-foundation", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary"] }
+tauri-nspanel = "2.1"

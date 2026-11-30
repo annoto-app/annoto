@@ -1,0 +1,26 @@
+# The sync server on Fly.io. The app name is yours to pick (Fly's are global), so it is not written here.
+# Setup and deploy: scripts/deploy-fly.sh <app> (idempotent). By hand, with --app <app> on each command:
+# Setup once: fly apps create <app>; fly volumes create annoto_data --size 1 --region fra
+#             fly secrets set ANNOTO_PASSWORD=…   (16+ characters; `openssl rand -base64 24`)
+# Deploy:     fly deploy --ha=false   (one machine: the vault is one SQLite file on one volume)
+primary_region = "fra"
+
+[build]
+
+[mounts]
+  source = "annoto_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Stops when no device is connected; an open Mac keeps it up with its long poll (held 20 s, under Fly's 60 s idle).
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  # 512 MB: a 25 MB attachment is held in memory a few times over while it syncs.
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

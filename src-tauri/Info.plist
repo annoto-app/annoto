@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Annoto uses the microphone to record audio notes and your side of the meetings you record.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Annoto records the call you join so it can write down what is said, on this computer.</string>
+</dict>
+</plist>

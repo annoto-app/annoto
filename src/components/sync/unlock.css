@@ -1,0 +1,10 @@
+.unlock { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: var(--space-6); background: var(--surface-app, var(--surface-sunken)); color: var(--text-primary); }
+.unlock__card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
+.unlock__form { display: flex; flex-direction: column; gap: var(--space-4); }
+.unlock__title { margin: 0; font: var(--weight-semibold) var(--text-xl)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
+.unlock__title:focus { outline: none; }
+.unlock__line { margin: 0; font: var(--type-ui); color: var(--text-secondary); }
+.unlock__note { margin: 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-sunken); font: var(--type-ui); color: var(--text-secondary); }
+.unlock__error { margin: 0; font: var(--type-caption); color: var(--status-danger); }
+.unlock__key { margin: 0; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-sunken); font: var(--type-mono, var(--text-sm) var(--font-mono)); letter-spacing: 0.04em; word-break: break-all; user-select: all; }
+.unlock__sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -1,0 +1,161 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider, useLayout, useNav } from '../../stores/NavContext';
+import { todayIso } from '../../lib/date/day';
+import { SearchPalette } from './SearchPalette';
+
+function TabCount() {
+  const { tabs } = useLayout();
+  return <span data-testid="tabs">{tabs.length}</span>;
+}
+
+function Target() {
+  const { currentTarget } = useNav();
+  return <span data-testid="obj">{currentTarget.kind === 'object' ? currentTarget.objectId : currentTarget.kind}</span>;
+}
+
+function CurrentTarget() {
+  const { currentTarget } = useNav();
+  return (
+    <span data-testid="target">
+      {currentTarget.kind === 'day' ? `day:${currentTarget.date}` : currentTarget.kind}
+    </span>
+  );
+}
+
+async function setup() {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const s = createWorkspaceStore(repos, pageTypeId);
+  const objId = await s.getState().createObject(pageTypeId);
+  await s.getState().renameObject(objId, 'Roadmap');
+  await s.getState().loadObjects();
+  await s.getState().loadObjectTypes();
+  return s;
+}
+
+describe('SearchPalette', () => {
+  it('shows results and navigates on click', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'road' } });
+    const hit = await screen.findByText('Roadmap');
+    fireEvent.click(hit);
+    expect(onClose).toHaveBeenCalled();
+  });
+  it('new-tab mode opens a chosen object in a new tab (does not reuse the active tab)', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><TabCount /><SearchPalette open mode="new-tab" onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    expect(screen.getByTestId('tabs').textContent).toBe('1');
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'road' } });
+    fireEvent.click(await screen.findByText('Roadmap'));
+    expect(screen.getByTestId('tabs').textContent).toBe('2');
+  });
+  it('Escape closes', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    fireEvent.keyDown(screen.getByRole('dialog', { name: /command palette/i }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
+  });
+  it('Capture to today action captures the text and redirects to today', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><CurrentTarget /><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'buy milk' } });
+    fireEvent.click(await screen.findByRole('option', { name: /capture to today/i }));
+    // Redirects to today's daily note once the capture resolves.
+    await waitFor(() => expect(screen.getByTestId('target').textContent).toBe(`day:${todayIso()}`));
+    // And the captured text is indexed for search.
+    await s.getState().runSearch('milk');
+    expect(s.getState().searchResults.length).toBeGreaterThan(0);
+  });
+
+  it('Capture to Inbox action fires when query present and adds unfiled object', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'read Dune' } });
+    fireEvent.click(await screen.findByRole('option', { name: /capture to inbox/i }));
+    await waitFor(() => {
+      const titles = s.getState().inboxObjects.map((o) => o.title);
+      expect(titles).toContain('read Dune');
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+  it('lists recent objects before anything is typed', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    expect(screen.getByText('Recent')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /roadmap/i })).toBeInTheDocument();
+  });
+
+  it('arrow keys move the highlight and Enter opens it', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><Target /><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    const input = screen.getByLabelText(/search/i);
+    fireEvent.change(input, { target: { value: 'road' } });
+    const hit = await screen.findByRole('option', { name: /roadmap/i });
+    expect(hit).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(hit).toHaveAttribute('aria-selected', 'false');
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const id = s.getState().objects.find((o) => o.title === 'Roadmap')!.id;
+    expect(screen.getByTestId('obj').textContent).toBe(id);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('⌘Enter opens the highlighted object in a new tab', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><TabCount /><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    const input = screen.getByLabelText(/search/i);
+    fireEvent.change(input, { target: { value: 'road' } });
+    await screen.findByRole('option', { name: /roadmap/i });
+    fireEvent.keyDown(input, { key: 'Enter', metaKey: true });
+    expect(screen.getByTestId('tabs').textContent).toBe('2');
+  });
+
+  it('creates an object titled with the query when there is one type to choose', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><Target /><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'Launch plan' } });
+    fireEvent.click(await screen.findByRole('option', { name: /create .launch plan./i }));
+    await waitFor(() => expect(s.getState().objects.some((o) => o.title === 'Launch plan')).toBe(true));
+    const id = s.getState().objects.find((o) => o.title === 'Launch plan')!.id;
+    await waitFor(() => expect(screen.getByTestId('obj').textContent).toBe(id));
+  });
+
+  it('asks for the type when there are several, keeping the typed title', async () => {
+    const s = await setup();
+    const taskTypeId = await s.getState().createType({ name: 'Task' });
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    const input = screen.getByLabelText(/search/i);
+    fireEvent.change(input, { target: { value: 'Fix the bug' } });
+    fireEvent.click(await screen.findByRole('option', { name: /create .fix the bug./i }));
+    expect(screen.getByText(/create .fix the bug. as/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Task' }));
+    await waitFor(() => expect(s.getState().objects.find((o) => o.title === 'Fix the bug')?.typeId).toBe(taskTypeId));
+  });
+
+  it('Escape in the type step goes back to the search, not out of the palette', async () => {
+    const s = await setup();
+    await s.getState().createType({ name: 'Task' });
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open view="create" onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    expect(screen.getByRole('option', { name: 'Task' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByLabelText('Title')); // caret in the title, not on the back button
+    fireEvent.keyDown(screen.getByLabelText('Title'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('option', { name: 'Task' })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByLabelText(/search everything/i));
+  });
+});

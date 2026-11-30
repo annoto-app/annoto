@@ -1,0 +1,157 @@
+/* Quick-actions launcher, Spotlight layout: a capsule field on the left, round tools on
+   the right, results in their own card below. The window is clear; everything drawn
+   here is opaque. The padding on .lx is room for the cards' shadow. */
+html, body { background: transparent; }
+body { margin: 0; overflow: hidden; }
+
+.lx {
+  --lx-h: 56px;
+  --lx-card: var(--surface-raised);
+  --lx-edge: var(--border-default);
+  /* Opaque mixes: semantic soft/selected tints are translucent, and here the window
+     behind them is clear, so they'd show the desktop through. */
+  --lx-chip: color-mix(in oklch, var(--text-primary) 6%, var(--lx-card));
+  --lx-hover: color-mix(in oklch, var(--text-primary) 4%, var(--lx-card));
+  box-sizing: border-box; width: 100%; padding: 14px 20px 32px;
+  color: var(--text-primary); font-family: var(--font-sans);
+  -webkit-user-select: none; user-select: none;
+}
+
+/* ── top row ─────────────────────────────────────────────────────── */
+.lx-top { display: flex; align-items: center; }
+
+.lx-field {
+  flex: 1; min-width: 0; height: var(--lx-h); box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 0 10px 0 20px;
+  background: var(--lx-card); border: 1px solid var(--lx-edge); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg);
+}
+/* The field always has focus, so it carries no ring: the ring marks the chosen item only
+   (the same ring as a clicked component in Annoto — a selected card block). */
+.lx-field__glyph { color: var(--text-tertiary); flex: none; }
+.lx-field__input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0;
+  font: var(--weight-regular) var(--text-lg)/1 var(--font-sans); letter-spacing: var(--tracking-snug);
+  color: var(--text-primary); caret-color: var(--accent);
+}
+.lx-field__input::placeholder { color: var(--text-tertiary); }
+
+/* Destination chip: Icon Swap on change. */
+.lx-dest {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; flex: none;
+  border: 0; border-radius: var(--radius-pill); background: var(--lx-chip); cursor: pointer;
+  font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary);
+  transition: var(--transition-colors);
+}
+.lx-dest:hover { background: color-mix(in oklch, var(--text-primary) 10%, var(--lx-card)); color: var(--text-primary); }
+.lx-dest__swap { display: inline-flex; align-items: center; gap: 6px; animation: lx-swap var(--dur-base) var(--ease-out); }
+.lx .k-kbd { height: 18px; background: var(--lx-card); }
+
+/* Expanding Icon Tabs: the keyboard-selected tool opens into a labelled pill, slowly.
+   The mouse only tints (see Tools in parts.tsx), so hovering never reflows the row. */
+.lx-tools {
+  display: flex; gap: 8px; margin-left: 10px; max-width: 420px;
+  transition: max-width var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-standard);
+}
+.lx-tools[data-hidden] { max-width: 0; margin-left: 0; opacity: 0; pointer-events: none; }
+.lx-tool {
+  height: var(--lx-h); min-width: var(--lx-h); box-sizing: border-box; padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  background: var(--lx-card); border: 1px solid var(--lx-edge); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg); color: var(--text-secondary); cursor: pointer;
+  outline: var(--ring-width) solid transparent; outline-offset: var(--ring-offset);
+  transition: background-color var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard),
+              outline-color var(--dur-base) var(--ease-out);
+}
+.lx-tool svg { flex: none; }
+.lx-tool:hover:not(:disabled) { background: var(--lx-hover); color: var(--text-primary); }
+.lx-tool__label {
+  max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+  font: var(--weight-medium) var(--text-sm) var(--font-sans);
+  /* width first, then the words fade in once there's room */
+  transition: max-width var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-standard) 0ms;
+}
+.lx-tool[aria-selected="true"] { color: var(--text-primary); outline-color: var(--border-focus); }
+.lx-tool[aria-selected="true"] .lx-tool__label { max-width: 120px; opacity: 1; margin-left: 8px; transition-delay: 0ms, 0ms, 120ms; }
+.lx-tool[data-live] { color: var(--status-danger); outline-color: var(--status-danger); }
+/* Off while recording: stays an opaque card (variant A), only the glyph fades. */
+.lx-tool:disabled { color: var(--text-disabled); cursor: default; box-shadow: var(--shadow-sm); }
+
+/* ── status (errors, "no image on the clipboard") ────────────────── */
+.lx-status {
+  margin-top: 10px; padding: 10px 16px; border-radius: var(--radius-lg);
+  background: linear-gradient(var(--status-danger-soft), var(--status-danger-soft)) var(--lx-card); color: var(--status-danger);
+  border: 1px solid color-mix(in oklch, var(--status-danger) 25%, transparent);
+  font: var(--weight-medium) var(--text-sm) var(--font-sans);
+  animation: lx-in var(--dur-fast) var(--ease-out);
+}
+
+/* ── results card ────────────────────────────────────────────────── */
+.lx-results {
+  margin-top: 10px; max-height: 400px; overflow-y: auto; padding: 6px;
+  background: var(--lx-card); border: 1px solid var(--lx-edge); border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xl); animation: lx-in var(--dur-fast) var(--ease-out);
+}
+.lx-results__inner { position: relative; }
+/* Spotlight Indicator: one highlight glides between rows. */
+.lx-mark {
+  position: absolute; left: 0; right: 0; top: 0; border-radius: var(--radius-lg);
+  background: var(--surface-selected); pointer-events: none;
+  transition: transform var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out);
+}
+.lx-sec {
+  position: relative; padding: 10px 14px 4px; color: var(--text-tertiary);
+  font: var(--weight-semibold) var(--text-2xs) var(--font-sans); letter-spacing: var(--tracking-caps); text-transform: uppercase;
+}
+.lx-row {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px;
+  border: 0; border-radius: var(--radius-lg); background: transparent; cursor: pointer; text-align: left;
+  color: var(--text-primary);
+}
+.lx-row__ic {
+  width: 30px; height: 30px; border-radius: var(--radius-md); display: grid; place-items: center; flex: none;
+  background: var(--lx-chip); color: var(--text-secondary);
+}
+.lx-row__ic svg { width: 16px; height: 16px; }
+.lx-row__t {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: var(--weight-medium) var(--text-sm) var(--font-sans);
+}
+.lx-row__t q { color: var(--text-secondary); font-weight: var(--weight-regular); }
+.lx-row__url { color: var(--text-link); font-weight: var(--weight-regular); }
+.lx-row__meta { flex: none; color: var(--text-tertiary); font-size: var(--text-2xs); }
+/* Text swap: the meta gives way to the action on the selected row. */
+.lx-row__hint {
+  display: none; align-items: center; gap: 4px; flex: none; padding: 3px 9px; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--text-on-accent);
+  font: var(--weight-medium) var(--text-2xs) var(--font-sans);
+  animation: lx-swap var(--dur-fast) var(--ease-out);
+}
+.lx-row[aria-selected="true"] .lx-row__meta { display: none; }
+.lx-row[aria-selected="true"] .lx-row__hint { display: inline-flex; }
+
+/* ── recording (inside the capsule) ──────────────────────────────── */
+.lx-field--rec { gap: 12px; padding-right: 16px; }
+.lx-rec__dot {
+  width: 10px; height: 10px; border-radius: var(--radius-round); background: var(--status-danger); flex: none;
+  animation: lx-pulse 1.2s var(--ease-in-out) infinite;
+}
+.lx-rec__time { font: var(--weight-medium) var(--text-base) var(--font-mono); font-variant-numeric: tabular-nums; }
+.lx-rec__meter { flex: 1; display: flex; align-items: center; gap: 3px; height: 24px; overflow: hidden; }
+.lx-rec__meter i {
+  display: block; width: 3px; height: 100%; border-radius: var(--radius-pill); flex: none;
+  background: var(--status-danger); transform-origin: center; transition: transform var(--dur-instant) linear;
+}
+.lx-rec__keys { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--text-tertiary); font-size: var(--text-2xs); }
+
+@keyframes lx-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes lx-swap { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes lx-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .lx-results, .lx-status, .lx-dest__swap, .lx-row__hint, .lx-rec__dot { animation: none; }
+  .lx-tool__label, .lx-tools { transition: none; }
+}
+
+/* Dev-only browser preview (launcher.html?preview): stand-in desktop behind the window. */
+.lx-preview body { min-height: 100vh; padding-top: 70px; box-sizing: border-box; background: linear-gradient(135deg, oklch(0.62 0.09 250), oklch(0.72 0.07 20)); }
+.lx-preview .lx { width: 760px; margin: 0 auto; }

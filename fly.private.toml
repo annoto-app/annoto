@@ -1,0 +1,25 @@
+# Private mode on Fly.io (scripts/deploy-fly.sh --private <app>): the server keeps no public address. Devices reach it over the
+# organization's WireGuard network (fly wireguard create), at the app's Flycast address. Flycast carries plain HTTP
+# only, so Fly passes TCP through and Caddy in the image holds the TLS certificate for ANNOTO_DOMAIN (the Dockerfile's
+# with-caddy target). The script passes the app name. Keep [mounts] and [[vm]] in step with fly.toml.
+[build]
+
+[mounts]
+  source = "annoto_data"
+  destination = "/data"
+
+[[services]]
+  internal_port = 8443
+  protocol = "tcp"
+  # Fly's proxy still stops the machine when no device is connected and starts it on the next connection.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[services.ports]]
+    port = 443
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

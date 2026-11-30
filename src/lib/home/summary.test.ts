@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest';
+import { homeSummary } from './summary';
+
+describe('homeSummary', () => {
+  it('says the day in one sentence, omitting zero parts', () => {
+    expect(homeSummary({ events: 2, tasks: 5, overdue: 2, people: 4 })).toBe('2 events, 5 tasks (2 overdue) and 4 people waiting on you.');
+    expect(homeSummary({ events: 1, tasks: 0, overdue: 0, people: 1 })).toBe('1 event and 1 person waiting on you.');
+    expect(homeSummary({ events: 0, tasks: 3, overdue: 0, people: 0 })).toBe('3 tasks.');
+    expect(homeSummary({ events: 0, tasks: 1, overdue: 1, people: 0 })).toBe('1 task (1 overdue).');
+  });
+
+  it('has a sentence for an empty day', () => {
+    expect(homeSummary({ events: 0, tasks: 0, overdue: 0, people: 0 })).toBe('Nothing scheduled and nobody waiting.');
+  });
+
+  it('without calendars (the web app) an empty day does not claim there are no meetings', () => {
+    expect(homeSummary({ events: 0, tasks: 0, overdue: 0, people: 0, calendars: false })).toBe('Nothing in your notes for today and nobody waiting.');
+  });
+
+  it('with meetings today, names them and the next start instead of events', () => {
+    expect(homeSummary({ events: 1, meetings: 4, nextAt: '11:00', tasks: 1, overdue: 0, people: 6 })).toBe('4 meetings (next at 11:00), 1 task and 6 people waiting on you.');
+    expect(homeSummary({ events: 0, meetings: 1, nextAt: null, tasks: 0, overdue: 0, people: 0 })).toBe('1 meeting.');
+    expect(homeSummary({ events: 2, meetings: 0, nextAt: null, tasks: 0, overdue: 0, people: 0 })).toBe('2 events.');
+  });
+});

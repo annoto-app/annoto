@@ -1,0 +1,65 @@
+# Security
+
+## Reporting a vulnerability
+
+Report it privately through GitHub: the repository's **Security** tab › **Report a vulnerability**.
+No GitHub account: email contact@annoto.app. Please do not open a public issue for it.
+
+Say what an attacker can do, the version, and the steps to reproduce. You get an answer within a
+week. A fix ships in the next release, and the advisory credits you unless you ask otherwise.
+
+Only the latest release gets fixes. Annoto is alpha: the app updates itself, so the latest release
+is the one people run.
+
+## What Annoto protects, and what it does not
+
+### Notes on your devices
+
+Notes live in a local SQLite database, in plain text. The device's own protection (disk encryption,
+the screen lock) protects them. Annoto collects no telemetry and sends nothing anywhere unless you
+turn on sync, a calendar or meeting recording.
+
+### Sync
+
+Sync is end-to-end encrypted. The server stores only ciphertext and never sees the passphrase or
+the keys.
+
+- The passphrase (12 or more characters) gives a key through **Argon2id** (64 MiB, 3 passes).
+  That key unlocks a random 256-bit data key, stored on the server wrapped with **AES-256-GCM**. A
+  second copy is wrapped with the recovery key.
+- Each row is encrypted with **AES-256-GCM** under a key derived from the data key by HKDF-SHA256,
+  with a random nonce. The row's opaque id is bound in as associated data, so the server cannot swap
+  two rows' contents.
+- The server sees metadata: how many rows exist, their encrypted sizes, when each changes, which
+  device pushed it, and which rows are attachments.
+
+Known limits:
+
+- **A server that serves tampered web-app code** can steal the key the next time the browser
+  version opens. Every web app loaded from its own server has this limit. The desktop app is not
+  affected: its code is on the computer.
+- **Rollback**: a server can withhold changes or serve an older version of a row. Clients warn
+  when the server's revision goes backwards, and nothing more.
+- **Offline guessing**: whoever gets the server's files can try passphrases offline against the
+  wrapped key. A long passphrase is the defense.
+
+The server's login password is separate from the passphrase. It keeps strangers away from the
+vault, so they cannot delete it or download the wrapped key. It has a 16-character minimum and no
+lockout after wrong attempts; the server logs them, at most once a minute. Serve it over HTTPS only.
+
+### The AI connection (MCP)
+
+While the desktop app runs, it serves an MCP endpoint on `127.0.0.1:47821`. It answers only
+requests that carry a bearer token. It also checks the `Host` and `Origin` headers, so a web page
+cannot reach it through DNS rebinding. The token lives in `ai.json` in Annoto's config folder,
+readable by your user only. Text that an AI writes into the Home is shown as text, never run as
+code. The window's Content Security Policy blocks inline and remote scripts.
+
+### Downloads
+
+The speech and summary models and the `llama-server` program come from their publishers over
+HTTPS. Each file is checked against a pinned SHA-256 hash before use (`src-tauri/src/listen/model.rs`).
+Updates are checked against the updater public key in `src-tauri/tauri.conf.json` before they
+install.
+
+Installers are not code-signed yet (see [RELEASING.md](RELEASING.md)).

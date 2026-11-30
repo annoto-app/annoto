@@ -1,0 +1,188 @@
+# Changelog
+
+All notable changes to Annoto are documented here. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows
+[SemVer](https://semver.org). See [RELEASING.md](RELEASING.md) for the process.
+
+## [Unreleased]
+
+The biggest step since the first alpha: Annoto syncs between devices with end-to-end encryption,
+records and summarizes meetings on the computer, reads your calendars, and updates itself.
+
+### Added
+
+- **End-to-end encrypted sync** between the desktop app, a browser and a phone, through a small
+  self-hosted server that stores only ciphertext. The passphrase never leaves your devices; a
+  recovery key is shown once. Edits that overlap keep both versions, one set aside in a banner
+  (#96).
+- **Self-hosting**: the same app runs in a browser, served by `server/serve.ts`. One script deploys
+  it to Fly.io (#99, #100). Each release publishes the server image
+  `ghcr.io/annoto-app/annoto-server` (amd64 and arm64) with a compose file, and the self-hosting
+  docs cover Docker, Tailscale, Fly.io, upgrades and backups.
+- **Meeting recording**: records the microphone and the call, transcribes on the computer (Parakeet)
+  and summarizes locally (Qwen3.5-2B through llama.cpp). No audio or text leaves the computer.
+  Key moments link to their place in the recording.
+- **Calendars**: add any calendar's ICS link. Today's meetings show in the Daily side column, and
+  one click makes a meeting note that knows its attendees.
+- **Home briefing**: today, who is waiting on you, and projects in motion. An AI you already use
+  (Claude Code, Claude Desktop, Cursor) fills it through a local MCP server that Annoto runs; Annoto
+  holds no model key.
+- **Quick-actions launcher** (⌘⌥A, changeable): capture a thought, a link, a screenshot, an image
+  or an audio note from any app, or search and open an object.
+- **Habits**, set per Daily Note template.
+- **Settings**: one page for the theme, keyboard shortcuts, calendars, meeting recording, AI, sync
+  and types.
+- **First-launch wizard**: start fresh or join another device, pick what you track, try the
+  launcher (#101).
+- **Automatic updates**: a newer release shows in the sidebar, and one click installs it and
+  restarts.
+
+### Changed
+
+- Closing the window hides Annoto; it keeps running for the launcher and the AI connection. Quit
+  from the menu or the tray.
+- A second launch shows the running window instead of opening another copy.
+- New app icon, design-system icons everywhere, a resizable sidebar, ⌘K in the launcher's style,
+  and calmer motion that respects Reduce Motion.
+- The app window runs under a strict Content Security Policy.
+
+### Fixed
+
+- Many fixes across tables, boards, properties, the Daily note, the Inbox and the editor (#88–#95,
+  #97, #98).
+
+## [0.1.0-alpha.4] — 2026-07-08
+
+The task system grows up — Task objects become first-class in every surface,
+the Inbox gets its dedicated triage view — and two critical checkbox bugs
+(visual desync, writes silently failing) are fixed at the root.
+
+### Added
+
+- **Inbox triage surface** — a dedicated view for processing captures,
+  restoring spec §3.6.1 (#67).
+- **Task objects in the task index and Carried over** — objects whose status
+  lives in a label property now count and surface as tasks (#73).
+- **TaskRow** — Task objects render as chips; doc todos gain a hover
+  **Promote** action to become full Task objects (#76).
+- **Checkbox + state everywhere** — Task objects show their three-state
+  checkbox in every surface: collections, embeds, task lists (#78).
+
+### Changed
+
+- Internal task-shape consolidation: one `resolveTaskDef` winning-def rule for
+  the three task-shape sites, `buildCarriedProperties` extracted from
+  `promoteTodo`, and a dead Inbox guard dropped (#82, #83, #84).
+
+### Fixed
+
+- **Task checkbox visuals desynced from state** — clicking cycled the state and
+  strikethrough but the box stayed stale (struck text next to an unchecked
+  box). The NodeView now listens on `change` instead of a canceled `click`,
+  whose browser-side revert clobbered the synced visuals (#85).
+- **Writes silently wedging the app** — raw `BEGIN`/`COMMIT` through the pooled
+  tauri-plugin-sql backend could strand a connection inside an open
+  transaction, after which every save failed on the 5s busy timeout (carried-over
+  checkbox clicks did nothing). Link/relation sync now serializes through a
+  write queue with no SQL transactions — reverting alpha.3's transaction
+  wrapper, whose assumption of a single connection did not hold (#85).
+- **Task checkboxes are DS-styled** with proper checked + indeterminate states (#65).
+- **Done tasks stay reachable** — no state rule in the seeded collection, and
+  the agenda gains a Done bucket (#66).
+- **Duplicated taskItem ids deduped** so checkbox clicks hit the right todo
+  after Enter-splits and pastes (#72).
+- **Status-label Task types** behave task-shaped consistently across surfaces (#79).
+
+## [0.1.0-alpha.3] — 2026-07-01
+
+Collections become deletable with a tidier chrome, plus a round of Inbox,
+search, editor, and data-layer fixes.
+
+### Added
+
+- **Capture → today** now redirects to today's daily note after capturing (#55).
+
+### Changed
+
+- **Collections are deletable** — each sidebar collection has a hover delete, and
+  the collection view gains a "Delete collection" action. Deleting the open
+  collection returns Home. Deleting removes only the definition, never the
+  underlying objects (#60).
+- **Consolidated collection menu** — the two ambiguous icon menus (view options
+  `⋯` + settings `⚙`) merge into one **Collection options** popover: Appearance
+  (icon/color), This view (rename/reorder/delete view), and Delete collection (#60).
+- **Inbox** now reads from a single source of truth (the stored flag), retiring
+  the derived "uncatalogued" concept.
+
+### Fixed
+
+- **Day editor** refreshes on capture-to-today, and redundant explicit remounts
+  were dropped (#53).
+- **Block ordering** — positions renumber when the float midpoint collapses (#34).
+- **Data integrity** — LinkRepo/RelationRepo sync now runs in a transaction (#22).
+- **Linked References** de-duplicate when one source links a target via multiple paths.
+- **Tasks** distinguish an explicit unchecked checkbox from an unset one, and the
+  open-task count is reconciled (#35, #37).
+- **Types** — owner-scoped collection cleanup on type delete, legacy icon
+  normalization, and hardened seeding (#41, #42, #44).
+- **Search** indexes inline wikilink labels in plaintext extraction (#40).
+- **Calendar / UI** — "today" refresh, persisted sidebar groups, embed error UX,
+  enforced docVersion bump; purged dead `ibx-`/`tk-` CSS and added an
+  agenda/timeline gutter (#45).
+
+### Tests
+
+- Cover the `next7` +7 inclusive upper bound (#46).
+
+## [0.1.0-alpha.2] — 2026-06-30
+
+Collections UI/UX overhaul and Daily Note fixes.
+
+### Changed
+
+- **Collections query bar** — Filter / Sort / Group as popover controls with
+  active-count badges and a readable rule-line, matching the design kit.
+- **Filter builder** rebuilt with native selects and checkboxes (no nested popovers).
+- **Editable collections** — inline rename, an icon + per-type color picker, and
+  view management (rename / reorder / delete); sort & grouping now persist per view.
+- **Grouping** by type, tags, or object relations, with group headers showing
+  names instead of ids; the board renders as proper kanban columns.
+- **Daily note** — opens editor-first and is created automatically on open.
+
+### Fixed
+
+- White-screen crashes when opening the filter or when grouping a collection.
+- Grey filter-popover background and misaligned table columns.
+- Daily note no-editor regression (the note now always opens with an editor).
+
+### Infrastructure
+
+- CI lint is now a hard gate, with existing lint debt cleared.
+
+## [0.1.0-alpha.1] — 2026-06-30
+
+First alpha. The A–E MVP plus the Annoto design system, collections
+unification, tabs, search, and tasks.
+
+### Added
+
+- **Objects & blocks** — typed objects edited with a TipTap block editor
+  (paragraphs, headings, lists, todos, quotes, code, dividers) and a slash menu.
+- **Object types** — custom types with per-type Lucide icons and colors.
+- **Tags** and **wikilinks** (`[[...]]`) with backlinks / linked references.
+- **Collections** — one primitive (`source + filter + views`) powering every
+  list surface: list, table, gallery, kanban; contextual collections on objects.
+- **Full-text search** — SQLite FTS5 index with a ⌘K command palette and
+  quick-capture to the daily note.
+- **Tasks & Home** — binary todos, an open-tasks view (table/board/gallery),
+  and a Home dashboard with stat cards and recents.
+- **Daily notes** and calendar/day navigation.
+- **Tabs** — multi-tab navigation (⌘T / ⌘W / ⌘1–9).
+- **Design system** — Annoto tokens, fonts, theming (light/dark), and a
+  vendored component library.
+
+### Infrastructure
+
+- Tauri v2 desktop shell (macOS / Windows / Linux) with `tauri-plugin-sql`.
+- CI (lint, type-check, tests, Rust build) and a tagged Release workflow that
+  publishes per-OS installers.

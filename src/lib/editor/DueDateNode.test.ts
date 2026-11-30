@@ -1,0 +1,41 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { Editor } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { DueDate } from './DueDateNode';
+
+const docWith = (date: string, label: string) => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'dueDate', attrs: { date, label } }] }],
+});
+
+function pillFor(date: string, label: string): HTMLElement {
+  const editor = new Editor({ extensions: [StarterKit, DueDate], content: docWith(date, label) });
+  const pill = editor.view.dom.querySelector<HTMLElement>('[data-due-date]');
+  if (!pill) throw new Error('no pill');
+  return pill;
+}
+
+describe('DueDate pill', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('labels the day against today, not the label stored when it was written', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 10, 9));
+    expect(pillFor('2026-06-10', 'Jun 10').textContent).toBe('Today');
+    expect(pillFor('2026-06-09', 'Today').textContent).toBe('Jun 9');
+  });
+
+  it('wears the overdue, today or upcoming tone', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 10, 9));
+    expect(pillFor('2026-06-09', '').classList).toContain('due-pill--overdue');
+    expect(pillFor('2026-06-10', '').classList).toContain('due-pill--today');
+    expect(pillFor('2026-06-12', '').classList).toContain('due-pill--upcoming');
+  });
+
+  it('falls back to the stored label when the date is malformed', () => {
+    const pill = pillFor('soon', 'Someday');
+    expect(pill.textContent).toBe('Someday');
+    expect(pill.className).toBe('due-pill');
+  });
+});

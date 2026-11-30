@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { useEditor, EditorContent, type NodeViewProps } from '@tiptap/react';
+import { richDocExtensions } from '../../lib/editor/extensions';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider } from '../../stores/NavContext';
+import { useNav } from '../../stores/NavContext';
+import type { ViewTarget } from '../../lib/nav/target';
+import { WikiLinkChip } from './WikiLinkChip';
+
+// The NodeView only reads node.attrs; the rest of NodeViewProps is irrelevant
+// to this unit, so we feed a minimal stub typed as NodeViewProps.
+function chipProps(targetId: string, label: string): NodeViewProps {
+  return { node: { attrs: { targetId, label } } } as unknown as NodeViewProps;
+}
+
+let captured: ViewTarget | null = null;
+function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
+
+async function setup() {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const store = createWorkspaceStore(repos, pageTypeId);
+  const target = await repos.objects.create({ typeId: pageTypeId, title: 'My Target' });
+  await store.getState().loadObjects();
+  return { store, target };
+}
+
+function renderChip(store: ReturnType<typeof createWorkspaceStore>, node: ReactNode) {
+  return render(
+    <NavProvider>
+      <NavProbe />
+      <WorkspaceProvider store={store}>{node}</WorkspaceProvider>
+    </NavProvider>,
+  );
+}
+
+describe('WikiLinkChip', () => {
+  it('renders the target title as a button and navigates on click', async () => {
+    captured = null;
+    const { store, target } = await setup();
+    renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target')} />);
+    const chip = await screen.findByRole('button', { name: /My Target/ });
+    fireEvent.click(chip);
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: target.id }));
+  });
+
+  it('renders a "Missing" chip for a dangling target', async () => {
+    const { store } = await setup();
+    renderChip(store, <WikiLinkChip {...chipProps('gone', 'Ghost')} />);
+    expect(await screen.findByRole('button', { name: /Missing/ })).toBeInTheDocument();
+  });
+
+  it('renders the chip as a NodeView inside a real editor document', async () => {
+    const { store, target } = await setup();
+    function Harness() {
+      const editor = useEditor({
+        extensions: richDocExtensions('p'),
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'see ' },
+                { type: 'wikilink', attrs: { targetId: target.id, label: 'My Target' } },
+              ],
+            },
+          ],
+        },
+      });
+      return <EditorContent editor={editor} />;
+    }
+    renderChip(store, <Harness />);
+    expect(await screen.findByRole('button', { name: /My Target/ })).toBeInTheDocument();
+  });
+});

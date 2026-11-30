@@ -1,0 +1,178 @@
+import { useSyncExternalStore } from 'react';
+
+/*
+ * The shortcuts a person can change (Settings › Keyboard). A combo is "Mod+Alt+Shift+<code>":
+ * Mod is ⌘ on a Mac and Ctrl elsewhere (the app takes either), the key is KeyboardEvent.code,
+ * so ⌥ and keyboard layouts do not change what a key press reads as. Only what differs from
+ * the defaults is kept (localStorage), so a later default change reaches everyone else.
+ */
+
+export type Scope = 'app' | 'inbox' | 'global';
+export type ActionId =
+  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'launcher' | 'dictate'
+  | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
+
+export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
+
+export const ACTIONS: readonly ActionDef[] = [
+  { id: 'search', scope: 'app', label: 'Search or create', keys: 'Mod+KeyK' },
+  { id: 'newObject', scope: 'app', label: 'New object', keys: 'Mod+KeyN' },
+  { id: 'newTab', scope: 'app', label: 'New tab', keys: 'Mod+KeyT' },
+  { id: 'closeTab', scope: 'app', label: 'Close the tab', keys: 'Mod+KeyW' },
+  { id: 'launcher', scope: 'global', label: 'Launcher, from any app', keys: 'Mod+Alt+KeyA' },
+  // Held to talk (a tap keeps listening): one hand, and no editor or system shortcut uses it.
+  { id: 'dictate', scope: 'app', label: 'Dictate', keys: 'Mod+Shift+KeyD' }, // gitleaks:allow (a key combo, not a secret)
+  { id: 'inboxNext', scope: 'inbox', label: 'Next item', keys: 'KeyJ' },
+  { id: 'inboxPrev', scope: 'inbox', label: 'Previous item', keys: 'KeyK' },
+  { id: 'inboxType', scope: 'inbox', label: 'File it under a type', keys: 'KeyT' },
+  { id: 'inboxLink', scope: 'inbox', label: 'Link it to a note', keys: 'KeyL' },
+  { id: 'inboxArchive', scope: 'inbox', label: 'Archive the item', keys: 'KeyE' },
+  { id: 'inboxCapture', scope: 'inbox', label: 'Capture something new', keys: 'KeyN' },
+];
+const DEF = Object.fromEntries(ACTIONS.map((a) => [a.id, a])) as Record<ActionId, ActionDef>;
+
+// The system's and the editor's (copy, paste, undo, select all, quit, hide, minimize, bold,
+// italic, underline), and the fixed ones: ⌘1–9 switch tabs, ⌘↵ opens a result in a new tab.
+const RESERVED_EDIT = new Set(['C', 'V', 'X', 'Z', 'A', 'Q', 'H', 'M', 'B', 'I', 'U'].map((k) => `Mod+Key${k}`).concat('Mod+Shift+KeyZ'));
+const RESERVED_TABS = /^Mod\+(Digit[1-9]|Enter)$/;
+
+// ── the store ───────────────────────────────────────────────────────────────
+const STORE_KEY = 'annoto-keymap';
+type Overrides = Partial<Record<ActionId, string>>;
+
+function read(): Overrides {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    // Only known actions with string combos: the storage is not trusted.
+    return Object.fromEntries(Object.entries(parsed).filter(([id, v]) => id in DEF && typeof v === 'string')) as Overrides;
+  } catch {
+    return {};
+  }
+}
+
+let overrides: Overrides = read();
+const listeners = new Set<() => void>();
+
+function commit(next: Overrides): void {
+  overrides = next;
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(next));
+  } catch {
+    /* storage blocked: the choice lasts until reload */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function keysFor(id: ActionId): string {
+  return overrides[id] ?? DEF[id].keys;
+}
+
+export function defaultKeys(id: ActionId): string {
+  return DEF[id].keys;
+}
+
+export function isDefault(id: ActionId): boolean {
+  return overrides[id] === undefined;
+}
+
+/** Sets an action's combo; null puts the default back. */
+export function setKeys(id: ActionId, combo: string | null): void {
+  const rest = Object.fromEntries(Object.entries(overrides).filter(([k]) => k !== id)) as Overrides;
+  commit(combo === null || combo === DEF[id].keys ? rest : { ...rest, [id]: combo });
+}
+
+/** Every action back to its default. */
+export function resetKeys(): void {
+  commit({});
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+/** Re-renders when any shortcut changes; returns the lookup. */
+export function useKeymap(): (id: ActionId) => string {
+  useSyncExternalStore(subscribe, () => overrides);
+  return keysFor;
+}
+
+// ── combos ──────────────────────────────────────────────────────────────────
+const MODIFIER_CODES = /^(Meta|Control|Alt|Shift|OS)(Left|Right)?$/;
+
+/** The physical key; from the character when an event carries no code (a synthetic one). */
+function codeOf(e: KeyboardEvent): string {
+  if (e.code) return e.code;
+  if (/^[a-z]$/i.test(e.key)) return `Key${e.key.toUpperCase()}`;
+  if (/^[0-9]$/.test(e.key)) return `Digit${e.key}`;
+  return e.key ?? '';
+}
+
+/** A key press as a combo; null while only modifiers are down. */
+export function comboOf(e: KeyboardEvent): string | null {
+  const code = codeOf(e);
+  if (!code || MODIFIER_CODES.test(code) || MODIFIER_CODES.test(e.key ?? '')) return null;
+  const mods = [e.metaKey || e.ctrlKey ? 'Mod' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null].filter(Boolean);
+  return [...mods, code].join('+');
+}
+
+export function matches(e: KeyboardEvent, combo: string): boolean {
+  return comboOf(e) === combo;
+}
+
+const KEY_LABELS: Record<string, string> = {
+  Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`',
+  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Enter: '↵', Space: 'Space', Backspace: '⌫',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc', Tab: 'Tab',
+};
+
+function keyLabel(code: string): string {
+  return code.replace(/^Key|^Digit|^Numpad/, '').replace(/^(\w+)$/, (k) => KEY_LABELS[k] ?? k);
+}
+
+function modifierNames(scope: Scope, mac: boolean): Record<string, string> {
+  const mod = mac ? '⌘' : scope === 'global' ? 'Win' : 'Ctrl';
+  return mac ? { Mod: mod, Alt: '⌥', Shift: '⇧' } : { Mod: mod, Alt: 'Alt', Shift: 'Shift' };
+}
+
+/** A combo as keycaps: ['⌘', '⇧', 'K'] on a Mac, ['Ctrl', 'Shift', 'K'] elsewhere. */
+export function comboParts(combo: string, scope: Scope, mac: boolean): string[] {
+  const parts = combo.split('+');
+  const code = parts.pop() ?? '';
+  const names = modifierNames(scope, mac);
+  return [...parts.map((p) => names[p] ?? p), keyLabel(code)];
+}
+
+/** The modifiers held right now, as keycaps (the field shows them while it listens). */
+export function heldParts(e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>, scope: Scope, mac: boolean): string[] {
+  const names = modifierNames(scope, mac);
+  return [e.metaKey || e.ctrlKey ? 'Mod' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null]
+    .filter((m): m is string => m !== null).map((m) => names[m]);
+}
+
+/** ⌘⌥A on a Mac; Ctrl+Shift+K (Win+Alt+A for the launcher, which takes the Windows key) elsewhere. */
+export function formatCombo(combo: string, scope: Scope, mac: boolean): string {
+  const parts = comboParts(combo, scope, mac);
+  return mac ? parts.join('') : parts.join('+');
+}
+
+/** The launcher's combo as tauri-plugin-global-shortcut reads it (Mod is the ⌘/Windows key). */
+export function toAccelerator(combo: string): string {
+  return combo.split('+').map((p) => ({ Mod: 'super', Alt: 'alt', Shift: 'shift' })[p] ?? p).join('+');
+}
+
+/** Why `combo` cannot be `id`'s shortcut, or null when it can. */
+export function validate(id: ActionId, combo: string): string | null {
+  const { scope } = DEF[id];
+  const mods = combo.split('+').slice(0, -1);
+  if (scope === 'inbox' && mods.length > 0) return 'One key, no ⌘ ⌥ ⇧';
+  if (scope === 'app' && !mods.includes('Mod')) return 'Needs ⌘ or Ctrl';
+  if (scope === 'global' && !mods.includes('Mod') && !mods.includes('Alt')) return 'Needs ⌘ or ⌥';
+  if (RESERVED_EDIT.has(combo)) return 'Reserved for copy, paste and editing';
+  if (RESERVED_TABS.test(combo)) return 'Reserved for switching tabs';
+  // The launcher's combo would also fire inside Annoto: it clashes with the app's too.
+  const rivals = scope === 'inbox' ? ['inbox'] : ['app', 'global'];
+  const taken = ACTIONS.find((a) => a.id !== id && rivals.includes(a.scope) && keysFor(a.id) === combo);
+  return taken ? `Already used for ${taken.label}` : null;
+}

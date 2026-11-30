@@ -1,0 +1,19 @@
+/* ============================================================
+   ANNOTO DESIGN SYSTEM — global entry point
+   Consumers link THIS file only. Import list only.
+   ============================================================ */
+
+/* Webfonts — self-hosted (@fontsource-variable): local-first app must render
+   its type offline, and no render-blocking CDN round-trip on boot. */
+@import "@fontsource/apfel-grotezk/400.css";
+@import "@fontsource/apfel-grotezk/700.css";
+@import "@fontsource-variable/hanken-grotesk/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+
+/* Foundations */
+@import "tokens/colors.css";
+@import "tokens/typography.css";
+@import "tokens/spacing.css";
+@import "tokens/elevation.css";
+@import "tokens/motion.css";
+@import "tokens/base.css";

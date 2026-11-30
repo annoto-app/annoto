@@ -1,0 +1,195 @@
+/* ============================================================
+   ANNOTO — COLORS
+   Pure-neutral base · indigo accent · per-type color system
+   Light is the default; [data-theme="dark"] overrides.
+   All colors authored in oklch for perceptual consistency.
+   ============================================================ */
+
+:root {
+  /* --- Neutral ramp (chroma 0 — truly neutral) --- */
+  --neutral-0:   oklch(1 0 0);
+  --neutral-25:  oklch(0.991 0 0);
+  --neutral-50:  oklch(0.984 0 0);
+  --neutral-100: oklch(0.971 0 0);
+  --neutral-150: oklch(0.955 0 0);
+  --neutral-200: oklch(0.922 0 0);
+  --neutral-300: oklch(0.873 0 0);
+  --neutral-400: oklch(0.715 0 0);
+  --neutral-500: oklch(0.602 0 0);
+  --neutral-600: oklch(0.497 0 0);
+  --neutral-700: oklch(0.401 0 0);
+  --neutral-800: oklch(0.285 0 0);
+  --neutral-900: oklch(0.205 0 0);
+  --neutral-950: oklch(0.145 0 0);
+
+  /* --- Indigo accent ramp --- */
+  --indigo-50:  oklch(0.969 0.018 264);
+  --indigo-100: oklch(0.933 0.038 264);
+  --indigo-200: oklch(0.876 0.066 264);
+  --indigo-300: oklch(0.795 0.105 264);
+  --indigo-400: oklch(0.685 0.158 264);
+  --indigo-500: oklch(0.560 0.205 264);
+  --indigo-600: oklch(0.502 0.214 264);
+  --indigo-700: oklch(0.448 0.196 264);
+  --indigo-800: oklch(0.398 0.162 264);
+  --indigo-900: oklch(0.345 0.123 264);
+
+  /* --- Semantic status hues (shared light values) --- */
+  --green-500:  oklch(0.620 0.155 150);
+  --green-50:   oklch(0.962 0.028 150);
+  --amber-500:  oklch(0.730 0.150 75);
+  --amber-50:   oklch(0.965 0.035 75);
+  --red-500:    oklch(0.585 0.205 25);
+  --red-50:     oklch(0.962 0.022 25);
+
+  /* ==========================================================
+     OBJECT-TYPE COLOR SYSTEM
+     Each type carries -solid (icon/text) and -soft (chip bg).
+     Consistent chroma & lightness, hue varies — light theme.
+     ========================================================== */
+  --type-slate-solid:   oklch(0.520 0.045 255);
+  --type-slate-soft:    oklch(0.955 0.012 255);
+  --type-blue-solid:    oklch(0.560 0.150 240);
+  --type-blue-soft:     oklch(0.955 0.028 240);
+  --type-indigo-solid:  oklch(0.540 0.180 270);
+  --type-indigo-soft:   oklch(0.955 0.030 270);
+  --type-violet-solid:  oklch(0.540 0.170 300);
+  --type-violet-soft:   oklch(0.955 0.028 300);
+  --type-magenta-solid: oklch(0.560 0.170 340);
+  --type-magenta-soft:  oklch(0.957 0.026 340);
+  --type-red-solid:     oklch(0.585 0.180 25);
+  --type-red-soft:      oklch(0.958 0.026 25);
+  --type-orange-solid:  oklch(0.625 0.155 55);
+  --type-orange-soft:   oklch(0.960 0.030 55);
+  --type-amber-solid:   oklch(0.680 0.130 85);
+  --type-amber-soft:    oklch(0.962 0.034 85);
+  --type-green-solid:   oklch(0.580 0.130 150);
+  --type-green-soft:    oklch(0.958 0.028 150);
+  --type-teal-solid:    oklch(0.580 0.095 195);
+  --type-teal-soft:     oklch(0.957 0.024 195);
+
+  /* ==========================================================
+     SEMANTIC ALIASES — light theme
+     Always reference these in components, never the ramps.
+     ========================================================== */
+  /* Surfaces */
+  --surface-app:        var(--neutral-50);   /* window / canvas */
+  --surface-sidebar:    var(--neutral-50);   /* flat — same as app */
+  --surface-raised:     var(--neutral-0);    /* cards, popovers */
+  --surface-sunken:     var(--neutral-100);  /* wells, code bg */
+  --surface-hover:      oklch(0 0 0 / 0.04);
+  --surface-active:     oklch(0 0 0 / 0.07);
+  --surface-selected:   var(--indigo-50);
+  --surface-overlay:    oklch(0.145 0 0 / 0.32);
+
+  /* Text */
+  --text-primary:       var(--neutral-900);
+  --text-secondary:     var(--neutral-600);
+  --text-tertiary:      oklch(0.555 0 0);     /* between 500/600: 4.5:1 on --surface-app (500 was 3.7:1) */
+  --text-disabled:      var(--neutral-400);
+  --text-on-accent:     var(--neutral-0);
+  --text-link:          var(--indigo-600);
+
+  /* Borders & dividers */
+  --border-subtle:      var(--neutral-150);
+  --border-default:     var(--neutral-200);
+  --border-strong:      var(--neutral-300);
+  --border-focus:       var(--indigo-500);
+
+  /* Accent (interactive) */
+  --accent:             var(--indigo-600);
+  --accent-hover:       var(--indigo-700);
+  --accent-active:      var(--indigo-800);
+  --accent-soft:        var(--indigo-50);
+  --accent-on:          var(--neutral-0);
+
+  /* Status */
+  --status-success:     var(--green-500);
+  --status-success-soft: var(--green-50);
+  --status-warning:     var(--amber-500);
+  --status-warning-soft: var(--amber-50);
+  --status-danger:      var(--red-500);
+  --status-danger-soft: var(--red-50);
+
+  /* Editor-specific */
+  --wikilink-text:      var(--indigo-600);
+  --wikilink-bg:        var(--indigo-50);
+  --code-text:          var(--neutral-800);
+  --code-bg:            var(--neutral-100);
+  --highlight-bg:       oklch(0.92 0.13 95);
+  --selection-bg:       oklch(0.795 0.105 264 / 0.30);
+}
+
+/* ============================================================
+   DARK THEME
+   ============================================================ */
+[data-theme="dark"] {
+  /* Surfaces */
+  --surface-app:        var(--neutral-950);
+  --surface-sidebar:    var(--neutral-950);
+  --surface-raised:     var(--neutral-900);
+  --surface-sunken:     oklch(0.115 0 0);
+  --surface-hover:      oklch(1 0 0 / 0.05);
+  --surface-active:     oklch(1 0 0 / 0.09);
+  --surface-selected:   oklch(0.540 0.180 270 / 0.20);
+  --surface-overlay:    oklch(0.04 0 0 / 0.55);
+
+  /* Text */
+  --text-primary:       var(--neutral-100);
+  --text-secondary:     var(--neutral-400);
+  --text-tertiary:      var(--neutral-500);
+  --text-disabled:      var(--neutral-600);
+  --text-on-accent:     var(--neutral-0);
+  --text-link:          var(--indigo-300);
+
+  /* Borders */
+  --border-subtle:      oklch(1 0 0 / 0.06);
+  --border-default:     oklch(1 0 0 / 0.10);
+  --border-strong:      oklch(1 0 0 / 0.16);
+  --border-focus:       var(--indigo-400);
+
+  /* Accent */
+  --accent:             var(--indigo-400);
+  --accent-hover:       var(--indigo-300);
+  --accent-active:      var(--indigo-200);
+  --accent-soft:        oklch(0.540 0.180 270 / 0.18);
+  --accent-on:          var(--neutral-950);
+
+  /* Status */
+  --status-success:     oklch(0.720 0.150 150);
+  --status-success-soft: oklch(0.720 0.150 150 / 0.16);
+  --status-warning:     oklch(0.800 0.135 80);
+  --status-warning-soft: oklch(0.800 0.135 80 / 0.16);
+  --status-danger:      oklch(0.680 0.180 25);
+  --status-danger-soft: oklch(0.680 0.180 25 / 0.16);
+
+  /* Editor */
+  --wikilink-text:      var(--indigo-300);
+  --wikilink-bg:        oklch(0.540 0.180 270 / 0.20);
+  --code-text:          var(--neutral-200);
+  --code-bg:            oklch(0.185 0 0);
+  --highlight-bg:       oklch(0.55 0.12 95 / 0.45);
+  --selection-bg:       oklch(0.685 0.158 264 / 0.35);
+
+  /* Object-type colors — brighter solids, translucent softs for dark */
+  --type-slate-solid:   oklch(0.720 0.040 255);
+  --type-slate-soft:    oklch(0.720 0.040 255 / 0.16);
+  --type-blue-solid:    oklch(0.720 0.130 240);
+  --type-blue-soft:     oklch(0.720 0.130 240 / 0.16);
+  --type-indigo-solid:  oklch(0.730 0.140 270);
+  --type-indigo-soft:   oklch(0.730 0.140 270 / 0.16);
+  --type-violet-solid:  oklch(0.730 0.140 300);
+  --type-violet-soft:   oklch(0.730 0.140 300 / 0.16);
+  --type-magenta-solid: oklch(0.730 0.140 340);
+  --type-magenta-soft:  oklch(0.730 0.140 340 / 0.16);
+  --type-red-solid:     oklch(0.710 0.160 25);
+  --type-red-soft:      oklch(0.710 0.160 25 / 0.16);
+  --type-orange-solid:  oklch(0.760 0.140 55);
+  --type-orange-soft:   oklch(0.760 0.140 55 / 0.16);
+  --type-amber-solid:   oklch(0.810 0.120 85);
+  --type-amber-soft:    oklch(0.810 0.120 85 / 0.16);
+  --type-green-solid:   oklch(0.740 0.130 150);
+  --type-green-soft:    oklch(0.740 0.130 150 / 0.16);
+  --type-teal-solid:    oklch(0.760 0.090 195);
+  --type-teal-soft:     oklch(0.760 0.090 195 / 0.16);
+}

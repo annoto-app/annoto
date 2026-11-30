@@ -1,0 +1,24 @@
+export type TaskState = 'open' | 'doing' | 'done';
+
+export const TASK_STATES: readonly TaskState[] = ['open', 'doing', 'done'];
+
+export function nextTaskState(s: TaskState): TaskState {
+  return s === 'open' ? 'doing' : s === 'doing' ? 'done' : 'open';
+}
+
+/** Tolerant read: explicit state wins; legacy boolean checked maps done/open. */
+export function asTaskState(state: unknown, checked: unknown): TaskState {
+  if (state === 'open' || state === 'doing' || state === 'done') return state;
+  return checked === true ? 'done' : 'open';
+}
+
+export interface TaskItem {
+  taskId: string;
+  objectId: string;
+  text: string;
+  state: TaskState;
+  date: string | null;
+  kind: 'todo' | 'object';
+  sourceTitle: string;
+  sourceTypeId: string;
+}

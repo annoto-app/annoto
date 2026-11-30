@@ -1,0 +1,91 @@
+import type { SqlClient } from './SqlClient';
+import { nowIso } from './ids';
+import { planSnapshot } from '../feed/snapshot';
+import type { FeedData, FeedItem, FeedItemInput, FeedKind, FeedStatus, FeedSync, FeedUrgency } from '../feed/types';
+
+/** Home feed rows written by an external AI (spec 2026-10-18 §6.2). */
+export interface FeedRepo {
+  all(): Promise<FeedItem[]>;
+  syncs(): Promise<FeedSync[]>;
+  applySnapshot(
+    source: string,
+    incoming: FeedItemInput[],
+    clientName: string | null,
+    now?: string,
+    keep?: ReadonlySet<string>,
+  ): Promise<{ upserted: number; removed: number }>;
+  close(id: string, status: 'dismissed' | 'converted', convertedRef: string | null, now?: string): Promise<void>;
+  /** Undo a close: the item is open again. */
+  reopen(id: string, now?: string): Promise<void>;
+}
+
+interface Row {
+  id: string; source: string; external_id: string; title: string; who: string | null; where_label: string | null;
+  url: string | null; urgency: string; rank: number; occurred_at: string; last_activity_at: string; due: string | null;
+  status: string; converted_ref: string | null; closed_at: string | null; updated_at: string;
+  kind: string; data: string | null;
+}
+
+/** Empty kind-specific fields, for rows written before kinds existed or with unreadable JSON. */
+function emptyData(kind: string): FeedData {
+  if (kind === 'task') return { kind, key: null, status: null, reason: null, projectId: null, projectName: null };
+  if (kind === 'project') return { kind, openCount: 0, overdueCount: 0, nextDue: null, topTasks: [] };
+  return { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null };
+}
+
+function readData(kind: string, json: string | null): FeedData {
+  if (!json) return emptyData(kind);
+  try {
+    const data = JSON.parse(json) as FeedData;
+    if (!data || data.kind !== (kind as FeedKind)) return emptyData(kind);
+    // Rows stored before a field existed (a project's top tasks, an ask's excerpt) read it as empty.
+    return { ...emptyData(kind), ...data } as FeedData;
+  } catch {
+    return emptyData(kind);
+  }
+}
+
+function fromRow(r: Row): FeedItem {
+  return {
+    id: r.id, source: r.source, externalId: r.external_id, title: r.title, who: r.who, where: r.where_label, url: r.url,
+    urgency: r.urgency as FeedUrgency, rank: r.rank, occurredAt: r.occurred_at, lastActivityAt: r.last_activity_at,
+    due: r.due, status: r.status as FeedStatus, convertedRef: r.converted_ref, closedAt: r.closed_at, updatedAt: r.updated_at,
+    data: readData(r.kind, r.data),
+  };
+}
+
+export function createFeedRepo(db: SqlClient): FeedRepo {
+  async function all(): Promise<FeedItem[]> {
+    return (await db.select<Row>('SELECT * FROM feed_items ORDER BY source, rank')).map(fromRow);
+  }
+
+  return {
+    all,
+    async syncs() {
+      const rows = await db.select<{ source: string; last_synced_at: string; client_name: string | null }>(
+        'SELECT source, last_synced_at, client_name FROM feed_sync ORDER BY source',
+      );
+      return rows.map((r) => ({ source: r.source, lastSyncedAt: r.last_synced_at, clientName: r.client_name }));
+    },
+    async applySnapshot(source, incoming, clientName, now = nowIso(), keep = new Set<string>()) {
+      const { upsert, deleteIds } = planSnapshot(await all(), incoming, source, now, undefined, keep);
+      for (const i of upsert) {
+        await db.execute(
+          `INSERT OR REPLACE INTO feed_items
+             (id, source, external_id, title, who, where_label, url, urgency, rank, occurred_at, last_activity_at, due, status, converted_ref, closed_at, updated_at, kind, data)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [i.id, i.source, i.externalId, i.title, i.who, i.where, i.url, i.urgency, i.rank, i.occurredAt, i.lastActivityAt, i.due, i.status, i.convertedRef, i.closedAt, i.updatedAt, i.data.kind, JSON.stringify(i.data)],
+        );
+      }
+      for (const id of deleteIds) await db.execute('DELETE FROM feed_items WHERE id = ?', [id]);
+      await db.execute('INSERT OR REPLACE INTO feed_sync (source, last_synced_at, client_name) VALUES (?, ?, ?)', [source, now, clientName]);
+      return { upserted: upsert.length, removed: deleteIds.length };
+    },
+    async reopen(id, now = nowIso()) {
+      await db.execute("UPDATE feed_items SET status = 'open', converted_ref = NULL, closed_at = NULL, updated_at = ? WHERE id = ?", [now, id]);
+    },
+    async close(id, status, convertedRef, now = nowIso()) {
+      await db.execute('UPDATE feed_items SET status = ?, converted_ref = ?, closed_at = ?, updated_at = ? WHERE id = ?', [status, convertedRef, now, now, id]);
+    },
+  };
+}

@@ -1,0 +1,41 @@
+/* ============================================================
+   ANNOTO — MOTION
+   Quick, eased, never bouncy. Editorial restraint.
+   ============================================================ */
+
+:root {
+  /* Durations */
+  --dur-instant: 80ms;
+  --dur-fast:    140ms;
+  --dur-base:    200ms;
+  --dur-slow:    320ms;
+
+  /* Easing */
+  --ease-out:   cubic-bezier(0.22, 1, 0.36, 1);   /* default UI */
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Common composites */
+  --transition-colors: color var(--dur-fast) var(--ease-standard),
+                       background-color var(--dur-fast) var(--ease-standard),
+                       border-color var(--dur-fast) var(--ease-standard);
+  --transition-transform: transform var(--dur-base) var(--ease-out);
+
+  /* Entrance amounts: how far a surface scales or rises as it appears.
+     Reduced motion sets them to "no movement" and keeps the fade. */
+  --enter-scale: .97;
+  --enter-y: 4px;
+}
+
+/* Reduced motion keeps durations, so fades and colour changes still ease
+   instead of snapping. What goes is movement: entrances stop scaling or
+   rising, and transitions of transform, size or position become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --enter-scale: 1;
+    --enter-y: 0px;
+  }
+  *, *::before, *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
+  }
+}

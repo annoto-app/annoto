@@ -1,0 +1,244 @@
+<!doctype html>
+<!--
+  Source of the README images. ?v=hero|daily|meeting|launcher|dictation, ?theme=light|dark.
+  The hero frames a real screenshot of Home (home-light.webp / home-dark.webp, fictional data).
+  Render all of them with: node docs/images/source/render.mjs
+-->
+<meta charset="utf-8">
+<title>Annoto README art</title>
+<link rel="stylesheet" href="../../../src/styles/annoto/tokens/colors.css">
+<link rel="stylesheet" href="../../../src/styles/annoto/tokens/elevation.css">
+<style>
+  @font-face { font-family: "Apfel Grotezk"; font-weight: 400; src: url(../../../node_modules/@fontsource/apfel-grotezk/files/apfel-grotezk-latin-400-normal.woff2); }
+  @font-face { font-family: "Apfel Grotezk"; font-weight: 700; src: url(../../../node_modules/@fontsource/apfel-grotezk/files/apfel-grotezk-latin-700-normal.woff2); }
+  @font-face { font-family: "Hanken"; font-weight: 100 900; src: url(../../../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2); }
+  @font-face { font-family: "JB Mono"; font-weight: 100 900; src: url(../../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2); }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  body { font-family: "Hanken", system-ui, sans-serif; color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+  [data-v] { display: none; }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Stage: neutral canvas, two washes in object-type hues, a faint dot grid. */
+  .stage { position: relative; overflow: hidden; border-radius: 24px; background: var(--surface-app); isolation: isolate; --wash: 24%; }
+  .stage::before { content: ""; position: absolute; inset: 0; z-index: -1;
+    background:
+      radial-gradient(60% 70% at 92% 0%, color-mix(in oklch, var(--wash-a) var(--wash), transparent), transparent 70%),
+      radial-gradient(55% 65% at 0% 100%, color-mix(in oklch, var(--wash-b) var(--wash), transparent), transparent 70%); }
+  .stage::after { content: ""; position: absolute; inset: 0; z-index: -1;
+    background-image: radial-gradient(color-mix(in oklch, var(--text-primary) 14%, transparent) 1px, transparent 1.3px);
+    background-size: 20px 20px;
+    mask-image: radial-gradient(80% 80% at 50% 30%, #000, transparent 85%); }
+
+  .card { position: absolute; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: 14px; box-shadow: var(--shadow-xl); }
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-danger); flex: none; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 7px; font-size: 13px; font-weight: 550; white-space: nowrap; color: var(--c); background: color-mix(in oklch, var(--c) 13%, transparent); }
+  .chip svg.i { font-size: 12px; }
+  .pill { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 7px; white-space: nowrap; }
+  .late { color: var(--status-danger); background: var(--status-danger-soft); }
+  .box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--border-strong); flex: none; display: grid; place-items: center; }
+  .box.doing { border-color: var(--type-amber-solid); background: color-mix(in oklch, var(--type-amber-solid) 14%, transparent); }
+  .box.doing::after { content: ""; width: 8px; height: 1.6px; border-radius: 1px; background: var(--type-amber-solid); }
+  .box.done { border-color: var(--type-green-solid); color: var(--type-green-solid); }
+  .done-text { color: var(--text-tertiary); text-decoration: line-through; }
+  .orange { --c: var(--type-orange-solid); } .red { --c: var(--type-red-solid); } .blue { --c: var(--type-blue-solid); }
+  .slate { --c: var(--type-slate-solid); } .violet { --c: var(--type-violet-solid); }
+  .kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 7px; font-family: "JB Mono"; font-size: 13px; font-weight: 600; color: var(--text-secondary); background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: 0 1px 0 var(--border-default); }
+  .mono { font-family: "JB Mono"; font-size: 12.5px; color: var(--text-tertiary); }
+  .wave { display: flex; align-items: center; gap: 3px; height: 20px; }
+  .wave i { width: 3px; border-radius: 3px; background: var(--status-danger); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-primary); white-space: nowrap; }
+
+  /* Launcher, as in src/launcher: a pill field and round actions. */
+  .launch { display: flex; gap: 10px; align-items: center; }
+  .launch .field { flex: 1; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 8px 0 20px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); font-size: 18px; }
+  .launch .field .q { flex: 1; white-space: nowrap; overflow: hidden; }
+  .launch .field .q::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--accent); }
+  .launch .dest { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 8px 0 12px; border-radius: 999px; background: var(--surface-sunken); font-size: 14px; color: var(--text-secondary); }
+  .launch .dest .mono { padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); }
+  .launch .round { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); color: var(--text-secondary); flex: none; }
+
+  /* ---------- Hero: the real Home, with the launcher and a meeting summary over it ---------- */
+  .hero { width: 1200px; height: 660px; --wash-a: var(--type-indigo-solid); --wash-b: var(--type-orange-solid); }
+  .window { position: absolute; left: 110px; top: 92px; width: 980px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); }
+  .window img { display: block; width: 100%; }
+  .hero .launch { position: absolute; left: 40px; top: 28px; width: 640px; }
+  .summary { right: 28px; bottom: 30px; width: 360px; padding: 18px 18px 14px; }
+  .summary header { display: flex; align-items: center; gap: 10px; }
+  .summary h3 { margin: 0; flex: 1; font-family: "Apfel Grotezk"; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+  .summary h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 650; color: var(--text-secondary); }
+  .summary ul { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
+  .summary li + li { margin-top: 3px; }
+  .summary footer { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-tertiary); }
+  .summary .moments { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+  .summary .moments span { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 7px; background: var(--surface-sunken); }
+  .summary .moments b { font-family: "JB Mono"; font-size: 12px; font-weight: 600; color: var(--accent); }
+
+  /* ---------- Feature tiles ---------- */
+  .tile { width: 600px; height: 440px; }
+  .tile.daily { --wash-a: var(--type-red-solid); --wash-b: var(--type-amber-solid); }
+  .tile.meeting { --wash-a: var(--type-blue-solid); --wash-b: var(--type-violet-solid); }
+  .tile.launcher { --wash-a: var(--type-blue-solid); --wash-b: var(--type-magenta-solid); --wash: 42%; }
+  .tile.dictation { --wash-a: var(--type-red-solid); --wash-b: var(--type-indigo-solid); }
+  .head { position: absolute; left: 36px; top: 32px; right: 36px; }
+  .head h2 { margin: 12px 0 6px; font-family: "Apfel Grotezk"; font-weight: 700; font-size: 32px; line-height: 1.05; letter-spacing: -.015em; }
+  .head p { margin: 0; font-size: 16px; line-height: 1.4; color: var(--text-secondary); }
+  .tile .card { left: 36px; right: 36px; top: 170px; height: 320px; padding: 22px 24px; box-shadow: var(--shadow-lg); }
+
+  .note h4 { margin: 0; font-family: "Apfel Grotezk"; font-weight: 700; font-size: 26px; letter-spacing: -.01em; }
+  .note h4 span { font-weight: 400; color: var(--text-tertiary); }
+  .note .line { margin: 10px 0 8px; font-size: 15px; line-height: 1.5; }
+  .note .todo { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 15px; white-space: nowrap; }
+  .note .split { display: grid; grid-template-columns: 1fr 172px; gap: 20px; }
+  .rail { border-left: 1px solid var(--border-subtle); padding-left: 16px; }
+  .slot { display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 6px 0; font-size: 14px; }
+  .slot time { font-family: "JB Mono"; font-size: 12.5px; color: var(--text-tertiary); padding-top: 1px; }
+  .slot b { font-weight: 600; } .slot small { display: block; color: var(--text-tertiary); font-size: 12.5px; }
+  .now { display: grid; grid-template-columns: 42px 1fr; gap: 8px; align-items: center; color: var(--accent); font-family: "JB Mono"; font-size: 12.5px; }
+  .now::after { content: ""; height: 1.5px; background: currentColor; border-radius: 1px; }
+  .next { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--accent); margin-left: 6px; }
+  .carried { margin: 10px 0 2px; }
+
+  .capsule { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--surface-sunken); }
+  .capsule .mono { font-size: 15px; color: var(--text-primary); font-weight: 600; }
+  .capsule .wave { flex: 1; }
+  .notice { margin: 8px 2px 14px; font-size: 13px; color: var(--text-tertiary); }
+  .turn { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 7px 0; font-size: 15px; line-height: 1.45; border-top: 1px solid var(--border-subtle); }
+  .turn .who { font-weight: 650; font-size: 13px; padding-top: 2px; }
+  .turn .who.you { color: var(--accent); } .turn .who.oth { color: var(--type-violet-solid); }
+
+  .launcher .head h2, .launcher .head p { color: var(--text-primary); }
+  .launcher .launch { position: absolute; left: 36px; right: 36px; top: 196px; }
+  .launcher .launch .field { font-size: 17px; }
+  .keys { position: absolute; left: 36px; top: 286px; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-secondary); }
+  .keys .kbd { height: 34px; min-width: 34px; font-size: 16px; }
+  .opts { position: absolute; left: 36px; right: 36px; top: 344px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .opts span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; background: color-mix(in oklch, var(--surface-raised) 80%, transparent); border: 1px solid var(--border-default); }
+
+  .dict .text { font-size: 17px; line-height: 1.6; }
+  .dict .text mark { background: color-mix(in oklch, var(--accent) 14%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
+  .dict .text .typing { color: var(--text-tertiary); }
+  .dict .text .typing::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -3px; background: var(--accent); }
+  .hud { position: absolute; left: 50%; top: 340px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); font-size: 15px; white-space: nowrap; }
+  .hud b { font-weight: 600; }
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
+  <symbol id="cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+</svg>
+
+<section data-v="hero" class="stage hero">
+  <div class="window"><img data-shot="home" alt=""></div>
+  <div class="launch">
+    <div class="field"><svg class="i" style="color:var(--text-tertiary)"><use href="#search"/></svg><span class="q">Ask Leo about the tile samples</span><span class="dest"><svg class="i"><use href="#inbox"/></svg>Inbox <span class="mono">tab</span></span></div>
+    <span class="round"><svg class="i"><use href="#scan"/></svg></span>
+    <span class="round"><svg class="i"><use href="#mic"/></svg></span>
+  </div>
+  <div class="card summary">
+    <header><span class="chip blue"><svg class="i"><use href="#users"/></svg>Meeting</span><h3>Design sync</h3><span class="mono">30m</span></header>
+    <h4>Decided</h4>
+    <ul><li>The new navigation ships on Dec 3</li><li>The blog stays on the old CMS until January</li></ul>
+    <h4>Who does what</h4>
+    <ul><li><b>Maya</b> · final hero copy, by Tuesday</li><li><b>Sam</b> · redirects for the old blog URLs</li></ul>
+    <footer><svg class="i"><use href="#cpu"/></svg>Transcribed and summarized on this computer</footer>
+  </div>
+</section>
+
+<section data-v="daily" class="stage tile daily">
+  <div class="head">
+    <span class="chip red"><svg class="i"><use href="#cal"/></svg>Daily note</span>
+    <h2>Nothing left behind</h2>
+    <p>Yesterday's open to-dos come with you, next to today's meetings.</p>
+  </div>
+  <div class="card note">
+    <div class="split">
+      <div>
+        <h4>Monday <span>Nov 30</span></h4>
+        <p class="line">Prep for the <span class="chip orange"><svg class="i"><use href="#box"/></svg>Website relaunch</span> review.</p>
+        <div class="todo"><span class="box doing"></span>Draft the launch email</div>
+        <div class="todo"><span class="box done"><svg class="i" style="font-size:12px"><use href="#check"/></svg></span><span class="done-text">Water the plants</span></div>
+        <div class="eyebrow carried" style="color:var(--status-danger)"><span class="dot"></span>Carried over</div>
+        <div class="todo"><span class="box"></span>Call the plumber<span class="pill late">Nov 27</span></div>
+        <div class="todo"><span class="box"></span>Book the offsite venue<span class="pill late">Nov 24</span></div>
+      </div>
+      <div class="rail">
+        <div class="eyebrow" style="margin-bottom:6px">Today</div>
+        <div class="slot"><time>10:00</time><span><b>Design sync</b><small>30m</small></span></div>
+        <div class="now">10:39</div>
+        <div class="slot"><time>14:30</time><span><b>1:1 with Sam</b><small>45m<span class="next">NEXT</span></small></span></div>
+        <div class="slot"><time>17:00</time><span><b>Relaunch review</b><small>Room 4</small></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-v="meeting" class="stage tile meeting">
+  <div class="head">
+    <span class="chip blue"><svg class="i"><use href="#users"/></svg>Meetings</span>
+    <h2>Meetings that take their own notes</h2>
+    <p>Join, and the call is recorded, transcribed and summed up.</p>
+  </div>
+  <div class="card">
+    <div class="capsule"><span class="dot"></span><span class="mono">12:48</span>
+      <span class="wave"><i style="height:30%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:50%"></i><i style="height:75%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:95%"></i><i style="height:45%"></i><i style="height:25%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:20%"></i></span>
+      <span class="btn"><svg class="i"><use href="#square"/></svg>Stop</span></div>
+    <p class="notice">You write your notes, Annoto writes the transcript.</p>
+    <div class="turn"><span class="who oth">Others</span><span>Can we ship the navigation on the third?</span></div>
+    <div class="turn"><span class="who you">You</span><span>Yes. Maya sends the final copy by Tuesday.</span></div>
+    <div class="turn"><span class="who oth">Others</span><span>Then the redirects are on me.</span></div>
+  </div>
+</section>
+
+<section data-v="launcher" class="stage tile launcher">
+  <div class="head">
+    <span class="chip blue"><svg class="i"><use href="#search"/></svg>Launcher</span>
+    <h2>Capture from any app</h2>
+    <p>One shortcut, over whatever you are doing.</p>
+  </div>
+  <div class="launch">
+    <div class="field"><svg class="i" style="color:var(--text-tertiary)"><use href="#search"/></svg><span class="q">Idea: a short video on the homepage</span><span class="dest"><svg class="i"><use href="#inbox"/></svg>Inbox <span class="mono">tab</span></span></div>
+    <span class="round"><svg class="i"><use href="#scan"/></svg></span>
+  </div>
+  <div class="keys"><span class="kbd">⌘</span><span class="kbd">⌥</span><span class="kbd">A</span><span style="margin-left:6px">Tab sends it to today's note instead</span></div>
+  <div class="opts">
+    <span><svg class="i"><use href="#link"/></svg>A link</span>
+    <span><svg class="i"><use href="#scan"/></svg>A screenshot</span>
+    <span><svg class="i"><use href="#clip"/></svg>An image</span>
+    <span><svg class="i"><use href="#mic"/></svg>An audio note</span>
+  </div>
+</section>
+
+<section data-v="dictation" class="stage tile dictation">
+  <div class="head">
+    <span class="chip red"><svg class="i"><use href="#mic"/></svg>Dictation</span>
+    <h2>Speak, and it's typed</h2>
+    <p>Hold the shortcut, talk, let go. Cleaned up, names spelled right.</p>
+  </div>
+  <div class="card dict">
+    <p class="text" style="margin:0">Notes for the relaunch review: <mark>Maya Chen</mark> sends the final hero copy on Tuesday, <mark>Leo Brandt</mark> confirms the tile samples <span class="typing">by Friday</span></p>
+  </div>
+  <div class="hud"><span class="dot"></span><b>Listening</b>
+    <span class="wave"><i style="height:35%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:65%"></i></span>
+    <span class="kbd">⌘</span><span class="kbd">⇧</span><span class="kbd">D</span></div>
+</section>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const theme = q.get('theme') === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelector(`[data-v="${q.get('v') || 'hero'}"]`).style.display = 'block';
+  for (const img of document.querySelectorAll('img[data-shot]')) img.src = `../${img.dataset.shot}-${theme}.webp`;
+</script>

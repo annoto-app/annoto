@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import type { AnnotoObject, ObjectTemplate, ObjectType, ProseMirrorJSON } from '../../types/domain';
+import { templateSlashItems } from '../../lib/editor/slashItems';
+import { richDocExtensions } from '../../lib/editor/extensions';
+import { createSlashCommand } from './SlashCommand';
+import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
+import { createDateSuggestion } from './DateSuggestion';
+import { SelectionBar, type SelectionRange } from './SelectionBar';
+import { BlockToolbar } from './BlockToolbar';
+import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
+
+const DEBOUNCE_MS = 300;
+const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
+
+export interface DocEditorProps {
+  /** The object this editor is editing. Captured at mount so saves always land on
+   * the right object even if a debounced/unmount-flush fires after navigation. */
+  objectId: string;
+  /** The single ProseMirror document for this object. */
+  doc: ProseMirrorJSON;
+  /** Debounced (300ms) on every edit + flushed on blur/unmount. Receives the
+   * editor's own `objectId` (NOT the currently-active one), and `base`: the doc this
+   * editor loaded or last sent, so a save can merge with a doc a sync wrote meanwhile. */
+  onChange: (objectId: string, doc: ProseMirrorJSON, base: ProseMirrorJSON) => void;
+  placeholder?: string;
+  /** `[[` autocomplete search; omit to disable the wikilink suggestion. */
+  onSearchObjects?: (query: string) => Promise<AnnotoObject[]>;
+  /** Create an object from a "create as <type>" choice; resolve to its id. */
+  onCreateObject?: (title: string, typeId: string) => Promise<string>;
+  /** Types offered as create rows — build with `createTypeOptions`. */
+  createTypes?: ObjectType[];
+  /** Every workspace type — tints result rows with their type's icon/colour. */
+  objectTypes?: ObjectType[];
+  /** The doc's type's templates — offered as `/Template: <name>`. */
+  templates?: ObjectTemplate[];
+}
+
+/**
+ * Single-document editor. One `useEditor` over `richDocExtensions` editing one
+ * PM document — native block structure (no per-row records). `onChange` is
+ * debounced and flushed on blur/unmount. Pure component: store wiring (load /
+ * save / toggleTodo / derived data) lands in Phase 2b.
+ */
+export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates }: DocEditorProps): ReactElement {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bind to the object this editor was MOUNTED for; never re-read it. A flush after
+  // navigation must still attribute the save to this object, not the active one.
+  const idRef = useRef(objectId);
+  // The doc as stored when this editor mounted, then as it last sent it (the store's merge base).
+  const baseRef = useRef(doc);
+  const send = (json: ProseMirrorJSON) => {
+    const base = baseRef.current;
+    baseRef.current = json;
+    onChangeRef.current(idRef.current, json, base);
+  };
+  // Keep the latest callbacks in refs so the imperative editor (and its suggestion
+  // plugins) are created once, never re-created on each render. The refs are read
+  // only at interaction/flush time (always post-commit), so updating them in an
+  // effect rather than during render is correct.
+  const onChangeRef = useRef(onChange);
+  const searchRef = useRef(onSearchObjects);
+  const createRef = useRef(onCreateObject);
+  const typesRef = useRef(createTypes);
+  const allTypesRef = useRef(objectTypes);
+  const templatesRef = useRef(templates);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    searchRef.current = onSearchObjects;
+    createRef.current = onCreateObject;
+    typesRef.current = createTypes;
+    allTypesRef.current = objectTypes;
+    templatesRef.current = templates;
+  });
+
+  const editor = useEditor({
+    extensions: [
+      ...richDocExtensions(placeholder ?? DEFAULT_PLACEHOLDER),
+      // eslint-disable-next-line react-hooks/refs
+      createSlashCommand(() => templateSlashItems(templatesRef.current ?? [])),
+      // The closures read latest-callback refs when the suggestion fires (post-mount), not during render.
+      // eslint-disable-next-line react-hooks/refs
+      createWikiLinkSuggestion({
+        onSearchObjects: (q) => searchRef.current?.(q) ?? Promise.resolve([]),
+        onCreateObject: (t, typeId) => createRef.current?.(t, typeId) ?? Promise.resolve(''),
+        getCreateTypes: () => typesRef.current ?? [],
+        getTypes: () => allTypesRef.current ?? [],
+      }),
+      // Same menu on `@` — link an existing object or create one. Two instances
+      // rather than one multi-char trigger: TipTap Suggestion takes a single char.
+      // eslint-disable-next-line react-hooks/refs
+      createWikiLinkSuggestion({
+        char: '@',
+        name: 'atLinkSuggestion',
+        onSearchObjects: (q) => searchRef.current?.(q) ?? Promise.resolve([]),
+        onCreateObject: (t, typeId) => createRef.current?.(t, typeId) ?? Promise.resolve(''),
+        getCreateTypes: () => typesRef.current ?? [],
+        getTypes: () => allTypesRef.current ?? [],
+      }),
+      createDateSuggestion(),
+    ],
+    content: doc,
+    onUpdate: ({ editor: ed, transaction }) => {
+      // Attr normalization (id/state stamping on legacy taskItems) must not
+      // schedule a save by itself — otherwise merely OPENING a legacy doc
+      // persists a rewrite. Real edits still capture the stamped attrs because
+      // the JSON is read lazily when the debounce fires.
+      if (transaction.getMeta('annotoNormalize')) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        timer.current = null; // saved: nothing pending for a blur or unmount to flush
+        send(ed.getJSON() as ProseMirrorJSON);
+      }, DEBOUNCE_MS);
+    },
+    onBlur: ({ editor: ed }) => {
+      // Only a pending edit is flushed: a save without one would write this editor's copy over a newer version
+      // a sync brought in meanwhile.
+      if (!timer.current) return;
+      clearTimeout(timer.current);
+      timer.current = null;
+      send(ed.getJSON() as ProseMirrorJSON);
+    },
+  });
+
+  // Right-click on a text selection opens the formatting bar for that range (same as
+  // clicking its chip); anywhere else, or with Shift, the system menu stays.
+  const [barFor, setBarFor] = useState<SelectionRange | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const onContextMenu = (e: MouseEvent) => {
+    if (!editor || e.shiftKey || !editor.isEditable) return;
+    if ((e.target as HTMLElement).closest('[data-node-view-wrapper]')) return; // cards keep their own menus
+    const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+    const { from, to, empty } = editor.state.selection;
+    if (empty || !hit || hit.pos < from || hit.pos > to) return;
+    e.preventDefault();
+    setBarFor({ from, to });
+  };
+  // The bar belongs to the range it was opened for — drop it once the selection moves.
+  useEffect(() => {
+    if (!editor || !barFor) return;
+    const onSel = () => {
+      const { from, to } = editor.state.selection;
+      if (from !== barFor.from || to !== barFor.to) setBarFor(null);
+    };
+    editor.on('selectionUpdate', onSel);
+    return () => { editor.off('selectionUpdate', onSel); };
+  }, [editor, barFor]);
+
+  // Blocks sent to this note (a meeting's transcript) go into this document, saved like an edit.
+  useEffect(() => {
+    if (!editor) return;
+    const onAppend = (e: Event) => {
+      const detail = (e as CustomEvent<AppendBlocks>).detail;
+      if (detail.handled || detail.objectId !== idRef.current) return;
+      detail.handled = true;
+      // Annoto's write, not the person's edit: ⌘Z for a typo must not take the recording away.
+      editor.chain().command(({ tr }) => { tr.setMeta('addToHistory', false); return true; }).insertContentAt(editor.state.doc.content.size, detail.blocks).run();
+    };
+    document.addEventListener(APPEND_BLOCKS_EVENT, onAppend);
+    return () => document.removeEventListener(APPEND_BLOCKS_EVENT, onAppend);
+  }, [editor]);
+
+  // A recording block's new attrs (its summary) go onto the block in this document.
+  useEffect(() => {
+    if (!editor) return;
+    const onUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<UpdateRecording>).detail;
+      if (detail.handled || detail.objectId !== idRef.current) return;
+      let at = -1;
+      editor.state.doc.descendants((node, pos) => {
+        if (at < 0 && node.type.name === 'meetingRecording' && node.attrs.recordingId === detail.recordingId) at = pos;
+        return at < 0;
+      });
+      if (at < 0) return;
+      detail.handled = true;
+      editor.commands.command(({ tr }) => {
+        const node = tr.doc.nodeAt(at);
+        if (node) tr.setNodeMarkup(at, undefined, { ...node.attrs, ...detail.attrs }).setMeta('addToHistory', false);
+        return true;
+      });
+    };
+    document.addEventListener(UPDATE_RECORDING_EVENT, onUpdate);
+    return () => document.removeEventListener(UPDATE_RECORDING_EVENT, onUpdate);
+  }, [editor]);
+
+  // Flush any pending debounced change on unmount.
+  useEffect(
+    () => () => {
+      if (timer.current) {
+        clearTimeout(timer.current);
+        if (editor) send(editor.getJSON() as ProseMirrorJSON);
+      }
+    },
+    [editor],
+  );
+
+  return (
+    <div ref={wrapRef} className="doc-editor" data-testid="doc-editor" onContextMenu={onContextMenu}>
+      <EditorContent editor={editor} />
+      {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
+      {editor && <BlockToolbar editor={editor} container={wrapRef} />}
+    </div>
+  );
+}

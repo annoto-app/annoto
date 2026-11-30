@@ -1,0 +1,5 @@
+# One C runtime for everything on Windows: sherpa-onnx's static libraries are built with the static
+# runtime (/MT), and libwebm (webm-sys, C++) must match it or the link fails (LNK2038). At the repo
+# root so both `cargo --manifest-path src-tauri/…` (CI) and `tauri build` (in src-tauri) see it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

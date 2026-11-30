@@ -1,0 +1,333 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider } from '../../stores/NavContext';
+import { useNav } from '../../stores/NavContext';
+import type { ViewTarget } from '../../lib/nav/target';
+import { todayIso, addDays } from '../../lib/date/day';
+import { wikilinkNodeJSON } from '../../lib/editor/wikilink';
+import { createCalendarStore } from '../../stores/useCalendarStore';
+import { CalendarProvider } from '../../stores/CalendarContext';
+import { DayView } from './DayView';
+import { createListenStore } from '../../stores/useListenStore';
+import { ListenProvider } from '../../stores/ListenContext';
+import { openExternal } from '../../lib/openExternal';
+
+vi.mock('../../lib/openExternal', () => ({ openExternal: vi.fn() }));
+import type { ProseMirrorJSON } from '../../types/domain';
+
+// ── doc helpers ───────────────────────────────────────────────────────────────
+
+function todoDoc(text: string, dueDate?: string): ProseMirrorJSON {
+  const paragraphContent: ProseMirrorJSON['content'] = dueDate
+    ? [
+        { type: 'text', text },
+        { type: 'dueDate', attrs: { date: dueDate } },
+      ]
+    : [{ type: 'text', text }];
+
+  return {
+    type: 'doc',
+    content: [
+      {
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { id: `tid-${text.replace(/\s+/g, '-')}`, checked: false },
+            content: [{ type: 'paragraph', content: paragraphContent }],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+let captured: ViewTarget | null = null;
+function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
+
+async function setup() {
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const store = createWorkspaceStore(repos, pageTypeId);
+  await store.getState().loadObjectTypes();
+  const bookType = await store.getState().createType({ name: 'Book' });
+  await store.getState().updateType(bookType, { properties: [{ id: 'due', name: 'Due', kind: 'date' }] });
+  await store.getState().loadObjectTypes();
+  const bookId = await store.getState().createDatedObject(bookType, todayIso()); // a Book due today
+  await store.getState().renameObject(bookId, 'Dune');
+  await store.getState().loadObjects();
+  return { store, bookType, bookId, repos };
+}
+
+describe('DayView', () => {
+  it('a Meeting note next to an all-day event of the same name stays listed (all-day events have no notes)', async () => {
+    const { store, repos } = await setup();
+    const meetingType = await store.getState().createType({ name: 'Meeting' });
+    await store.getState().updateType(meetingType, { properties: [{ id: 'mdate', name: 'Date', kind: 'date' }] });
+    const note = await store.getState().createObjectTitled('Offsite', meetingType);
+    await store.getState().setPropertyValue(note, 'mdate', todayIso());
+    await repos.calendar.replace('work', [{ key: 'o1', calendarId: 'work', start: todayIso(), end: addDays(todayIso(), 1), allDay: true, title: 'Offsite', location: null, description: null, attendees: [], videoUrl: null }], new Date().toISOString());
+    const calendar = createCalendarStore(repos.calendar, {
+      list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+      probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+    }, { now: () => new Date() });
+    await calendar.getState().load();
+    render(<CalendarProvider store={calendar}><NavProvider><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></CalendarProvider>);
+    const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+    await within(rail).findAllByText('Offsite');
+    expect(within(rail).getByRole('button', { name: /Offsite/ })).toBeInTheDocument();
+  });
+
+  it("the rail shows the day's meetings, and a meeting's note is not listed again", async () => {
+    const { store, repos } = await setup();
+    const meetingType = await store.getState().createType({ name: 'Meeting' });
+    await store.getState().updateType(meetingType, { properties: [{ id: 'mdate', name: 'Date', kind: 'date' }] });
+    const note = await store.getState().createObjectTitled('Standup', meetingType);
+    await store.getState().setPropertyValue(note, 'mdate', todayIso());
+    const at = (h: number) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+    await repos.calendar.replace('work', [{ key: 's1', calendarId: 'work', start: at(9), end: at(10), allDay: false, title: 'Standup', location: null, description: null, attendees: [], videoUrl: null }], new Date().toISOString());
+    const calendar = createCalendarStore(repos.calendar, {
+      list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+      probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+    }, { now: () => new Date() });
+    await calendar.getState().load();
+    render(<CalendarProvider store={calendar}><NavProvider><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></CalendarProvider>);
+    const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+    expect(await within(rail).findByText('Standup')).toBeInTheDocument();
+    expect(within(rail).getAllByText('Standup')).toHaveLength(1);
+    expect(within(rail).getByRole('button', { name: 'Open notes' })).toBeInTheDocument();
+    expect(within(rail).getByText('Dune')).toBeInTheDocument();
+  });
+
+  it("the rail's now-line, past and Next follow the clock while the note stays open", async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 9, 19, 10, 40));
+    try {
+      const { store, repos } = await setup();
+      const at = (h: number) => new Date(2026, 9, 19, h).toISOString();
+      await repos.calendar.replace('work', [{ key: 'r1', calendarId: 'work', start: at(11), end: at(12), allDay: false, title: 'Orion sync', location: null, description: null, attendees: [], videoUrl: null }], new Date().toISOString());
+      const calendar = createCalendarStore(repos.calendar, {
+        list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+        probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+      }, { now: () => new Date() });
+      await calendar.getState().load();
+      render(<CalendarProvider store={calendar}><NavProvider><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></CalendarProvider>);
+      const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+      expect(await within(rail).findByText('10:40')).toBeInTheDocument();
+      expect(within(rail).getByText('Next')).toBeInTheDocument();
+      act(() => { vi.setSystemTime(new Date(2026, 9, 19, 12, 4)); vi.advanceTimersByTime(60_000); });
+      expect(within(rail).getByText('12:05')).toBeInTheDocument();
+      expect(within(rail).getByText('Orion sync').closest('.app-ag')).toHaveClass('is-past');
+      expect(within(rail).queryByText('Next')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Join opens the call, opens the meeting note and starts recording into it', async () => {
+    const { store, repos } = await setup();
+    const at = (h: number) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+    await repos.calendar.replace('work', [{ key: 'j1', calendarId: 'work', start: at(9), end: at(10), allDay: false, title: 'Harbor Sync', location: null, description: null, attendees: [], videoUrl: 'https://meet.google.com/abc-defg-hij' }], new Date().toISOString());
+    const calendar = createCalendarStore(repos.calendar, {
+      list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+      probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+    }, { now: () => new Date() });
+    await calendar.getState().load();
+    const start = vi.fn(async () => {});
+    const listen = createListenStore({ check: async () => ({ supported: true, model: { state: 'ready' as const }, summaryModel: { state: 'ready' as const }, permissions: { mic: 'granted' as const, call: 'askable' as const } }), checkAudio: async () => {}, onCheck: async () => () => {}, start, stop: async () => {}, status: async () => ({ running: false }), audio: async () => '', onEvent: async () => () => {}, retryModel: async () => {}, resetMic: async () => {}, summaryPart: async () => ({ notes: '', moments: [] }), summaryWhole: async () => ({ summary: '', key_moments: [] }) },
+      { appendToNote: async () => {}, saveAudio: async () => '', setRecordingSummary: async () => {}, now: () => new Date(), storage: null });
+    await listen.getState().init();
+    render(<CalendarProvider store={calendar}><ListenProvider store={listen}><NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></ListenProvider></CalendarProvider>);
+    const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+    fireEvent.click(await within(rail).findByRole('button', { name: 'Join' }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith());
+    expect(openExternal).toHaveBeenCalledWith('https://meet.google.com/abc-defg-hij');
+    const note = store.getState().objects.find((o) => o.title === 'Harbor Sync')!;
+    expect(listen.getState().noteId).toBe(note.id);
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: note.id }));
+  });
+
+  it('renders the day header and the daily note section', async () => {
+    const { store } = await setup();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
+    expect(document.querySelector('.app-crumb-cur')?.textContent).toBe('Daily Note');
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Daily note' })).toBeInTheDocument();
+  });
+
+  it('opening a day creates nothing, yet shows an editable note (the template for today)', async () => {
+    const { store } = await setup();
+    const dailyTypeId = store.getState().dailyNoteTypeId!;
+    const count = () => store.getState().objects.filter((o) => o.typeId === dailyTypeId).length;
+    const before = count();
+    // A future non-Monday (Mondays use the Weekly review template).
+    const future = [5, 6].map((n) => addDays(todayIso(), n)).find((d) => new Date(`${d}T00:00:00Z`).getUTCDay() !== 1)!;
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: future }} /></WorkspaceProvider></NavProvider>);
+    await screen.findByTestId('doc-editor');
+    expect(await screen.findByText('Focus')).toBeTruthy(); // future day → Workday template draft
+    expect(count()).toBe(before);
+  });
+
+  it("browsing from a written day never copies its note into the next days", async () => {
+    const { store } = await setup();
+    await store.getState().saveDaily(todayIso(), todoDoc('Only today'));
+    const tree = (date: string) => (
+      <NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date }} /></WorkspaceProvider></NavProvider>
+    );
+    const { rerender, unmount } = render(tree(todayIso()));
+    await screen.findByText('Only today');
+    rerender(tree(addDays(todayIso(), 1)));
+    await screen.findByText('Notes'); // in both Workday and Weekly review
+    rerender(tree(addDays(todayIso(), 2))); // unmount-flushes the day-1 editor
+    await screen.findByText('Notes');
+    unmount();
+    await new Promise((r) => setTimeout(r, 50));
+    const titles = store.getState().objects.filter((o) => o.typeId === store.getState().dailyNoteTypeId).map((o) => o.title);
+    expect(titles).not.toContain(addDays(todayIso(), 1));
+    expect(titles).not.toContain(addDays(todayIso(), 2));
+  });
+
+  it('saveDaily: first real write creates the note, going back to blank deletes it', async () => {
+    const { store } = await setup();
+    const day = addDays(todayIso(), -3);
+    const find = () => store.getState().objects.find((o) => o.typeId === store.getState().dailyNoteTypeId && o.title === day);
+    await store.getState().saveDaily(day, { type: 'doc', content: [{ type: 'paragraph' }] });
+    expect(find()).toBeUndefined(); // blank write → still nothing
+    await store.getState().saveDaily(day, todoDoc('Call venue'));
+    expect(find()).toBeDefined();
+    await store.getState().saveDaily(day, { type: 'doc', content: [{ type: 'paragraph' }] });
+    expect(find()).toBeUndefined();
+  });
+
+  it('lists a dated object in the Today agenda rail and opens it on click', async () => {
+    captured = null;
+    const { store, bookId } = await setup();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
+    const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+    const item = within(rail).getByRole('button', { name: /Dune/ });
+    fireEvent.click(item);
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: bookId }));
+  });
+
+  it('shows a citing page under "Referenced in this note" and opens it from the quote', async () => {
+    captured = null;
+    const { store } = await setup();
+    // Ensure today's daily exists, then cite it from another page (wikilink + links row).
+    await store.getState().ensureDaily(todayIso());
+    const daily = store.getState().objects.find((o) => o.title === todayIso())!;
+    const pageId = await store.getState().createObjectTitled('Release retrospective');
+    await store.getState().saveDoc(pageId, {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Wrap-up notes for ' }, wikilinkNodeJSON(daily.id, todayIso())] },
+      ],
+    });
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
+    const refs = await screen.findByRole('region', { name: 'Referenced in this note' });
+    expect(within(refs).getByText('Release retrospective')).toBeInTheDocument();
+    fireEvent.click(within(refs).getByRole('button', { name: /Wrap-up notes/ }));
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: pageId }));
+  });
+
+  it('has no "Add to this day" section (removed by the redesign)', async () => {
+    const { store } = await setup();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
+    await screen.findByRole('region', { name: 'Daily note' });
+    expect(screen.queryByText('Add to this day')).toBeNull();
+    expect(screen.queryByRole('button', { name: '+ Book' })).toBeNull();
+  });
+
+  it('steps days and jumps back to today', async () => {
+    captured = null;
+    const { store } = await setup();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
+    fireEvent.click(screen.getByLabelText('Previous day'));
+    await waitFor(() => {
+      expect(captured?.kind).toBe('day');
+      if (captured?.kind === 'day') expect(captured.date).toBe(addDays(todayIso(), -1));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await waitFor(() => {
+      if (captured?.kind === 'day') expect(captured.date).toBe(todayIso());
+    });
+  });
+
+  it('DayView shows the Overdue rail card with tasks from other objects', async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    const allTypes = await repos.objectTypes.findAll();
+    const pageTypeId = allTypes.find((t) => t.name === 'Page')!.id;
+    const dailyTypeId = allTypes.find((t) => t.name === 'Daily Note')!.id;
+    const store = createWorkspaceStore(repos, pageTypeId);
+
+    const today = todayIso();
+    const yesterday = addDays(today, -1);
+
+    // Yesterday's daily with an overdue task
+    const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
+    await repos.objectDocs.save(pastDaily.id, todoDoc('carried from dayview past'));
+
+    // Ensure today's daily note exists so DayView can resolve data.objectId
+    await repos.objects.create({ typeId: dailyTypeId, title: today });
+
+    await store.getState().loadObjects();
+    await store.getState().loadObjectTypes();
+    await store.getState().loadTasks();
+
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: today }} /></WorkspaceProvider></NavProvider>);
+
+    expect(await screen.findByText('Overdue')).toBeInTheDocument();
+    expect(screen.getByText('carried from dayview past')).toBeInTheDocument();
+  });
+
+  it("a todo dated tomorrow in today's note shows on tomorrow's day, before it has a note", async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    const allTypes = await repos.objectTypes.findAll();
+    const store = createWorkspaceStore(repos, allTypes.find((t) => t.name === 'Page')!.id);
+    const tomorrow = addDays(todayIso(), 1);
+    const todayDaily = await repos.objects.create({ typeId: allTypes.find((t) => t.name === 'Daily Note')!.id, title: todayIso() });
+    await repos.objectDocs.save(todayDaily.id, todoDoc('call the bank', tomorrow));
+    await store.getState().loadObjects();
+    await store.getState().loadObjectTypes();
+    await store.getState().loadTasks();
+
+    render(<NavProvider><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: tomorrow }} /></WorkspaceProvider></NavProvider>);
+
+    const due = await screen.findByRole('region', { name: 'Due' });
+    expect(within(due).getByText('call the bank')).toBeInTheDocument();
+  });
+
+  it("a plain line dated tomorrow shows on tomorrow's day too, and opens the note it was written in", async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    const allTypes = await repos.objectTypes.findAll();
+    const store = createWorkspaceStore(repos, allTypes.find((t) => t.name === 'Page')!.id);
+    const tomorrow = addDays(todayIso(), 1);
+    const page = await repos.objects.create({ typeId: allTypes.find((t) => t.name === 'Page')!.id, title: 'Release plan' });
+    await repos.objectDocs.save(page.id, {
+      type: 'doc',
+      content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Vega+/Orion ' }, { type: 'dueDate', attrs: { date: tomorrow, label: 'Tomorrow' } }] }] }] }],
+    });
+    await store.getState().loadObjects();
+    await store.getState().loadObjectTypes();
+    await store.getState().loadTasks();
+
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: tomorrow }} /></WorkspaceProvider></NavProvider>);
+
+    const due = await screen.findByRole('region', { name: 'Due' });
+    expect(within(due).getByText('Vega+/Orion')).toBeInTheDocument();
+    fireEvent.click(within(due).getByRole('button', { name: 'Release plan' }));
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: page.id }));
+  });
+});
