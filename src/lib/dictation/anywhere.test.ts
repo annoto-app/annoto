@@ -14,6 +14,14 @@ describe('styleFor', () => {
     expect(styleFor('com.google.Chrome')).toBe('notes');
     expect(styleFor(null)).toBe('notes');
   });
+
+  it('knows the same apps by their Windows program file', () => {
+    expect(styleFor('slack.exe')).toBe('message');
+    expect(styleFor('ms-teams.exe')).toBe('message');
+    expect(styleFor('outlook.exe')).toBe('email');
+    expect(styleFor('olk.exe')).toBe('email');
+    expect(styleFor('chrome.exe')).toBe('notes');
+  });
 });
 
 describe('appTarget', () => {
@@ -24,6 +32,12 @@ describe('appTarget', () => {
     const copied = await appTarget(null, async () => 'copied').insert('Hi');
     expect(copied).toEqual({ notice: expect.stringContaining('Accessibility') });
     await expect(appTarget(null, async () => { throw new Error('no'); }).insert('Hi')).resolves.toBe(false);
+  });
+
+  it('on Windows the copied text is pasted with Ctrl+V, with no macOS settings to visit', async () => {
+    const copied = await appTarget(null, async () => 'copied', false).insert('Hi');
+    expect(copied).toEqual({ notice: expect.stringContaining('Ctrl+V') });
+    expect(JSON.stringify(copied)).not.toMatch(/⌘|Accessibility|System Settings/);
   });
 });
 

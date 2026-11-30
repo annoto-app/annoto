@@ -158,8 +158,8 @@ export function formatCombo(combo: string, scope: Scope, mac: boolean): string {
 }
 
 /** The launcher's combo as tauri-plugin-global-shortcut reads it (Mod is the ⌘/Windows key). */
-export function toAccelerator(combo: string): string {
-  return combo.split('+').map((p) => ({ Mod: 'super', Alt: 'alt', Shift: 'shift' })[p] ?? p).join('+');
+export function toAccelerator(combo: string, mod: 'super' | 'ctrl' = 'super'): string {
+  return combo.split('+').map((p) => ({ Mod: mod, Alt: 'alt', Shift: 'shift' })[p] ?? p).join('+');
 }
 
 /** Why `combo` cannot be `id`'s shortcut, or null when it can. */

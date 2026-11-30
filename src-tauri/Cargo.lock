@@ -147,6 +147,7 @@ dependencies = [
  "tokio",
  "unsafe-libopus",
  "webm",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

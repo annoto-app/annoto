@@ -12,7 +12,7 @@ import { canType, setAnywhere, useAnywhereOn } from '../../lib/dictation/anywher
 import type { ModelState } from '../../lib/listen/types';
 import { KeyCapture } from './KeyCapture';
 import { SettingRow } from './SettingRow';
-import { isMac } from './keys';
+import { isMac, isWindows } from './keys';
 
 const ACCESSIBILITY = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
 /** How often the page asks again while it waits on System Settings. */
@@ -118,8 +118,8 @@ export function DictationSection(): ReactElement {
       <ul className="setup-list">
         <Status />
         <KeyCapture id="dictate" about="Hold to talk. Esc drops it" />
-        {/* ponytail: typing into other apps is macOS only (src-tauri/src/anywhere.rs). */}
-        {isMac() ? <Anywhere /> : null}
+        {/* ponytail: typing into other apps is macOS and Windows only (src-tauri/src/anywhere.rs). */}
+        {isMac() || isWindows() ? <Anywhere /> : null}
       </ul>
       <h3 className="settings__sub">Dictionary</h3>
       <ul className="setup-list">

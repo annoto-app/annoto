@@ -22,13 +22,17 @@ Select text, then hold the shortcut (or click the microphone in the selection's
 toolbar) and say what to do with it: "make it shorter", "translate it into English", "turn it into
 a list". The selection is replaced with the result, as one undo step.
 
-## In any app (macOS)
+## In any app (macOS and Windows)
 
 Turn on **Settings › Dictation › Dictate in any app** and the same shortcut
 types into the app in front, with a small panel showing what is happening. Annoto pastes the text
-and then puts back what your clipboard held. To paste for you it needs **Accessibility** in System
-Settings › Privacy & Security; without it, the text is copied for you to paste. The writing fits the
-app: casual in chat apps, full sentences in mail apps, notes elsewhere.
+and then puts back the text your clipboard held. The writing fits the app: casual in chat apps,
+full sentences in mail apps, notes elsewhere.
+
+- **macOS**: to paste for you Annoto needs **Accessibility** in System Settings › Privacy & Security;
+  without it, the text is copied for you to paste with ⌘V.
+- **Windows**: nothing to allow. An app running as administrator doesn't take Annoto's typing; there
+  the text is copied for you to paste with Ctrl+V.
 
 When the writing model can't help (not downloaded yet, busy with a meeting summary, or its answer
 added words that were not said), the text goes in with only the sure fixes and says so. When the

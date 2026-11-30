@@ -14,7 +14,7 @@ const STORE_KEY = 'annoto.dictation.anywhere';
 export const HUD_STATE = 'dictation://hud-state';
 export const HUD_ACTION = 'dictation://hud-action';
 
-/** The app in front when the shortcut went down (macOS bundle id and name). */
+/** The app in front when the shortcut went down: macOS bundle id or Windows program file (`slack.exe`), and name. */
 export interface FrontApp {
   id: string | null;
   name: string | null;
@@ -36,9 +36,15 @@ export function useAnywhereOn(): boolean {
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, anywhereOn);
 }
 
+const onWindows = (): boolean => /Windows/.test(navigator.userAgent);
+
+/** The dictate keys system-wide, the same as in Annoto: ⌘ on macOS, Ctrl on Windows (the launcher's
+ *  global shortcut keeps the Win key there). */
+const systemWide = (combo: string): string => toAccelerator(combo, onWindows() ? 'ctrl' : 'super');
+
 /** Registers (or lets go of) the shortcut system-wide; rejects when another app holds it. */
 export async function setAnywhere(next: boolean): Promise<void> {
-  await invoke('dictation_anywhere', { accelerator: next ? toAccelerator(keysFor('dictate')) : null });
+  await invoke('dictation_anywhere', { accelerator: next ? systemWide(keysFor('dictate')) : null });
   on = next;
   try { localStorage.setItem(STORE_KEY, next ? '1' : '0'); } catch { /* the setting holds until the app closes */ }
   listeners.forEach((l) => l());
@@ -58,14 +64,14 @@ export async function restoreAnywhere(): Promise<void> {
 
 /** The dictate keys are changing to `combo` (Settings › Keyboard): the system-wide ones move first. */
 export async function moveAnywhereKeys(combo: string): Promise<void> {
-  if (on) await invoke('dictation_anywhere', { accelerator: toAccelerator(combo) });
+  if (on) await invoke('dictation_anywhere', { accelerator: systemWide(combo) });
 }
 
 export async function suspendAnywhereKeys(suspended: boolean): Promise<void> {
   if (on) await invoke('dictation_anywhere_suspend', { suspended });
 }
 
-/** Whether Annoto may type into other apps (macOS Accessibility); `ask` shows the system's prompt. */
+/** Whether Annoto may type into other apps (macOS Accessibility; always on Windows); `ask` shows the system's prompt. */
 export const canType = (ask: boolean): Promise<boolean> => invoke('dictation_can_type', { ask });
 
 export const onAnywhereKey = (cb: (key: AnywhereKey) => void) => listen<AnywhereKey>('dictation://anywhere', (e) => cb(e.payload));
@@ -74,9 +80,15 @@ export const showHud = (visible: boolean): Promise<void> => invoke('dictation_hu
 export const sendHud = (view: PillView): Promise<void> => emitTo('dictation-hud', HUD_STATE, view);
 
 /** Chat apps get a casual message, mail apps an email; everything else is written as notes.
- *  ponytail: known bundle ids; a browser tab (web Gmail, web Slack) reads as notes. */
-const CHAT = ['com.tinyspeck.slackmacgap', 'com.apple.MobileSMS', 'net.whatsapp.WhatsApp', 'desktop.WhatsApp', 'ru.keepcoder.Telegram', 'org.telegram.desktop', 'com.hnc.Discord', 'com.microsoft.teams2', 'com.microsoft.teams', 'org.whispersystems.signal-desktop', 'com.facebook.archon'];
-const MAIL = ['com.apple.mail', 'com.microsoft.Outlook', 'com.readdle.smartemail-Mac', 'com.superhuman.electron', 'it.bloop.airmail2', 'com.mimestream.Mimestream', 'org.mozilla.thunderbird'];
+ *  ponytail: known macOS bundle ids and Windows program files; a browser tab (web Gmail, web Slack) reads as notes. */
+const CHAT = [
+  'com.tinyspeck.slackmacgap', 'com.apple.MobileSMS', 'net.whatsapp.WhatsApp', 'desktop.WhatsApp', 'ru.keepcoder.Telegram', 'org.telegram.desktop', 'com.hnc.Discord', 'com.microsoft.teams2', 'com.microsoft.teams', 'org.whispersystems.signal-desktop', 'com.facebook.archon',
+  'slack.exe', 'ms-teams.exe', 'teams.exe', 'discord.exe', 'telegram.exe', 'signal.exe', 'whatsapp.exe',
+];
+const MAIL = [
+  'com.apple.mail', 'com.microsoft.Outlook', 'com.readdle.smartemail-Mac', 'com.superhuman.electron', 'it.bloop.airmail2', 'com.mimestream.Mimestream', 'org.mozilla.thunderbird',
+  'outlook.exe', 'olk.exe', 'thunderbird.exe', 'mailbird.exe',
+];
 
 export function styleFor(appId: string | null | undefined): DictationStyle {
   if (appId && CHAT.includes(appId)) return 'message';
@@ -84,10 +96,18 @@ export function styleFor(appId: string | null | undefined): DictationStyle {
   return 'notes';
 }
 
-const COPIED = 'Copied: paste it with ⌘V. To have it typed for you, allow Annoto in System Settings › Privacy & Security › Accessibility.';
+/** Only copied: on macOS Annoto may not type (Accessibility); on Windows the app in front refused the
+ *  keys (it runs as administrator). */
+const copiedNotice = (mac: boolean): string => (mac
+  ? 'Copied: paste it with ⌘V. To have it typed for you, allow Annoto in System Settings › Privacy & Security › Accessibility.'
+  : "Copied: paste it with Ctrl+V. This app didn't take Annoto's typing.");
 
 /** The app in front: the text is pasted there as if typed; only copied when Annoto may not type. */
-export function appTarget(app: FrontApp | null, paste: (text: string) => Promise<'pasted' | 'copied'> = (text) => invoke('dictation_paste', { text })): DictationTarget {
+export function appTarget(
+  app: FrontApp | null,
+  paste: (text: string) => Promise<'pasted' | 'copied'> = (text) => invoke('dictation_paste', { text }),
+  mac: boolean = !onWindows(),
+): DictationTarget {
   return {
     before: '',
     selection: '',
@@ -95,7 +115,7 @@ export function appTarget(app: FrontApp | null, paste: (text: string) => Promise
     away: true,
     insert: async (text) => {
       try {
-        return (await paste(text)) === 'pasted' ? true : { notice: COPIED };
+        return (await paste(text)) === 'pasted' ? true : { notice: copiedNotice(mac) };
       } catch {
         return false;
       }

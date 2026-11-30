@@ -10,6 +10,7 @@ const { ListenProvider } = await import('../../stores/ListenContext');
 const { NavProvider } = await import('../../stores/NavContext');
 const { resetDictionaryCache } = await import('../../lib/dictation/vocabulary');
 const { DictationSection } = await import('./DictationSection');
+const { setAnywhere } = await import('../../lib/dictation/anywhere');
 import type { ListenClient, ModelState } from '../../lib/listen/types';
 
 async function setup(model: ModelState = { state: 'ready' }, summaryModel: ModelState = { state: 'ready' }) {
@@ -27,7 +28,8 @@ async function setup(model: ModelState = { state: 'ready' }, summaryModel: Model
 }
 
 const realAgent = navigator.userAgent;
-const asMac = (mac: boolean) => Object.defineProperty(navigator, 'userAgent', { value: mac ? 'Mozilla/5.0 (Macintosh)' : 'Mozilla/5.0 (X11; Linux)', configurable: true });
+const asAgent = (value: string) => Object.defineProperty(navigator, 'userAgent', { value, configurable: true });
+const asMac = (mac: boolean) => asAgent(mac ? 'Mozilla/5.0 (Macintosh)' : 'Mozilla/5.0 (X11; Linux)');
 
 beforeEach(() => { localStorage.clear(); resetDictionaryCache(); invoke.mockClear(); });
 afterEach(() => { Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true }); document.body.innerHTML = ''; });
@@ -57,7 +59,19 @@ describe('DictationSection', () => {
     expect(invoke).toHaveBeenCalledWith('dictation_can_type', { ask: true });
   });
 
-  it('elsewhere than macOS there is no dictation in other apps', async () => {
+  it('on Windows dictation in other apps turns on with no permission to ask for', async () => {
+    asAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
+    invoke.mockImplementation(async (cmd: string) => (cmd === 'dictation_can_type' ? true : undefined));
+    await setAnywhere(false); // the macOS test above left it on
+    invoke.mockClear();
+    await setup();
+    fireEvent.click(screen.getByRole('switch', { name: 'Dictate in any app' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_anywhere', { accelerator: 'ctrl+shift+KeyD' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_can_type', { ask: false }));
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+  });
+
+  it('on Linux there is no dictation in other apps', async () => {
     asMac(false);
     await setup();
     expect(screen.queryByRole('switch', { name: 'Dictate in any app' })).toBeNull();

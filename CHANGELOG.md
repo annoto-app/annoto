@@ -8,6 +8,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [0.2.1] — 2026-12-01
 
+### Added
+
+- **Dictate in any app on Windows**: the dictate shortcut (Ctrl+Shift+D) types into the app in front,
+  as on macOS, and the writing fits chat and mail apps. Nothing to allow. The clipboard's text comes
+  back after the paste, and dictations stay out of Windows' clipboard history.
+
 ### Fixed
 
 - **Windows**: Annoto no longer fails to start with "state not managed for field 'state' on command
@@ -18,6 +24,7 @@ All notable changes to Annoto are documented here. Format follows
 - **macOS**: Allowing the microphone sticks. The downloaded app asked three or four times in a row
   and still said the microphone was needed: its signature did not name it Annoto, so macOS could
   not keep the answer. After each update macOS may ask once more.
+- Settings has a gear icon: it looked the same as the theme button's sun.
 
 ## [0.2.0] — 2026-11-30
 
