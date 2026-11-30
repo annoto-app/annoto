@@ -1,11 +1,14 @@
 # Weekly, one grouped pull request per ecosystem, so updates arrive as a few reviews instead of dozens.
 # Minor and patch only: major versions (and 0.x minor bumps, which Dependabot counts as major) are upgraded by hand.
 # Actions are pinned to commit SHAs; Dependabot moves the pin and its version comment together.
+# Its pull requests merge themselves once CI is green (dependabot-auto-merge.yml), so a new version waits
+# 5 days first: most hijacked releases are pulled by then. Security updates skip the wait.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
     groups:
       npm: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
@@ -14,6 +17,7 @@ updates:
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
     groups:
       cargo: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
@@ -22,6 +26,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
     groups:
       actions: { patterns: ["*"] }
     ignore:
@@ -30,6 +35,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 5 }
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

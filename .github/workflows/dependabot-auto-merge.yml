@@ -1,0 +1,37 @@
+name: Dependabot auto-merge
+
+# Dependabot's pull requests merge themselves once main's required checks pass (the ruleset waits for CI).
+# Major updates stay for a person, 0.x minor bumps included. Version updates name their type in the commit
+# trailer (what dependabot/fetch-metadata reads); security updates don't, so their title's "from A to B"
+# decides. No third-party action joins the allowlist.
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Turn on auto-merge, unless it is a major update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          major=false
+          if gh pr view "$PR" --json commits --jq '.commits[].messageBody' | grep -q 'update-type: version-update:semver-major'; then
+            major=true
+          fi
+          if [[ $TITLE =~ from\ v?([0-9]+)\.([0-9]+)[^\ ]*\ to\ v?([0-9]+)\.([0-9]+) ]]; then
+            a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} c=${BASH_REMATCH[3]} d=${BASH_REMATCH[4]}
+            if [[ $a != "$c" || ( $a == 0 && $b != "$d" ) ]]; then major=true; fi
+          fi
+          if $major; then
+            echo "Major update: left for a person to review."
+            exit 0
+          fi
+          gh pr merge "$PR" --auto --squash
