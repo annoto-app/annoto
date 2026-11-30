@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Tauri npm packages match the Rust crates
+        run: node scripts/check-tauri-versions.mjs
+
       - name: Lint
         run: npm run lint
 
