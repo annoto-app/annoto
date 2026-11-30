@@ -3,8 +3,9 @@
 //! to the app in front through the clipboard and a ⌘V, the clipboard put back after. A small
 //! floating panel (`dictation-hud.html`) shows what is going on without taking the keyboard.
 //!
-//! ponytail: typing into other apps is macOS only; elsewhere `dictation_paste` refuses and the
-//! window leaves the text to copy. Upgrade path: SendInput + the Win32 clipboard on Windows.
+//! On Windows the same goes through the Win32 clipboard and a Ctrl+V sent with SendInput.
+//! ponytail: Linux has no typing into other apps yet; there `dictation_paste` refuses and the window
+//! leaves the text to copy. Upgrade path: the portal's RemoteDesktop keyboard on Wayland.
 
 // panel_event! wants its callbacks spelled `-> ()`.
 #![allow(clippy::unused_unit)]
@@ -42,7 +43,7 @@ fn escape() -> Shortcut {
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
   app.manage(Anywhere::default());
-  let window = WebviewWindowBuilder::new(app, HUD, WebviewUrl::App("dictation-hud.html".into()))
+  let builder = WebviewWindowBuilder::new(app, HUD, WebviewUrl::App("dictation-hud.html".into()))
     .title("Annoto dictation")
     .inner_size(320.0, 56.0)
     .resizable(false)
@@ -52,8 +53,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     .always_on_top(true)
     .skip_taskbar(true)
     .focused(false)
-    .visible(false)
-    .build()?;
+    .visible(false);
+  // Never the active window: a click on it keeps the keyboard where it was (WS_EX_NOACTIVATE).
+  #[cfg(windows)]
+  let builder = builder.focusable(false);
+  let window = builder.build()?;
   #[cfg(target_os = "macos")]
   {
     use tauri_nspanel::{CollectionBehavior, PanelLevel, StyleMask, WebviewWindowExt};
@@ -137,6 +141,9 @@ pub fn dictation_hud(app: AppHandle, state: State<'_, Anywhere>, visible: bool) 
     if let Ok(panel) = tauri_nspanel::ManagerExt::get_webview_panel(&app, HUD) {
       return panel.hide();
     }
+    #[cfg(windows)]
+    win::show(&w, false);
+    #[cfg(not(windows))]
     let _ = w.hide();
     return;
   }
@@ -145,6 +152,9 @@ pub fn dictation_hud(app: AppHandle, state: State<'_, Anywhere>, visible: bool) 
   if let Ok(panel) = tauri_nspanel::ManagerExt::get_webview_panel(&app, HUD) {
     return panel.show();
   }
+  #[cfg(windows)]
+  win::show(&w, true);
+  #[cfg(not(windows))]
   let _ = w.show();
 }
 
@@ -180,17 +190,19 @@ pub enum Pasted {
 
 /// Puts `text` into the app in front as if typed.
 #[tauri::command]
-pub async fn dictation_paste(text: String) -> Result<Pasted, String> {
-  paste::paste(&text).await
+pub async fn dictation_paste(app: AppHandle, text: String) -> Result<Pasted, String> {
+  paste::paste(&app, &text).await
 }
 
-/// Whether Annoto may send keys to other apps (macOS Accessibility); `ask` shows the system's prompt.
+/// Whether Annoto may send keys to other apps (macOS Accessibility; Windows asks nothing); `ask`
+/// shows the system's prompt.
 #[tauri::command]
 pub fn dictation_can_type(ask: bool) -> bool {
   paste::trusted(ask)
 }
 
-/// The app in front: its bundle id and name (for the writing style: chat, email, notes).
+/// The app in front: its bundle id (macOS) or program file (Windows, `slack.exe`) and name, for the
+/// writing style: chat, email, notes.
 fn front_app() -> Option<serde_json::Value> {
   #[cfg(target_os = "macos")]
   {
@@ -199,7 +211,13 @@ fn front_app() -> Option<serde_json::Value> {
     let name = front.localizedName().map(|s| s.to_string());
     Some(json!({ "id": id, "name": name }))
   }
-  #[cfg(not(target_os = "macos"))]
+  #[cfg(windows)]
+  {
+    let exe = win::front_exe()?;
+    let name = exe.strip_suffix(".exe").unwrap_or(&exe).to_string();
+    Some(json!({ "id": exe, "name": name }))
+  }
+  #[cfg(not(any(target_os = "macos", windows)))]
   None
 }
 
@@ -285,7 +303,7 @@ mod paste {
     }
   }
 
-  pub async fn paste(text: &str) -> Result<Pasted, String> {
+  pub async fn paste(_app: &AppHandle, text: &str) -> Result<Pasted, String> {
     // AppKit objects are not Send: the whole paste runs on one blocking thread.
     let text = text.to_string();
     tauri::async_runtime::spawn_blocking(move || paste_now(&text)).await.map_err(|e| e.to_string())
@@ -331,7 +349,7 @@ mod paste {
   }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 mod paste {
   use super::*;
 
@@ -339,7 +357,227 @@ mod paste {
     false
   }
 
-  pub async fn paste(_text: &str) -> Result<Pasted, String> {
+  pub async fn paste(_app: &AppHandle, _text: &str) -> Result<Pasted, String> {
     Err("Dictation into other apps isn't available on this computer yet.".into())
+  }
+}
+
+/// Windows: the panel shown without taking the keyboard, the program in front, and the paste.
+#[cfg(windows)]
+mod win {
+  use super::*;
+  use std::time::Duration;
+  use windows_sys::Win32::Foundation::{CloseHandle, GlobalFree, HWND};
+  use windows_sys::Win32::System::DataExchange::{
+    CloseClipboard, CountClipboardFormats, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
+  };
+  use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE, GMEM_ZEROINIT};
+  use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+  use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_CONTROL};
+  use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE};
+
+  const CF_UNICODETEXT: u32 = 13;
+  const VK_V: u16 = 0x56;
+  /// Long enough for the app in front to read the clipboard after the Ctrl+V (as on macOS).
+  const RESTORE_AFTER: Duration = Duration::from_millis(600);
+
+  /// tao shows a window with SW_SHOW, which activates it: the paste would land in the panel.
+  /// Both ways go through ShowWindow. ponytail: tao keeps believing the panel hidden, so a window flag
+  /// changed through tao after it is built (always on top, resizable, decorations) would hide it.
+  pub fn show<R: Runtime>(w: &tauri::WebviewWindow<R>, visible: bool) {
+    let Ok(hwnd) = w.hwnd() else { return };
+    // SAFETY: a window handle this process owns, for as long as the window lives.
+    unsafe { ShowWindow(hwnd.0 as HWND, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+  }
+
+  /// The program file of the window in front, lower-case: `slack.exe`.
+  /// ponytail: Store apps run inside applicationframehost.exe and read as notes.
+  pub fn front_exe() -> Option<String> {
+    // SAFETY: plain queries; the process handle is closed before returning.
+    unsafe {
+      let window = GetForegroundWindow();
+      let mut pid = 0u32;
+      if window.is_null() || GetWindowThreadProcessId(window, &mut pid) == 0 || pid == 0 {
+        return None;
+      }
+      let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+      if process.is_null() {
+        return None;
+      }
+      let mut path = [0u16; 1024];
+      let mut len = path.len() as u32;
+      let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, path.as_mut_ptr(), &mut len);
+      CloseHandle(process);
+      if ok == 0 {
+        return None;
+      }
+      let path = String::from_utf16_lossy(&path[..len as usize]);
+      path.rsplit('\\').next().map(str::to_lowercase)
+    }
+  }
+
+  /// The clipboard, open for this block and closed when it ends. Another program may hold it a moment.
+  struct Clipboard;
+
+  impl Clipboard {
+    fn open(owner: HWND) -> Option<Self> {
+      for _ in 0..10 {
+        // SAFETY: `owner` is the panel's window; a null one would make SetClipboardData fail after EmptyClipboard.
+        if unsafe { OpenClipboard(owner) } != 0 {
+          return Some(Clipboard);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+      }
+      None
+    }
+  }
+
+  impl Drop for Clipboard {
+    fn drop(&mut self) {
+      // SAFETY: only built by a successful OpenClipboard.
+      unsafe { CloseClipboard() };
+    }
+  }
+
+  fn read_text(owner: HWND) -> Option<String> {
+    let _open = Clipboard::open(owner)?;
+    // SAFETY: the clipboard is open; the memory is locked while read and the read stops at its size.
+    unsafe {
+      let data = GetClipboardData(CF_UNICODETEXT);
+      if data.is_null() {
+        return None;
+      }
+      let ptr = GlobalLock(data) as *const u16;
+      if ptr.is_null() {
+        return None;
+      }
+      let units = std::slice::from_raw_parts(ptr, GlobalSize(data) / 2);
+      let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+      let text = String::from_utf16_lossy(&units[..end]);
+      GlobalUnlock(data);
+      Some(text)
+    }
+  }
+
+  /// What the clipboard held before the dictation.
+  enum Saved {
+    Text(String),
+    Empty,
+    /// An image or files, which don't come back. ponytail: as on macOS, only text is put back.
+    Other,
+  }
+
+  fn save(owner: HWND) -> Saved {
+    // SAFETY: a plain query.
+    if unsafe { CountClipboardFormats() } == 0 {
+      return Saved::Empty;
+    }
+    read_text(owner).map_or(Saved::Other, Saved::Text)
+  }
+
+  /// Keeps what Annoto puts on the clipboard out of Windows' clipboard history and cloud sync (Win+V):
+  /// a dictation, or the person's text put back, is not a new copy. Called with the clipboard open.
+  unsafe fn exclude_from_history() {
+    let name: Vec<u16> = "ExcludeClipboardContentFromMonitorProcessing\0".encode_utf16().collect();
+    let format = RegisterClipboardFormatW(name.as_ptr());
+    if format == 0 {
+      return;
+    }
+    let block = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, 4);
+    if !block.is_null() && SetClipboardData(format, block).is_null() {
+      GlobalFree(block);
+    }
+  }
+
+  /// Puts `text` alone on the clipboard; returns its sequence number, to know later if someone copied since.
+  fn write_text(owner: HWND, text: &str) -> Result<u32, String> {
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    let open = Clipboard::open(owner).ok_or("Another program is holding the clipboard")?;
+    // SAFETY: the clipboard is open; the block is sized for `wide` and owned by the system once set.
+    unsafe {
+      let block = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2);
+      if block.is_null() {
+        return Err("No memory for the clipboard".into());
+      }
+      let ptr = GlobalLock(block) as *mut u16;
+      if ptr.is_null() {
+        GlobalFree(block);
+        return Err("No memory for the clipboard".into());
+      }
+      std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
+      GlobalUnlock(block);
+      EmptyClipboard();
+      if SetClipboardData(CF_UNICODETEXT, block).is_null() {
+        GlobalFree(block);
+        return Err("The clipboard refused the text".into());
+      }
+      exclude_from_history();
+    }
+    drop(open);
+    // SAFETY: a plain query.
+    Ok(unsafe { GetClipboardSequenceNumber() })
+  }
+
+  fn key(vk: u16, up: bool) -> INPUT {
+    let flags = if up { KEYEVENTF_KEYUP } else { 0 };
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } } }
+  }
+
+  /// Ctrl+V to the window in front. False when Windows refused it (an app running as administrator).
+  /// ponytail: Shift or Alt still held turn it into another shortcut; by then the dictate keys are up.
+  fn ctrl_v() -> bool {
+    let keys = [key(VK_CONTROL, false), key(VK_V, false), key(VK_V, true), key(VK_CONTROL, true)];
+    // SAFETY: four well-formed keyboard inputs, with their struct size.
+    unsafe { SendInput(keys.len() as u32, keys.as_ptr(), std::mem::size_of::<INPUT>() as i32) as usize == keys.len() }
+  }
+
+  /// The paste, the clipboard put back after: its text, or empty as it was.
+  pub fn paste_now(owner: HWND, text: &str) -> Result<Pasted, String> {
+    let saved = save(owner);
+    let ours = write_text(owner, text)?;
+    if !ctrl_v() {
+      // The text stays on the clipboard for the person to paste.
+      return Ok(Pasted::Copied);
+    }
+    std::thread::sleep(RESTORE_AFTER);
+    // Something copied since is the person's: leave it.
+    // SAFETY: a plain query.
+    if unsafe { GetClipboardSequenceNumber() } != ours {
+      return Ok(Pasted::Pasted);
+    }
+    match saved {
+      Saved::Text(text) => {
+        let _ = write_text(owner, &text);
+      }
+      Saved::Empty => {
+        if let Some(_open) = Clipboard::open(owner) {
+          // SAFETY: the clipboard is open.
+          unsafe { EmptyClipboard() };
+        }
+      }
+      Saved::Other => {}
+    }
+    Ok(Pasted::Pasted)
+  }
+}
+
+#[cfg(windows)]
+mod paste {
+  use super::*;
+
+  /// Windows asks no permission to send keys to other programs.
+  pub fn trusted(_ask: bool) -> bool {
+    true
+  }
+
+  pub async fn paste(app: &AppHandle, text: &str) -> Result<Pasted, String> {
+    let hud = app.get_webview_window(HUD).ok_or("The dictation panel is missing")?;
+    // A window handle is not Send: it crosses to the blocking thread as a number.
+    let owner = hud.hwnd().map_err(|e| e.to_string())?.0 as usize;
+    let text = text.to_string();
+    tauri::async_runtime::spawn_blocking(move || win::paste_now(owner as windows_sys::Win32::Foundation::HWND, &text))
+      .await
+      .map_err(|e| e.to_string())?
   }
 }

@@ -56,7 +56,7 @@ small open-source models, each picked for one job, and they run on your computer
   note instead of the Inbox. [More](docs/launcher.md)
 - **Dictation.** Hold ⌘⇧D (Ctrl+Shift+D on Windows and Linux), speak, let go: the words are typed
   at the cursor, cleaned up, with your names spelled right. Select text and say how to change it.
-  On macOS it also types into other apps. [More](docs/dictation.md)
+  On macOS and Windows it also types into other apps. [More](docs/dictation.md)
 - **Objects with types.** Notes, people, projects, books: anything you give a type and properties.
   Link them with `[[`, and every object shows what links back to it.
 - **Tasks and collections.** To-dos live inside any note and gather in one list, as an agenda, a

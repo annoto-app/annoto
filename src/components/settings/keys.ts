@@ -1,6 +1,7 @@
 import { ACTIONS, comboParts, formatCombo, keysFor, type ActionId, type Scope } from '../../lib/keymap/keymap';
 
 export const isMac = (userAgent: string = navigator.userAgent): boolean => /Mac/.test(userAgent);
+export const isWindows = (userAgent: string = navigator.userAgent): boolean => /Windows/.test(userAgent);
 
 /** ⌘K on a Mac, Ctrl+K elsewhere: the app takes either modifier (App.tsx). For the fixed ones. */
 export function modKey(key: string, userAgent?: string): string {
