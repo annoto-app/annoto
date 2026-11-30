@@ -120,10 +120,10 @@ pub fn run() {
             .build(),
         )?;
       }
-      #[cfg(desktop)]
-      launcher::setup(app.handle())?;
-      #[cfg(desktop)]
-      anywhere::setup(app.handle())?;
+      // Every state before any window. The main window already exists and is loading (Tauri builds
+      // the config's windows before this hook), and on Windows building a webview pumps the message
+      // loop, so the page's first commands can run in the middle of launcher::setup. They must find
+      // their state managed, or the app fails to start with "state not managed".
       #[cfg(desktop)]
       {
         use tauri::Manager;
@@ -138,6 +138,10 @@ pub fn run() {
         mcp::start(app.handle());
         refresh::start(app.handle());
       }
+      #[cfg(desktop)]
+      launcher::setup(app.handle())?;
+      #[cfg(desktop)]
+      anywhere::setup(app.handle())?;
       #[cfg(all(desktop, not(target_os = "macos")))]
       setup_tray(app.handle())?;
       Ok(())

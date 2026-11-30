@@ -53,6 +53,14 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
 }
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
+  // The shortcut and its state come before the window: building it lets the main window's commands
+  // run (see lib.rs), and launcher_set_shortcut needs LauncherShortcut managed.
+  // The default; the main window swaps in the person's own (Settings › Keyboard) as it loads.
+  let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::KeyA);
+  if let Err(e) = app.global_shortcut().register(shortcut) {
+    log::warn!("launcher shortcut ⌘⌥A unavailable: {e}");
+  }
+  app.manage(LauncherShortcut(Mutex::new(shortcut)));
   let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("launcher.html".into()))
     .title("Annoto quick actions")
     .inner_size(WIDTH, 104.0)
@@ -87,12 +95,6 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
   }
   #[cfg(not(target_os = "macos"))]
   drop(window);
-  // The default; the main window swaps in the person's own (Settings › Keyboard) as it loads.
-  let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::KeyA);
-  if let Err(e) = app.global_shortcut().register(shortcut) {
-    log::warn!("launcher shortcut ⌘⌥A unavailable: {e}");
-  }
-  app.manage(LauncherShortcut(Mutex::new(shortcut)));
   Ok(())
 }
 
