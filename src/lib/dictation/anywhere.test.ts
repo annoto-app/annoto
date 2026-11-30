@@ -47,11 +47,11 @@ describe('the system-wide shortcut', () => {
   it('registers the dictate keys when turned on, lets go when off, and remembers', async () => {
     invoke.mockResolvedValue(undefined);
     await setAnywhere(true);
-    expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: 'super+shift+KeyD' });
+    expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: 'CommandOrControl+shift+KeyD' });
     expect(anywhereOn()).toBe(true);
     expect(localStorage.getItem('annoto.dictation.anywhere')).toBe('1');
     await moveAnywhereKeys('Mod+Alt+KeyD');
-    expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: 'super+alt+KeyD' });
+    expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: 'CommandOrControl+alt+KeyD' });
     await setAnywhere(false);
     expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: null });
     expect(anywhereOn()).toBe(false);

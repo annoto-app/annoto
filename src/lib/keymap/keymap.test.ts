@@ -17,30 +17,46 @@ describe('keymap', () => {
   });
 
   it('reads a key press as a combo, by physical key so ⌥ and layouts do not change it', () => {
-    expect(comboOf(ev('KeyA', { metaKey: true, altKey: true }))).toBe('Mod+Alt+KeyA');
-    expect(comboOf(ev('KeyK', { ctrlKey: true, shiftKey: true }))).toBe('Mod+Shift+KeyK');
+    expect(comboOf(ev('KeyA', { metaKey: true, altKey: true }), true)).toBe('Mod+Alt+KeyA');
+    expect(comboOf(ev('KeyK', { ctrlKey: true, shiftKey: true }), true)).toBe('Mod+Shift+KeyK');
     expect(comboOf(ev('KeyJ'))).toBe('KeyJ');
     expect(comboOf(ev('MetaLeft', { metaKey: true }))).toBeNull(); // a modifier alone is not a combo yet
   });
 
+  it('on Windows and Linux reads Ctrl as Ctrl and the Windows key as its own modifier', () => {
+    expect(comboOf(ev('KeyA', { ctrlKey: true, altKey: true }), false)).toBe('Mod+Alt+KeyA');
+    expect(comboOf(ev('KeyA', { metaKey: true, altKey: true }), false)).toBe('Super+Alt+KeyA');
+    expect(formatCombo('Mod+Alt+KeyA', false)).toBe('Ctrl+Alt+A');
+    expect(formatCombo('Super+Alt+KeyA', false)).toBe('Win+Alt+A');
+    expect(validate('launcher', 'Mod+Alt+KeyL')).toBeNull();
+    expect(validate('launcher', 'Super+KeyL')).toBeNull();
+    expect(validate('search', 'Super+KeyP')).toBe('Needs ⌘ or Ctrl');
+  });
+
+  it('the launcher defaults to the Windows key off a Mac, as Rust registers it', () => {
+    expect(defaultKeys('launcher')).toBe('Super+Alt+KeyA'); // jsdom is not a Mac
+    expect(keysFor('launcher')).toBe('Super+Alt+KeyA');
+    setKeys('launcher', 'Super+Alt+KeyA');
+    expect(localStorage.getItem('annoto-keymap')).toBe('{}');
+  });
+
   it('matches an event against a combo exactly', () => {
-    expect(matches(ev('KeyK', { metaKey: true }), 'Mod+KeyK')).toBe(true);
     expect(matches(ev('KeyK', { ctrlKey: true }), 'Mod+KeyK')).toBe(true);
-    expect(matches(ev('KeyK', { metaKey: true, shiftKey: true }), 'Mod+KeyK')).toBe(false);
+    expect(matches(ev('KeyK', { ctrlKey: true, shiftKey: true }), 'Mod+KeyK')).toBe(false);
     expect(matches(ev('KeyJ'), 'KeyJ')).toBe(true);
-    expect(matches(ev('KeyJ', { metaKey: true }), 'KeyJ')).toBe(false);
+    expect(matches(ev('KeyJ', { ctrlKey: true }), 'KeyJ')).toBe(false);
   });
 
   it('shows a combo the way the platform writes it', () => {
-    expect(formatCombo('Mod+Alt+KeyA', 'global', true)).toBe('⌘⌥A');
-    expect(formatCombo('Mod+Alt+KeyA', 'global', false)).toBe('Win+Alt+A');
-    expect(formatCombo('Mod+Shift+KeyK', 'app', false)).toBe('Ctrl+Shift+K');
-    expect(formatCombo('Mod+Comma', 'app', true)).toBe('⌘,');
-    expect(formatCombo('KeyJ', 'inbox', true)).toBe('J');
+    expect(formatCombo('Mod+Alt+KeyA', true)).toBe('⌘⌥A');
+    expect(formatCombo('Mod+Shift+KeyK', false)).toBe('Ctrl+Shift+K');
+    expect(formatCombo('Mod+Comma', true)).toBe('⌘,');
+    expect(formatCombo('KeyJ', true)).toBe('J');
   });
 
   it('turns the launcher combo into the accelerator Tauri registers', () => {
-    expect(toAccelerator('Mod+Alt+KeyA')).toBe('super+alt+KeyA');
+    expect(toAccelerator('Mod+Alt+KeyA')).toBe('CommandOrControl+alt+KeyA'); // ⌘ on a Mac, Ctrl elsewhere
+    expect(toAccelerator('Super+Alt+KeyA')).toBe('super+alt+KeyA');
   });
 
   it('refuses combos that would clash or misfire, and says why', () => {
