@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows**: Annoto no longer fails to start with "state not managed for field 'state' on command
+  'calendars_list'". The window asked for calendars, sync and AI settings before the app had set
+  them up.
+
 ## [0.2.0] — 2026-11-30
 
 The biggest step since the first alpha: Annoto syncs between devices with end-to-end encryption,
