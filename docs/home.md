@@ -1,0 +1,57 @@
+# The Home
+
+The Home is the page Annoto opens on. It tells you, in one screen, what your day holds, who is
+waiting on you and which projects are moving. Your own notes fill part of it with no AI at all.
+The AI you already use can fill the rest.
+
+## The briefing
+
+At the top: the date, the week number and one sentence that sums up the day. For example:
+
+> 2 meetings (next at 14:00), 3 tasks (1 overdue) and 2 people waiting on you.
+
+It counts today's meetings from your [calendars](calendars.md), the tasks due today or overdue
+from your notes (see [Daily notes and tasks](daily-and-tasks.md)), and the people in
+**Waiting on you**. When one project is behind, its name follows in red, with how many of its
+tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting."
+
+## Waiting on you
+
+One row per person who is waiting for an answer from you, in a chat or an email thread. The most
+urgent come first, then the ones waiting longest. Each row shows
+who, what they asked, the project it belongs to and how long they have waited. Click a person to
+read the thread.
+
+On each row:
+
+- **Reply in** Slack, Email or the tool it came from opens the thread there.
+- **Done** closes it. **Undo** brings it back for 5 seconds.
+- **More actions** turns it into a to-do in today's Daily note, for today, tomorrow, next week
+  or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
+  projects that already have a note in Annoto become links.
+
+These rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
+your AI reads them with its own connectors and writes the rows into Annoto. Until an AI is
+connected, the section says so and shows **Connect AI**. [Connect an AI](ai.md) explains the
+setup.
+
+The line beside the heading tells you how fresh the list is ("Updated 5 min ago") and which AI
+filled it. **Refresh** asks your AI to look again. With a refresh command set, Annoto also
+refreshes by itself while its window is open, at most once an hour by default.
+
+## Projects in motion
+
+Your projects that are moving: edited or mentioned in the last 14 days, with open tasks, with a
+meeting coming up or just past, or with someone waiting on them. Each row shows the next task
+and how late it is, how many people are waiting, and how many tasks are overdue. Click a row to
+open the project.
+
+Annoto finds your projects through a type named **Project**: the first-launch setup makes one,
+or you can make it yourself in Settings › Types (see [Objects](objects.md)). When the type has a
+label with Work and Personal among its choices, projects are grouped by it. Your AI can add
+projects from your task tracker too.
+
+## Without an AI
+
+The briefing and **Projects in motion** work from your notes and calendars alone. Only
+**Waiting on you** needs an AI.

@@ -1,12 +1,21 @@
 # Annoto documentation
 
+## Start here
+
+- [Get started](getting-started.md): install Annoto, the first launch, and where your notes live.
+
 ## Using Annoto
 
+- [The Home](home.md): one page with your day, who is waiting on you and the projects in motion.
+- [Daily notes and tasks](daily-and-tasks.md): one note per day, and to-dos that don't get lost.
+- [Objects, links and collections](objects.md): types, properties, `[[` links and saved views.
 - [Quick-actions launcher](launcher.md): capture from any app with a shortcut.
 - [Meeting recording](recording.md): record, transcribe and summarize a call on your computer.
+- [Dictation](dictation.md): speak, and the words are typed where the cursor is.
 - [Calendars](calendars.md): your meetings in the Daily note, from any calendar's ICS link.
-- [Connect an AI](ai.md): the Home that Claude Code, Claude Desktop or Cursor fill through MCP.
+- [Connect an AI](ai.md): let the AI you already use fill the Home, through MCP.
 - [Sync between devices](sync.md): the vault, the passphrase, browsers and the phone.
+- [Keyboard shortcuts](keyboard.md): every shortcut, and which ones you can change.
 
 ## Self-hosting the sync server
 
