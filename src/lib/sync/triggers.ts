@@ -25,7 +25,9 @@ export async function installSyncTriggers(db: SqlClient): Promise<void> {
     for (const { suffix, event, rows } of TRIGGERS) {
       const name = `sync_${t.name}_${suffix}`;
       await db.execute(`DROP TRIGGER IF EXISTS ${name}`);
-      await db.execute(`CREATE TRIGGER ${name} AFTER ${event} ON ${t.name} BEGIN ${markDirty(t, ...rows)} END`);
+      // IF NOT EXISTS: the desktop driver is a pool, and the next connection may still cache the dropped trigger.
+      // Plain CREATE fails on that cache; IF NOT EXISTS checks the live schema, re-reads it and creates the trigger.
+      await db.execute(`CREATE TRIGGER IF NOT EXISTS ${name} AFTER ${event} ON ${t.name} BEGIN ${markDirty(t, ...rows)} END`);
     }
   }
 }
