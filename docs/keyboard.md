@@ -1,0 +1,52 @@
+# Keyboard shortcuts
+
+⌘ is Ctrl on Windows and Linux, and ⌥ is Alt. Change most shortcuts in Settings › Keyboard;
+**Reset all shortcuts** puts them back.
+
+## Anywhere in Annoto
+
+| Shortcut | Does | Can change |
+| -------- | ---- | ---------- |
+| ⌘K | Search or create | yes |
+| ⌘N | New object | yes |
+| ⌘T | New tab | yes |
+| ⌘W | Close the tab | yes |
+| ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
+| ⌘↵ in search | Open the result in a new tab | no |
+
+## From any app
+
+| Shortcut | Does | Can change |
+| -------- | ---- | ---------- |
+| ⌘⌥A (Win+Alt+A on Windows and Linux) | Open the [launcher](launcher.md) | yes |
+| Hold ⌘⇧D | [Dictate](dictation.md); a tap keeps listening | yes |
+
+## Writing
+
+| Type | Does |
+| ---- | ---- |
+| `/` | Insert a block |
+| `[[` or `@` | Link an object |
+| `!` | Add a date |
+| `[ ]` | To-do |
+| `#`, `##`, `###` | Headings |
+| `-` or `1.` | List |
+| `>` | Quote |
+| ```` ``` ```` | Code block |
+| `---` | Divider |
+| ⌥↑ / ⌥↓ | Move the block up or down |
+| ⌘D | Duplicate the block |
+| Esc | Select the block |
+
+## Inbox
+
+These are single keys, with no ⌘, and work only in the Inbox. See [Inbox](objects.md#inbox).
+
+| Key | Does | Can change |
+| --- | ---- | ---------- |
+| J / K | Next and previous item | yes |
+| T | File it under a type | yes |
+| L | Link it from a note | yes |
+| E | Archive it | yes |
+| N | Capture something new | yes |
+| ⌘Z | Undo | no |

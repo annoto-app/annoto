@@ -1,0 +1,86 @@
+# Daily notes and tasks
+
+Each day has its own note. Next to it, Annoto shows what the day holds: your meetings, the tasks
+due that day, your habits, and the to-dos you left open on earlier days. A to-do stays in front of
+you until you close it.
+
+## A note for each day
+
+**Daily Note** in the sidebar opens today. The header shows the date and the week, with
+**Today** and a strip of the days around it; the **Calendar** in the sidebar opens any day of the
+month.
+
+A day you have not written in shows an empty note. Annoto saves it the first time you write, and
+removes it again if you clear it and nothing links to it.
+
+Today and the days ahead start from a template:
+
+- **Workday**, the default: Focus (three to-dos), Notes, and End of day.
+- **Weekly review**, on Mondays: Last week, This week (three to-dos), and Notes.
+
+Change them, or add your own for given weekdays, in Settings › Types › Daily Note › Templates.
+Past days start blank.
+
+## Day at a glance
+
+The column beside the note:
+
+- **Overdue**: open tasks dated before this day, from any note.
+- **Due**: to-dos from other notes dated this day.
+- **Today**: your meetings from your [calendars](calendars.md), with **Join** and **Notes**, plus
+  all-day events and anything dated this day.
+- **Habits**: the habits for this kind of day, with your streak.
+
+A card shows only when it has something in it. Under the note, **Referenced in this note** lists
+the notes that link to this day.
+
+## Nothing left behind
+
+A to-do that has a date and is not done shows in **Overdue** on every day after it, until you
+close it. A to-do written in a Daily note takes that day as its date.
+
+It is the same to-do, not a copy: checking it in **Overdue** checks it in the note where you wrote
+it, and it leaves the list. Overdue is counted from the day you are looking at, so an old Daily
+note shows what was open back then.
+
+## To-dos
+
+Type `[ ]` at the start of a line, or choose **To-do** in the `/` menu. A to-do has three states:
+click the box to go from to do, to doing, to done.
+
+Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, or a date such as
+`Dec 3`. The date shows as a pill: red when it is late, highlighted when it is today.
+
+To-dos can live in any note: a project, a meeting, a person. They all gather in **Tasks**.
+
+## Tasks
+
+**Tasks** in the sidebar shows every to-do and every task object (see below), with the number of
+open ones beside it. It has three views:
+
+- **Agenda**: Overdue, Today, Upcoming, No date and Done.
+- **Board**: To do, Doing and Done. Drag a card to change its state.
+- **Table**: title, the note it comes from, and the due date.
+
+Filter, sort and group them like any [collection](objects.md#collections).
+
+## Task objects
+
+An object is a task when its type has a checkbox property, or a label property whose choices
+include Done and Todo (or Open). It then gets the same three-state box, and it shows in Tasks and
+in **Overdue** like a to-do. The Projects type from the first-launch setup works this way, so a
+project with a past due date shows as overdue.
+
+To turn a to-do into an object of its own, put the cursor in it and choose **Promote to object**
+in the `/` menu, or use **Promote** on a row in **Overdue** or **Due**. Pick a type: Annoto creates
+the object with the to-do's text as its title, carries over its state and date, and puts the
+object in the note where the to-do was.
+
+## Habits
+
+Add habits in Settings › Types › Daily Note › Templates › **Habits**, then choose which templates
+show each one: a habit can be for every day, or only for the weekdays its template is for.
+
+In the Daily note, each habit shows a streak (the scheduled days done in a row) and the last seven
+days. Click the last dot to check the day you are looking at. A day that is not over yet does not
+break the streak.

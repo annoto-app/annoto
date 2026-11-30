@@ -18,7 +18,10 @@ database: never in a note, never shown to the AI.
 
 Annoto fetches each calendar at launch, every 15 minutes while its window is shown, and on ↻, and
 keeps the meetings from 90 days back to a year ahead in its database so your day shows offline.
-The links are passwords to your calendars: they stay in `calendars.json` in Annoto's config
-folder (owner-only permissions), are fetched over https only by the app's Rust side
-(`src-tauri/src/calendars.rs`), and never reach the database, your notes or the AI. The
-parsing and the Today selectors are in `src/lib/calendar/`.
+The links are passwords to your calendars: they never reach the database, your notes or the AI.
+
+## How it works
+
+The links stay in `calendars.json` in Annoto's config folder (owner-only permissions) and are
+fetched over https only by the app's Rust side (`src-tauri/src/calendars.rs`). The parsing and
+the Today selectors are in `src/lib/calendar/`.

@@ -56,7 +56,7 @@ small open-source models, each picked for one job, and they run on your computer
   note instead of the Inbox. [More](docs/launcher.md)
 - **Dictation.** Hold ⌘⇧D (Ctrl+Shift+D on Windows and Linux), speak, let go: the words are typed
   at the cursor, cleaned up, with your names spelled right. Select text and say how to change it.
-  On macOS it also types into other apps. [More](docs/recording.md#dictation)
+  On macOS it also types into other apps. [More](docs/dictation.md)
 - **Objects with types.** Notes, people, projects, books: anything you give a type and properties.
   Link them with `[[`, and every object shows what links back to it.
 - **Tasks and collections.** To-dos live inside any note and gather in one list, as an agenda, a
@@ -142,8 +142,9 @@ It goes online only for these:
 - **Updates:** at launch it asks GitHub Releases whether a newer version exists.
 - **Sync,** when you turn it on: to the server you run.
 - **Calendars,** when you add one: to the links you paste.
-- **Meeting recording,** when you turn it on: it downloads the speech and summary models once
-  from Hugging Face and GitHub.
+- **Models:** in the background, from its first launch until they are complete, it downloads the
+  speech and summary models once from Hugging Face and GitHub, so meetings and dictation work
+  offline.
 
 Annoto sends your notes to no AI service: its models run on your computer, and your AI client
 connects to Annoto on `127.0.0.1`. How sync

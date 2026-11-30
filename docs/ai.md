@@ -28,6 +28,9 @@ confined because it reads text other people wrote: no file or shell tools, no pr
 tools — through a separate `annoto_feed` server with a feed-only token (`$ANNOTO_MCP_CONFIG`) — and
 the read-only tools listed in its `--allowedTools`, run from an empty folder. It lists Slack, Gmail
 and ClickUp as a starting point: swap in the read-only tools of the connectors you use. A command you write yourself is
-confined only as much as you make it. Settings and tokens live in
-`ai.json` in Annoto's config folder (owner-only permissions); the MCP code is in
-`src-tauri/src/mcp.rs` and `src/lib/mcp/`.
+confined only as much as you make it.
+
+## How it works
+
+Settings and tokens live in `ai.json` in Annoto's config folder (owner-only permissions). The
+MCP code is in `src-tauri/src/mcp.rs` and `src/lib/mcp/`.
