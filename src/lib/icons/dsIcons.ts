@@ -15,7 +15,8 @@ export const DS_ICONS = {
   Hash: [['path', {'d': 'M5 9h14M5 15h14M10 4 8 20M16 4l-2 16'}]],
   Link: [['path', {'d': 'M9.5 14.5 14.5 9.5M8 12l-2 2a3.5 3.5 0 0 0 5 5l2-2M16 12l2-2a3.5 3.5 0 0 0-5-5l-2 2'}]],
   FileText: [['path', {'d': 'M6 3h8l4 4v14H6Z'}], ['path', {'d': 'M14 3v4h4M9 12h6M9 16h4'}]],
-  Settings: [['circle', {'cx': '12', 'cy': '12', 'r': '3'}], ['path', {'d': 'M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1'}]],
+  // A gear (Lucide's, ISC): the rayed circle it replaced read as the theme button's Sun.
+  Settings: [['path', {'d': 'M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'}], ['circle', {'cx': '12', 'cy': '12', 'r': '3'}]],
   ChevRight: [['path', {'d': 'm9 6 6 6-6 6'}]],
   ChevDown: [['path', {'d': 'm6 9 6 6 6-6'}]],
   More: [['circle', {'cx': '5', 'cy': '12', 'r': '1.4', 'fill': 'currentColor', 'stroke': 'none'}], ['circle', {'cx': '12', 'cy': '12', 'r': '1.4', 'fill': 'currentColor', 'stroke': 'none'}], ['circle', {'cx': '19', 'cy': '12', 'r': '1.4', 'fill': 'currentColor', 'stroke': 'none'}]],
