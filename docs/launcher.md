@@ -3,6 +3,8 @@
 Press **⌘⌥A** on macOS, **Win+Alt+A** on Windows and Linux (change it in Settings › Keyboard) to open a small palette on top of any app: capture a thought, save
 a link, take an area screenshot, paste an image from the clipboard, record an audio note, or search
 and open an object. **Tab** switches the destination between Inbox and today's daily note.
+On macOS the launcher can also open with a tap of **fn** (🌐) on its own: press fn when Settings ›
+Keyboard listens. From other apps that needs Annoto allowed under Accessibility.
 
 Screenshots and the microphone ask for Annoto's Screen Recording and Microphone
 permissions on first use.

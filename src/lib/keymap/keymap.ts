@@ -6,6 +6,8 @@ import { useSyncExternalStore } from 'react';
  * a Mac), the key is KeyboardEvent.code, so ⌥ and keyboard layouts do not change what a key press
  * reads as. Only what differs from the defaults is kept (localStorage), so a later default change
  * reaches everyone else.
+ * On a Mac the launcher and dictation also take fn on its own (FN): no system shortcut can carry
+ * it, so AppKit watches it (src-tauri/src/fn_key.rs, src/lib/keymap/fnKey.ts).
  */
 
 export type Scope = 'app' | 'inbox' | 'global';
@@ -14,6 +16,10 @@ export type ActionId =
   | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
 
 export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
+
+/** fn (🌐) on its own: WebKit never shows it to the page, so it comes from src-tauri/src/fn_key.rs. */
+export const FN = 'Fn';
+const FN_ACTIONS: readonly ActionId[] = ['launcher', 'dictate'];
 
 export const ACTIONS: readonly ActionDef[] = [
   { id: 'search', scope: 'app', label: 'Search or create', keys: 'Mod+KeyK' },
@@ -145,7 +151,7 @@ export function matches(e: KeyboardEvent, combo: string): boolean {
 const KEY_LABELS: Record<string, string> = {
   Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`',
   BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Enter: '↵', Space: 'Space', Backspace: '⌫',
-  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc', Tab: 'Tab',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc', Tab: 'Tab', Fn: 'fn',
   Arrows: '←↑↓→', // any arrow key, in the shortcut sheet
 };
 
@@ -177,8 +183,9 @@ export function formatCombo(combo: string, mac: boolean): string {
   return mac ? parts.join('') : parts.join('+');
 }
 
-/** A combo as tauri-plugin-global-shortcut reads it: Mod is ⌘ on a Mac and Ctrl elsewhere, Super the Windows key. */
-export function toAccelerator(combo: string): string {
+/** A combo as tauri-plugin-global-shortcut reads it: Mod is ⌘ on a Mac and Ctrl elsewhere, Super the Windows key; null for fn, which it can't take. */
+export function toAccelerator(combo: string): string | null {
+  if (combo === FN) return null;
   const names: Record<string, string> = { Mod: 'CommandOrControl', Super: 'super', Alt: 'alt', Shift: 'shift' };
   return combo.split('+').map((p) => names[p] ?? p).join('+');
 }
@@ -187,13 +194,18 @@ export function toAccelerator(combo: string): string {
 export function validate(id: ActionId, combo: string): string | null {
   const { scope } = DEF[id];
   const mods = combo.split('+').slice(0, -1);
+  if (combo === FN) return FN_ACTIONS.includes(id) ? clash(id, combo) : 'fn on its own is for the launcher and dictation';
   if (scope === 'inbox' && mods.length > 0) return 'One key, no ⌘ ⌥ ⇧';
   if (scope === 'app' && !mods.includes('Mod')) return 'Needs ⌘ or Ctrl';
   if (scope === 'global' && mods.every((m) => m === 'Shift')) return 'Needs ⌘ or ⌥';
   if (RESERVED_EDIT.has(combo)) return 'Reserved for copy, paste and editing';
   if (RESERVED_TABS.test(combo)) return 'Reserved for switching tabs';
-  // The launcher's combo would also fire inside Annoto: it clashes with the app's too.
-  const rivals = scope === 'inbox' ? ['inbox'] : ['app', 'global'];
+  return clash(id, combo);
+}
+
+/** Another action with the same keys where both work. The launcher's also fire inside Annoto: they clash with the app's too. */
+function clash(id: ActionId, combo: string): string | null {
+  const rivals = DEF[id].scope === 'inbox' ? ['inbox'] : ['app', 'global'];
   const taken = ACTIONS.find((a) => a.id !== id && rivals.includes(a.scope) && keysFor(a.id) === combo);
   return taken ? `Already used for ${taken.label}` : null;
 }

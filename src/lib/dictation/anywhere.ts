@@ -1,9 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { useSyncExternalStore } from 'react';
-import { keysFor, toAccelerator } from '../keymap/keymap';
+import { FN, keysFor, toAccelerator } from '../keymap/keymap';
+import { capturingKeys, type FnKey } from '../keymap/fnKey';
 import type { DictationStyle } from './client';
-import type { DictationTarget, PillView } from '../../stores/useDictationStore';
+import { focusedTarget } from './targets';
+import type { DictationStore, DictationTarget, PillView } from '../../stores/useDictationStore';
 
 /**
  * Dictation in any app (src-tauri/src/anywhere.rs): the dictate shortcut held system-wide. Its
@@ -38,7 +40,7 @@ export function useAnywhereOn(): boolean {
 
 const onWindows = (): boolean => /Windows/.test(navigator.userAgent);
 
-/** Registers (or lets go of) the shortcut system-wide; rejects when another app holds it. */
+/** Registers (or lets go of) the shortcut system-wide; rejects when another app holds it. fn registers nothing: it is always watched. */
 export async function setAnywhere(next: boolean): Promise<void> {
   await invoke('dictation_anywhere', { accelerator: next ? toAccelerator(keysFor('dictate')) : null });
   on = next;
@@ -116,5 +118,28 @@ export function appTarget(
         return false;
       }
     },
+  };
+}
+
+/**
+ * fn as the dictate key: held to talk, like the shortcut. In Annoto always; in another app with
+ * dictation in any app on. fn joined by another key (fn+← is Home) drops the dictation it started.
+ */
+export function fnDictation(store: DictationStore, fallback: () => DictationTarget): (key: FnKey) => void {
+  let ours = false; // this fn press went to dictation
+  let started = false; // …and started one (rather than ending one already going)
+  return ({ state, inAnnoto, app }) => {
+    const s = store.getState();
+    if (state === 'down') {
+      ours = keysFor('dictate') === FN && !capturingKeys() && (inAnnoto || anywhereOn());
+      if (!ours) return;
+      started = s.phase === 'idle';
+      s.press(inAnnoto ? (focusedTarget() ?? fallback()) : appTarget(app));
+      return;
+    }
+    if (!ours) return;
+    ours = false;
+    if (state === 'up') s.release();
+    else if (started) s.cancel();
   };
 }

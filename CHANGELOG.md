@@ -144,6 +144,8 @@ the phone run the version your server serves, so update the server image too
   note's ⋯ menu turns any note into one.
 - **Quick create**: ⌘N asks for the type, then the template when there is a choice, with the title
   typed along the way. ⌘K offers "New <type> from template…".
+- **fn as a shortcut** on macOS: a tap of fn opens the launcher; fn held dictates. Set it in
+  Settings › Keyboard.
 - **Home, Projects in motion when empty** says why: without a Project type, **Add a Project type**
   makes one (with the Area label that groups Work and Personal); with the type and no project yet,
   **New project** starts one.

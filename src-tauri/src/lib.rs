@@ -10,6 +10,8 @@ mod export;
 mod import;
 mod listen;
 #[cfg(desktop)]
+mod fn_key;
+#[cfg(desktop)]
 mod launcher;
 #[cfg(desktop)]
 mod mcp;
@@ -80,6 +82,7 @@ pub fn run() {
     launcher::launcher_suspend_shortcut,
     launcher::launcher_fit,
     launcher::launcher_hide,
+    launcher::launcher_toggle,
     launcher::launcher_screenshot,
     launcher::launcher_clipboard_image,
     mcp::mcp_reply,
@@ -148,6 +151,8 @@ pub fn run() {
       // the config's windows before this hook), and on Windows building a webview pumps the message
       // loop, so the page's first commands can run in the middle of launcher::setup. They must find
       // their state managed, or the app fails to start with "state not managed".
+      #[cfg(desktop)]
+      fn_key::setup(app.handle());
       #[cfg(desktop)]
       {
         use tauri::Manager;

@@ -26,6 +26,10 @@ to find one, Esc closes. ⌘K offers the same sheet: choose **Keyboard shortcuts
 | ⌘⌥A (Win+Alt+A on Windows and Linux) | Open the [launcher](launcher.md) | yes |
 | Hold ⌘⇧D | [Dictate](dictation.md); a tap keeps listening | yes |
 
+On macOS the launcher or dictation can also take **fn** (🌐) on its own: click the shortcut in
+Settings › Keyboard and press fn. A tap of fn opens the launcher; fn held dictates. In other apps
+it needs Annoto allowed under Accessibility.
+
 ## Writing
 
 | Type | Does |

@@ -67,8 +67,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-# NSPasteboard: the launcher's images, dictation's paste; NSWorkspace: the app dictation types into.
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSWorkspace", "NSRunningApplication"] }
+# NSPasteboard: the launcher's images, dictation's paste; NSWorkspace: the app dictation types into;
+# NSEvent (+ block2 for its monitors): fn as a shortcut (src/fn_key.rs).
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSWorkspace", "NSRunningApplication", "NSEvent", "block2"] }
+block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSArray", "NSDictionary", "NSString", "NSValue", "NSUUID", "NSProcessInfo"] }
 # The call through a Core Audio process tap (src/listen/tap.rs).
 objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "objc2", "objc2-foundation", "AudioHardware"] }

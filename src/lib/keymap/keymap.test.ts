@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ACTIONS, comboOf, defaultKeys, formatCombo, keysFor, matches, resetKeys, setKeys, toAccelerator, validate } from './keymap';
+import { ACTIONS, comboOf, defaultKeys, FN, formatCombo, keysFor, matches, resetKeys, setKeys, toAccelerator, validate } from './keymap';
 
 const ev = (code: string, mods: Partial<Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>> = {}) =>
   ({ code, key: code.replace(/^Key|^Digit/, '').toLowerCase(), metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods }) as KeyboardEvent;
@@ -72,6 +72,16 @@ describe('keymap', () => {
     expect(validate('launcher', 'Mod+KeyK')).toBe('Already used for Search or create');
     expect(validate('search', 'Mod+KeyP')).toBeNull();
     expect(validate('search', 'Mod+KeyK')).toBeNull(); // its own combo again
+  });
+
+  it('takes fn on its own for the launcher and dictation, which no system shortcut can carry', () => {
+    expect(formatCombo(FN, true)).toBe('fn');
+    expect(toAccelerator(FN)).toBeNull();
+    expect(validate('dictate', FN)).toBeNull();
+    expect(validate('launcher', FN)).toBeNull();
+    expect(validate('search', FN)).toBe('fn on its own is for the launcher and dictation');
+    setKeys('dictate', FN);
+    expect(validate('launcher', FN)).toBe('Already used for Dictate');
   });
 
   it('every default is valid: none clashes with another or with editing', () => {

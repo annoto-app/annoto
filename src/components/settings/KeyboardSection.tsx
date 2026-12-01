@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { Button } from '../ui/Button';
 import { defaultKeys, isDefault, resetKeys, useKeymap, type ActionId } from '../../lib/keymap/keymap';
 import { applyLauncherKeys } from '../../lib/keymap/launcherKeys';
+import { moveAnywhereKeys } from '../../lib/dictation/anywhere';
 import { SettingRow } from './SettingRow';
 import { KeyCapture } from './KeyCapture';
 import { isMac } from './keys';
@@ -46,6 +47,7 @@ export function KeyboardSection(): ReactElement {
     setResetError(null);
     try {
       if (!isDefault('launcher')) await applyLauncherKeys(defaultKeys('launcher'));
+      if (!isDefault('dictate')) await moveAnywhereKeys(defaultKeys('dictate'));
       resetKeys();
     } catch (e) {
       setResetError(e instanceof Error ? e.message : String(e));

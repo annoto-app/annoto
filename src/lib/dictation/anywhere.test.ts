@@ -4,7 +4,8 @@ const invoke = vi.fn();
 vi.mock('@tauri-apps/api/core', () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(), emitTo: vi.fn() }));
 
-const { appTarget, moveAnywhereKeys, setAnywhere, anywhereOn, styleFor } = await import('./anywhere');
+const { appTarget, fnDictation, moveAnywhereKeys, setAnywhere, anywhereOn, styleFor } = await import('./anywhere');
+const { setKeys, FN } = await import('../keymap/keymap');
 
 describe('styleFor', () => {
   it('writes chat apps as messages, mail apps as email, the rest as notes', () => {
@@ -65,5 +66,49 @@ describe('the system-wide shortcut', () => {
     invoke.mockReset();
     await moveAnywhereKeys('Mod+Alt+KeyD');
     expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe('fn as the dictate key', () => {
+  beforeEach(() => { invoke.mockReset().mockResolvedValue(undefined); localStorage.clear(); setKeys('dictate', FN); });
+
+  const fake = (phase = 'idle') => {
+    const s = { phase, press: vi.fn(), release: vi.fn(), cancel: vi.fn() };
+    const fallback = vi.fn(() => ({ before: '', selection: '', style: 'notes' as const, insert: async () => true }));
+    return { s, on: fnDictation({ getState: () => s } as never, fallback) };
+  };
+
+  it('holds to talk in Annoto, and fn joined by another key (fn+← is Home) drops what it started', () => {
+    const { s, on } = fake();
+    on({ state: 'down', inAnnoto: true, app: null });
+    expect(s.press).toHaveBeenCalledTimes(1);
+    on({ state: 'up', inAnnoto: true, app: null });
+    expect(s.release).toHaveBeenCalledTimes(1);
+    on({ state: 'down', inAnnoto: true, app: null });
+    on({ state: 'cancel', inAnnoto: true, app: null });
+    expect(s.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press that ended a dictation already going is not dropped by a key after it', () => {
+    const { s, on } = fake('listening');
+    on({ state: 'down', inAnnoto: true, app: null });
+    on({ state: 'cancel', inAnnoto: true, app: null });
+    expect(s.press).toHaveBeenCalledTimes(1);
+    expect(s.cancel).not.toHaveBeenCalled();
+  });
+
+  it('in another app only with dictation in any app on; never while another key is the dictate key', async () => {
+    const { s, on } = fake();
+    on({ state: 'down', inAnnoto: false, app: null });
+    on({ state: 'up', inAnnoto: false, app: null });
+    expect(s.press).not.toHaveBeenCalled();
+    expect(s.release).not.toHaveBeenCalled();
+    await setAnywhere(true);
+    expect(invoke).toHaveBeenLastCalledWith('dictation_anywhere', { accelerator: null }); // fn: no system shortcut
+    on({ state: 'down', inAnnoto: false, app: { id: 'com.apple.mail', name: 'Mail' } });
+    expect(s.press).toHaveBeenCalledWith(expect.objectContaining({ away: true, style: 'email' }));
+    setKeys('dictate', null);
+    on({ state: 'down', inAnnoto: true, app: null });
+    expect(s.press).toHaveBeenCalledTimes(1);
   });
 });

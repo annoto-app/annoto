@@ -56,6 +56,7 @@ import { Toaster } from './components/toast/Toaster';
 import { useCreateObject, type OpenMode } from './components/search/useCreateObject';
 import { comboOf, keysFor } from './lib/keymap/keymap';
 import { restoreLauncherKeys } from './lib/keymap/launcherKeys';
+import { watchFnLauncher } from './lib/keymap/fnKey';
 import { restoreAnywhere } from './lib/dictation/anywhere';
 import { browserStorage, markOnboarded, shouldOnboard } from './lib/onboarding/onboarding';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
@@ -238,7 +239,12 @@ export function WorkspaceShell() {
     else setSearch({ mode: 'replace', view: 'create' });
   }, [types, create]);
 
-  useEffect(() => { void restoreLauncherKeys(); void restoreAnywhere(); }, []);
+  useEffect(() => {
+    void restoreLauncherKeys(); void restoreAnywhere();
+    if (!isTauri()) return;
+    const off = watchFnLauncher();
+    return () => void off.then((stop) => stop());
+  }, []);
 
   useEffect(() => {
     // The combos are the person's (Settings › Keyboard); ⌘1–9 stay fixed.

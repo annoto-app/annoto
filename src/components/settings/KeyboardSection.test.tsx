@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => null) }));
-import { invoke } from '@tauri-apps/api/core';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => null), isTauri: vi.fn(() => false) }));
+// fn comes from the app (src-tauri/src/fn_key.rs), never as a page key event.
+let fnKey: ((e: { payload: unknown }) => void) | undefined;
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: vi.fn(async (name: string, cb: (e: { payload: unknown }) => void) => { if (name === 'keys://fn') fnKey = cb; return () => {}; }),
+  emitTo: vi.fn(),
+}));
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import { keysFor, resetKeys } from '../../lib/keymap/keymap';
 import { KeyboardSection } from './KeyboardSection';
 
@@ -13,6 +19,8 @@ beforeEach(() => {
   localStorage.clear();
   resetKeys();
   vi.mocked(invoke).mockReset().mockResolvedValue(null);
+  vi.mocked(isTauri).mockReturnValue(false);
+  fnKey = undefined;
   asMac();
 });
 
@@ -109,5 +117,18 @@ describe('KeyboardSection', () => {
     fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'k', code: 'KeyK', metaKey: true, altKey: true });
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'super+alt+KeyK' }));
     await waitFor(() => expect(keysFor('launcher')).toBe('Super+Alt+KeyK'));
+  });
+
+  it('fn on its own, which the page never sees, comes from the app and becomes the dictate key', async () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Dictate: ⌘⇧D/));
+    await waitFor(() => expect(fnKey).toBeDefined());
+    act(() => fnKey!({ payload: { state: 'down', inAnnoto: true, app: null } }));
+    expect(screen.getByText('fn')).toBeInTheDocument();
+    act(() => fnKey!({ payload: { state: 'up', inAnnoto: true, app: null } }));
+    await waitFor(() => expect(keysFor('dictate')).toBe('Fn'));
+    expect(await screen.findByRole('button', { name: /^Dictate: fn\. Change/ })).toBeInTheDocument();
+    expect(screen.getByText(/Press 🌐 key to/)).toBeInTheDocument();
   });
 });
