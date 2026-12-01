@@ -30,6 +30,10 @@ docker compose stop && cp -a data "data-$(date +%F)" && docker compose start
 On Fly.io the volume gets a daily snapshot: `fly volumes snapshots list <volume id>` lists them
 (`fly volumes list --app <app>` gives the id).
 
+A backup keeps what was in the vault when you took it. Deleting a note later deletes its recordings and
+images from the server, but not from older backups or snapshots: they keep them, encrypted, until you delete
+those backups.
+
 Every device that syncs also keeps all the notes. If the server is lost with no backup, start a new one,
 then in the desktop app: Settings › Sync, **Disconnect**, connect to the new server and **create** the vault.
 The other devices join it with its passphrase.

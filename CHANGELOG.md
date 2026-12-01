@@ -6,6 +6,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
+  every recording and image of that moment, also the ones deleted since.
+
 ## [0.2.2] — 2026-12-01
 
 ### Added

@@ -51,6 +51,9 @@ export const syncConfig: SyncConfigBridge = {
   clear: () => invoke<void>('sync_config_clear'),
 };
 
+/** Deletes the copies of the notes taken before sync started (Rust looks for them by name); how many went. */
+export const deleteSyncBackups = (): Promise<number> => invoke<number>('sync_backups_delete');
+
 export function desktopSyncDeps(db: SqlClient): DesktopSyncDeps {
   return {
     db,

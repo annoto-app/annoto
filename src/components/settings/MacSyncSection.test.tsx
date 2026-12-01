@@ -58,6 +58,38 @@ describe('Settings › Sync on the Mac, once it syncs', () => {
     expect(screen.getByText(/A copy of the notes from before sync started is kept at/)).toBeInTheDocument();
   });
 
+  it('the copy taken before sync can be deleted, after a question in the page', async () => {
+    const f = running();
+    const path = '/Users/me/Library/Application Support/annoto-before-sync-2026-11-28T09-55-07.db';
+    const executed: unknown[][] = [];
+    f.desktop.deps.db = { select: async <T,>() => [{ value: path }] as T[], execute: async (sql: string, params?: unknown[]) => void executed.push([sql, params]) };
+    const deleteBackups = vi.fn(async () => 1);
+    render(<MacSyncSection desktop={f.desktop} config={f.config} reload={f.reload} deleteBackups={deleteBackups} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this copy' }));
+    expect(screen.getByText(/It still holds the notes, recordings and images from before sync started/)).toBeInTheDocument();
+    expect(deleteBackups).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByText(path)).toBeNull());
+    expect(deleteBackups).toHaveBeenCalledTimes(1);
+    expect(executed).toContainEqual(['DELETE FROM sync_meta WHERE key = ?', ['backup_path']]);
+  });
+
+  it('a copy that cannot be deleted says why and stays listed', async () => {
+    const f = running();
+    const path = '/Users/me/Library/Application Support/annoto-before-sync-2026-11-28T09-55-07.db';
+    f.desktop.deps.db = { select: async <T,>() => [{ value: path }] as T[], execute: async () => {} };
+    const deleteBackups = vi.fn(async () => { throw new Error('Permission denied'); });
+    render(<MacSyncSection desktop={f.desktop} config={f.config} reload={f.reload} deleteBackups={deleteBackups} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete this copy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the copy: Permission denied.');
+    expect(screen.getByText(path)).toBeInTheDocument();
+  });
+
   it('Cancel leaves everything as it was', () => {
     const f = running();
     render(<MacSyncSection desktop={f.desktop} config={f.config} reload={f.reload} />);

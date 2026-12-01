@@ -19,7 +19,9 @@ control.
   notes go in; joining a vault would mix two sets of notes. So if your notes live in the desktop app, create the
   vault from there first, then join from the browser and the phone. Before it creates or joins a vault, the
   app saves a copy of its database beside it (`annoto-before-sync-<date>.db`, in
-  `~/Library/Application Support/com.luigibarbato.annoto/` on macOS); Settings › Sync shows where.
+  `~/Library/Application Support/com.luigibarbato.annoto/` on macOS); Settings › Sync shows where. That copy
+  keeps every recording and image of that moment, also the ones you delete later: **Delete this copy** in
+  Settings › Sync removes it once sync works for you.
 
 ## Day to day
 
