@@ -6,6 +6,17 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Meeting transcripts are easier to read.** A line ends at a one-second pause instead of half a
+  second, so sentences stay whole, and a line no longer loses its first word. On a test meeting the
+  transcript had half as many lines and about a third fewer wrong words.
+- **Better meeting summaries on computers with a graphics chip.** With Apple silicon and 16 GB of
+  memory or more, Qwen3.5-4B writes the summaries (2.7 GB more to download): it keeps more of what
+  was decided. Other computers keep Qwen3.5-2B, and so does dictation everywhere, as it answers
+  faster. Settings › Meeting recording shows which model this computer runs, why, and the memory it
+  takes.
+
 ### Fixed
 
 - **Deleting a note deletes its attachments.** Before, recorded audio and images stayed in the
