@@ -6,7 +6,7 @@ import { getMeta, setMeta } from '../sync/rows';
 import { createBlockRepo } from './BlockRepo';
 import { createObjectDocRepo } from './ObjectDocRepo';
 import { createLinkRepo } from './LinkRepo';
-import { createAttachmentRepo } from './AttachmentRepo';
+import { sweepAttachments } from './attachmentSweep';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -185,8 +185,8 @@ const MIGRATION_011 = [
   )`,
 ];
 
-// Media in notes (images, audio memos). Deleting a note deletes the ones only it used (AttachmentRepo.deleteUnused).
-// ponytail: a block removed from a note that stays leaves its attachment until a later ATTACHMENT_SWEEP_VERSION.
+// Media in notes (images, audio memos). Deleting a note deletes the ones only it used; the start-up sweep deletes
+// the rest nothing uses (attachmentSweep.ts).
 const MIGRATION_012 = [
   `CREATE TABLE IF NOT EXISTS attachments (
     id TEXT PRIMARY KEY,
@@ -321,10 +321,6 @@ const MIGRATION_016 = [
 /** sync_meta: the version of the per-object heals this database has had. Bump it when one is added or changed. */
 const OBJECT_HEALS_KEY = 'object_heals';
 const OBJECT_HEALS_VERSION = '1';
-/** sync_meta: the version of the sweep that deletes attachments nothing uses (a deleted meeting used to leave its
- *  audio behind). Bump it to sweep once more. */
-const ATTACHMENT_SWEEP_KEY = 'attachment_sweep';
-const ATTACHMENT_SWEEP_VERSION = '1';
 
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
   for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016]) {
@@ -374,11 +370,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   }
   // After the links rebuild, so "is anything pointing at it" is accurate.
   await pruneEmptyDailyNotes(db);
-  // Once per version, after the heals and the prune, so it judges the docs as they stay.
-  if ((await getMeta(db, ATTACHMENT_SWEEP_KEY)) !== ATTACHMENT_SWEEP_VERSION) {
-    await createAttachmentRepo(db).deleteUnused();
-    await setMeta(db, ATTACHMENT_SWEEP_KEY, ATTACHMENT_SWEEP_VERSION);
-  }
+  // After the heals and the prune, so it judges the docs as they stay; at most once a day.
+  await sweepAttachments(db);
   // Heal any pre-existing duplicate relation rows (from the historical non-atomic
   // DELETE+INSERT race under React StrictMode) THEN add the UNIQUE guard. Unlike
   // `links`, the relations index is never rebuilt on boot, so stale duplicates
