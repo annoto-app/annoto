@@ -182,6 +182,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   const listen = createListenStore(desktop ? tauriListenClient : webListenClient, {
     appendToNote: (noteId, blocks) => appendToNote(s, (id) => repos.objectDocs.get(id), noteId, blocks),
     saveAudio: (data, name) => repos.attachments.create({ name, mime: 'audio/webm', size: Math.floor((data.length * 3) / 4), data }),
+    dropAudio: (id) => repos.attachments.deleteUnused([id]),
     setRecordingSummary: (noteId, recordingId, summary) =>
       updateRecording(s, (id) => repos.objectDocs.get(id), noteId, recordingId, { summary: summary.summary, moments: summary.key_moments }),
     now: () => new Date(),

@@ -661,7 +661,10 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       deleteObject: (id) =>
         guard(async () => {
+          // Its recordings and images go with it, unless another note still shows them.
+          const media = await repos.attachments.usedBy(id);
           await repos.objects.delete(id);
+          await repos.attachments.deleteUnused(media);
           await repos.search.removeObject(id);
           const objects = await repos.objects.findAll();
           set({ objects });
