@@ -10,8 +10,9 @@ All notable changes to Annoto are documented here. Format follows
 
 - **Deleting a meeting deletes its recorded audio.** Before, the audio stayed in the database and
   on the sync server after its note was gone. The same goes for images and audio notes, unless
-  another note still shows them. The first start after this update deletes the audio and images
-  that earlier deletes left behind.
+  another note still shows them. Once a day, at start, Annoto also deletes the audio and images no
+  note uses any more, including those earlier deletes left behind. A device that syncs first waits
+  a day and a complete sync, so it never deletes audio whose note is still on its way.
 
 ## [0.2.1] — 2026-12-01
 

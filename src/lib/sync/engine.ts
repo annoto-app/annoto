@@ -21,7 +21,6 @@ export const MAX_STALE_RETRIES = 3;
 /** The server answers 400 to a push with more changes (server/vault.ts MAX_CHANGES). */
 const MAX_PUSH_CHANGES = 5000;
 const PULL_LIMIT = 500;
-const LAST_PULLED_REV = 'last_pulled_rev';
 /** sync_meta: rowIds a constraint kept out of a pull (R17), cascaded tombstones held for their parent (R18), and
  *  entries from an older epoch or for a table this device does not know (spec §8), fetched again by every pull
  *  until they apply. */
@@ -388,13 +387,13 @@ export function createSyncEngine({
       else waiting.set(c.rowId, c);
     }
 
-    let since = Number((await rows.getMeta(db, LAST_PULLED_REV)) ?? 0);
+    let since = Number((await rows.getMeta(db, rows.LAST_PULLED_REV)) ?? 0);
     for (let more = true; more; ) {
       signal?.throwIfAborted(); // between pages: the last one is applied and its cursor saved
       const page = await transport.pull(since, pullLimit, blobs, signal);
       const { applied } = await take(page.changes);
       await saveWaiting();
-      if (page.lastRev !== since) await rows.setMeta(db, LAST_PULLED_REV, String(page.lastRev));
+      if (page.lastRev !== since) await rows.setMeta(db, rows.LAST_PULLED_REV, String(page.lastRev));
       since = page.lastRev;
       more = page.more;
       await tell(applied);
@@ -402,6 +401,8 @@ export function createSyncEngine({
     }
     const { applied, failed } = await take([], true);
     await saveWaiting();
+    // Nothing waits (a constraint, a parent, an update): this database holds all the server had.
+    if (waiting.size === 0) await rows.setMeta(db, rows.PULLED_ALL_AT, new Date().toISOString());
     report.unapplied = failed;
     report.lastRev = since;
     await tell(applied);

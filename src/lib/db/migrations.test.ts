@@ -469,29 +469,24 @@ describe('pruneEmptyDailyNotes', () => {
     expect((await kinds()).c).toBe('ask');
   });
 
-  it('the update deletes the audio deleted meetings left behind, once', async () => {
+  it('a start deletes the audio deleted meetings left behind', async () => {
     const db = createTestClient();
     await runMigrations(db);
     const pageTypeId = (await createObjectTypeRepo(db).findAll()).find((t) => t.name === 'Page')!.id;
     const note = await createObjectRepo(db).create({ typeId: pageTypeId, title: 'Weekly sync' });
-    const audio = async (id: string) => db.execute(
+    const audio = (id: string) => db.execute(
       "INSERT INTO attachments (id, name, mime, size, data, created_at) VALUES (?, 'm.webm', 'audio/webm', 3, 'AAEC', ?)",
       [id, nowIso()],
     );
     await audio('kept-audio');
     await audio('left-behind');
     await createObjectDocRepo(db).save(note.id, { type: 'doc', content: [{ type: 'meetingRecording', attrs: { attachmentId: 'kept-audio' } }] });
-    const ids = async () => (await db.select<{ id: string }>('SELECT id FROM attachments ORDER BY id')).map((r) => r.id);
 
-    // A database from before the sweep.
-    await db.execute("DELETE FROM sync_meta WHERE key = 'attachment_sweep'");
+    await db.execute("DELETE FROM sync_meta WHERE key = 'attachment_marks'"); // a database from before the sweep
     await runMigrations(db);
-    expect(await ids()).toEqual(['kept-audio']);
 
-    // Later starts leave attachments to the delete that removes their note.
-    await audio('since-then');
-    await runMigrations(db);
-    expect(await ids()).toEqual(['kept-audio', 'since-then']);
+    const ids = (await db.select<{ id: string }>('SELECT id FROM attachments')).map((r) => r.id);
+    expect(ids).toEqual(['kept-audio']);
   });
 
   it('finishes the feed-kinds migration after a crash between its steps', async () => {

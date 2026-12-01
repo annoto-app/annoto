@@ -330,6 +330,20 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     expect(await unappliedIds(b.db)).toEqual([id]);
   });
 
+  it('a pull that applied everything stamps pulled_all_at; one that left an entry waiting does not', async () => {
+    const { keys, transport, a, b } = await setup();
+    const pulledAll = async () => (await b.db.select<{ value: string }>("SELECT value FROM sync_meta WHERE key = 'pulled_all_at'"))[0]?.value ?? null;
+    await createObject(a.db, 'o1', 'Fine', DOC);
+    await a.engine.push();
+    await b.engine.pull();
+    expect(await pulledAll()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    await b.db.execute("DELETE FROM sync_meta WHERE key = 'pulled_all_at'");
+    await pushAs(keys, transport, 'newer-app', { tbl: 'future_table', pk: encodePk(['f1']), op: 'upsert', row: { id: 'f1' }, epoch: SYNC_EPOCH });
+    await b.engine.pull();
+    expect(await pulledAll()).toBeNull(); // the attachment sweep waits: what is held may use an attachment
+  });
+
   it('a held entry is not fetched again by later pulls of the same build, only after an update (M5)', async () => {
     const { keys, transport, b } = await setup();
     const id = await pushAs(keys, transport, 'newer-app', { tbl: 'future_table', pk: encodePk(['f1']), op: 'upsert', row: { id: 'f1' }, epoch: SYNC_EPOCH });

@@ -354,6 +354,11 @@ export async function releaseRetained(db: SqlClient, edges: ForeignKey[], t: Syn
   }
 }
 
+/** sync_meta: the server rev the last pull page brought this database to. */
+export const LAST_PULLED_REV = 'last_pulled_rev';
+/** sync_meta: when a pull last ended with every entry applied, none held back (ISO time). The attachment sweep reads it. */
+export const PULLED_ALL_AT = 'pulled_all_at';
+
 export async function getMeta(db: SqlClient, key: string): Promise<string | null> {
   const [r] = await db.select<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', [key]);
   return r?.value ?? null;
