@@ -6,6 +6,14 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-01
+
+### Added
+
+- **Dictate in any app on Windows**: the dictate shortcut (Ctrl+Shift+D) types into the app in front,
+  as on macOS, and the writing fits chat and mail apps. Nothing to allow. The clipboard's text comes
+  back after the paste, and dictations stay out of Windows' clipboard history.
+
 ### Changed
 
 - **Meeting transcripts are easier to read.** A line ends at a one-second pause instead of half a
@@ -16,29 +24,6 @@ All notable changes to Annoto are documented here. Format follows
   was decided. Other computers keep Qwen3.5-2B, and so does dictation everywhere, as it answers
   faster. Settings › Meeting recording shows which model this computer runs, why, and the memory it
   takes.
-
-### Fixed
-
-- **Deleting a note deletes its attachments.** Before, recorded audio and images stayed in the
-  database and on the sync server after their note was gone. An attachment that another note still
-  shows is kept. Once a day, at start, Annoto also deletes the attachments no note uses any more,
-  including those earlier deletes left behind. A device that syncs first waits a day and a
-  complete sync, so it never deletes audio whose note is still on its way.
-- **Deleted audio leaves the database file**, and the file shrinks back. Before, its bytes stayed
-  in the file's free space. The first start after this update rewrites the database once, which can
-  take a few seconds on a large one. The sync server zeroes a replaced entry and shrinks its log
-  after large uploads.
-- **Desktop**: A summary engine no longer keeps running after Annoto crashes or is force-quit,
-  holding gigabytes of memory until a restart. On Windows it now ends with Annoto; on macOS and
-  Linux the next Annoto to start ends it.
-
-## [0.2.1] — 2026-12-01
-
-### Added
-
-- **Dictate in any app on Windows**: the dictate shortcut (Ctrl+Shift+D) types into the app in front,
-  as on macOS, and the writing fits chat and mail apps. Nothing to allow. The clipboard's text comes
-  back after the paste, and dictations stay out of Windows' clipboard history.
 
 ### Fixed
 
@@ -53,6 +38,18 @@ All notable changes to Annoto are documented here. Format follows
 - Settings has a gear icon: it looked the same as the theme button's sun.
 - **Windows and Linux**: Settings › Keyboard takes Ctrl for the launcher's shortcut. It showed and
   set the Windows key instead. The Windows key still works, shown as Win.
+- **Deleting a note deletes its attachments.** Before, recorded audio and images stayed in the
+  database and on the sync server after their note was gone. An attachment that another note still
+  shows is kept. Once a day, at start, Annoto also deletes the attachments no note uses any more,
+  including those earlier deletes left behind. A device that syncs first waits a day and a
+  complete sync, so it never deletes audio whose note is still on its way.
+- **Deleted audio leaves the database file**, and the file shrinks back. Before, its bytes stayed
+  in the file's free space. The first start after this update rewrites the database once, which can
+  take a few seconds on a large one. The sync server zeroes a replaced entry and shrinks its log
+  after large uploads.
+- **Desktop**: A summary engine no longer keeps running after Annoto crashes or is force-quit,
+  holding gigabytes of memory until a restart. On Windows it now ends with Annoto; on macOS and
+  Linux the next Annoto to start ends it.
 
 ## [0.2.0] — 2026-11-30
 
