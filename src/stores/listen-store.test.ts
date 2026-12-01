@@ -43,9 +43,11 @@ async function setup(opts: { audio?: (path: string) => Promise<string>; seed?: R
   const storage = memoryStorage(opts.seed);
   const focus: { current: (() => void) | null } = { current: null };
   const saveAudio = vi.fn(async (_data: string, _name: string) => 'att1');
+  const dropAudio = vi.fn(async (_id: string) => {});
   const deps: ListenDeps = {
     appendToNote: async (id, blocks) => { if (opts.appendFails) throw new Error('The note was deleted'); appended.push([id, blocks]); },
     saveAudio,
+    dropAudio,
     setRecordingSummary: vi.fn(async (_noteId: string, _recordingId: string, _summary: Summary) => {}),
     now: () => now,
     storage,
@@ -53,7 +55,7 @@ async function setup(opts: { audio?: (path: string) => Promise<string>; seed?: R
   };
   const store = createListenStore(client, deps);
   await store.getState().init();
-  return { store, client, emit, appended, storage, saveAudio, deps, allowed, focus, setNow: (d: Date) => { now = d; } };
+  return { store, client, emit, appended, storage, saveAudio, dropAudio, deps, allowed, focus, setNow: (d: Date) => { now = d; } };
 }
 
 const text = (b: ProseMirrorJSON) => JSON.stringify(b).match(/"text":"([^"]*)"/g)?.map((t) => t.slice(8, -1)).join('') ?? '';
@@ -135,6 +137,15 @@ describe('recording store', () => {
     await emit({ type: 'started', mic: true, system: true, transcribing: true });
     await emit({ type: 'exited', code: 1 });
     expect(store.getState().error).toBe('The recording stopped unexpectedly — what was heard is in the note.');
+  });
+
+  it('a meeting deleted while it records keeps none of its audio', async () => {
+    const { store, emit, saveAudio, dropAudio } = await setup({ appendFails: true });
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'started', mic: true, system: true, transcribing: true });
+    await emit({ type: 'stopped', audio: '/rec/1/meeting.webm', seconds: 61, transcribed: true });
+    expect(saveAudio).toHaveBeenCalledTimes(1);
+    expect(dropAudio).toHaveBeenCalledWith('att1');
   });
 
   it("a transcript that can't be written stays saved for the next launch, and the person is told", async () => {

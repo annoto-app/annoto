@@ -36,6 +36,8 @@ export interface ListenDeps {
   appendToNote(noteId: string, blocks: ProseMirrorJSON[]): Promise<void>;
   /** Saves base64 audio as an attachment; returns its id. */
   saveAudio(base64: string, name: string): Promise<string>;
+  /** Deletes saved audio that no note uses: its note was deleted while it recorded. */
+  dropAudio?(attachmentId: string): Promise<void>;
   /** Puts a recording's summary on its block in the note. */
   setRecordingSummary(noteId: string, recordingId: string, summary: Summary): Promise<void>;
   now(): Date;
@@ -291,7 +293,13 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
       if (attachmentId || notices.length || pending.lines.length) {
         recordingId = crypto.randomUUID();
         const block = recordingBlock({ recordingId, attachmentId, title: pending.noteTitle, duration: seconds, startedAt: pending.startedAt, lines: pending.lines, notices });
-        await deps.appendToNote(pending.noteId, [block]);
+        try {
+          await deps.appendToNote(pending.noteId, [block]);
+        } catch (e) {
+          // The retry at the next start writes the transcript only: the audio would stay in no note.
+          if (attachmentId) await deps.dropAudio?.(attachmentId).catch((err: unknown) => console.warn('[annoto] could not delete the unused recording audio:', err));
+          throw e;
+        }
       }
       deps.storage?.removeItem(PENDING_KEY);
       return recordingId;

@@ -6,6 +6,13 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Deleting a note deletes its attachments.** Before, recorded audio and images stayed in the
+  database and on the sync server after their note was gone. An attachment that another note still
+  shows is kept. The first start after this update deletes the attachments that earlier deletes
+  left behind.
+
 ## [0.2.1] — 2026-12-01
 
 ### Added
