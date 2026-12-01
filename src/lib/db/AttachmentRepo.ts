@@ -43,10 +43,15 @@ export function createAttachmentRepo(db: SqlClient): AttachmentRepo {
     return candidates.filter((id) => !media.includes(id));
   };
   const remove = async (ids: readonly string[]): Promise<void> => {
+    if (ids.length === 0) return;
     for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
       const chunk = ids.slice(i, i + DELETE_CHUNK);
       await db.execute(`DELETE FROM attachments WHERE id IN (${chunk.map(() => '?').join(', ')})`, chunk);
     }
+    // The freed pages leave the file (auto_vacuum is incremental, migrations.ts): the audio is no longer in it.
+    // ponytail: up to 4 KB of each attachment's start stays in a page still in use until a write reuses it; zeroing it
+    // needs PRAGMA secure_delete on every pooled connection, which tauri-plugin-sql has no hook for.
+    await db.execute('PRAGMA incremental_vacuum');
   };
   return {
     async create({ name, mime, size, data }) {

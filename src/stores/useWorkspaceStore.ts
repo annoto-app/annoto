@@ -664,11 +664,12 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           // Its recordings and images go with it, unless another note still shows them.
           const media = await repos.attachments.usedBy(id);
           await repos.objects.delete(id);
-          await repos.attachments.deleteUnused(media);
           await repos.search.removeObject(id);
           const objects = await repos.objects.findAll();
           set({ objects });
           void get().loadInbox();
+          // After the list: reading the notes and freeing the file's pages takes a moment on a large vault.
+          await repos.attachments.deleteUnused(media);
         }),
 
       // Save to an EXPLICIT object id (the editor binds this at mount) — a debounced
