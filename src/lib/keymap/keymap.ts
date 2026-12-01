@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * The shortcuts a person can change (Settings › Keyboard). A combo is "Mod+Alt+Shift+<code>":
- * Mod is ⌘ on a Mac and Ctrl elsewhere (the app takes either), the key is KeyboardEvent.code,
- * so ⌥ and keyboard layouts do not change what a key press reads as. Only what differs from
- * the defaults is kept (localStorage), so a later default change reaches everyone else.
+ * The shortcuts a person can change (Settings › Keyboard). A combo is "Mod+Super+Alt+Shift+<code>":
+ * Mod is ⌘ on a Mac (Ctrl there counts too) and Ctrl elsewhere, Super is the Windows key (never on
+ * a Mac), the key is KeyboardEvent.code, so ⌥ and keyboard layouts do not change what a key press
+ * reads as. Only what differs from the defaults is kept (localStorage), so a later default change
+ * reaches everyone else.
  */
 
 export type Scope = 'app' | 'inbox' | 'global';
@@ -30,6 +31,14 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'inboxCapture', scope: 'inbox', label: 'Capture something new', keys: 'KeyN' },
 ];
 const DEF = Object.fromEntries(ACTIONS.map((a) => [a.id, a])) as Record<ActionId, ActionDef>;
+
+export const isMac = (userAgent: string = navigator.userAgent): boolean => /Mac/.test(userAgent);
+
+// Off a Mac the launcher takes the Windows key, as Rust registers it at start (src-tauri/src/launcher.rs):
+// Ctrl+Alt is AltGr on many layouts, so Ctrl+Alt+A would swallow a letter like ą.
+function defaultOf(id: ActionId): string {
+  return id === 'launcher' && !isMac() ? 'Super+Alt+KeyA' : DEF[id].keys;
+}
 
 // The system's and the editor's (copy, paste, undo, select all, quit, hide, minimize, bold,
 // italic, underline), and the fixed ones: ⌘1–9 switch tabs, ⌘↵ opens a result in a new tab.
@@ -65,11 +74,11 @@ function commit(next: Overrides): void {
 }
 
 export function keysFor(id: ActionId): string {
-  return overrides[id] ?? DEF[id].keys;
+  return overrides[id] ?? defaultOf(id);
 }
 
 export function defaultKeys(id: ActionId): string {
-  return DEF[id].keys;
+  return defaultOf(id);
 }
 
 export function isDefault(id: ActionId): boolean {
@@ -79,7 +88,7 @@ export function isDefault(id: ActionId): boolean {
 /** Sets an action's combo; null puts the default back. */
 export function setKeys(id: ActionId, combo: string | null): void {
   const rest = Object.fromEntries(Object.entries(overrides).filter(([k]) => k !== id)) as Overrides;
-  commit(combo === null || combo === DEF[id].keys ? rest : { ...rest, [id]: combo });
+  commit(combo === null || combo === defaultOf(id) ? rest : { ...rest, [id]: combo });
 }
 
 /** Every action back to its default. */
@@ -109,12 +118,19 @@ function codeOf(e: KeyboardEvent): string {
   return e.key ?? '';
 }
 
+type Held = Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
+
+function modsOf(e: Held, mac: boolean): string[] {
+  const mod = mac ? e.metaKey || e.ctrlKey : e.ctrlKey;
+  return [mod ? 'Mod' : null, !mac && e.metaKey ? 'Super' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null]
+    .filter((m): m is string => m !== null);
+}
+
 /** A key press as a combo; null while only modifiers are down. */
-export function comboOf(e: KeyboardEvent): string | null {
+export function comboOf(e: KeyboardEvent, mac: boolean = isMac()): string | null {
   const code = codeOf(e);
   if (!code || MODIFIER_CODES.test(code) || MODIFIER_CODES.test(e.key ?? '')) return null;
-  const mods = [e.metaKey || e.ctrlKey ? 'Mod' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null].filter(Boolean);
-  return [...mods, code].join('+');
+  return [...modsOf(e, mac), code].join('+');
 }
 
 export function matches(e: KeyboardEvent, combo: string): boolean {
@@ -131,35 +147,34 @@ function keyLabel(code: string): string {
   return code.replace(/^Key|^Digit|^Numpad/, '').replace(/^(\w+)$/, (k) => KEY_LABELS[k] ?? k);
 }
 
-function modifierNames(scope: Scope, mac: boolean): Record<string, string> {
-  const mod = mac ? '⌘' : scope === 'global' ? 'Win' : 'Ctrl';
-  return mac ? { Mod: mod, Alt: '⌥', Shift: '⇧' } : { Mod: mod, Alt: 'Alt', Shift: 'Shift' };
+function modifierNames(mac: boolean): Record<string, string> {
+  return mac ? { Mod: '⌘', Alt: '⌥', Shift: '⇧' } : { Mod: 'Ctrl', Super: 'Win', Alt: 'Alt', Shift: 'Shift' };
 }
 
 /** A combo as keycaps: ['⌘', '⇧', 'K'] on a Mac, ['Ctrl', 'Shift', 'K'] elsewhere. */
-export function comboParts(combo: string, scope: Scope, mac: boolean): string[] {
+export function comboParts(combo: string, mac: boolean): string[] {
   const parts = combo.split('+');
   const code = parts.pop() ?? '';
-  const names = modifierNames(scope, mac);
+  const names = modifierNames(mac);
   return [...parts.map((p) => names[p] ?? p), keyLabel(code)];
 }
 
 /** The modifiers held right now, as keycaps (the field shows them while it listens). */
-export function heldParts(e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>, scope: Scope, mac: boolean): string[] {
-  const names = modifierNames(scope, mac);
-  return [e.metaKey || e.ctrlKey ? 'Mod' : null, e.altKey ? 'Alt' : null, e.shiftKey ? 'Shift' : null]
-    .filter((m): m is string => m !== null).map((m) => names[m]);
+export function heldParts(e: Held, mac: boolean): string[] {
+  const names = modifierNames(mac);
+  return modsOf(e, mac).map((m) => names[m]);
 }
 
-/** ⌘⌥A on a Mac; Ctrl+Shift+K (Win+Alt+A for the launcher, which takes the Windows key) elsewhere. */
-export function formatCombo(combo: string, scope: Scope, mac: boolean): string {
-  const parts = comboParts(combo, scope, mac);
+/** ⌘⌥A on a Mac; Ctrl+Shift+K or Win+Alt+A elsewhere. */
+export function formatCombo(combo: string, mac: boolean): string {
+  const parts = comboParts(combo, mac);
   return mac ? parts.join('') : parts.join('+');
 }
 
-/** The launcher's combo as tauri-plugin-global-shortcut reads it (Mod is the ⌘/Windows key). */
-export function toAccelerator(combo: string, mod: 'super' | 'ctrl' = 'super'): string {
-  return combo.split('+').map((p) => ({ Mod: mod, Alt: 'alt', Shift: 'shift' })[p] ?? p).join('+');
+/** A combo as tauri-plugin-global-shortcut reads it: Mod is ⌘ on a Mac and Ctrl elsewhere, Super the Windows key. */
+export function toAccelerator(combo: string): string {
+  const names: Record<string, string> = { Mod: 'CommandOrControl', Super: 'super', Alt: 'alt', Shift: 'shift' };
+  return combo.split('+').map((p) => names[p] ?? p).join('+');
 }
 
 /** Why `combo` cannot be `id`'s shortcut, or null when it can. */
@@ -168,7 +183,7 @@ export function validate(id: ActionId, combo: string): string | null {
   const mods = combo.split('+').slice(0, -1);
   if (scope === 'inbox' && mods.length > 0) return 'One key, no ⌘ ⌥ ⇧';
   if (scope === 'app' && !mods.includes('Mod')) return 'Needs ⌘ or Ctrl';
-  if (scope === 'global' && !mods.includes('Mod') && !mods.includes('Alt')) return 'Needs ⌘ or ⌥';
+  if (scope === 'global' && mods.every((m) => m === 'Shift')) return 'Needs ⌘ or ⌥';
   if (RESERVED_EDIT.has(combo)) return 'Reserved for copy, paste and editing';
   if (RESERVED_TABS.test(combo)) return 'Reserved for switching tabs';
   // The launcher's combo would also fire inside Annoto: it clashes with the app's too.
