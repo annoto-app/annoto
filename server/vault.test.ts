@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -24,6 +24,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   rmSync(dir, { recursive: true, force: true });
+});
+
+describe('vault store, on disk', () => {
+  const zeds = (bytes: number) => Buffer.alloc(bytes, 'Z').toString('base64');
+  const RUN_OF_Z = Buffer.alloc(3072, 'Z'); // an overflow page holds 4092 bytes after its 4-byte link
+
+  it("a replaced entry's ciphertext leaves the file", () => {
+    store.push('d', [change('audio', 0, zeds(200_000), true)]);
+    store.push('d', [change('audio', 1)]); // the tombstone of a deleted recording
+    const other = new DatabaseSync(path);
+    other.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    other.close();
+    expect(readFileSync(path).includes(RUN_OF_Z)).toBe(false);
+  });
+
+  it('the write-ahead log shrinks back after a large push', () => {
+    store.push('d', [change('audio', 0, zeds(6_000_000), true)]);
+    store.push('d', [change('note', 0)]);
+    expect(statSync(`${path}-wal`).size).toBeLessThan(1024 * 1024);
+  });
 });
 
 describe('vault store', () => {

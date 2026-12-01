@@ -24,6 +24,10 @@ All notable changes to Annoto are documented here. Format follows
   shows is kept. Once a day, at start, Annoto also deletes the attachments no note uses any more,
   including those earlier deletes left behind. A device that syncs first waits a day and a
   complete sync, so it never deletes audio whose note is still on its way.
+- **Deleted audio leaves the database file**, and the file shrinks back. Before, its bytes stayed
+  in the file's free space. The first start after this update rewrites the database once, which can
+  take a few seconds on a large one. The sync server zeroes a replaced entry and shrinks its log
+  after large uploads.
 
 ## [0.2.1] — 2026-12-01
 

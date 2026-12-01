@@ -29,6 +29,10 @@ const base64Length = (n: number): number => 4 * Math.ceil(n / 3);
 export function openVaultStore(path: string): VaultStore {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL');
+  // A replaced entry's ciphertext (a deleted recording's audio) is zeroed, and the log shrinks back after a large push
+  // instead of keeping its old frames. Both are per connection, set before the authorizer denies pragmas.
+  db.exec('PRAGMA secure_delete = ON');
+  db.exec('PRAGMA journal_size_limit = 0');
   db.exec(`CREATE TABLE IF NOT EXISTS entries(
     rev INTEGER PRIMARY KEY AUTOINCREMENT, row_id TEXT NOT NULL UNIQUE, ciphertext BLOB NOT NULL,
     device TEXT NOT NULL, blob INTEGER NOT NULL, at TEXT NOT NULL);

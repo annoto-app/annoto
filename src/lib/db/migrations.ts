@@ -344,6 +344,7 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   // its first pull lands in (P2-R9): an update before its first full run then absorbs what those rows carry.
   if (opts.schemaOnly) {
     if (!(await getMeta(db, SYNCED_COLUMNS_KEY))) await absorbCarriedColumns(db); // with no snapshot: saves it only
+    await compactDatabase(db); // switched while empty, before the first pull fills it
     return;
   }
   // Heal any pre-existing duplicate builtins (e.g. from a historical check-then-act
@@ -372,6 +373,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   await pruneEmptyDailyNotes(db);
   // After the heals and the prune, so it judges the docs as they stay; at most once a day.
   await sweepAttachments(db);
+  // After the sweep: the first switch's VACUUM then rewrites the file without what it deleted, to the last byte.
+  await compactDatabase(db);
   // Heal any pre-existing duplicate relation rows (from the historical non-atomic
   // DELETE+INSERT race under React StrictMode) THEN add the UNIQUE guard. Unlike
   // `links`, the relations index is never rebuilt on boot, so stale duplicates
@@ -383,6 +386,23 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   await healTasksFilter(db);
   // Last, before the app can write: a column this version adds takes the value sync carried for it (spec §8).
   await absorbCarriedColumns(db);
+}
+
+/** auto_vacuum = INCREMENTAL: freed pages can go back to the file system (PRAGMA incremental_vacuum). */
+const AUTO_VACUUM_INCREMENTAL = 2;
+
+/** Hands the file's free pages back, so deleted audio leaves the file and the file shrinks. A database from before is
+ *  switched to incremental auto-vacuum first, by one VACUUM (seconds on a large vault, once). The pragma and the VACUUM
+ *  go in one execute: the desktop driver is a pool, and both must run on one connection. Each start also frees what a
+ *  delete left: a pooled connection opened before the switch still saw no auto-vacuum (AttachmentRepo.remove). */
+async function compactDatabase(db: SqlClient): Promise<void> {
+  try {
+    const [row] = await db.select<{ auto_vacuum: number }>('PRAGMA auto_vacuum');
+    const switched = row?.auto_vacuum === AUTO_VACUUM_INCREMENTAL;
+    await db.execute(switched ? 'PRAGMA incremental_vacuum' : `PRAGMA auto_vacuum = ${AUTO_VACUUM_INCREMENTAL}; VACUUM`);
+  } catch (e) {
+    console.warn('[annoto] compacting the database failed; the next start tries again:', e);
+  }
 }
 
 /** One-time heal: older DBs seeded the `inbox` collection_def with the retired
