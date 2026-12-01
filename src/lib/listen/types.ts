@@ -10,6 +10,31 @@ export type ModelState =
   /** No build for this computer: nothing to download or retry. */
   | { state: 'unavailable' };
 
+/** The summary model this computer runs (meeting recording spec §3): the larger one on a graphics chip. */
+export interface SummaryEngine {
+  name: string;
+  /** Its download, in bytes. */
+  bytes: number;
+  /** About the most memory it holds while it writes, in bytes. */
+  memory: number;
+  /** Whether it runs on the graphics chip. */
+  gpu: boolean;
+  /** This computer's memory, in bytes (0 where it is not read). */
+  ram: number;
+  /** Why this model: a graphics chip with the memory for the larger one, no graphics chip, or too little memory. */
+  reason: 'gpu' | 'no-gpu' | 'low-memory';
+}
+
+/**
+ * The summary engine's download and the model it runs. While the larger model downloads where an
+ * earlier version left the smaller one, the state is ready (the smaller one writes) and `upgrade`
+ * tells how the larger one's download goes.
+ */
+export type SummaryModelState = ModelState & {
+  engine?: SummaryEngine;
+  upgrade?: ModelState & { name: string; bytes: number };
+};
+
 /** What macOS lets Annoto hear (settings spec §4); `none` where there is nothing to ask. */
 export interface Permissions {
   mic: 'granted' | 'denied' | 'undetermined' | 'restricted' | 'none';
@@ -45,7 +70,7 @@ export type ListenEvent =
   | { type: 'error'; message: string }
   | { type: 'exited'; code: number | null }
   | ({ type: 'model' } & ModelState)
-  | ({ type: 'summaryModel' } & ModelState);
+  | ({ type: 'summaryModel' } & SummaryModelState);
 
 /** A key moment of a meeting; `at` is "mm:ss" from the start of the recording. */
 export interface Moment {
@@ -74,7 +99,7 @@ export interface Line {
 }
 
 export interface ListenClient {
-  check(): Promise<{ supported: boolean; model: ModelState; summaryModel: ModelState; permissions: Permissions }>;
+  check(): Promise<{ supported: boolean; model: ModelState; summaryModel: SummaryModelState; permissions: Permissions }>;
   /** Opens `sources` for `seconds` without recording; its lines come through `onCheck`. */
   checkAudio(sources: CheckSources, seconds: number): Promise<void>;
   onCheck(cb: (line: CheckLine) => void): Promise<() => void>;

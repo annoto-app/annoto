@@ -12,8 +12,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-/// The summary model's file in the summary folder (beside the unpacked `llama/`).
-pub const MODEL_FILE: &str = "Qwen3.5-2B-Q4_K_M.gguf";
+/// The summary model's file in a summary folder (beside the unpacked `llama/`): the one `.gguf` there.
+fn model_in(dir: &Path) -> Option<PathBuf> {
+  std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| p.is_file() && p.extension().is_some_and(|x| x == "gguf"))
+}
 /// Loading the model takes seconds; past this, something is wrong.
 const START_TIMEOUT: Duration = Duration::from_secs(120);
 /// A merge on a slow CPU can take minutes; past this, give up.
@@ -187,10 +189,7 @@ fn new_key() -> Result<String, String> {
 pub(super) fn start(dir: &Path) -> Result<Server, String> {
   let missing = || "The summary engine is not installed yet".to_string();
   let bin = find_server(&dir.join("llama")).ok_or_else(missing)?;
-  let model = dir.join(MODEL_FILE);
-  if !model.is_file() {
-    return Err(missing());
-  }
+  let model = model_in(dir).ok_or_else(missing)?;
   let port = std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(|e| e.to_string())?.port();
   let threads = std::thread::available_parallelism().map(|n| (n.get() / 2).max(2)).unwrap_or(2);
   let key = new_key()?;

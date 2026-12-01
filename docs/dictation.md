@@ -43,8 +43,8 @@ place you dictated into was closed meanwhile, the text stays on screen to copy.
 
 - The recorder started with `--dictate` (`src-tauri/src/listen/dictate.rs`): microphone only,
   nothing written to disk, the speech decoded whole when you let go.
-- The writing pass (`src-tauri/src/listen/tidy.rs`) runs the summary model with your words and a
-  few worked examples. Fixes that need no model (`src-tauri/src/listen/polish.rs`) run around it.
+- The writing pass (`src-tauri/src/listen/tidy.rs`) runs Qwen3.5-2B with your words and a few
+  worked examples — on every computer, as the larger summary model takes seconds a sentence. Fixes that need no model (`src-tauri/src/listen/polish.rs`) run around it.
   The model starts when you start speaking and stays loaded for two minutes.
 - Dictation in other apps is `src-tauri/src/anywhere.rs`; the window side is
   `src/stores/useDictationStore.ts`, `src/lib/dictation/` and `src/components/dictation/`.

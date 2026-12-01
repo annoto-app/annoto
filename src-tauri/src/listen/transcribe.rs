@@ -22,8 +22,17 @@ pub type Emit = Arc<dyn Fn(Value) + Send + Sync>;
 const WINDOW: usize = 512;
 /// Speech between two decodes of the line still being said.
 const PARTIAL_EVERY: usize = 24_000;
-/// Kept before the VAD says speech, so a line's first syllable is not cut.
+/// A pause this long ends a line. Shorter cuts sentences where people stop to think, and the
+/// engine, given a few words alone, takes Italian for English (spec §3).
+const SILENCE_S: f32 = 1.0;
+/// The longest line: past it the VAD cuts, maybe mid-word. The engine reads 30 s at once easily.
+const LINE_MAX_S: f32 = 30.0;
+/// Kept before the VAD says speech, so a line's first word is not cut: the VAD hears it late, and
+/// the engine, given a line that starts mid-word, drops or mishears that word (spec §3).
 const LOOKBACK: usize = 4_800;
+/// The audio kept to put `LOOKBACK` before a line once the VAD ends it: the longest line, the pause
+/// that ends it, and a second to spare.
+const HISTORY: usize = ((LINE_MAX_S + SILENCE_S + 1.0) * RATE as f32) as usize + LOOKBACK;
 /// Microphone speech shorter or quieter than this is echo residue or a murmur, which the engine
 /// turns into "Yeah." or "I don't know" (spec §3): not worth a line.
 const MIC_MIN_SECONDS: f32 = 0.6;
@@ -107,9 +116,9 @@ impl Engine {
     config.silero_vad = SileroVadModelConfig {
       model: Some(self.vad_model.to_string_lossy().into_owned()),
       threshold: 0.5,
-      min_silence_duration: 0.5,
+      min_silence_duration: SILENCE_S,
       min_speech_duration: 0.25,
-      max_speech_duration: 20.0,
+      max_speech_duration: LINE_MAX_S,
       window_size: WINDOW as i32,
     };
     config.sample_rate = RATE as i32;
@@ -125,7 +134,8 @@ impl Engine {
       speaking: false,
       speech: Vec::new(),
       since_partial: 0,
-      lookback: VecDeque::with_capacity(LOOKBACK + WINDOW),
+      history: VecDeque::with_capacity(HISTORY + WINDOW),
+      last_end: 0,
     })
   }
 
@@ -160,7 +170,10 @@ pub struct Listener {
   /// The line being said, for partials.
   speech: Vec<f32>,
   since_partial: usize,
-  lookback: VecDeque<f32>,
+  /// The last `HISTORY` samples given to the VAD, ending at `fed`.
+  history: VecDeque<f32>,
+  /// Where the last line ended: the next one's lookback never reaches back into it.
+  last_end: usize,
 }
 
 impl Listener {
@@ -175,6 +188,9 @@ impl Listener {
       if self.partials {
         self.follow(window);
       }
+      self.history.extend(window);
+      let extra = self.history.len().saturating_sub(HISTORY);
+      self.history.drain(..extra);
       self.send_lines();
     }
   }
@@ -195,7 +211,7 @@ impl Listener {
     if self.vad.detected() {
       if !self.speaking {
         self.speaking = true;
-        self.speech = self.lookback.iter().copied().collect();
+        self.speech = self.history.range(self.history.len().saturating_sub(LOOKBACK)..).copied().collect();
         self.since_partial = 0;
       }
       self.speech.extend_from_slice(window);
@@ -209,16 +225,21 @@ impl Listener {
       self.speaking = false;
       self.speech.clear();
     }
-    self.lookback.extend(window);
-    let extra = self.lookback.len().saturating_sub(LOOKBACK);
-    self.lookback.drain(..extra);
   }
 
   fn send_lines(&mut self) {
     while let Some(segment) = self.vad.front() {
       let samples = segment.samples();
-      let kept = if worth_decoding(samples, self.source) { samples.to_vec() } else { Vec::new() };
-      self.send(kept, segment.start() as f64 / RATE as f64, true);
+      let start = segment.start().max(0) as usize;
+      let kept = if worth_decoding(samples, self.source) {
+        let mut line = kept_between(&self.history, self.fed, start.saturating_sub(LOOKBACK).max(self.last_end), start);
+        line.extend_from_slice(samples);
+        line
+      } else {
+        Vec::new()
+      };
+      self.last_end = start + samples.len();
+      self.send(kept, start as f64 / RATE as f64, true);
       self.vad.pop();
       self.speech.clear();
       self.since_partial = 0;
@@ -233,6 +254,13 @@ impl Listener {
   }
 }
 
+/// The samples from `from` to `to` (counted since the start) still in `history`, which ends at `fed`.
+fn kept_between(history: &VecDeque<f32>, fed: usize, from: usize, to: usize) -> Vec<f32> {
+  let first = fed - history.len();
+  let (from, to) = (from.max(first) - first, (to.max(first) - first).min(history.len()));
+  history.range(from.min(to)..to).copied().collect()
+}
+
 /// Holds a reader back while more than `max` lines wait for the decoder — a recording read from disk
 /// would otherwise queue all its speech in memory — unless the decoder is gone.
 fn wait_for_room(queued: &AtomicUsize, max: usize, decoding: impl Fn() -> bool) {
@@ -241,7 +269,7 @@ fn wait_for_room(queued: &AtomicUsize, max: usize, decoding: impl Fn() -> bool) 
   }
 }
 
-/// Lines a recording read from disk may have waiting for the decoder (each up to 20 s of speech).
+/// Lines a recording read from disk may have waiting for the decoder (each up to 30 s of speech).
 const QUEUED_FROM_DISK: usize = 2;
 
 /// A recorded source, read in pieces, transcribed as final lines only.
@@ -320,6 +348,16 @@ mod tests {
     let started = std::time::Instant::now();
     wait_for_room(&queued, 2, || true);
     assert!(started.elapsed() >= std::time::Duration::from_millis(60), "{:?}", started.elapsed());
+  }
+
+  #[test]
+  fn a_line_gets_the_audio_just_before_it_while_kept() {
+    // Samples 100..110 kept, valued as their position.
+    let history: VecDeque<f32> = (100..110).map(|i| i as f32).collect();
+    assert_eq!(kept_between(&history, 110, 105, 108), vec![105.0, 106.0, 107.0]);
+    assert_eq!(kept_between(&history, 110, 90, 102), vec![100.0, 101.0]);
+    assert!(kept_between(&history, 110, 50, 60).is_empty());
+    assert!(kept_between(&history, 110, 108, 105).is_empty());
   }
 
   #[test]
