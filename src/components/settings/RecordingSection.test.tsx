@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn(async () => {}) }));
 import { openUrl } from '@tauri-apps/plugin-opener';
-import type { CallAudio, CheckLine, ListenClient, ModelState, Permissions } from '../../lib/listen/types';
+import type { CallAudio, CheckLine, ListenClient, ModelState, Permissions, SummaryEngine, SummaryModelState } from '../../lib/listen/types';
 import { createListenStore } from '../../stores/useListenStore';
 import { ListenProvider } from '../../stores/ListenContext';
 import { RecordingSection } from './RecordingSection';
 
-interface Setup { model?: ModelState; summaryModel?: ModelState; permissions?: Permissions; callAudio?: CallAudio }
+interface Setup { model?: ModelState; summaryModel?: SummaryModelState; permissions?: Permissions; callAudio?: CallAudio }
 
 async function setup({ model = { state: 'ready' }, summaryModel = { state: 'ready' }, permissions = { mic: 'granted', call: 'askable' }, callAudio = 'heard' }: Setup = {}) {
   let line: ((l: CheckLine) => void) | null = null;
@@ -39,6 +39,60 @@ describe('RecordingSection', () => {
     document.body.innerHTML = '';
     await setup({ model: { state: 'downloading', progress: 0.1 }, summaryModel: { state: 'missing' } });
     expect(screen.getByText(/after the speech model/)).toBeInTheDocument();
+  });
+
+  const large: SummaryEngine = { name: 'Qwen3.5-4B', bytes: 2_740_937_888, memory: 3_400_000_000, gpu: true, ram: 17_179_869_184, reason: 'gpu' };
+  const small: SummaryEngine = { name: 'Qwen3.5-2B', bytes: 1_280_835_840, memory: 2_800_000_000, gpu: false, ram: 0, reason: 'no-gpu' };
+
+  it('the summary model says which one this computer runs, why, and what it takes', async () => {
+    await setup({ summaryModel: { state: 'ready', engine: large } });
+    expect(screen.getByText('Qwen3.5-4B by Qwen, Apache-2.0 · 2.7 GB')).toBeInTheDocument();
+    expect(screen.getByText('The larger model, as this computer has a graphics chip and 16 GB of memory · about 3.4 GB of it while it writes')).toBeInTheDocument();
+    document.body.innerHTML = '';
+    await setup({ summaryModel: { state: 'ready', engine: small } });
+    expect(screen.getByText('Qwen3.5-2B by Qwen, Apache-2.0 · 1.3 GB')).toBeInTheDocument();
+    expect(screen.getByText('The smaller model, as this computer has no graphics chip Annoto can use · about 2.8 GB of memory while it writes')).toBeInTheDocument();
+    document.body.innerHTML = '';
+    await setup({ summaryModel: { state: 'ready', engine: { ...small, memory: 1_800_000_000, gpu: true, ram: 8_589_934_592, reason: 'low-memory' } } });
+    expect(screen.getByText('The smaller model, as the larger one needs 16 GB of memory and this computer has 8 GB · about 1.8 GB of it while it writes')).toBeInTheDocument();
+  });
+
+  it('with the larger model, dictation keeps the smaller one and says so', async () => {
+    await setup({ summaryModel: { state: 'ready', engine: large } });
+    expect(screen.getByText('Dictation keeps Qwen3.5-2B: it answers faster')).toBeInTheDocument();
+  });
+
+  it('the smaller model comes first, then the larger one', async () => {
+    const coming = { state: 'missing' as const, name: 'Qwen3.5-4B', bytes: 2_740_937_888 };
+    await setup({ summaryModel: { state: 'downloading', progress: 0.5, engine: { ...small, gpu: true, reason: 'gpu' }, upgrade: coming } });
+    expect(screen.getByText('Qwen3.5-2B by Qwen, Apache-2.0 · 1.3 GB')).toBeInTheDocument();
+    expect(screen.getByText('Then Qwen3.5-4B (2.7 GB) for the graphics chip')).toBeInTheDocument();
+    document.body.innerHTML = '';
+    await setup({ summaryModel: { state: 'ready', engine: { ...small, gpu: true, reason: 'gpu' }, upgrade: coming } });
+    expect(screen.getByText('Next: Qwen3.5-4B (2.7 GB) for the graphics chip · Qwen3.5-2B writes until then')).toBeInTheDocument();
+  });
+
+  it('a download says how much of the model has come', async () => {
+    await setup({ summaryModel: { state: 'downloading', progress: 0.45, engine: large } });
+    expect(screen.getByText('45% · 1.2 of 2.7 GB')).toBeInTheDocument();
+  });
+
+  it('while the larger model comes, the smaller one writes the summaries', async () => {
+    const { client } = await setup({ summaryModel: { state: 'ready', engine: { ...small, gpu: true, reason: 'gpu' }, upgrade: { state: 'downloading', progress: 0.34, name: 'Qwen3.5-4B', bytes: 2_740_937_888 } } });
+    // Both models ready: the speech one, and the smaller summary one writing.
+    expect(screen.getAllByText('Ready')).toHaveLength(2);
+    expect(screen.getByRole('progressbar', { name: 'Qwen3.5-4B' })).toHaveAttribute('aria-valuenow', '34');
+    expect(screen.getByText('Getting Qwen3.5-4B for the graphics chip: 34% of 2.7 GB · Qwen3.5-2B writes until then')).toBeInTheDocument();
+    // Nothing waits on it: summaries work now.
+    expect(screen.queryByText(/You can record already/)).toBeNull();
+    expect(client.retryModel).not.toHaveBeenCalled();
+  });
+
+  it('a failed larger model says why and Try again retries, the smaller one still writing', async () => {
+    const { client } = await setup({ summaryModel: { state: 'ready', engine: { ...small, gpu: true, reason: 'gpu' }, upgrade: { state: 'failed', message: 'HTTP 503 for Qwen3.5-4B-Q4_K_M.gguf', name: 'Qwen3.5-4B', bytes: 2_740_937_888 } } });
+    expect(screen.getByText("Couldn't get Qwen3.5-4B (HTTP 503 for Qwen3.5-4B-Q4_K_M.gguf) · Qwen3.5-2B writes meanwhile")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(client.retryModel).toHaveBeenCalled());
   });
 
   it('a failed model says why and Try again retries', async () => {

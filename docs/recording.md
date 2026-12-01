@@ -16,9 +16,13 @@ The transcription is NVIDIA's open Parakeet TDT 0.6B v3 run by
 sherpa-onnx: 25 European languages, Italian and English among them, detected by themselves. Its
 files (about 670 MB) are downloaded once, in the background, the first time Annoto starts — a
 recording made before they arrive keeps its audio and is transcribed when it stops, if the model
-has come by then. The summary is Qwen3.5-2B (Q4_K_M, about 1.3 GB) run by llama.cpp's
-`llama-server`, downloaded after the speech model and started only while it writes, listening on
-127.0.0.1; it is written in parts every 5 minutes while the meeting runs and merged at the stop.
+has come by then. The summary is written by Qwen3.5-4B (about 2.7 GB, 3.4 GB of memory while it
+writes) on a computer whose graphics chip llama.cpp can use and with 16 GB of memory or more, and
+by Qwen3.5-2B (about 1.3 GB) elsewhere: on the processor alone the larger one would fall behind the
+meeting. llama.cpp's `llama-server` runs it, downloaded after the speech model (the 2B first, which
+also cleans up dictation) and started only while it writes, listening on 127.0.0.1; it is written
+in parts every 5 minutes while the meeting runs and merged at the stop. **Settings › Meeting
+recording** shows which model this computer runs and why.
 No audio and no text leave the computer.
 
 ## What you need
@@ -36,6 +40,10 @@ engine `src-tauri/src/listen/summary.rs`, and the window side is `src/stores/use
 `src/components/meeting/` and the recording block `src/lib/editor/MeetingRecordingNode.ts`.
 `ANNOTO_TEST_MODEL=<speech model folder> ANNOTO_TEST_LLM=<summary folder> cargo test` also runs the
 tests that need the models.
+To measure a meeting's quality after a change to the speech settings, a prompt or the model, run
+`cargo test --lib eval_meeting -- --ignored --nocapture` in `src-tauri` with the same two variables
+(macOS): a fictional meeting spoken by `say` gives the transcript's word error rate and how many
+lines it was cut into, then three summaries and which of the meeting's facts each kept.
 
 Building downloads sherpa-onnx's static libraries (~21 MB on macOS and Linux, ~123 MB on Windows)
 from its GitHub release. CI and releases fetch them with `scripts/sherpa-onnx-libs.sh`, which checks

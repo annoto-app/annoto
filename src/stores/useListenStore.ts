@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { ProseMirrorJSON } from '../types/domain';
-import type { CallAudio, CheckLine, CheckSources, Line, ListenClient, ListenEvent, ModelState, Permissions, Source, Summary, SummaryPart } from '../lib/listen/types';
+import type { CallAudio, CheckLine, CheckSources, Line, ListenClient, ListenEvent, ModelState, Permissions, Source, Summary, SummaryModelState, SummaryPart } from '../lib/listen/types';
 import { isBackchannel, partText, recordingBlock } from '../lib/listen/transcript';
 import { MAX_ATTACHMENT_BYTES } from '../lib/media/media';
 
@@ -50,8 +50,8 @@ export interface ListenState {
   supported: boolean;
   /** The speech model's download; recording works before it is there. */
   model: ModelState;
-  /** The summary engine's download, after the speech model's. */
-  summaryModel: ModelState;
+  /** The summary engine's download, after the speech model's, and the model it runs. */
+  summaryModel: SummaryModelState;
   /** The recording whose summary is being made now. */
   summarizing: RecordingRef | null;
   /** Why the last summary could not be made, for its block's **Try again**. */
@@ -511,7 +511,10 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
         // One download fetches what is missing of both: only what is missing shows as coming.
         const coming: ModelState = { state: 'downloading', progress: 0 };
         const { model, summaryModel } = get();
-        set({ ...(model.state === 'ready' ? {} : { model: coming }), ...(summaryModel.state === 'ready' ? {} : { summaryModel: coming }) });
+        const { upgrade } = summaryModel;
+        // A failed larger model is tried again while the smaller one writes on.
+        const summary = summaryModel.state !== 'ready' ? { ...coming, engine: summaryModel.engine } : upgrade ? { ...summaryModel, upgrade: { ...coming, name: upgrade.name, bytes: upgrade.bytes } } : summaryModel;
+        set({ ...(model.state === 'ready' ? {} : { model: coming }), summaryModel: summary });
         await client.retryModel().catch((e: unknown) => set({ model: { state: 'failed', message: message(e) } }));
       },
 

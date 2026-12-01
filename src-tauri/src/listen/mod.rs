@@ -208,7 +208,7 @@ pub fn listen_check(app: AppHandle) -> Value {
   json!({
     "supported": true,
     "model": model::status(&app, model::Pack::Speech).to_json(),
-    "summaryModel": model::status(&app, model::Pack::Summary).to_json(),
+    "summaryModel": model::summary_json(&app),
     "permissions": { "mic": mic_now(), "call": permission::call() }
   })
 }
@@ -223,7 +223,7 @@ pub async fn listen_summary_part(app: AppHandle, lock: State<'_, SummaryLock>, t
   let _one = lock.0.lock().await;
   // Its own engine: dictation's kept one lets the memory go first.
   tidy::cool();
-  let result = summary::part(&model::Pack::Summary.dir(&app)?, &transcript).await;
+  let result = summary::part(&model::summary_engine_dir(&app)?, &transcript).await;
   log::info!("listen: summary part {}", result.as_ref().map(|_| "ok".to_string()).unwrap_or_else(|e| format!("failed: {e}")));
   result
 }
@@ -234,7 +234,7 @@ pub async fn listen_summary_whole(app: AppHandle, lock: State<'_, SummaryLock>, 
   let _one = lock.0.lock().await;
   // Its own engine: dictation's kept one lets the memory go first.
   tidy::cool();
-  let result = summary::whole(&model::Pack::Summary.dir(&app)?, &parts).await;
+  let result = summary::whole(&model::summary_engine_dir(&app)?, &parts).await;
   log::info!("listen: summary {}", result.as_ref().map(|_| "ok".to_string()).unwrap_or_else(|e| format!("failed: {e}")));
   result
 }
@@ -368,7 +368,7 @@ pub fn dictation_start(app: AppHandle, state: State<'_, DictationState>, listen:
   }
   let id = state.last.fetch_add(1, Ordering::SeqCst) + 1;
   // The writing pass's engine loads while the person speaks.
-  if let Ok(dir) = model::Pack::Summary.dir(&app) {
+  if let Ok(dir) = model::dictation_engine_dir(&app) {
     tauri::async_runtime::spawn_blocking(move || tidy::warm(&dir));
   }
   let (bin, mut args) = recorder_command()?;
@@ -419,7 +419,7 @@ pub async fn dictation_tidy(app: AppHandle, lock: State<'_, SummaryLock>, text: 
   let Ok(_one) = lock.0.try_lock() else {
     return Ok(tidy::tidy(Err("the summary engine is busy with a meeting summary".into()), &text, &context).await);
   };
-  let engine = match model::Pack::Summary.dir(&app) {
+  let engine = match model::dictation_engine_dir(&app) {
     Ok(dir) => tidy::engine(&dir).await,
     Err(e) => Err(e),
   };
@@ -432,7 +432,7 @@ pub async fn dictation_tidy(app: AppHandle, lock: State<'_, SummaryLock>, text: 
 #[tauri::command]
 pub async fn dictation_edit(app: AppHandle, lock: State<'_, SummaryLock>, text: String, instruction: String) -> Result<String, String> {
   let _one = lock.0.try_lock().map_err(|_| "The summary engine is busy with a meeting summary. Try again when it is done.".to_string())?;
-  let engine = tidy::engine(&model::Pack::Summary.dir(&app)?).await?;
+  let engine = tidy::engine(&model::dictation_engine_dir(&app)?).await?;
   tidy::edit(&engine, &text, &instruction).await
 }
 

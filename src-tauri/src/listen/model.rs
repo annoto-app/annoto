@@ -165,18 +165,19 @@ impl ModelStatus {
 }
 
 /// The two things downloaded at the first launch, one after the other (spec §3): the speech model,
-/// then the summary engine (llama.cpp for this platform and Qwen3.5-2B).
+/// then the summary engine (llama.cpp for this platform and the summary model for this computer).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Pack {
   Speech,
-  Summary,
+  /// llama.cpp and one summary model, in that model's folder.
+  Summary(SummaryModel),
 }
 
 impl Pack {
   fn files(self) -> Vec<ModelFile> {
     match self {
       Pack::Speech => files(),
-      Pack::Summary => summary_files(),
+      Pack::Summary(model) => summary_files(model),
     }
   }
 
@@ -184,16 +185,15 @@ impl Pack {
   fn event(self) -> &'static str {
     match self {
       Pack::Speech => "model",
-      Pack::Summary => "summaryModel",
+      Pack::Summary(_) => "summaryModel",
     }
   }
 
   pub fn dir(self, app: &AppHandle) -> Result<PathBuf, String> {
-    let name = match self {
-      Pack::Speech => DIR_NAME,
-      Pack::Summary => SUMMARY_DIR_NAME,
-    };
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("models").join(name))
+    match self {
+      Pack::Speech => models_dir(app, DIR_NAME),
+      Pack::Summary(model) => models_dir(app, model.dir_name()),
+    }
   }
 
   /// Downloaded, checked and — for the summary engine — unpacked.
@@ -202,11 +202,170 @@ impl Pack {
   }
 }
 
-pub const SUMMARY_DIR_NAME: &str = "summary-qwen3.5-2b";
+fn models_dir(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+  Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("models").join(name))
+}
+
+/// Whether the llama.cpp build for this computer runs on its graphics chip: only the Apple silicon
+/// build does (Metal); the others Annoto ships use the processor alone.
+pub const HAS_GPU: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+
+/// The memory the larger model needs on the computer: it holds 3.4 GB while it writes, beside the
+/// speech model, the call and the browser; with less, the computer starts swapping.
+const LARGE_MIN_MEMORY: u64 = 16 * 1024 * 1024 * 1024;
+
+/// This computer's memory in bytes; 0 where it is not read (only a graphics chip makes it matter).
+#[cfg(target_os = "macos")]
+fn total_memory() -> u64 {
+  let mut bytes: u64 = 0;
+  let mut size = std::mem::size_of::<u64>();
+  // SAFETY: hw.memsize is a u64; the name is NUL-terminated, and the out pointer and size match it.
+  let read = unsafe { libc::sysctlbyname(c"hw.memsize".as_ptr(), (&raw mut bytes).cast(), &mut size, std::ptr::null_mut(), 0) };
+  if read == 0 { bytes } else { 0 }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn total_memory() -> u64 {
+  0
+}
+
+/// Why this computer runs the model it does, for the window.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reason {
+  /// A graphics chip and the memory for the larger model.
+  Gpu,
+  /// The processor alone: the larger model would fall behind a meeting.
+  NoGpu,
+  /// A graphics chip, but less memory than the larger model needs.
+  LowMemory,
+}
+
+impl Reason {
+  fn of(gpu: bool, memory: u64) -> Self {
+    match (gpu, memory >= LARGE_MIN_MEMORY) {
+      (false, _) => Reason::NoGpu,
+      (true, false) => Reason::LowMemory,
+      (true, true) => Reason::Gpu,
+    }
+  }
+
+  fn as_str(self) -> &'static str {
+    match self {
+      Reason::Gpu => "gpu",
+      Reason::NoGpu => "no-gpu",
+      Reason::LowMemory => "low-memory",
+    }
+  }
+}
+
+/// The summary model. On a graphics chip the larger one writes a meeting's part in well under a
+/// minute and keeps more of what was decided; on the processor alone even the smaller one takes
+/// minutes, and the larger would fall behind a meeting (spec §3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SummaryModel {
+  /// Qwen3.5-2B.
+  Small,
+  /// Qwen3.5-4B.
+  Large,
+}
+
+impl SummaryModel {
+  pub fn chosen() -> Self {
+    SummaryModel::for_reason(Reason::of(HAS_GPU, total_memory()))
+  }
+
+  fn for_reason(reason: Reason) -> Self {
+    if reason == Reason::Gpu { SummaryModel::Large } else { SummaryModel::Small }
+  }
+
+  fn dir_name(self) -> &'static str {
+    match self {
+      SummaryModel::Small => "summary-qwen3.5-2b",
+      SummaryModel::Large => "summary-qwen3.5-4b",
+    }
+  }
+
+  pub fn name(self) -> &'static str {
+    match self {
+      SummaryModel::Small => "Qwen3.5-2B",
+      SummaryModel::Large => "Qwen3.5-4B",
+    }
+  }
+
+  fn file(self) -> ModelFile {
+    let (repo, commit, size, sha256) = match self {
+      SummaryModel::Small => ("Qwen3.5-2B-GGUF", "f6d5376be1edb4d416d56da11e5397a961aca8ae", 1_280_835_840, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
+      SummaryModel::Large => ("Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523", 2_740_937_888, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
+    };
+    let name = format!("{}-Q4_K_M.gguf", self.name());
+    ModelFile { url: format!("https://huggingface.co/unsloth/{repo}/resolve/{commit}/{name}"), name, size, sha256: sha256.into() }
+  }
+
+  /// About the most memory the engine holds while it writes a meeting's part, as measured with
+  /// `llama-server` and Annoto's settings (on the graphics chip, or the processor alone).
+  fn memory(self) -> u64 {
+    match (self, HAS_GPU) {
+      (SummaryModel::Large, _) => 3_400_000_000,
+      (SummaryModel::Small, true) => 1_800_000_000,
+      (SummaryModel::Small, false) => 2_800_000_000,
+    }
+  }
+
+  fn to_json(self) -> Value {
+    let ram = total_memory();
+    json!({ "name": self.name(), "bytes": self.file().size, "memory": self.memory(), "gpu": HAS_GPU, "ram": ram, "reason": Reason::of(HAS_GPU, ram).as_str() })
+  }
+}
+
+/// The engine for meeting summaries: the chosen model once it is there, the smaller one until then.
+pub fn summary_engine_dir(app: &AppHandle) -> Result<PathBuf, String> {
+  let chosen = Pack::Summary(SummaryModel::chosen());
+  let dir = chosen.dir(app)?;
+  if chosen.is_ready(&dir) {
+    return Ok(dir);
+  }
+  Pack::Summary(SummaryModel::Small).dir(app)
+}
+
+/// The engine for dictation's writing pass: always the smaller model. The larger one takes several
+/// seconds a sentence even on a graphics chip, and dictation waits on it.
+pub fn dictation_engine_dir(app: &AppHandle) -> Result<PathBuf, String> {
+  Pack::Summary(SummaryModel::Small).dir(app)
+}
+
+/// The summary engine's status for the window: the smaller model's download (dictation and the
+/// first summaries need it), the model writing summaries now, and — where the larger one is chosen
+/// and not there yet — how its download goes as `upgrade`.
+pub fn summary_json(app: &AppHandle) -> Value {
+  let small = status(app, Pack::Summary(SummaryModel::Small));
+  let chosen = SummaryModel::chosen();
+  if chosen == SummaryModel::Small {
+    return with_engine(small, SummaryModel::Small);
+  }
+  let large = status(app, Pack::Summary(chosen));
+  if large == ModelStatus::Ready {
+    return with_engine(large, chosen);
+  }
+  let mut line = with_engine(small, SummaryModel::Small);
+  let mut upgrade = large.to_json();
+  upgrade["name"] = json!(chosen.name());
+  upgrade["bytes"] = json!(chosen.file().size);
+  line["upgrade"] = upgrade;
+  line
+}
+
+fn with_engine(status: ModelStatus, model: SummaryModel) -> Value {
+  let mut line = status.to_json();
+  if status != ModelStatus::Unavailable {
+    line["engine"] = model.to_json();
+  }
+  line
+}
+
 const LLAMA: &str = "https://github.com/ggml-org/llama.cpp/releases/download/b11757";
 
-/// This platform's llama.cpp build and the summary model; nothing where there is no build.
-pub fn summary_files() -> Vec<ModelFile> {
+/// This platform's llama.cpp build and `model`; nothing where there is no build.
+pub fn summary_files(model: SummaryModel) -> Vec<ModelFile> {
   let llama = match (std::env::consts::OS, std::env::consts::ARCH) {
     ("macos", "aarch64") => Some(("llama-b11757-bin-macos-arm64.tar.gz", 16_103_460, "7213e3ad873881455e4535d8167ad5aa49262c9c6d3acd2e262974785e94156f")),
     ("macos", "x86_64") => Some(("llama-b11757-bin-macos-x64.tar.gz", 11_809_345, "e14f1f76373cc064706fb509c83795ed2b2c0792e93cc64a204da4aa3bc75d0c")),
@@ -215,15 +374,7 @@ pub fn summary_files() -> Vec<ModelFile> {
     _ => None,
   };
   let Some((name, size, sha256)) = llama else { return Vec::new() };
-  vec![
-    ModelFile { name: name.into(), url: format!("{LLAMA}/{name}"), size, sha256: sha256.into() },
-    ModelFile {
-      name: crate::listen::summary::MODEL_FILE.into(),
-      url: format!("https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/{}", crate::listen::summary::MODEL_FILE),
-      size: 1_280_835_840,
-      sha256: "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223".into(),
-    },
-  ]
+  vec![ModelFile { name: name.into(), url: format!("{LLAMA}/{name}"), size, sha256: sha256.into() }, model.file()]
 }
 
 /// Unpacks the llama.cpp archive into `llama/` with the system's `tar` (bsdtar on Windows reads
@@ -251,7 +402,8 @@ fn unpack(dir: &Path, files: &[ModelFile]) -> Result<(), String> {
 #[derive(Default)]
 pub struct ModelState {
   speech: Mutex<ModelStatus>,
-  summary: Mutex<ModelStatus>,
+  small: Mutex<ModelStatus>,
+  large: Mutex<ModelStatus>,
   running: std::sync::atomic::AtomicBool,
 }
 
@@ -259,7 +411,8 @@ impl ModelState {
   fn slot(&self, pack: Pack) -> &Mutex<ModelStatus> {
     match pack {
       Pack::Speech => &self.speech,
-      Pack::Summary => &self.summary,
+      Pack::Summary(SummaryModel::Small) => &self.small,
+      Pack::Summary(SummaryModel::Large) => &self.large,
     }
   }
 }
@@ -280,7 +433,10 @@ fn set(app: &AppHandle, pack: Pack, status: ModelStatus) {
   if let Ok(mut current) = app.state::<ModelState>().slot(pack).lock() {
     *current = status.clone();
   }
-  let mut line = status.to_json();
+  let mut line = match pack {
+    Pack::Speech => status.to_json(),
+    Pack::Summary(_) => summary_json(app),
+  };
   line["type"] = json!(pack.event());
   let _ = app.emit("listen", line);
 }
@@ -328,7 +484,11 @@ pub fn start_download(app: &AppHandle) {
   let app = app.clone();
   tauri::async_runtime::spawn(async move {
     fetch_pack(&app, Pack::Speech).await;
-    fetch_pack(&app, Pack::Summary).await;
+    // The smaller model first: dictation needs it, and it writes the summaries until the larger one comes.
+    fetch_pack(&app, Pack::Summary(SummaryModel::Small)).await;
+    if SummaryModel::chosen() == SummaryModel::Large {
+      fetch_pack(&app, Pack::Summary(SummaryModel::Large)).await;
+    }
     app.state::<ModelState>().running.store(false, Ordering::SeqCst);
   });
 }
@@ -481,13 +641,34 @@ mod tests {
   #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
   #[test]
   fn the_summary_files_are_pinned() {
-    let files = summary_files();
-    let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
-    assert_eq!(names, ["llama-b11757-bin-macos-arm64.tar.gz", "Qwen3.5-2B-Q4_K_M.gguf"]);
+    let files = summary_files(SummaryModel::Large);
+    assert_eq!(files[0].name, "llama-b11757-bin-macos-arm64.tar.gz");
     assert_eq!(files[0].size, 16_103_460);
     assert_eq!(files[0].sha256, "7213e3ad873881455e4535d8167ad5aa49262c9c6d3acd2e262974785e94156f");
-    assert_eq!(files[1].size, 1_280_835_840);
-    assert!(files[1].url.contains("/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/"), "{}", files[1].url);
+    assert_eq!(files[1].name, "Qwen3.5-4B-Q4_K_M.gguf");
+    let large = SummaryModel::Large.file();
+    assert_eq!((large.name.as_str(), large.size), ("Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888));
+    assert_eq!(large.sha256, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4");
+    assert!(large.url.ends_with("/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf"), "{}", large.url);
+  }
+
+  #[test]
+  fn the_larger_model_only_with_a_graphics_chip_and_16_gb() {
+    const GB: u64 = 1024 * 1024 * 1024;
+    assert_eq!(Reason::of(true, 16 * GB), Reason::Gpu);
+    assert_eq!(Reason::of(true, 8 * GB), Reason::LowMemory);
+    assert_eq!(Reason::of(false, 64 * GB), Reason::NoGpu);
+    assert_eq!(SummaryModel::for_reason(Reason::Gpu), SummaryModel::Large);
+    assert_eq!(SummaryModel::for_reason(Reason::LowMemory), SummaryModel::Small);
+    assert_eq!(SummaryModel::for_reason(Reason::NoGpu), SummaryModel::Small);
+    if cfg!(target_os = "macos") {
+      assert!(total_memory() >= 4 * GB, "{}", total_memory());
+    }
+    let small = SummaryModel::Small.file();
+    assert_eq!((small.name.as_str(), small.size), ("Qwen3.5-2B-Q4_K_M.gguf", 1_280_835_840));
+    assert!(small.url.ends_with("/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf"), "{}", small.url);
+    // Each model downloads into its own folder: the smaller one stays for dictation beside the larger.
+    assert_ne!(SummaryModel::Small.dir_name(), SummaryModel::Large.dir_name());
   }
 
   #[test]
