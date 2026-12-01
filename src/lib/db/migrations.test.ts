@@ -469,6 +469,26 @@ describe('pruneEmptyDailyNotes', () => {
     expect((await kinds()).c).toBe('ask');
   });
 
+  it('a start deletes the audio deleted meetings left behind', async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const pageTypeId = (await createObjectTypeRepo(db).findAll()).find((t) => t.name === 'Page')!.id;
+    const note = await createObjectRepo(db).create({ typeId: pageTypeId, title: 'Weekly sync' });
+    const audio = (id: string) => db.execute(
+      "INSERT INTO attachments (id, name, mime, size, data, created_at) VALUES (?, 'm.webm', 'audio/webm', 3, 'AAEC', ?)",
+      [id, nowIso()],
+    );
+    await audio('kept-audio');
+    await audio('left-behind');
+    await createObjectDocRepo(db).save(note.id, { type: 'doc', content: [{ type: 'meetingRecording', attrs: { attachmentId: 'kept-audio' } }] });
+
+    await db.execute("DELETE FROM sync_meta WHERE key = 'attachment_marks'"); // a database from before the sweep
+    await runMigrations(db);
+
+    const ids = (await db.select<{ id: string }>('SELECT id FROM attachments')).map((r) => r.id);
+    expect(ids).toEqual(['kept-audio']);
+  });
+
   it('finishes the feed-kinds migration after a crash between its steps', async () => {
     const db = createTestClient();
     await db.execute(`CREATE TABLE feed_items (id TEXT PRIMARY KEY, source TEXT NOT NULL, external_id TEXT NOT NULL, title TEXT NOT NULL,

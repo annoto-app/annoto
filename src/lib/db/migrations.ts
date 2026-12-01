@@ -6,6 +6,7 @@ import { getMeta, setMeta } from '../sync/rows';
 import { createBlockRepo } from './BlockRepo';
 import { createObjectDocRepo } from './ObjectDocRepo';
 import { createLinkRepo } from './LinkRepo';
+import { sweepAttachments } from './attachmentSweep';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -184,8 +185,8 @@ const MIGRATION_011 = [
   )`,
 ];
 
-// Media in notes (images, audio memos). ponytail: rows are never garbage-collected
-// when their node is deleted; add a sweep over object_docs if the DB grows.
+// Media in notes (images, audio memos). Deleting a note deletes the ones only it used; the start-up sweep deletes
+// the rest nothing uses (attachmentSweep.ts).
 const MIGRATION_012 = [
   `CREATE TABLE IF NOT EXISTS attachments (
     id TEXT PRIMARY KEY,
@@ -369,6 +370,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   }
   // After the links rebuild, so "is anything pointing at it" is accurate.
   await pruneEmptyDailyNotes(db);
+  // After the heals and the prune, so it judges the docs as they stay; at most once a day.
+  await sweepAttachments(db);
   // Heal any pre-existing duplicate relation rows (from the historical non-atomic
   // DELETE+INSERT race under React StrictMode) THEN add the UNIQUE guard. Unlike
   // `links`, the relations index is never rebuilt on boot, so stale duplicates

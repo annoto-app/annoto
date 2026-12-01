@@ -108,6 +108,23 @@ describe('workspace store', () => {
     expect(store.getState().objects).toHaveLength(0);
   });
 
+  it('deleting a meeting deletes its recorded audio, and keeps an image another note still shows', async () => {
+    const { store, repos } = await freshStore();
+    const meeting = await store.getState().createObject(store.getState().pageTypeId);
+    const other = await store.getState().createObject(store.getState().pageTypeId);
+    const audio = await repos.attachments.create({ name: 'Weekly sync.webm', mime: 'audio/webm', size: 3, data: 'AAEC' });
+    const image = await repos.attachments.create({ name: 'board.png', mime: 'image/png', size: 3, data: 'AAEC' });
+    const imageBlock = { type: 'image', attrs: { attachmentId: image } };
+    await repos.objectDocs.save(meeting, { type: 'doc', content: [{ type: 'meetingRecording', attrs: { recordingId: 'r1', attachmentId: audio } }, imageBlock] });
+    await repos.objectDocs.save(other, { type: 'doc', content: [imageBlock] });
+
+    await store.getState().deleteObject(meeting);
+
+    expect(await repos.attachments.get(audio)).toBeNull();
+    expect(await repos.attachments.get(image)).not.toBeNull();
+    expect(store.getState().error).toBeNull();
+  });
+
   it("deleting an open page shows no error when its editor flushes a last save", async () => {
     const { store } = await freshStore();
     const id = await store.getState().createObject(store.getState().pageTypeId);
