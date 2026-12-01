@@ -56,8 +56,9 @@ tauri-plugin-updater = "~2.14"
 cpal = { version = "0.18.2", features = ["pulseaudio"] }
 
 [target.'cfg(windows)'.dependencies]
-# Dictation in any app: the clipboard, a Ctrl+V and the program in front. Already in the tree through tauri.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+# Dictation in any app: the clipboard, a Ctrl+V and the program in front; a job object ending the
+# summary engines with Annoto. Already in the tree through tauri.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_DataExchange", "Win32_System_JobObjects", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

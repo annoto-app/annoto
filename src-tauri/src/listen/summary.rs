@@ -108,6 +108,7 @@ fn running() -> std::sync::MutexGuard<'static, HashMap<u64, Child>> {
 }
 
 fn kill(mut child: Child) {
+  super::leftovers::ended(child.id());
   let _ = child.kill();
   let _ = child.wait();
 }
@@ -146,6 +147,7 @@ impl std::ops::Deref for Server {
 }
 
 fn track(child: Child, base: String, key: String) -> Server {
+  super::leftovers::started(&child);
   let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
   running().insert(id, child);
   Server(Endpoint { id, base, key })

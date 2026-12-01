@@ -28,6 +28,9 @@ All notable changes to Annoto are documented here. Format follows
   in the file's free space. The first start after this update rewrites the database once, which can
   take a few seconds on a large one. The sync server zeroes a replaced entry and shrinks its log
   after large uploads.
+- **Desktop**: A summary engine no longer keeps running after Annoto crashes or is force-quit,
+  holding gigabytes of memory until a restart. On Windows it now ends with Annoto; on macOS and
+  Linux the next Annoto to start ends it.
 
 ## [0.2.1] — 2026-12-01
 

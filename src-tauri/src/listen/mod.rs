@@ -20,6 +20,7 @@ mod dictate;
 mod echo;
 #[cfg(test)]
 mod eval;
+mod leftovers;
 mod model;
 pub mod recorder;
 pub mod permission;
@@ -180,6 +181,10 @@ pub fn setup(app: &AppHandle) {
   app.manage(model::ModelState::default());
   app.manage(SummaryLock::default());
   app.manage(DictationState::default());
+  if let Ok(models) = app.path().app_data_dir().map(|d| d.join("models")) {
+    // Off the main thread: it asks `ps` about each engine noted.
+    std::thread::spawn(move || leftovers::setup(&models));
+  }
   model::start_download(app);
 }
 
