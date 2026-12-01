@@ -87,6 +87,7 @@ pub fn run() {
     sync::sync_connect,
     sync::sync_config_clear,
     sync::sync_request,
+    sync::sync_backups_delete,
     listen::listen_check,
     listen::listen_start,
     listen::listen_check_audio,

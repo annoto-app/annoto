@@ -8,7 +8,7 @@ import { BACKUP_KEY } from '../../lib/sync/backup';
 import { getMeta } from '../../lib/sync/rows';
 import type { SqlClient } from '../../lib/db/SqlClient';
 import { restartOnSync } from '../../lib/reopen';
-import { disconnectMac, syncConfig, type DesktopSync, type SyncConfigBridge } from '../../lib/sync/desktopSync';
+import { deleteSyncBackups, disconnectMac, syncConfig, type DesktopSync, type SyncConfigBridge } from '../../lib/sync/desktopSync';
 import type { RunningSync } from '../../lib/sync/webBoot';
 
 export interface MacSyncSectionProps {
@@ -18,6 +18,8 @@ export interface MacSyncSectionProps {
   config?: SyncConfigBridge;
   /** Starts the app over (tests pass a fake). */
   reload?: () => void;
+  /** Deletes the copy taken before sync started (tests pass a fake). */
+  deleteBackups?: () => Promise<number>;
 }
 
 /** The server address Rust keeps; null until read, or when it cannot be (the row is left out). */
@@ -37,7 +39,7 @@ function useServerUrl(config: SyncConfigBridge): string | null {
 }
 
 /** Where the copy taken before sync started went (backup.ts); null when there is none or it cannot be read. */
-function useBackupPath(db: SqlClient): string | null {
+function useBackupPath(db: SqlClient): [string | null, (path: string | null) => void] {
   const [path, setPath] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -49,15 +51,15 @@ function useBackupPath(db: SqlClient): string | null {
       live = false;
     };
   }, [db]);
-  return path;
+  return [path, setPath];
 }
 
 /** Settings › Sync on the Mac (plan 3): set sync up, or its status once it runs. */
-export function MacSyncSection({ desktop, now, config = syncConfig, reload = restartOnSync }: MacSyncSectionProps): ReactElement {
+export function MacSyncSection({ desktop, now, config = syncConfig, reload = restartOnSync, deleteBackups = deleteSyncBackups }: MacSyncSectionProps): ReactElement {
   const setup = useMemo(() => desktopSetup(desktop.deps), [desktop.deps]);
   const { running } = desktop;
   const url = useServerUrl(config);
-  const backup = useBackupPath(desktop.deps.db);
+  const [backup, setBackup] = useBackupPath(desktop.deps.db);
   return (
     <>
       <h2 className="settings__title">Sync</h2>
@@ -75,14 +77,60 @@ export function MacSyncSection({ desktop, now, config = syncConfig, reload = res
             passphrase to sync again.
           </p>
           {backup && (
-            <p className="settings__text">
-              A copy of the notes from before sync started is kept at <span className="sync-setup__url">{backup}</span>
-            </p>
+            <BackupCopy
+              path={backup}
+              remove={async () => {
+                await deleteBackups();
+                await desktop.deps.db.execute('DELETE FROM sync_meta WHERE key = ?', [BACKUP_KEY]);
+                setBackup(null);
+              }}
+            />
           )}
           <Disconnect running={running} disconnect={() => disconnectMac(running, desktop.deps.keyStore, config, desktop.stopped)} />
         </>
       ) : (
         <SyncConnect config={config} setup={setup} start={desktop.start} restart={reload} />
+      )}
+    </>
+  );
+}
+
+/** The copy taken before sync started, and its delete, asked in the page: it still holds what was deleted since. */
+function BackupCopy({ path, remove }: { path: string; remove(): Promise<void> }): ReactElement {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const go = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await remove();
+    } catch (e) {
+      setError(`Could not delete the copy: ${e instanceof Error ? e.message : String(e)}.`);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <p className="settings__text">
+        A copy of the notes from before sync started is kept at <span className="sync-setup__url">{path}</span>
+      </p>
+      {!confirming ? (
+        <div><Button variant="secondary" onClick={() => setConfirming(true)}>Delete this copy</Button></div>
+      ) : (
+        <div className="sync-setup" role="group" aria-labelledby="sync-backup-q">
+          <p id="sync-backup-q" className="settings__text">
+            Delete the copy? It still holds the notes, recordings and images from before sync started, also those
+            deleted since. The notes here and on your other devices stay.
+          </p>
+          {error && <p className="unlock__error" role="alert">{error}</p>}
+          <div className="sync-setup__actions sync-setup__actions--start">
+            <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button variant="danger" disabled={busy} onClick={() => void go()}>{busy ? 'Deleting…' : 'Delete'}</Button>
+          </div>
+        </div>
       )}
     </>
   );

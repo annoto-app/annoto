@@ -191,9 +191,50 @@ pub async fn sync_request(
   send(&state.client, &config, &method, &path, body, timeout, MAX_ANSWER_BYTES).await
 }
 
+/// The copies of the notes taken before sync started (`annoto-before-sync-*.db`, src/lib/sync/backup.ts). They keep
+/// every recording and image of that moment, also those deleted since.
+fn is_backup(name: &str) -> bool {
+  name.starts_with("annoto-before-sync-") && name.ends_with(".db")
+}
+
+/// Deletes those copies from `dir`; how many went.
+fn delete_backups(dir: &Path) -> Result<usize, String> {
+  let mut deleted = 0;
+  for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())? {
+    let path = entry.map_err(|e| e.to_string())?.path();
+    if path.is_file() && path.file_name().and_then(|n| n.to_str()).is_some_and(is_backup) {
+      std::fs::remove_file(&path).map_err(|e| e.to_string())?;
+      deleted += 1;
+    }
+  }
+  Ok(deleted)
+}
+
+/// Settings › Sync › Delete this copy. It takes no path, so the window cannot point it at any other file.
+#[tauri::command]
+pub fn sync_backups_delete(state: tauri::State<'_, SyncState>) -> Result<usize, String> {
+  delete_backups(&state.dir)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn deleting_backups_removes_only_the_copies_taken_before_sync() {
+    let dir = temp_dir("backups");
+    for name in ["annoto.db", "annoto-before-sync-2026-11-28T09-55-07.db", "annoto-before-sync-2026-11-30T20-01-12.db", "notes.db", "sync.json"] {
+      std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    std::fs::create_dir(dir.join("annoto-before-sync-folder.db")).unwrap();
+
+    assert_eq!(delete_backups(&dir).unwrap(), 2);
+
+    let mut left: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    left.sort();
+    assert_eq!(left, ["annoto-before-sync-folder.db", "annoto.db", "notes.db", "sync.json"]);
+    let _ = std::fs::remove_dir_all(&dir);
+  }
 
   fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("annoto-sync-{name}-{}", std::process::id()));
