@@ -38,13 +38,9 @@ export function useAnywhereOn(): boolean {
 
 const onWindows = (): boolean => /Windows/.test(navigator.userAgent);
 
-/** The dictate keys system-wide, the same as in Annoto: ⌘ on macOS, Ctrl on Windows (the launcher's
- *  global shortcut keeps the Win key there). */
-const systemWide = (combo: string): string => toAccelerator(combo, onWindows() ? 'ctrl' : 'super');
-
 /** Registers (or lets go of) the shortcut system-wide; rejects when another app holds it. */
 export async function setAnywhere(next: boolean): Promise<void> {
-  await invoke('dictation_anywhere', { accelerator: next ? systemWide(keysFor('dictate')) : null });
+  await invoke('dictation_anywhere', { accelerator: next ? toAccelerator(keysFor('dictate')) : null });
   on = next;
   try { localStorage.setItem(STORE_KEY, next ? '1' : '0'); } catch { /* the setting holds until the app closes */ }
   listeners.forEach((l) => l());
@@ -64,7 +60,7 @@ export async function restoreAnywhere(): Promise<void> {
 
 /** The dictate keys are changing to `combo` (Settings › Keyboard): the system-wide ones move first. */
 export async function moveAnywhereKeys(combo: string): Promise<void> {
-  if (on) await invoke('dictation_anywhere', { accelerator: systemWide(combo) });
+  if (on) await invoke('dictation_anywhere', { accelerator: toAccelerator(combo) });
 }
 
 export async function suspendAnywhereKeys(suspended: boolean): Promise<void> {

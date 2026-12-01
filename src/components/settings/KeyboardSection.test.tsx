@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { keysFor, resetKeys } from '../../lib/keymap/keymap';
 import { KeyboardSection } from './KeyboardSection';
 
-const asMac = () => Object.defineProperty(window.navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6)' });
+const asMac = (mac = true) => Object.defineProperty(window.navigator, 'userAgent', { configurable: true, value: mac ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6)' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
 const field = (name: RegExp) => screen.getByRole('button', { name });
 const change = field;
 
@@ -82,7 +82,7 @@ describe('KeyboardSection', () => {
     fireEvent.click(change(/^Launcher, from any app: ⌘⌥A/));
     fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'Dead', code: 'KeyL', metaKey: true, altKey: true });
     expect(invoke).toHaveBeenCalledWith('launcher_suspend_shortcut', { suspended: true });
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'super+alt+KeyL' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'CommandOrControl+alt+KeyL' }));
     await waitFor(() => expect(invoke).toHaveBeenLastCalledWith('launcher_suspend_shortcut', { suspended: false }));
     await waitFor(() => expect(keysFor('launcher')).toBe('Mod+Alt+KeyL'));
 
@@ -95,5 +95,19 @@ describe('KeyboardSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Another app uses it');
     expect(keysFor('launcher')).toBe('Mod+Alt+KeyL');
     expect(change(/^Launcher, from any app: listening/)).toBeInTheDocument(); // still listening
+  });
+
+  it('on Windows the launcher takes Ctrl as Ctrl, and the Windows key as Win', async () => {
+    asMac(false);
+    render(<KeyboardSection />);
+    fireEvent.click(change(/^Launcher, from any app: Win\+Alt\+A/));
+    fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'l', code: 'KeyL', ctrlKey: true, altKey: true });
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'CommandOrControl+alt+KeyL' }));
+    await waitFor(() => expect(keysFor('launcher')).toBe('Mod+Alt+KeyL'));
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Launcher, from any app: Ctrl\+Alt\+L/ }));
+    fireEvent.keyDown(change(/^Launcher, from any app: listening/), { key: 'k', code: 'KeyK', metaKey: true, altKey: true });
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('launcher_set_shortcut', { accelerator: 'super+alt+KeyK' }));
+    await waitFor(() => expect(keysFor('launcher')).toBe('Super+Alt+KeyK'));
   });
 });

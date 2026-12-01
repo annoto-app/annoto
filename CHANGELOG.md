@@ -25,6 +25,8 @@ All notable changes to Annoto are documented here. Format follows
   and still said the microphone was needed: its signature did not name it Annoto, so macOS could
   not keep the answer. After each update macOS may ask once more.
 - Settings has a gear icon: it looked the same as the theme button's sun.
+- **Windows and Linux**: Settings › Keyboard takes Ctrl for the launcher's shortcut. It showed and
+  set the Windows key instead. The Windows key still works, shown as Win.
 
 ## [0.2.0] — 2026-11-30
 

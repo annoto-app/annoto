@@ -43,7 +43,7 @@ function setup() {
 }
 
 const shortcut = (type: 'keyDown' | 'keyUp', init: KeyboardEventInit = {}) =>
-  fireEvent[type](window, { code: 'KeyD', key: 'd', metaKey: true, shiftKey: true, ...init });
+  fireEvent[type](window, { code: 'KeyD', key: 'd', ctrlKey: true, shiftKey: true, ...init });
 
 describe('Dictation', () => {
   it('held in a note: listens, then the tidied words land at the caret', async () => {

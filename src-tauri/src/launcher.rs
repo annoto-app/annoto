@@ -55,7 +55,8 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
   // The shortcut and its state come before the window: building it lets the main window's commands
   // run (see lib.rs), and launcher_set_shortcut needs LauncherShortcut managed.
-  // The default; the main window swaps in the person's own (Settings › Keyboard) as it loads.
+  // The default (⌘⌥A, Win+Alt+A elsewhere: keymap.ts); the main window swaps in the person's own
+  // (Settings › Keyboard) as it loads.
   let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::ALT), Code::KeyA);
   if let Err(e) = app.global_shortcut().register(shortcut) {
     log::warn!("launcher shortcut ⌘⌥A unavailable: {e}");
@@ -115,7 +116,7 @@ pub fn launcher_suspend_shortcut(app: AppHandle, state: State<'_, LauncherShortc
   Ok(())
 }
 
-/// Moves the launcher to `accelerator` ("super+alt+KeyA"). Another app holding it keeps the old one
+/// Moves the launcher to `accelerator` ("CommandOrControl+alt+KeyA", "super+alt+KeyA"). Another app holding it keeps the old one
 /// and says so.
 #[tauri::command]
 pub fn launcher_set_shortcut(app: AppHandle, state: State<'_, LauncherShortcut>, accelerator: String) -> Result<(), String> {
@@ -296,5 +297,9 @@ mod shortcut_tests {
     assert_eq!(other, Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Comma));
     let digit: Shortcut = "alt+Digit5".parse().unwrap();
     assert_eq!(digit, Shortcut::new(Some(Modifiers::ALT), Code::Digit5));
+    // Mod: ⌘ on macOS, Ctrl on Windows and Linux.
+    let primary = if cfg!(target_os = "macos") { Modifiers::SUPER } else { Modifiers::CONTROL };
+    let ctrl: Shortcut = "CommandOrControl+alt+KeyL".parse().unwrap();
+    assert_eq!(ctrl, Shortcut::new(Some(primary | Modifiers::ALT), Code::KeyL));
   }
 }

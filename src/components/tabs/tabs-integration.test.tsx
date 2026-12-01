@@ -71,7 +71,7 @@ describe('tabs integration', () => {
     fireEvent.click(await within(dialog).findByText('Roadmap'));
     await tabStrip().findByRole('tab', { name: /Roadmap/ });
     expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
-    fireEvent.keyDown(window, { key: 'w', metaKey: true });
+    fireEvent.keyDown(window, { key: 'w', ctrlKey: true });
     expect(tabStrip().getAllByRole('tab')).toHaveLength(1);
   });
 
@@ -88,7 +88,7 @@ describe('tabs integration', () => {
     // re-open the palette, then Cmd+W must be ignored (guard — no tab closes behind the overlay)
     fireEvent.click(screen.getByRole('button', { name: 'New tab' }));
     await screen.findByRole('dialog', { name: /command palette/i });
-    fireEvent.keyDown(window, { key: 'w', metaKey: true });
+    fireEvent.keyDown(window, { key: 'w', ctrlKey: true });
     expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
   });
 
@@ -103,7 +103,7 @@ describe('tabs integration', () => {
   it('Cmd+N with several types asks which one in the palette', async () => {
     const store = await renderShell();
     await store.getState().createType({ name: 'Task' });
-    fireEvent.keyDown(window, { key: 'n', metaKey: true });
+    fireEvent.keyDown(window, { key: 'n', ctrlKey: true });
     const dialog = await screen.findByRole('dialog', { name: /command palette/i });
     fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'Ship it' } });
     fireEvent.click(within(dialog).getByRole('option', { name: 'Task' }));

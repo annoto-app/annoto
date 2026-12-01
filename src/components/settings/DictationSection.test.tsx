@@ -54,7 +54,7 @@ describe('DictationSection', () => {
     invoke.mockImplementation(async (cmd: string) => (cmd === 'dictation_can_type' ? false : undefined));
     await setup();
     fireEvent.click(screen.getByRole('switch', { name: 'Dictate in any app' }));
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_anywhere', { accelerator: 'super+shift+KeyD' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_anywhere', { accelerator: 'CommandOrControl+shift+KeyD' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));
     expect(invoke).toHaveBeenCalledWith('dictation_can_type', { ask: true });
   });
@@ -66,7 +66,7 @@ describe('DictationSection', () => {
     invoke.mockClear();
     await setup();
     fireEvent.click(screen.getByRole('switch', { name: 'Dictate in any app' }));
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_anywhere', { accelerator: 'ctrl+shift+KeyD' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_anywhere', { accelerator: 'CommandOrControl+shift+KeyD' }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('dictation_can_type', { ask: false }));
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
   });

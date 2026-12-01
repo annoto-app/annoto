@@ -4,7 +4,7 @@ import { ACTIONS, comboOf, defaultKeys, heldParts, isDefault, setKeys, useKeymap
 import { applyLauncherKeys, suspendLauncherKeys } from '../../lib/keymap/launcherKeys';
 import { moveAnywhereKeys, suspendAnywhereKeys } from '../../lib/dictation/anywhere';
 import { SettingRow } from './SettingRow';
-import { isMac, scopeOf, shortcutLabel, shortcutParts } from './keys';
+import { isMac, shortcutLabel, shortcutParts } from './keys';
 
 const FLASH_MS = 700;
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -66,7 +66,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
       e.stopPropagation();
       if (e.key === 'Escape') { setError(null); stop(); return; }
       const combo = comboOf(e);
-      if (!combo) { setHeld(heldParts(e, scopeOf(id), isMac())); return; }
+      if (!combo) { setHeld(heldParts(e, isMac())); return; }
       const why = validate(id, combo);
       if (why) { setError(`${shortcutLabel(id, combo)}: ${why}`); shake(ref.current); return; }
       choose(id, combo).then(
@@ -74,7 +74,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
         (err: unknown) => { setError(message(err)); shake(ref.current); },
       );
     };
-    const onKeyUp = (e: KeyboardEvent) => { e.stopPropagation(); setHeld(heldParts(e, scopeOf(id), isMac())); };
+    const onKeyUp = (e: KeyboardEvent) => { e.stopPropagation(); setHeld(heldParts(e, isMac())); };
     const onPointerDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) { setError(null); stop(); }
     };
