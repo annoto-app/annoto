@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { monthGrid, objectsByDay } from './calendar';
+import { monthGrid, objectsByDay, viewDays, shiftAnchor, periodTitle, datePropsOn } from './calendar';
 
 const bookType: ObjectType = {
   id: 'bk', name: 'Book', icon: null, color: null, isBuiltin: false,
@@ -54,5 +54,65 @@ describe('objectsByDay', () => {
     const bad = obj('x1', 'bk', 'Bad', { due: 'not-a-date' });
     const m = objectsByDay([none, unknown, nullp, bad], [bookType], null);
     expect(m.size).toBe(0);
+  });
+});
+
+describe('viewDays', () => {
+  it('a week is the 7 days, Sunday-first, holding the anchor', () => {
+    expect(viewDays('week', '2026-12-04')).toEqual([
+      '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
+    ]);
+  });
+
+  it('a week crosses the year when it has to', () => {
+    const w = viewDays('week', '2026-12-31');
+    expect(w[0]).toBe('2026-12-27');
+    expect(w[6]).toBe('2027-01-02');
+  });
+
+  it('3 days start at the anchor', () => {
+    expect(viewDays('3day', '2026-12-04')).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
+  });
+});
+
+describe('shiftAnchor', () => {
+  it('a month step lands on the 1st of the next or previous month', () => {
+    expect(shiftAnchor('month', '2026-12-04', 1)).toBe('2027-01-01');
+    expect(shiftAnchor('month', '2026-12-04', -1)).toBe('2026-11-01');
+    expect(shiftAnchor('month', '2026-01-31', -1)).toBe('2025-12-01');
+  });
+
+  it('a week step is 7 days, a 3-day step is 3', () => {
+    expect(shiftAnchor('week', '2026-12-04', 1)).toBe('2026-12-11');
+    expect(shiftAnchor('week', '2026-12-04', -1)).toBe('2026-11-27');
+    expect(shiftAnchor('3day', '2026-12-30', 1)).toBe('2027-01-02');
+  });
+});
+
+describe('periodTitle', () => {
+  const plain = (s: string) => s.replace(/\s/g, ' ');
+  it('names the month, or the range of days', () => {
+    expect(periodTitle('month', '2026-12-04')).toBe('December 2026');
+    expect(plain(periodTitle('week', '2026-12-04'))).toBe('Nov 29 – Dec 5, 2026');
+    expect(plain(periodTitle('week', '2026-12-31'))).toBe('Dec 27, 2026 – Jan 2, 2027');
+    expect(plain(periodTitle('3day', '2026-12-04'))).toBe('Dec 4 – 6, 2026');
+  });
+});
+
+describe('datePropsOn', () => {
+  it('names every date property that puts the object on that day', () => {
+    const b = obj('b1', 'bk', 'Dune', { due: '2026-06-10', started: '2026-06-10' });
+    expect(datePropsOn(b, bookType, '2026-06-10')).toEqual(['due', 'started']);
+  });
+
+  it('skips date properties on other days and non-date properties', () => {
+    const type: ObjectType = { ...bookType, properties: [...bookType.properties, { id: 'note', name: 'Note', kind: 'text' }] };
+    const b = obj('b1', 'bk', 'Dune', { due: '2026-06-10', started: '2026-06-01', note: '2026-06-10' });
+    expect(datePropsOn(b, type, '2026-06-10')).toEqual(['due']);
+    expect(datePropsOn(b, type, '2026-06-11')).toEqual([]);
+  });
+
+  it('is empty for an object without properties', () => {
+    expect(datePropsOn(obj('p1', 'bk', 'P', null), bookType, '2026-06-10')).toEqual([]);
   });
 });

@@ -10,6 +10,9 @@ All notable changes to Annoto are documented here. Format follows
 
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
+- **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,
+  ← and → step, and the calendar keeps the last view. Drag an item to another day to change its
+  date, with Undo; ⌥ and an arrow key moves a selected item without the mouse.
 
 ## [0.2.2] — 2026-12-01
 
