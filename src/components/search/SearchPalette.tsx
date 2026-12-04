@@ -5,8 +5,8 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, File, FileDown, LayoutTemplate } from 'lucide-react';
-import { Search, Plus, Inbox, ChevronLeft } from '../../lib/icons/ui';
+import { CalendarPlus, FileDown, LayoutTemplate } from 'lucide-react';
+import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import type { ObjectType } from '../../types/domain';
@@ -249,7 +249,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         const pattern = entry.type.templates?.templates.find((t) => t.id === option.id)?.title;
         const preview = pattern ? templateTitle(pattern, title, templateVars('')) : '';
         const meta = [preview && `“${preview}”`, option.isDefault && 'Default'].filter(Boolean).join(' · ');
-        return <><span className="app-palette__ic">{option.id ? <LayoutTemplate size={15} /> : <File size={15} />}</span><span className="app-palette__t">{option.name}</span>{meta ? <span className="app-palette__ty">{meta}</span> : null}</>;
+        return <><span className="app-palette__ic">{option.id ? <LayoutTemplate size={15} /> : <FileText size={15} />}</span><span className="app-palette__t">{option.name}</span>{meta ? <span className="app-palette__ty">{meta}</span> : null}</>;
       }
       case 'create': return <><span className="app-palette__ic"><Plus size={15} /></span><span className="app-palette__t">{title ? <>Create &ldquo;{title}&rdquo;</> : 'New object'}</span></>;
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;
