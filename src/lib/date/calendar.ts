@@ -60,3 +60,39 @@ export function objectsByDay(
   }
   return byDay;
 }
+
+/** The calendar's views: the month grid, a week, or 3 days from the anchor. */
+export type CalendarMode = 'month' | 'week' | '3day';
+
+const THREE_DAYS = 3;
+const WEEK = 7;
+
+/** The days a column view shows: the Sunday-first week holding `anchor`, or 3 days from it. */
+export function viewDays(mode: 'week' | '3day', anchor: string): string[] {
+  const [y, m, d] = anchor.split('-').map(Number);
+  const start = mode === 'week' ? addDays(anchor, -new Date(Date.UTC(y, m - 1, d)).getUTCDay()) : anchor;
+  return Array.from({ length: mode === 'week' ? WEEK : THREE_DAYS }, (_, i) => addDays(start, i));
+}
+
+/** The anchor `step` periods away: a month lands on its 1st, a week moves 7 days, 3 days moves 3. */
+export function shiftAnchor(mode: CalendarMode, anchor: string, step: number): string {
+  if (mode !== 'month') return addDays(anchor, step * (mode === 'week' ? WEEK : THREE_DAYS));
+  const [y, m] = anchor.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + step, 1)).toISOString().slice(0, 10);
+}
+
+const MONTH_TITLE = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const RANGE_TITLE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const utc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
+
+/** 'December 2026' for a month; 'Nov 29 – Dec 5, 2026' for the days a column view shows. */
+export function periodTitle(mode: CalendarMode, anchor: string): string {
+  if (mode === 'month') return MONTH_TITLE.format(utc(anchor));
+  const days = viewDays(mode, anchor);
+  return RANGE_TITLE.formatRange(utc(days[0]), utc(days[days.length - 1]));
+}
+
+/** The date properties that put `o` on `day`: what a drag off that day rewrites. */
+export function datePropsOn(o: AnnotoObject, type: ObjectType, day: string): string[] {
+  return type.properties.filter((def) => def.kind === 'date' && o.properties?.[def.id] === day).map((def) => def.id);
+}

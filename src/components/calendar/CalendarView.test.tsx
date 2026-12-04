@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -8,7 +8,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import { useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
-import { todayIso } from '../../lib/date/day';
+import { addDays, todayIso } from '../../lib/date/day';
 import { CalendarView } from './CalendarView';
 
 let captured: ViewTarget | null = null;
@@ -32,6 +32,8 @@ async function setup() {
 }
 
 describe('CalendarView', () => {
+  beforeEach(() => localStorage.clear());
+
   it('shows a dated object on its day and opens it on click', async () => {
     captured = null;
     const { store, bookId } = await setup();
@@ -66,5 +68,115 @@ describe('CalendarView', () => {
     const before = document.querySelector('.app-crumb-cur')?.textContent;
     fireEvent.click(screen.getByLabelText('Next month'));
     expect(document.querySelector('.app-crumb-cur')?.textContent).not.toBe(before);
+  });
+});
+
+const MODE_KEY = 'annoto-calendar-view';
+const dt = { setData: () => {}, effectAllowed: '', dropEffect: '' };
+const dueOf = (store: Awaited<ReturnType<typeof setup>>['store'], id: string) =>
+  store.getState().objects.find((o) => o.id === id)?.properties?.due;
+const tomorrow = () => addDays(todayIso(), 1);
+const column = (iso: string) => document.querySelector(`[data-day="${iso}"]`) as HTMLElement;
+
+async function renderView() {
+  const ctx = await setup();
+  render(<NavProvider><NavProbe /><WorkspaceProvider store={ctx.store}><CalendarView /></WorkspaceProvider></NavProvider>);
+  await screen.findByRole('button', { name: 'Dune' });
+  return ctx;
+}
+
+describe('CalendarView views', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('switches to a week of 7 day columns and back to the month', async () => {
+    await renderView();
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
+    expect(document.querySelectorAll('.app-cal-col')).toHaveLength(7);
+    expect(screen.getByRole('button', { name: 'Dune' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
+    expect(document.querySelectorAll('.app-cell')).toHaveLength(42);
+  });
+
+  it('M, W and 3 switch the view; typing in a field does not', async () => {
+    await renderView();
+    fireEvent.keyDown(window, { key: '3' });
+    expect(document.querySelectorAll('.app-cal-col')).toHaveLength(3);
+    fireEvent.keyDown(window, { key: 'w' });
+    expect(document.querySelectorAll('.app-cal-col')).toHaveLength(7);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: 'm' });
+    expect(document.querySelectorAll('.app-cal-col')).toHaveLength(7);
+    input.remove();
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(document.querySelectorAll('.app-cell')).toHaveLength(42);
+  });
+
+  it('remembers the last view', async () => {
+    const { store } = await setup();
+    const { unmount } = render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
+    fireEvent.click(screen.getByRole('tab', { name: '3 days' }));
+    unmount();
+    render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
+    expect(screen.getByRole('tab', { name: '3 days' })).toHaveAttribute('aria-selected', 'true');
+    expect(localStorage.getItem(MODE_KEY)).toBe('3day');
+  });
+
+  it('arrows move by the view period and T comes back to today', async () => {
+    await renderView();
+    fireEvent.keyDown(window, { key: '3' });
+    expect(column(todayIso())).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(column(addDays(todayIso(), 3))).not.toBeNull();
+    expect(column(todayIso())).toBeNull();
+    fireEvent.keyDown(window, { key: 't' });
+    expect(column(todayIso())).not.toBeNull();
+  });
+});
+
+describe('CalendarView rescheduling', () => {
+  beforeEach(() => localStorage.setItem(MODE_KEY, '3day'));
+
+  it('dropping an item on another day moves its date, and Undo puts it back', async () => {
+    const { store, bookId } = await renderView();
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Dune' }), { dataTransfer: dt });
+    fireEvent.dragOver(column(tomorrow()), { dataTransfer: dt });
+    expect(column(tomorrow())).toHaveClass('drag-over');
+    fireEvent.drop(column(tomorrow()), { dataTransfer: dt });
+    // optimistic: on the new day before the write lands
+    expect(within(column(tomorrow())).getByRole('button', { name: 'Dune' })).toBeInTheDocument();
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(tomorrow()));
+    expect(screen.getByRole('status')).toHaveTextContent(/Moved to/);
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(todayIso()));
+  });
+
+  it('a failed write puts the item back and says so', async () => {
+    const { store, bookId } = await renderView();
+    store.setState({ setPropertyValue: async () => { store.setState({ error: 'disk full' }); } });
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Dune' }), { dataTransfer: dt });
+    fireEvent.drop(column(tomorrow()), { dataTransfer: dt });
+    expect(await screen.findByRole('status')).toHaveTextContent(/Couldn.t move it/);
+    expect(within(column(todayIso())).getByRole('button', { name: 'Dune' })).toBeInTheDocument();
+    expect(dueOf(store, bookId)).toBe(todayIso());
+  });
+
+  it('a daily note is not draggable', async () => {
+    const { store } = await setup();
+    await store.getState().saveDaily(todayIso(), { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hi' }] }] });
+    await store.getState().loadObjects();
+    render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByRole('button', { name: 'Daily note' })).not.toHaveAttribute('draggable');
+    expect(screen.getByRole('button', { name: 'Dune' })).toHaveAttribute('draggable', 'true');
+  });
+
+  it('Alt+Right moves the focused item a day later', async () => {
+    const { store, bookId } = await renderView();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Dune' }), { key: 'ArrowRight', altKey: true });
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(tomorrow()));
+    // focus follows the item to its new day
+    expect(within(column(tomorrow())).getByRole('button', { name: 'Dune' })).toHaveFocus();
+    // the arrow did not also move the view
+    expect(column(todayIso())).not.toBeNull();
   });
 });

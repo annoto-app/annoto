@@ -413,6 +413,27 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-event:hover { filter: brightness(0.97); }
 .app-event__dot { width: 5px; height: 5px; border-radius: 50%; background: var(--_s, var(--accent)); flex: none; }
 .app-event__lb { font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--_s, var(--accent)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-event:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+/* Drag to reschedule: the item in flight dims, the day under it is the drop target (colour only, so reduced motion keeps it). */
+.app-event.is-dragging { opacity: 0.45; }
+.app-cell, .app-cal-col { transition: var(--transition-colors); }
+.app-cell.drag-over, .app-cal-col.drag-over { background: var(--accent-soft); outline: 1.5px dashed var(--accent); outline-offset: -2px; }
+/* Week and 3-day views: one tall column per day */
+.app-cal--cols { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
+.app-cal-cols { flex: 1; display: grid; grid-template-columns: repeat(var(--_n), minmax(0, 1fr)); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.app-cal-col { min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border-subtle); }
+.app-cal-col:last-child { border-right: 0; }
+.app-cal-col__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border-subtle); background: none; cursor: pointer; text-align: left; transition: var(--transition-colors); }
+.app-cal-col__head:hover { background: var(--surface-hover); }
+.app-cal-col__head:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: -2px; }
+.app-cal-col__w { font: var(--weight-medium) var(--text-2xs) var(--font-sans); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--text-tertiary); }
+.app-cal-col__n { min-width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); font: var(--weight-semibold) var(--text-base) var(--font-sans); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.app-cal-col.today .app-cal-col__w { color: var(--accent); }
+.app-cal-col.today .app-cal-col__n { background: var(--accent); color: var(--accent-on); }
+.app-cal-col > .app-cell__events { flex: 1; padding: 8px; gap: 4px; overflow: visible; }
+.app-cal--cols .app-event { align-items: flex-start; padding: 5px 8px; }
+.app-cal--cols .app-event__dot { margin-top: 7px; }
+.app-cal--cols .app-event__lb { font-size: var(--text-sm); line-height: var(--leading-snug); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 .app-blocks { font: var(--type-body); color: var(--text-primary); }
 .app-divider { height: 1px; background: var(--border-subtle); margin: 28px 0; }

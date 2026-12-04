@@ -1,20 +1,38 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
-import { monthGrid, objectsByDay } from '../../lib/date/calendar';
+import { monthGrid, objectsByDay, periodTitle, shiftAnchor, viewDays, type CalendarMode } from '../../lib/date/calendar';
 import { useToday } from '../../hooks/useToday';
-import { asTypeColor } from '../../lib/typeColor';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
+import { Tabs } from '../ui/Tabs';
+import { Check, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
-import { objectLabel } from '../../lib/objectLabel';
+import { MonthGrid, DayColumns } from './CalendarDays';
+import { useReschedule } from './useReschedule';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+// The last view, per device (like the theme and the sidebar width).
+const MODE_KEY = 'annoto-calendar-view';
+const MODES: { id: CalendarMode; label: string; key: string; period: string }[] = [
+  { id: 'month', label: 'Month', key: 'M', period: 'month' },
+  { id: 'week', label: 'Week', key: 'W', period: 'week' },
+  { id: '3day', label: '3 days', key: '3', period: '3 days' },
 ];
+
+function readMode(): CalendarMode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return MODES.find((m) => m.id === v)?.id ?? 'month';
+  } catch {
+    return 'month';
+  }
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  const tag = el?.tagName?.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(el?.closest?.('[contenteditable]'));
+}
 
 export function CalendarView() {
   const objects = useWorkspaceSelector((s) => s.objects);
@@ -23,74 +41,76 @@ export function CalendarView() {
   const { openTarget } = useNav();
 
   const today = useToday();
-  const [ty, tm] = today.split('-').map(Number);
-  const [cursor, setCursor] = useState<{ year: number; month: number }>({ year: ty, month: tm });
+  const [mode, setModeState] = useState<CalendarMode>(readMode);
+  // The day the view is about: its month, the week holding it, or the first of the 3 days.
+  const [anchor, setAnchor] = useState(today);
+  const { shown, move, undo, toast } = useReschedule(objects, today);
 
-  const weeks = useMemo(() => monthGrid(cursor.year, cursor.month), [cursor]);
-  const byDay = useMemo(
-    () => objectsByDay(objects, objectTypes, dailyNoteTypeId),
-    [objects, objectTypes, dailyNoteTypeId],
-  );
+  const byDay = useMemo(() => objectsByDay(shown, objectTypes, dailyNoteTypeId), [shown, objectTypes, dailyNoteTypeId]);
   const typeById = useMemo(() => new Map(objectTypes.map((t) => [t.id, t])), [objectTypes]);
+  const current = MODES.find((m) => m.id === mode) ?? MODES[0];
 
-  function shiftMonth(delta: number) {
-    setCursor((c) => {
-      const m = c.month + delta;
-      if (m < 1) return { year: c.year - 1, month: 12 };
-      if (m > 12) return { year: c.year + 1, month: 1 };
-      return { year: c.year, month: m };
-    });
+  function setMode(next: CalendarMode) {
+    setModeState(next);
+    try { localStorage.setItem(MODE_KEY, next); } catch { /* the view holds until the app closes */ }
   }
 
-  function goToday() {
-    setCursor({ year: ty, month: tm });
-  }
+  // M / W / 3 pick the view, T is today, ←/→ step, ⌘Z undoes the last move while its toast shows.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTyping(e.target)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && toast?.canUndo) {
+        e.preventDefault();
+        void undo();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      const picked = MODES.find((m) => m.key.toLowerCase() === key);
+      if (picked) setMode(picked.id);
+      else if (key === 't') setAnchor(today);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setAnchor((a) => shiftAnchor(mode, a, e.key === 'ArrowLeft' ? -1 : 1));
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode, today, toast, undo]);
 
   const actions = (
     <>
-      <Button variant="secondary" size="sm" onClick={goToday}>Today</Button>
-      <IconButton label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft size={16} /></IconButton>
-      <IconButton label="Next month" onClick={() => shiftMonth(1)}><ChevronRight size={16} /></IconButton>
+      <Tabs
+        variant="segmented"
+        tabs={MODES.map((m) => ({ id: m.id, label: <span title={`${m.label} (${m.key})`}>{m.label}</span> }))}
+        value={mode}
+        onChange={(id) => setMode(id as CalendarMode)}
+      />
+      <Button variant="secondary" size="sm" title="Today (T)" onClick={() => setAnchor(today)}>Today</Button>
+      <IconButton label={`Previous ${current.period}`} title={`Previous ${current.period} (←)`} onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))}>
+        <ChevronLeft size={16} />
+      </IconButton>
+      <IconButton label={`Next ${current.period}`} title={`Next ${current.period} (→)`} onClick={() => setAnchor((a) => shiftAnchor(mode, a, 1))}>
+        <ChevronRight size={16} />
+      </IconButton>
     </>
   );
 
+  const days = { today, byDay, typeById, dailyNoteTypeId, openTarget, onMove: (...args: Parameters<typeof move>) => void move(...args) };
+  const [year, month] = anchor.split('-').map(Number);
+
   return (
-    <ViewShell label="Calendar" title={`${MONTHS[cursor.month - 1]} ${cursor.year}`} actions={actions}>
-      <div className="app-cal">
-        <div className="app-cal-grid app-cal-dow">
-          {WEEKDAYS.map((w) => <div key={w} className="app-dow">{w}</div>)}
+    <ViewShell label="Calendar" title={periodTitle(mode, anchor)} actions={actions}>
+      {mode === 'month'
+        ? <MonthGrid {...days} weeks={monthGrid(year, month)} month={month} />
+        : <DayColumns {...days} days={viewDays(mode, anchor)} />}
+      {toast && (
+        // The Inbox's undo toast, same look.
+        <div className="ibx-toast" role="status">
+          {toast.ok ? <Check size={15} aria-hidden="true" /> : null}
+          <span>{toast.msg}</span>
+          {toast.canUndo ? <button className="ibx-toast__undo" type="button" onClick={() => void undo()}>Undo</button> : null}
         </div>
-        <div className="app-cal-grid app-cal-body">
-          {weeks.flat().map((iso) => {
-            const inMonth = Number(iso.split('-')[1]) === cursor.month;
-            const items = byDay.get(iso) ?? [];
-            const dayNum = Number(iso.split('-')[2]);
-            const cls = `app-cell${inMonth ? '' : ' muted'}${iso === today ? ' today' : ''}`;
-            return (
-              <div key={iso} className={cls}>
-                <button type="button" className="app-cell__n" aria-label={`Open ${iso}`} onClick={() => openTarget({ kind: 'day', date: iso })}>
-                  {dayNum}
-                </button>
-                <div className="app-cell__events">
-                  {items.map((o) => {
-                    const color = asTypeColor(typeById.get(o.typeId)?.color ?? undefined);
-                    const style = color
-                      ? ({ '--_s': `var(--type-${color}-solid)`, '--_b': `var(--type-${color}-soft)` } as CSSProperties)
-                      : undefined;
-                    return (
-                      <button key={o.id} type="button" className="app-event" style={style} onClick={() => openTarget({ kind: 'object', objectId: o.id })}>
-                        <span className="app-event__dot" aria-hidden="true" />
-                        {/* the day number already says the date: a daily note just says what it is */}
-                        <span className="app-event__lb">{o.title === iso ? 'Daily note' : objectLabel(o.title)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </ViewShell>
   );
 }
