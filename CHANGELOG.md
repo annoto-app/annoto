@@ -23,6 +23,11 @@ All notable changes to Annoto are documented here. Format follows
   keyboard too.
 - **Copy link** (⌘L, changeable): copies a link to the open object. Pasted into a note it becomes
   a link to that object; elsewhere it reads as `[[Title]]`.
+- **Templates for every type**: a template sets the title, text, property values and tags a new
+  object starts with; `{{date}}`, `{{time}}` and `{{title}}` fill in. "Save as template" in a
+  note's ⋯ menu turns any note into one.
+- **Quick create**: ⌘N asks for the type, then the template when there is a choice, with the title
+  typed along the way. ⌘K offers "New <type> from template…".
 
 ### Fixed
 
