@@ -15,6 +15,8 @@ interface Props {
   variant?: 'inline' | 'small' | 'wide';
   /** Body snippet for the wide variant. */
   snippet?: ReactNode;
+  /** Text shown in place of the title (a wikilink's alias); the title moves to the tooltip. */
+  alias?: string | null;
   onSelect: (id: string) => void;
 }
 
@@ -23,17 +25,20 @@ interface Props {
  * type name, `--type-*` color, Lucide icon) and renders an {@link ObjectChip}.
  * A dangling id renders a neutral "Missing" chip.
  */
-export function ObjectRefChip({ objectId, object, variant = 'inline', snippet, onSelect }: Props) {
+export function ObjectRefChip({ objectId, object, variant = 'inline', snippet, alias, onSelect }: Props) {
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
 
   const obj = object ?? objects.find((o) => o.id === objectId);
   const type = obj ? objectTypes.find((t) => t.id === obj.typeId) : undefined;
+  const title = obj ? objectLabel(obj.title) : 'Missing';
+  const shown = obj && alias ? alias : title;
 
   return (
     <ObjectChip
       variant={variant}
-      title={obj ? objectLabel(obj.title) : 'Missing'}
+      title={shown}
+      tooltip={shown === title ? undefined : title}
       typeName={type?.name}
       color={asTypeColor(type?.color)}
       icon={resolveTypeIcon(type?.icon)}

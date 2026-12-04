@@ -2,6 +2,7 @@ import type { ProseMirrorJSON } from '../../types/domain';
 import type { TaskState } from '../tasks/types';
 import { newId } from '../db/ids';
 import { docPlainText } from '../editor/doc';
+import { titleLookup, withLiveLabels } from '../editor/wikilink';
 import { sortFeed } from '../feed/sort';
 import { noteTitled, todoBlock } from '../feed/todo';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
@@ -243,7 +244,7 @@ export const TOOLS: ToolDef[] = [
       if (!o) throw new ToolInputError(`No object with id ${id}`);
       const type = st.objectTypes.find((t) => t.id === o.typeId);
       const properties = Object.fromEntries((type?.properties ?? []).map((d) => [d.name, o.properties?.[d.id] ?? null]));
-      const doc = await st.getDoc(o.id);
+      const doc = withLiveLabels(await st.getDoc(o.id), titleLookup(st.objects));
       const tables = tableBlocks(doc);
       const toggles = toggleBlocks(doc);
       return {
@@ -279,7 +280,7 @@ export const TOOLS: ToolDef[] = [
       const date = optDay(args, 'date') ?? deps.today();
       const st = deps.workspace.getState();
       const note = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === date);
-      return { date, text: note ? docPlainText(await st.getDoc(note.id)) : '' };
+      return { date, text: note ? docPlainText(withLiveLabels(await st.getDoc(note.id), titleLookup(st.objects))) : '' };
     },
   },
   {

@@ -6,6 +6,8 @@ import { objectLabel } from '../../lib/objectLabel';
 
 export interface DocWikiMenuProps {
   query: string;
+  /** Text typed after `|` (`[[Title|alias`): the link will show it instead of the title. */
+  alias?: string | null;
   results: AnnotoObject[];
   /** Types offered as "create as…" rows when nothing matches. Page first. */
   types: ObjectType[];
@@ -33,7 +35,7 @@ function TypeChip({ type }: { type: ObjectType | undefined }): ReactElement {
  * `activeIndex` walks whichever list is on screen — results when there are any,
  * otherwise the create rows.
  */
-export function DocWikiMenu({ query, results, types, allTypes = [], activeIndex = 0, onPick, onCreate }: DocWikiMenuProps): ReactElement | null {
+export function DocWikiMenu({ query, alias, results, types, allTypes = [], activeIndex = 0, onPick, onCreate }: DocWikiMenuProps): ReactElement | null {
   const trimmed = query.trim();
   const createTypes = results.length === 0 && trimmed.length > 0 ? types : [];
   if (results.length === 0 && createTypes.length === 0) return null;
@@ -41,6 +43,11 @@ export function DocWikiMenu({ query, results, types, allTypes = [], activeIndex 
 
   return (
     <div className="wikilink-suggest doc-wiki-menu">
+      {alias ? (
+        <div className="doc-wiki-menu__sec">
+          Shown as <span className="doc-wiki-menu__q">{alias}</span>
+        </div>
+      ) : null}
       {createTypes.length > 0 && (
         <div className="doc-wiki-menu__sec" aria-hidden="true">
           Create <span className="doc-wiki-menu__q">{trimmed}</span> as

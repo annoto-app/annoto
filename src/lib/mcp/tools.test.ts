@@ -90,6 +90,14 @@ describe('MCP tools', () => {
     expect(await tool('get_object', { id: 'missing' })).toMatchObject({ isError: true });
   });
 
+  it('get_object shows a linked object by its title now, after a rename', async () => {
+    const { tool } = await makeMcpDeps();
+    const { id: rome } = await tool('create_object', { type_name: 'page', title: 'Rome' });
+    const { id: trip } = await tool('create_object', { type_name: 'page', title: 'Trip', blocks: [{ type: 'paragraph', text: 'See [[Rome]]' }] });
+    await tool('update_object', { id: rome, title: 'Roma' });
+    expect(await tool('get_object', { id: trip })).toMatchObject({ text: 'See Roma' });
+  });
+
   it('list_tasks filters by state and due date', async () => {
     const { tool } = await makeMcpDeps();
     const soon = addDays(todayIso(), 1);

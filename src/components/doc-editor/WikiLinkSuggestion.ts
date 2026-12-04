@@ -5,6 +5,7 @@ import { ReactRenderer } from '@tiptap/react';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { DocWikiMenu } from './DocWikiMenu';
 import { positionMenu, type FloatingMenu } from './suggestionMenu';
+import { splitAlias } from '../../lib/editor/wikilink';
 
 export const wikiPluginKey = new PluginKey('docWikiLink');
 
@@ -43,21 +44,27 @@ export interface WikiLinkSuggestionOptions {
   name?: string;
 }
 
-/** Selection shapes the suggestion `command` accepts. */
+/** Selection shapes the suggestion `command` accepts. `alias`: the text typed after `|` (`[[Title|alias`). */
 type WikiSelection =
-  | { kind: 'pick'; object: AnnotoObject }
-  | { kind: 'create'; title: string; typeId: string };
+  | { kind: 'pick'; object: AnnotoObject; alias?: string | null }
+  | { kind: 'create'; title: string; typeId: string; alias?: string | null };
 
 /**
  * Replace the suggestion `range` (the typed `[[query`) with a `wikilink` inline
  * node followed by a space. Exported for direct unit testing of the insertion.
  */
-export function insertWikiLink(editor: Editor, range: { from: number; to: number }, targetId: string, label: string): void {
+export function insertWikiLink(
+  editor: Editor,
+  range: { from: number; to: number },
+  targetId: string,
+  label: string,
+  alias: string | null = null,
+): void {
   editor
     .chain()
     .focus()
     .deleteRange(range)
-    .insertContent({ type: 'wikilink', attrs: { targetId, label } })
+    .insertContent({ type: 'wikilink', attrs: { targetId, label, alias } })
     .insertContent(' ')
     .run();
 }
@@ -90,13 +97,15 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
           pluginKey,
           startOfLine: false,
           allowSpaces: true,
-          items: ({ query }: { query: string }): Promise<AnnotoObject[]> => options.onSearchObjects(query),
+          // `[[Title|alias`: search the title; the alias is what the link will show.
+          items: ({ query }: { query: string }): Promise<AnnotoObject[]> => options.onSearchObjects(splitAlias(query).search),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: WikiSelection }) => {
+            const alias = props.alias ?? null;
             if (props.kind === 'pick') {
-              insertWikiLink(editor, range, props.object.id, props.object.title || 'Untitled');
+              insertWikiLink(editor, range, props.object.id, props.object.title || 'Untitled', alias);
             } else {
               void options.onCreateObject(props.title, props.typeId).then((id) => {
-                if (id) insertWikiLink(editor, range, id, props.title);
+                if (id) insertWikiLink(editor, range, id, props.title, alias);
               });
             }
           },
@@ -107,20 +116,26 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
             let types: ObjectType[] = [];
             let active = 0;
             let query = '';
+            let alias: string | null = null;
             let command: (sel: WikiSelection) => void = () => {};
 
-            const onPick = (o: AnnotoObject) => command({ kind: 'pick', object: o });
-            const onCreate = (title: string, typeId: string) => command({ kind: 'create', title, typeId });
+            const onPick = (o: AnnotoObject) => command({ kind: 'pick', object: o, alias });
+            const onCreate = (title: string, typeId: string) => command({ kind: 'create', title, typeId, alias });
+            const readQuery = (raw: string) => {
+              const parts = splitAlias(raw);
+              query = parts.search;
+              alias = parts.alias;
+            };
             // Arrows walk whichever list the menu is showing: hits, else create rows.
             const rowCount = () => (results.length > 0 ? results.length : types.length);
 
             const draw = (props: SuggestionProps<AnnotoObject, WikiSelection>) => {
               results = props.items;
               types = options.getCreateTypes();
-              query = props.query;
+              readQuery(props.query);
               command = props.command;
               if (active >= rowCount()) active = 0;
-              renderer?.updateProps({ query, results, types, allTypes: options.getTypes?.() ?? [], activeIndex: active, onPick, onCreate });
+              renderer?.updateProps({ query, alias, results, types, allTypes: options.getTypes?.() ?? [], activeIndex: active, onPick, onCreate });
               if (menu && props.clientRect) positionMenu(menu, props.clientRect);
             };
 
@@ -129,11 +144,11 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
                 active = 0;
                 results = props.items;
                 types = options.getCreateTypes();
-                query = props.query;
+                readQuery(props.query);
                 command = props.command;
                 renderer = new ReactRenderer(DocWikiMenu, {
                   editor: props.editor,
-                  props: { query, results, types, allTypes: options.getTypes?.() ?? [], activeIndex: 0, onPick, onCreate },
+                  props: { query, alias, results, types, allTypes: options.getTypes?.() ?? [], activeIndex: 0, onPick, onCreate },
                 });
                 menu = document.createElement('div');
                 menu.className = 'doc-suggestion-floating';
@@ -177,6 +192,7 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
                 results = [];
                 types = [];
                 query = '';
+                alias = null;
               },
             };
           },

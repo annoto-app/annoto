@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { richDocExtensions } from '../../lib/editor/extensions';
 import { createWikiLinkSuggestion, insertWikiLink, createTypeOptions } from './WikiLinkSuggestion';
-import type { ObjectType } from '../../types/domain';
+import type { AnnotoObject, ObjectType } from '../../types/domain';
 
 describe('WikiLinkSuggestion extension', () => {
   it('registers a named extension', () => {
@@ -57,6 +57,45 @@ describe('WikiLinkSuggestion extension', () => {
     const opts = ext.options as { suggestion: { items: (p: { query: string; editor: unknown }) => Promise<unknown[]> } };
     await opts.suggestion.items({ query: 'foo', editor: {} });
     expect(onSearchObjects).toHaveBeenCalledWith('foo');
+  });
+});
+
+describe('WikiLinkSuggestion aliases', () => {
+  type Cmd = (p: { editor: Editor; range: { from: number; to: number }; props: unknown }) => void;
+  const editorWith = (text: string) => new Editor({
+    extensions: richDocExtensions('p'),
+    content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+  });
+  const linkIn = (editor: Editor) =>
+    ((editor.getJSON().content?.[0]?.content ?? []) as { type: string; attrs?: Record<string, unknown> }[]).find((n) => n.type === 'wikilink');
+
+  it('searches only the part before the bar of [[Title|alias', async () => {
+    const onSearchObjects = vi.fn(async () => []);
+    const ext = createWikiLinkSuggestion({ onSearchObjects, onCreateObject: async () => '', getCreateTypes: () => [] });
+    const opts = ext.options as { suggestion: { items: (p: { query: string; editor: unknown }) => Promise<unknown[]> } };
+    await opts.suggestion.items({ query: 'Launch|the plan', editor: {} });
+    expect(onSearchObjects).toHaveBeenCalledWith('Launch');
+  });
+
+  it('links a picked object under the alias typed after the bar', () => {
+    const ext = createWikiLinkSuggestion({ onSearchObjects: async () => [], onCreateObject: async () => '', getCreateTypes: () => [] });
+    const { command } = (ext.options as { suggestion: { command: Cmd } }).suggestion;
+    const editor = editorWith('see [[Launch|the plan');
+    const object = { id: 'o1', title: 'Launch plan' } as AnnotoObject;
+    command({ editor, range: { from: 5, to: editor.state.doc.content.size - 1 }, props: { kind: 'pick', object, alias: 'the plan' } });
+    expect(linkIn(editor)?.attrs).toMatchObject({ targetId: 'o1', label: 'Launch plan', alias: 'the plan' });
+    editor.destroy();
+  });
+
+  it('creates the object from the title, not the alias', async () => {
+    const onCreateObject = vi.fn(async () => 'new-id');
+    const ext = createWikiLinkSuggestion({ onSearchObjects: async () => [], onCreateObject, getCreateTypes: () => [] });
+    const { command } = (ext.options as { suggestion: { command: Cmd } }).suggestion;
+    const editor = editorWith('see [[Café|le café');
+    command({ editor, range: { from: 5, to: editor.state.doc.content.size - 1 }, props: { kind: 'create', title: 'Café', typeId: 't1', alias: 'le café' } });
+    await vi.waitFor(() => expect(linkIn(editor)?.attrs).toMatchObject({ targetId: 'new-id', label: 'Café', alias: 'le café' }));
+    expect(onCreateObject).toHaveBeenCalledWith('Café', 't1');
+    editor.destroy();
   });
 });
 

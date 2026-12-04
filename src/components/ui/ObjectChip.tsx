@@ -18,6 +18,8 @@ export interface ObjectChipProps {
   href?: string;
   /** Inert state (e.g. a dangling/missing reference). Button variant only. */
   disabled?: boolean;
+  /** Hover text, e.g. the real title of a link shown under an alias. */
+  tooltip?: string;
   className?: string;
 }
 
@@ -95,6 +97,7 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
     onClick,
     href,
     disabled,
+    tooltip,
   } = props;
 
   const styleVars = color
@@ -106,7 +109,7 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
   // Anchor only when it truly navigates (href); otherwise a real button so the
   // chip stays keyboard-focusable and exposes an accessible role.
   const Comp: React.ElementType = href ? 'a' : 'button';
-  const compProps = href ? { href } : { type: 'button' as const, disabled };
+  const compProps = { title: tooltip, ...(href ? { href } : { type: 'button' as const, disabled }) };
 
   if (variant === 'inline') {
     return (

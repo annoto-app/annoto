@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEditor, EditorContent, type NodeViewProps } from '@tiptap/react';
 import { richDocExtensions } from '../../lib/editor/extensions';
@@ -15,8 +15,8 @@ import { WikiLinkChip } from './WikiLinkChip';
 
 // The NodeView only reads node.attrs; the rest of NodeViewProps is irrelevant
 // to this unit, so we feed a minimal stub typed as NodeViewProps.
-function chipProps(targetId: string, label: string): NodeViewProps {
-  return { node: { attrs: { targetId, label } } } as unknown as NodeViewProps;
+function chipProps(targetId: string, label: string, alias: string | null = null): NodeViewProps {
+  return { node: { attrs: { targetId, label, alias } } } as unknown as NodeViewProps;
 }
 
 let captured: ViewTarget | null = null;
@@ -50,6 +50,22 @@ describe('WikiLinkChip', () => {
     const chip = await screen.findByRole('button', { name: /My Target/ });
     fireEvent.click(chip);
     await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: target.id }));
+  });
+
+  it('shows the new title as soon as the target is renamed', async () => {
+    const { store, target } = await setup();
+    renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target')} />);
+    await screen.findByRole('button', { name: /My Target/ });
+    await act(() => store.getState().renameObject(target.id, 'Renamed 🚀 target'));
+    expect(await screen.findByRole('button', { name: /Renamed 🚀 target/ })).toBeInTheDocument();
+  });
+
+  it('keeps a custom alias after a rename, and names the target in its tooltip', async () => {
+    const { store, target } = await setup();
+    renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target', 'that thing')} />);
+    await act(() => store.getState().renameObject(target.id, 'Renamed'));
+    const chip = await screen.findByRole('button', { name: /that thing/ });
+    expect(chip).toHaveAttribute('title', 'Renamed');
   });
 
   it('renders a "Missing" chip for a dangling target', async () => {

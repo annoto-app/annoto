@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import type { Repos } from '../lib/db/index';
 import { UNSYNCED_DEVICE, type SyncConflict } from '../lib/db/ConflictRepo';
 import type { AnnotoObject, ProseMirrorJSON, TemplateSet, Backlink, ObjectType, PropertyDef, IncomingRelation, Tag } from '../types/domain';
-import { extractLinkEdges } from '../lib/editor/wikilink';
+import { extractLinkEdges, titleLookup, withLiveLabels, type TitleOf } from '../lib/editor/wikilink';
 import { getValue, setValueInMap, type PropertyValue } from '../lib/types/propertyValues';
 import { extractRelations } from '../lib/types/objectRelations';
 import { applyConversion, computeDefaultMapping, type ConversionMapping } from '../lib/types/typeConversion';
@@ -281,11 +281,13 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       if (merged.conflict) await repos.conflicts.keepDoc(objectId, JSON.stringify(doc), options.deviceId?.() ?? UNSYNCED_DEVICE);
       return { doc: merged.doc, merged: true, reload: canonicalJson(merged.doc) !== canonicalJson(doc) };
     }
-    async function reindexObject(objectId: string) {
+    /** Wikilinks read by their target's title now (wikilinkText): text taken from a doc follows renames. */
+    const liveTitles = (): TitleOf => titleLookup(get().objects);
+    async function reindexObject(objectId: string, titleOf: TitleOf = liveTitles()) {
       const obj = get().objects.find((o) => o.id === objectId)
         ?? (await repos.objects.findAll()).find((o) => o.id === objectId);
       const doc = await repos.objectDocs.get(objectId);
-      await repos.search.indexObject({ objectId, title: obj?.title ?? '', body: doc ? docPlainText(doc) : '' });
+      await repos.search.indexObject({ objectId, title: obj?.title ?? '', body: doc ? docPlainText(withLiveLabels(doc, titleOf)) : '' });
     }
     /** What a delete leaves to tidy: search, the lists, to-dos, and the attachments no note uses any more. */
     async function afterRemoval(id: string, media: string[] = []) {
@@ -444,7 +446,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           const sourceObj = objectsById.get(objectId);
           if (!sourceObj) return [];
           // An empty checkbox (e.g. a template's unfilled Focus slot) is not a task.
-          return extractTodos(doc).filter((t) => t.text.length > 0).map((t): TaskItem => ({
+          return extractTodos(withLiveLabels(doc, (id) => objectsById.get(id)?.title)).filter((t) => t.text.length > 0).map((t): TaskItem => ({
             taskId: t.taskId,
             objectId,
             text: t.text,
@@ -833,7 +835,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           const doc = (await repos.objectDocs.get(objectId)) ?? emptyDoc();
 
           // Find the todo in the host doc
-          const todos = extractTodos(doc);
+          const todos = extractTodos(withLiveLabels(doc, liveTitles()));
           const todo = todos.find((t) => t.taskId === taskId);
           if (!todo) return;
 
@@ -934,7 +936,10 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         if (!id) return;
         await repos.objects.update(id, { title });
         set({ objects: await repos.objects.findAll() });
-        await reindexObject(id);
+        const titleOf = liveTitles();
+        await reindexObject(id, titleOf);
+        // Docs linking here keep their stored labels; their search text shows the new title.
+        for (const source of await repos.links.sourcesOf([id])) await reindexObject(source, titleOf);
       }),
 
       addTag: (objectId, name) => guard(async () => {
@@ -967,11 +972,12 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         guard(async () => {
           const objs = await repos.objects.findAll();
           const docs = new Map((await repos.objectDocs.all()).map((d) => [d.objectId, d.doc]));
+          const titleOf = titleLookup(objs);
           await repos.search.reindexAll(
             objs.map((o) => ({
               objectId: o.id,
               title: o.title,
-              body: docs.has(o.id) ? docPlainText(docs.get(o.id)!) : '',
+              body: docs.has(o.id) ? docPlainText(withLiveLabels(docs.get(o.id)!, titleOf)) : '',
             })),
           );
         }),
