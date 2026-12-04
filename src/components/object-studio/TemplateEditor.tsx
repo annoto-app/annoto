@@ -1,5 +1,5 @@
 import { Plus } from '../../lib/icons/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Habit, ObjectTemplate, ObjectType, TemplateSet } from '../../types/domain';
 import { DocEditor } from '../doc-editor/DocEditor';
 import { emptyDoc } from '../../lib/editor/content';
@@ -11,6 +11,10 @@ interface Props {
   type: ObjectType;
   isDaily: boolean;
   onSave: (templates: TemplateSet | null) => void;
+  /** Selected (and scrolled to) first — "Save as template" opens here. */
+  initialTemplateId?: string;
+  /** The selected template's starting properties and tags (TemplateDefaults); `change` saves a patch of it. */
+  renderDefaults?: (template: ObjectTemplate, change: (patch: Partial<ObjectTemplate>) => void) => ReactNode;
 }
 
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -22,15 +26,19 @@ const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
  * can be inserted by hand with `/Template: <name>`. Docs autosave (DocEditor
  * debounces); todo ids are re-stamped per use (lib/editor/template).
  */
-export function TemplateEditor({ type, isDaily, onSave }: Props) {
+export function TemplateEditor({ type, isDaily, onSave, initialTemplateId, renderDefaults }: Props) {
   const set = type.templates ?? null;
   const templates = set?.templates ?? [];
   const defaultId = set?.defaultId ?? null;
   const habits = set?.habits ?? [];
-  const [selectedId, setSelectedId] = useState<string | null>(templates[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialTemplateId ?? templates[0]?.id ?? null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Opened on a template (Save as template): bring the editor into view below the type's properties.
+  useEffect(() => { if (initialTemplateId) rootRef.current?.scrollIntoView?.({ block: 'start' }); }, [initialTemplateId]);
   const selected = templates.find((t) => t.id === selectedId) ?? templates[0] ?? null;
   // Name edits stay local until blur/Enter so typing never races the store refresh.
   const [draftName, setDraftName] = useState<{ id: string; name: string } | null>(null);
+  const [draftTitle, setDraftTitle] = useState<{ id: string; title: string } | null>(null);
   const [newHabit, setNewHabit] = useState('');
 
   const save = (next: ObjectTemplate[], nextDefault: string | null = defaultId, nextHabits: Habit[] = habits) => {
@@ -72,16 +80,29 @@ export function TemplateEditor({ type, isDaily, onSave }: Props) {
     if (draftName && draftName.name.trim()) update(draftName.id, { name: draftName.name.trim() });
     setDraftName(null);
   };
+  // An emptied title pattern is dropped, so new objects take the typed title again.
+  const commitTitle = () => {
+    setDraftTitle(null);
+    const t = draftTitle && templates.find((x) => x.id === draftTitle.id);
+    if (!draftTitle || !t || draftTitle.title.trim() === (t.title ?? '')) return;
+    const { title: _old, ...rest } = t;
+    const value = draftTitle.title.trim();
+    save(templates.map((x) => (x.id === t.id ? (value ? { ...rest, title: value } : rest) : x)));
+  };
 
   const hint = isDaily
     ? 'Today and future days start from the default — or from a weekday’s template — while their note is still empty. Past days stay blank.'
-    : `New ${type.name} objects start from the default.`;
+    : `New ${type.name} objects start from the default; ⌘N lets you pick another.`;
 
   return (
-    <div className="template-editor" role="group" aria-label={`${type.name} templates`}>
+    <div className="template-editor" role="group" aria-label={`${type.name} templates`} ref={rootRef}>
       <div className="template-editor__head">
         <h3>Templates</h3>
         <p className="muted">{hint} Insert any template with <kbd>/Template</kbd>.</p>
+        <p className="muted">
+          In a template, <code>{'{{date}}'}</code>, <code>{'{{time}}'}</code> and <code>{'{{title}}'}</code> become the
+          {isDaily ? ' day,' : ' date,'} the time and the title.
+        </p>
       </div>
 
       <div className="template-editor__chips" role="group" aria-label="Templates">
@@ -127,6 +148,21 @@ export function TemplateEditor({ type, isDaily, onSave }: Props) {
             )}
             <Button variant="ghost" size="sm" onClick={() => remove(selected.id)}>Delete</Button>
           </div>
+          {!isDaily && (
+            <label className="template-editor__field">
+              <span className="template-editor__lbl">Title</span>
+              <input
+                aria-label="Title of new objects"
+                className="template-editor__title"
+                placeholder="The title you type — e.g. {{date}} {{title}}"
+                value={draftTitle?.id === selected.id ? draftTitle.title : selected.title ?? ''}
+                onChange={(e) => setDraftTitle({ id: selected.id, title: e.target.value })}
+                onBlur={commitTitle}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+              />
+            </label>
+          )}
+          {!isDaily && renderDefaults?.(selected, (patch) => update(selected.id, patch))}
           {isDaily && (
             <div className="template-habits" role="group" aria-label="Habits">
               <span className="template-habits__lbl">Habits</span>

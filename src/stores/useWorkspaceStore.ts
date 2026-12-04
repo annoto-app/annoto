@@ -89,6 +89,8 @@ export interface WorkspaceState extends ObjectQuickActions {
   getTagObjects(tagId: string): Promise<AnnotoObject[]>;
   renameObject(id: string, title: string): Promise<void>;
   addTag(objectId: string, name: string): Promise<void>;
+  /** The tag called `name` (any case), created when new; null on failure. For templates, which tag before any object exists. */
+  ensureTag(name: string): Promise<Tag | null>;
   removeTag(objectId: string, tagId: string): Promise<void>;
   loadInbox(): Promise<void>;
   captureToInbox(text: string): Promise<void>;
@@ -876,6 +878,15 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         await get().loadTags(); // refresh tags + tagMembership map
         void get().loadInbox();
       }),
+
+      ensureTag: async (name) => {
+        let tag: Tag | null = null;
+        await guard(async () => {
+          tag = await repos.tags.findOrCreate(name);
+          await get().loadTags();
+        });
+        return tag;
+      },
 
       removeTag: (objectId, tagId) => guard(async () => {
         if (!objectId) return;

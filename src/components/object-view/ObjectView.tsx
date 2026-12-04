@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, type CSSProperties } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
-import { useNav } from '../../stores/NavContext';
+import { useLayout, useNav } from '../../stores/NavContext';
 import { useViewData, type ObjectViewData } from '../../stores/useViewData';
 import { ObjectViewDataProvider } from '../../stores/ViewDataContext';
 import { TitleField } from './TitleField';
@@ -50,6 +50,8 @@ export function ObjectView({ target }: ObjectViewProps) {
   const createObjectTitled = useWorkspaceSelector((s) => s.createObjectTitled);
   const pageTypeId = useWorkspaceSelector((s) => s.pageTypeId);
   const { openTarget } = useNav();
+  const { openInNewTab } = useLayout();
+  const saveAsTemplate = useWorkspaceSelector((s) => s.saveAsTemplate);
   const promoteTodo = useWorkspaceSelector((s) => s.promoteTodo);
   const setPropertyValue = useWorkspaceSelector((s) => s.setPropertyValue);
   const [converting, setConverting] = useState(false);
@@ -144,6 +146,10 @@ export function ObjectView({ target }: ObjectViewProps) {
     <ObjectActions
       object={active}
       onConvert={() => setConverting(true)}
+      // Opens beside the note, on the new template, to name it and set its title.
+      onSaveAsTemplate={() => void saveAsTemplate(active.id).then((templateId) => {
+        if (templateId) openInNewTab({ kind: 'settings', section: 'types', typeId: active.typeId, templateId });
+      })}
       onExport={canExport ? () => void exportObject(active.id) : undefined}
     />
   );

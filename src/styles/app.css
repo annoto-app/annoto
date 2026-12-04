@@ -92,6 +92,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .app-section__head,
 .linked-references h2,
 .template-habits__lbl,
+.template-editor__lbl,
 .app-group__key,
 .app-palette__sec,
 .q-scope__k,
@@ -325,6 +326,16 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .template-habits__new { width: 130px; font: var(--type-ui); padding: 3px 10px; border: 1px dashed var(--border-default); border-radius: var(--radius-pill); background: none; }
 .template-habits__new:focus { outline: none; border-style: solid; border-color: var(--border-focus); background: var(--surface-raised); box-shadow: var(--focus-halo); }
 .template-habits__hint { flex-basis: 100%; margin: 0; font: var(--type-caption); color: var(--text-tertiary); }
+.template-editor__head code { font: var(--weight-medium) var(--text-2xs) var(--font-mono); color: var(--text-secondary); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 1px 4px; }
+/* Title pattern + "Starts with" (properties, tags): label column like the property rows. */
+.template-editor__field { display: flex; align-items: center; gap: var(--space-3); }
+.template-editor__lbl { flex: none; min-width: 72px; }
+.template-editor__title { flex: 1; min-width: 0; font: var(--type-ui); padding: 5px 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-primary); }
+.template-editor__title::placeholder { color: var(--text-tertiary); }
+.template-editor__title:focus { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-halo); }
+.template-defaults { display: flex; flex-direction: column; gap: var(--space-1); }
+.template-defaults .property-panel { margin: 0; padding: 0; }
+.template-defaults .tag-bar { margin: 0; }
 .template-editor__doc { border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-app); padding: var(--space-4) var(--space-5); min-height: 160px; }
 
 /* Property panel — kit .kit-props */
