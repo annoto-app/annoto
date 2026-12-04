@@ -15,6 +15,7 @@
 - [Calendars](calendars.md): your meetings in the Daily note, from any calendar's ICS link.
 - [Connect an AI](ai.md): let the AI you already use fill the Home, through MCP.
 - [Sync between devices](sync.md): the vault, the passphrase, browsers and the phone.
+- [Export to Markdown](export.md): one note or everything, as plain files for Obsidian or any editor.
 - [Keyboard shortcuts](keyboard.md): every shortcut, and which ones you can change.
 
 ## Self-hosting the sync server

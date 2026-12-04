@@ -4,6 +4,8 @@ mod ai_settings;
 mod anywhere;
 #[cfg(desktop)]
 mod calendars;
+#[cfg(desktop)]
+mod export;
 mod listen;
 #[cfg(desktop)]
 mod launcher;
@@ -61,7 +63,12 @@ pub fn run() {
   #[cfg(target_os = "macos")]
   let builder = builder.plugin(tauri_nspanel::init());
   #[cfg(desktop)]
-  let builder = builder.plugin(launcher::plugin()).plugin(tauri_plugin_updater::Builder::new().build()).invoke_handler(tauri::generate_handler![
+  let builder = builder
+    .plugin(launcher::plugin())
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    // Managed before any window exists: a command may run as soon as the page loads.
+    .manage(export::ExportRoot::default())
+    .invoke_handler(tauri::generate_handler![
     launcher::launcher_show,
     launcher::launcher_set_shortcut,
     launcher::launcher_suspend_shortcut,
@@ -110,7 +117,11 @@ pub fn run() {
     anywhere::dictation_hud,
     anywhere::dictation_hud_fit,
     anywhere::dictation_paste,
-    anywhere::dictation_can_type
+    anywhere::dictation_can_type,
+    export::export_choose_file,
+    export::export_choose_folder,
+    export::export_write,
+    export::export_reveal
   ]);
   builder
     .setup(|app| {

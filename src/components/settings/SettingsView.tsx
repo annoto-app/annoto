@@ -17,6 +17,7 @@ import { MacSyncSection } from './MacSyncSection';
 import { useDesktopSync, useSyncController } from '../../stores/syncController';
 import { DesktopOnlySection, type DesktopOnly } from './DesktopOnlySection';
 import { DictationSection } from './DictationSection';
+import { ExportSection } from './ExportSection';
 import type { SyncController } from '../../lib/sync/lock';
 import type { DesktopSync } from '../../lib/sync/desktopSync';
 
@@ -28,12 +29,13 @@ const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: 'dictation', label: 'Dictation' },
   { id: 'ai', label: 'AI' },
   { id: 'keyboard', label: 'Keyboard' },
+  { id: 'export', label: 'Export' },
 ];
 /** Where the build syncs: the web (spec §13) and the Mac (plan 3). */
 const SYNC_SECTION: { id: SettingsSection; label: string } = { id: 'sync', label: 'Sync' };
 
 /** The sections only the desktop app can run (the web build shows DesktopOnlySection instead). */
-const DESKTOP_ONLY: readonly SettingsSection[] = ['calendars', 'recording', 'dictation', 'ai'] satisfies DesktopOnly[];
+const DESKTOP_ONLY: readonly SettingsSection[] = ['calendars', 'recording', 'dictation', 'ai', 'export'] satisfies DesktopOnly[];
 const isDesktopOnly = (s: SettingsSection): s is DesktopOnly => DESKTOP_ONLY.includes(s);
 
 /** The section list's quiet mark on the web; screen readers hear it with the name. */
@@ -58,6 +60,7 @@ function Body({ section, sync, desktop }: BodyProps): ReactElement {
   if (section === 'types') return <TypesStudio />;
   if (section === 'keyboard') return <KeyboardSection />;
   if (section === 'dictation') return <DictationSection />;
+  if (section === 'export') return <ExportSection />;
   if (section === 'sync' && sync) return <SyncSection controller={sync} />;
   if (section === 'sync' && desktop) return <MacSyncSection desktop={desktop} />;
   return <RecordingSection />;

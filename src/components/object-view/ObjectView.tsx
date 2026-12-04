@@ -19,7 +19,9 @@ import { Tabs } from '../ui/Tabs';
 import { MoreMenu } from '../ui/MoreMenu';
 import { ViewShell } from '../shell/ViewShell';
 import { TriCheckbox } from '../ui/TriCheckbox';
-import { Repeat2 } from 'lucide-react';
+import { FileDown, Repeat2 } from 'lucide-react';
+import { useIsWebBuild } from '../../stores/syncController';
+import { useExportObject } from '../export/useExportObject';
 import { CalendarDays, Plus } from '../../lib/icons/ui';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
@@ -52,6 +54,9 @@ export function ObjectView({ target }: ObjectViewProps) {
   const promoteTodo = useWorkspaceSelector((s) => s.promoteTodo);
   const setPropertyValue = useWorkspaceSelector((s) => s.setPropertyValue);
   const [converting, setConverting] = useState(false);
+  const exportObject = useExportObject();
+  // The web build can't write files to a chosen place: Export is the desktop app's.
+  const canExport = !useIsWebBuild();
   const [tab, setTab] = useState('content');
   const [promoteTaskId, setPromoteTaskId] = useState<string | null>(null);
   /** The last recording block as edited since the doc loaded: its summary lands while the note is open. */
@@ -144,6 +149,7 @@ export function ObjectView({ target }: ObjectViewProps) {
           icon: <Repeat2 />,
           onSelect: () => setConverting(true),
         },
+        ...(canExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: () => void exportObject(active.id) }] : []),
       ]}
     />
   );

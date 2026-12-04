@@ -5,11 +5,13 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, FileDown } from 'lucide-react';
 import { Search, Plus, Inbox, ChevronLeft } from '../../lib/icons/ui';
 import { objectLabel } from '../../lib/objectLabel';
 import type { ObjectType } from '../../types/domain';
 import { useCreateObject, type OpenMode } from './useCreateObject';
+import { useExportObject } from '../export/useExportObject';
+import { useIsWebBuild } from '../../stores/syncController';
 
 export type PaletteView = 'search' | 'create';
 
@@ -25,13 +27,21 @@ interface Props {
 type Entry =
   | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType }
   | { key: string; kind: 'create' | 'today' | 'inbox' }
+  | { key: string; kind: 'export'; objectId: string; title: string }
   | { key: string; kind: 'type'; type: ObjectType };
 
 interface Section { label: string; entries: Entry[]; empty?: string }
 
 const RECENT_COUNT = 6;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
-const HINT: Record<Entry['kind'], string> = { object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture' };
+const HINT: Record<Entry['kind'], string> = { object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export' };
+
+/** Words that find "Export as Markdown": each typed word must start one of them. */
+const EXPORT_WORDS = ['export', 'as', 'markdown', 'md'];
+const matchesExport = (q: string): boolean => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => EXPORT_WORDS.some((e) => e.startsWith(w)));
+};
 
 function Kbd({ children }: { children: string }) {
   return <kbd className="k-kbd">{children}</kbd>;
@@ -49,9 +59,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const runSearch = useWorkspaceSelector((s) => s.runSearch);
   const captureToToday = useWorkspaceSelector((s) => s.captureToToday);
   const captureToInbox = useWorkspaceSelector((s) => s.captureToInbox);
-  const { openTarget } = useNav();
+  const { openTarget, currentTarget } = useNav();
   const { openInNewTab } = useLayout();
   const { types, create } = useCreateObject();
+  const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
+  const exportObject = useExportObject();
+  const canExport = !useIsWebBuild();
   const [q, setQ] = useState('');
   const [view, setView] = useState<PaletteView>(initialView);
   const [active, setActive] = useState(0);
@@ -88,25 +101,33 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   }, [objects, objectTypes]);
 
   const title = q.trim();
+  // The object on screen (a day's note when it exists): what "Export as Markdown" exports.
+  const shown = useMemo(() => {
+    if (!canExport) return null;
+    if (currentTarget.kind === 'object') return objects.find((o) => o.id === currentTarget.objectId) ?? null;
+    if (currentTarget.kind === 'day') return objects.find((o) => o.typeId === dailyNoteTypeId && o.title === currentTarget.date) ?? null;
+    return null;
+  }, [canExport, currentTarget, objects, dailyNoteTypeId]);
   const sections: Section[] = useMemo(() => {
     if (view === 'create') {
       return [{ label: title ? `Create “${title}” as` : 'New object', entries: types.map((type) => ({ key: type.id, kind: 'type', type })) }];
     }
     const createEntry: Entry = { key: 'create', kind: 'create' };
+    const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
     if (!title) {
       const recent = objects
         .filter((o) => types.some((t) => t.id === o.typeId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...exportEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     return [
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
-      { label: 'Actions', entries: [createEntry, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      { label: 'Actions', entries: [...exportEntry, createEntry, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, typeOf]);
+  }, [view, title, types, objects, results, typeOf, shown]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -133,6 +154,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         return;
       case 'today': leave(); void captureToToday(title).then(() => go({ kind: 'day', date: todayIso() }, newTab)); return;
       case 'inbox': onClose(); void captureToInbox(title); return;
+      case 'export': leave(); void exportObject(entry.objectId); return;
     }
   }
 
@@ -152,6 +174,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'create': return <><span className="app-palette__ic"><Plus size={15} /></span><span className="app-palette__t">{title ? <>Create &ldquo;{title}&rdquo;</> : 'New object'}</span></>;
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
+      case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
     }
   };
 

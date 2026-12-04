@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Monitor } from 'lucide-react';
 
-export type DesktopOnly = 'ai' | 'calendars' | 'recording' | 'dictation';
+export type DesktopOnly = 'ai' | 'calendars' | 'recording' | 'dictation' | 'export';
 
 /** The sections the web build cannot run: what each needs, and what of it still shows here. */
 const COPY: Record<DesktopOnly, { title: string; why: string; here: string }> = {
@@ -19,6 +19,11 @@ const COPY: Record<DesktopOnly, { title: string; why: string; here: string }> = 
     title: 'Dictation',
     why: 'Dictation turns your voice into text with models that run in the desktop app, on that computer.',
     here: 'Dictate in the desktop app: what you write there shows here too.',
+  },
+  export: {
+    title: 'Export',
+    why: 'Export writes your notes as Markdown files into a folder you choose, which the desktop app can do and a browser cannot.',
+    here: 'Export from the desktop app: it holds the same notes as this one.',
   },
   recording: {
     title: 'Meeting recording',

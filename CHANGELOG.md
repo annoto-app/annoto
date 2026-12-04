@@ -13,6 +13,10 @@ All notable changes to Annoto are documented here. Format follows
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,
   ← and → step, and the calendar keeps the last view. Drag an item to another day to change its
   date, with Undo; ⌥ and an arrow key moves a selected item without the mouse.
+- **Markdown export** (desktop): one object from its ··· menu or ⌘K, or everything from
+  Settings › Export into an Obsidian-ready folder: a folder per type, daily notes by date, files in
+  `attachments/`. Each note keeps its type, tags, dates and properties as front matter, links as
+  `[[Title]]` and to-dos as checkboxes.
 
 ## [0.2.2] — 2026-12-01
 

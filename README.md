@@ -63,6 +63,8 @@ small open-source models, each picked for one job, and they run on your computer
   board or a table. Collections are saved filters over your objects.
 - **Calendars.** Paste any calendar's ICS link to see your meetings in the day and make meeting
   notes in one click. [More](docs/calendars.md)
+- **Plain Markdown out.** Export one note, or everything as an Obsidian-ready folder: front
+  matter, `[[links]]`, to-dos and files included. [More](docs/export.md)
 - **End-to-end encrypted sync.** Run a small server of your own, and use Annoto in a browser or on
   your phone too. The server stores only ciphertext. [More](docs/sync.md)
 

@@ -31,7 +31,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-more-men
 }
 .an-more__item {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; text-align: left;
-  padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; cursor: pointer;
+  padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; white-space: nowrap;
   font: var(--type-ui); color: var(--text-primary); transition: var(--transition-colors);
 }
 .an-more__item:is(:hover, :focus-visible) { background: var(--surface-hover); outline: none; }
