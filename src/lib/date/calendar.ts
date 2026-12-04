@@ -42,7 +42,9 @@ export function objectsByDay(
     }
     if (ids.has(o.id)) return;
     ids.add(o.id);
-    byDay.set(day, [...(byDay.get(day) ?? []), o]);
+    const list = byDay.get(day);
+    if (list) list.push(o); // ponytail: the map is built here, pushing keeps a crowded day linear
+    else byDay.set(day, [o]);
   }
 
   for (const o of objects) {

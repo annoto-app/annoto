@@ -97,16 +97,51 @@ interface Input {
   now: Date;
 }
 
+interface Meeting { o: AnnotoObject; date: string }
+
+const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+};
+
+/** Links both ways, open tasks by object (with their input order) and dated objects by the objects they relate to. */
+function indexWorkspace({ objects, tasks, activity, dailyNoteTypeId, today }: Input, projectType: ObjectType | null, typeById: Map<string, ObjectType>) {
+  const linksFrom = new Map<string, string[]>();
+  const linksTo = new Map<string, string[]>();
+  for (const l of activity?.links ?? []) {
+    push(linksFrom, l.sourceObjectId, l.targetObjectId);
+    push(linksTo, l.targetObjectId, l.sourceObjectId);
+  }
+  const openTasks = new Map<string, { task: TaskItem; at: number }[]>();
+  tasks.forEach((task, at) => { if (task.state !== 'done') push(openTasks, task.objectId, { task, at }); });
+
+  const from = addDays(today, -MOTION_DAYS);
+  const to = addDays(today, MEETING_AHEAD_DAYS);
+  const meetingsOf = new Map<string, Meeting[]>();
+  for (const o of objects) {
+    if (o.typeId === dailyNoteTypeId || o.typeId === projectType?.id) continue;
+    const defs = typeById.get(o.typeId)?.properties ?? [];
+    const date = defs.filter((d) => d.kind === 'date').map((d) => o.properties?.[d.id]).find((v): v is string => typeof v === 'string');
+    if (!date || date < from || date > to) continue;
+    for (const target of new Set(extractRelations(defs, o.properties).map((e) => e.targetId))) push(meetingsOf, target, { o, date });
+  }
+  return { linksFrom, linksTo, openTasks, meetingsOf };
+}
+
 /**
  * "Projects in motion" (LifeOS spec §4.4): the person's Annoto Projects with activity in
  * the last 14 days, open tasks or a meeting, merged with the ClickUp projects the AI sent.
  */
 export function projectsInMotion(input: Input): ProjectRow[] {
-  const { objects, objectTypes, tasks, feed, dailyNoteTypeId, today, now } = input;
+  const { objects, objectTypes, feed, dailyNoteTypeId, today, now } = input;
   const activity = input.activity ?? { docUpdatedAt: {}, links: [] };
   const typeById = new Map(objectTypes.map((t) => [t.id, t]));
   const byId = new Map(objects.map((o) => [o.id, o]));
-  const editedAt = (o: AnnotoObject) => latest(o.updatedAt, activity.docUpdatedAt[o.id]);
+  const editedAt = (o: AnnotoObject) => {
+    const doc = activity.docUpdatedAt[o.id];
+    return doc && doc > o.updatedAt ? doc : o.updatedAt;
+  };
   const projectType = findProjectType(objectTypes);
   const wpDef = projectType ? workPersonalDef(projectType) : null;
   const slugDef = projectType?.properties.find((d) => d.name === CLICKUP_PROJECT_PROP);
@@ -120,32 +155,33 @@ export function projectsInMotion(input: Input): ProjectRow[] {
     asks.filter(({ ref }) => norm(ref.name) === norm(name) || (ref.id !== null && slugs.includes(ref.id))).map((a) => a.item);
   const used = new Set<string>();
   const rows: ProjectRow[] = [];
+  const projects = projectType ? objects.filter((o) => o.typeId === projectType.id) : [];
+  // ponytail: one pass over links, tasks and objects builds these, so the loop below costs per
+  // project, not per project × workspace (5k notes took ~90ms a render, 20k over a second).
+  const { linksFrom, linksTo, openTasks, meetingsOf } = indexWorkspace(input, projectType, typeById);
 
-  for (const p of projectType ? objects.filter((o) => o.typeId === projectType.id) : []) {
+  for (const p of projects) {
     const slug = slugDef ? p.properties?.[slugDef.id] : undefined;
     const clickup = clickups.find((c) => !used.has(c.id) && (c.externalId === slug || norm(c.title) === norm(p.title))) ?? null;
     if (clickup) used.add(clickup.id);
     const counts = clickup?.data.kind === 'project' ? clickup.data : { openCount: 0, overdueCount: 0 };
 
     // Todos in its document, and task objects it embeds (a promoted todo becomes its own object).
-    const embedded = new Set(activity.links.filter((l) => l.sourceObjectId === p.id).map((l) => l.targetObjectId));
-    const open = tasks.filter((t) => t.state !== 'done' && (t.objectId === p.id || (t.kind === 'object' && embedded.has(t.objectId))));
+    const embedded = [...new Set(linksFrom.get(p.id))].filter((id) => id !== p.id);
+    const open = [
+      ...(openTasks.get(p.id) ?? []),
+      ...embedded.flatMap((id) => (openTasks.get(id) ?? []).filter((t) => t.task.kind === 'object')),
+    ].sort((a, b) => a.at - b.at).map((t) => t.task);
     const overdue = open.filter((t) => t.date !== null && t.date < today).length + counts.overdueCount;
     const openCount = open.length + counts.openCount;
 
-    const linker = activity.links
-      .filter((l) => l.targetObjectId === p.id)
-      .map((l) => byId.get(l.sourceObjectId))
-      .filter((o): o is AnnotoObject => o !== undefined)
-      .sort((a, b) => editedAt(b).localeCompare(editedAt(a)))[0];
-    const meetings = objects
-      .filter((o) => o.typeId !== dailyNoteTypeId && o.typeId !== projectType?.id)
-      .flatMap((o) => {
-        const defs = typeById.get(o.typeId)?.properties ?? [];
-        if (!extractRelations(defs, o.properties).some((e) => e.targetId === p.id)) return [];
-        const date = defs.filter((d) => d.kind === 'date').map((d) => o.properties?.[d.id]).find((v): v is string => typeof v === 'string');
-        return date && date >= addDays(today, -MOTION_DAYS) && date <= addDays(today, MEETING_AHEAD_DAYS) ? [{ o, date }] : [];
-      });
+    // The most recently edited object linking here (the first, on a tie).
+    let linker: AnnotoObject | undefined;
+    for (const id of linksTo.get(p.id) ?? []) {
+      const o = byId.get(id);
+      if (o && (!linker || editedAt(o).localeCompare(editedAt(linker)) > 0)) linker = o;
+    }
+    const meetings = meetingsOf.get(p.id) ?? [];
     const upcoming = meetings.filter((m) => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
 
     const edited = editedAt(p);
