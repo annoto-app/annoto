@@ -249,7 +249,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         const pattern = entry.type.templates?.templates.find((t) => t.id === option.id)?.title;
         const preview = pattern ? templateTitle(pattern, title, templateVars('')) : '';
         const meta = [preview && `“${preview}”`, option.isDefault && 'Default'].filter(Boolean).join(' · ');
-        return <><span className="app-palette__ic">{option.id ? <LayoutTemplate size={15} /> : <FileText size={15} />}</span><span className="app-palette__t">{option.name}</span>{meta ? <span className="app-palette__ty">{meta}</span> : null}</>;
+        return <><span className="app-palette__ic">{option.id ? <LayoutTemplate size={15} /> : <FileText size={15} />}</span><span className="app-palette__t">{option.name}</span>{meta ? <span className="app-palette__meta">{meta}</span> : null}</>;
       }
       case 'create': return <><span className="app-palette__ic"><Plus size={15} /></span><span className="app-palette__t">{title ? <>Create &ldquo;{title}&rdquo;</> : 'New object'}</span></>;
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;

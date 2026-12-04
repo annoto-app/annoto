@@ -537,6 +537,8 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 @keyframes palette-swap { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .app-palette__hint { animation: none; } }
 .app-palette__ty { flex: none; font-size: var(--text-2xs); color: var(--text-tertiary); }
+/* A template row's title preview and Default: unlike the type name, kept on the chosen row — it is what Enter makes. */
+.app-palette__meta { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-2xs); color: var(--text-tertiary); }
 .app-palette__empty { padding: 14px 12px; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); }
 .app-palette__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-palette__back:hover { background: var(--surface-hover); }
