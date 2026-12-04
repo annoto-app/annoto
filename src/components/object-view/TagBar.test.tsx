@@ -160,4 +160,63 @@ describe('TagBar', () => {
     const miscChip = screen.getByText('misc').closest('.an-tag') as HTMLElement;
     expect(miscChip.style.getPropertyValue('--_solid')).toContain('red');
   });
+
+  describe('autocomplete', () => {
+    async function withTags() {
+      const { store, objectId } = await setup();
+      const other = await store.getState().createObject(store.getState().pageTypeId);
+      const third = await store.getState().createObject(store.getState().pageTypeId);
+      await store.getState().addTag(other, 'deep work');
+      await store.getState().addTag(other, 'design');
+      await store.getState().addTag(third, 'design');
+      await store.getState().addTag(other, 'reading');
+      await store.getState().addTag(objectId, 'devlog');
+      render(
+        <NavProvider initial={{ kind: 'object', objectId }}>
+          <WorkspaceProvider store={store}>
+            <StoreLinkedObjectViewProvider objectId={objectId}>
+              <TagBar />
+            </StoreLinkedObjectViewProvider>
+          </WorkspaceProvider>
+        </NavProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /add tag/i }));
+      return { store, objectId, input: screen.getByRole('combobox', { name: 'Add tag' }) };
+    }
+    const options = () => screen.queryAllByRole('option').map((o) => o.textContent?.replace('↵', ''));
+
+    it('lists existing tags filtered as you type, most used first, then Create tag', async () => {
+      const { input } = await withTags();
+      fireEvent.change(input, { target: { value: 'de' } });
+      // devlog is already on the object, so it is not offered.
+      expect(options()).toEqual(['design2', 'deep work1', 'Create tag de']);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('moves through the list with the arrow keys and adds the chosen tag on Enter', async () => {
+      const { store, objectId, input } = await withTags();
+      fireEvent.change(input, { target: { value: 'de' } });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+      expect(input.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[1].id);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await waitFor(async () => expect((await store.getState().getObjectTags(objectId)).map((t) => t.name)).toContain('deep work'));
+      expect(store.getState().tags.filter((t) => t.name === 'de')).toEqual([]);
+    });
+
+    it('picks a tag with the mouse', async () => {
+      const { store, objectId, input } = await withTags();
+      fireEvent.change(input, { target: { value: 'read' } });
+      fireEvent.mouseDown(screen.getByRole('option', { name: /reading/ }));
+      await waitFor(async () => expect((await store.getState().getObjectTags(objectId)).map((t) => t.name)).toContain('reading'));
+    });
+
+    it('selects nothing before you type, so Enter on an empty field adds nothing', async () => {
+      const { store, objectId, input } = await withTags();
+      expect(options()).toHaveLength(3);
+      expect(screen.getAllByRole('option').every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect((await store.getState().getObjectTags(objectId)).map((t) => t.name)).toEqual(['devlog']);
+    });
+  });
 });
