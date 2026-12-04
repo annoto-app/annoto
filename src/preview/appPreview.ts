@@ -68,6 +68,15 @@ function answer(cmd: string, args: Args): unknown {
     case 'plugin:app|version': return '0.0.0-preview';
     // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
     case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
+    // Markdown export: the dialogs answer as if the person chose, writes go nowhere (`&slowexport` shows the progress).
+    case 'export_choose_file': return args?.name ?? null;
+    case 'export_choose_folder': return `~/Documents/${String(args?.name ?? '')}`;
+    case 'export_write': {
+      // Kept on the page (window.__annotoExport) so a preview run can read what an export would write.
+      const files = ((globalThis as { __annotoExport?: Record<string, unknown> }).__annotoExport ??= {});
+      files[String(args?.path)] = args?.text ?? args?.base64;
+      return new URLSearchParams(location.search).has('slowexport') ? new Promise((done) => setTimeout(done, 250)) : null;
+    }
     default: return null;
   }
 }

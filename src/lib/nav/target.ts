@@ -1,5 +1,5 @@
 /** The Settings page's sections (settings spec §3), in their order. */
-export type SettingsSection = 'general' | 'types' | 'calendars' | 'recording' | 'dictation' | 'ai' | 'keyboard' | 'sync';
+export type SettingsSection = 'general' | 'types' | 'calendars' | 'recording' | 'dictation' | 'ai' | 'keyboard' | 'export' | 'sync';
 
 export type ViewTarget =
   | { kind: 'object'; objectId: string }

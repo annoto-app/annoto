@@ -46,6 +46,7 @@ import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
 import { SearchPalette, type PaletteView } from './components/search/SearchPalette';
+import { ExportNotice } from './components/export/ExportNotice';
 import { useCreateObject, type OpenMode } from './components/search/useCreateObject';
 import { comboOf, keysFor } from './lib/keymap/keymap';
 import { restoreLauncherKeys } from './lib/keymap/launcherKeys';
@@ -257,6 +258,7 @@ export function WorkspaceShell() {
         </div>
       </div>
       <Dictation />
+      <ExportNotice />
       <SearchPalette
         open={search !== null}
         mode={search?.mode ?? 'replace'}
