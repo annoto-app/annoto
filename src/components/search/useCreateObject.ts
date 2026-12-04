@@ -5,8 +5,11 @@ import type { ObjectType } from '../../types/domain';
 
 export type OpenMode = 'replace' | 'new-tab';
 
-/** Every "new object" entry point goes through here: create (titled when a title is known), then open it. */
-export function useCreateObject(): { types: ObjectType[]; create: (typeId: string, title: string, mode: OpenMode) => Promise<void> } {
+type Create = (typeId: string, title: string, mode: OpenMode, templateId?: string | null) => Promise<void>;
+
+/** Every "new object" entry point goes through here: create (titled when a title is known; from a template —
+ *  undefined = the type's default, null = blank), then open it. */
+export function useCreateObject(): { types: ObjectType[]; create: Create } {
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const createObject = useWorkspaceSelector((s) => s.createObject);
@@ -14,8 +17,8 @@ export function useCreateObject(): { types: ObjectType[]; create: (typeId: strin
   const { openInNewTab } = useLayout();
   // Daily notes are made by the calendar, never by hand.
   const types = useMemo(() => objectTypes.filter((t) => t.id !== dailyNoteTypeId), [objectTypes, dailyNoteTypeId]);
-  const create = useCallback(async (typeId: string, title: string, mode: OpenMode) => {
-    const id = await createObject(typeId, title.trim() || undefined);
+  const create = useCallback<Create>(async (typeId, title, mode, templateId) => {
+    const id = await createObject(typeId, title.trim() || undefined, templateId);
     if (!id) return; // the store reports the failure in its error banner
     const target = { kind: 'object' as const, objectId: id };
     if (mode === 'new-tab') openInNewTab(target);

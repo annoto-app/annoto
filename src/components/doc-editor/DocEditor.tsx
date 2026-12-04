@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from 
 import { useEditor, EditorContent } from '@tiptap/react';
 import type { AnnotoObject, ObjectTemplate, ObjectType, ProseMirrorJSON } from '../../types/domain';
 import { templateSlashItems } from '../../lib/editor/slashItems';
+import { templateVars } from '../../lib/editor/template';
 import { richDocExtensions } from '../../lib/editor/extensions';
 import { createSlashCommand } from './SlashCommand';
 import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
@@ -34,6 +35,8 @@ export interface DocEditorProps {
   objectTypes?: ObjectType[];
   /** The doc's type's templates — offered as `/Template: <name>`. */
   templates?: ObjectTemplate[];
+  /** Fills an inserted template's {{title}} and {{date}} (a daily note's day; else today). */
+  templateContext?: { title: string; date?: string };
 }
 
 /**
@@ -42,7 +45,7 @@ export interface DocEditorProps {
  * debounced and flushed on blur/unmount. Pure component: store wiring (load /
  * save / toggleTodo / derived data) lands in Phase 2b.
  */
-export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates }: DocEditorProps): ReactElement {
+export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext }: DocEditorProps): ReactElement {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bind to the object this editor was MOUNTED for; never re-read it. A flush after
   // navigation must still attribute the save to this object, not the active one.
@@ -64,6 +67,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
   const typesRef = useRef(createTypes);
   const allTypesRef = useRef(objectTypes);
   const templatesRef = useRef(templates);
+  const templateContextRef = useRef(templateContext);
   useEffect(() => {
     onChangeRef.current = onChange;
     searchRef.current = onSearchObjects;
@@ -71,13 +75,15 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     typesRef.current = createTypes;
     allTypesRef.current = objectTypes;
     templatesRef.current = templates;
+    templateContextRef.current = templateContext;
   });
 
   const editor = useEditor({
     extensions: [
       ...richDocExtensions(placeholder ?? DEFAULT_PLACEHOLDER),
       // eslint-disable-next-line react-hooks/refs
-      createSlashCommand(() => templateSlashItems(templatesRef.current ?? [])),
+      createSlashCommand(() => templateSlashItems(templatesRef.current ?? [], () =>
+        templateVars(templateContextRef.current?.title ?? '', templateContextRef.current?.date))),
       // The closures read latest-callback refs when the suggestion fires (post-mount), not during render.
       // eslint-disable-next-line react-hooks/refs
       createWikiLinkSuggestion({

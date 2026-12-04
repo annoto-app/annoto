@@ -1,7 +1,7 @@
 import type { AnnotoObject, ObjectType, PropertyDef, ProseMirrorJSON } from '../../types/domain';
 import type { WorkspaceStore } from '../../stores/useWorkspaceStore';
 import { newId } from '../db/ids';
-import { instantiateTemplate, pickTemplate } from '../editor/template';
+import { instantiateTemplate, pickTemplate, templateVars, type TemplateVars } from '../editor/template';
 import type { Occurrence } from './types';
 import { EMPTY_MEMORY, matchAttendees, type AttendeeMemory } from './meetingPeople';
 
@@ -120,11 +120,11 @@ function names(attendees: string[]): string {
  * A new Meeting note's body (layout B): when and the call link, who by name, then the type's
  * template — or, without one, the invite's description as Agenda, Notes and Action items.
  */
-export function meetingNoteDoc(occ: Occurrence, template: ProseMirrorJSON | null): ProseMirrorJSON {
+export function meetingNoteDoc(occ: Occurrence, template: ProseMirrorJSON | null, vars?: TemplateVars): ProseMirrorJSON {
   const when = occ.allDay ? text('All day') : text(`${hhmm(occ.start)}–${hhmm(occ.end)}`);
   const join = occ.videoUrl ? [text(' · '), { type: 'text', text: `Join ${service(occ.videoUrl)} ↗`, marks: [{ type: 'link', attrs: { href: occ.videoUrl } }] }] : [];
   const head = [paragraph(when, ...join), ...(occ.attendees.length ? [paragraph(text(`With ${names(occ.attendees.map((a) => a.name))}`))] : [])];
-  if (template) return { type: 'doc', content: [...head, ...(instantiateTemplate(template).content ?? [])] };
+  if (template) return { type: 'doc', content: [...head, ...(instantiateTemplate(template, vars).content ?? [])] };
   const agenda = occ.description
     ? [heading('Agenda'), ...occ.description.split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => paragraph(text(line)))]
     : [];
@@ -169,7 +169,7 @@ export async function openOrCreateMeetingNote(
   const date = dateDef(type);
   if (date) await ws.getState().setPropertyValue(id, date.id, day);
   if (people && sure.length) await ws.getState().setPropertyValue(id, people.id, [...new Set(sure)]);
-  await ws.getState().saveDoc(id, meetingNoteDoc(occ, pickTemplate(type.templates, null)?.doc ?? null));
+  await ws.getState().saveDoc(id, meetingNoteDoc(occ, pickTemplate(type.templates, null)?.doc ?? null, templateVars(occ.title, day)));
   return id;
 }
 
