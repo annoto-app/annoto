@@ -56,6 +56,8 @@ export interface AnnotoObject {
   inbox: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Starred: its place in the sidebar's Favorites (lower first); null or absent when not starred. */
+  favoritePosition?: number | null;
 }
 
 export type ProseMirrorJSON = {

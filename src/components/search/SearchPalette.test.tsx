@@ -158,4 +158,44 @@ describe('SearchPalette', () => {
     expect(screen.queryByRole('option', { name: 'Task' })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByLabelText(/search everything/i));
   });
+
+  it('stars and unstars the open object from its actions', async () => {
+    const s = await setup();
+    const id = s.getState().objects.find((o) => o.title === 'Roadmap')!.id;
+    const onClose = vi.fn();
+    const palette = (
+      <NavProvider initial={{ kind: 'object', objectId: id }}>
+        <WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider>
+      </NavProvider>
+    );
+    const { unmount } = render(palette);
+    fireEvent.click(screen.getByRole('option', { name: /Add “Roadmap” to favorites/ }));
+    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(s.getState().objects.find((o) => o.id === id)?.favoritePosition).toBe(1));
+    unmount();
+    render(palette);
+    fireEvent.click(screen.getByRole('option', { name: /Remove “Roadmap” from favorites/ }));
+    await waitFor(() => expect(s.getState().objects.find((o) => o.id === id)?.favoritePosition).toBeNull());
+  });
+
+  it('offers no favorite action when no object is open, or once a search is typed', async () => {
+    const s = await setup();
+    const id = s.getState().objects.find((o) => o.title === 'Roadmap')!.id;
+    const { unmount } = render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    expect(screen.queryByRole('option', { name: /favorites/ })).toBeNull();
+    unmount();
+    render(<NavProvider initial={{ kind: 'object', objectId: id }}><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'road' } });
+    expect(screen.queryByRole('option', { name: /favorites/ })).toBeNull();
+  });
+
+  it('typing "fav" or "star" brings the favorite action up', async () => {
+    const s = await setup();
+    const id = s.getState().objects.find((o) => o.title === 'Roadmap')!.id;
+    render(<NavProvider initial={{ kind: 'object', objectId: id }}><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    for (const q of ['fav', 'Star']) {
+      fireEvent.change(screen.getByLabelText(/search/i), { target: { value: q } });
+      expect(screen.getByRole('option', { name: /Add “Roadmap” to favorites/ })).toBeInTheDocument();
+    }
+  });
 });

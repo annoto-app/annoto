@@ -10,6 +10,7 @@ import { useNav, useLayout } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { todayIso } from '../../lib/date/day';
 import { ObjectListItem } from './ObjectListItem';
+import { FavoritesSection, FAVORITES_SECTION } from './FavoritesSection';
 import { IconButton } from '../ui/IconButton';
 import { SidebarItem } from '../ui/SidebarItem';
 import { AppLogo } from '../ui/AppLogo';
@@ -127,6 +128,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
 
       {/* Only the lists scroll: the workspace, search, main views and Settings stay put. */}
       <div className="app-sidebar__scroll">
+        <FavoritesSection expanded={isExpanded(FAVORITES_SECTION)} onToggle={() => toggleType(FAVORITES_SECTION)} nav={nav} />
         <div className="app-section">
           <div className="app-section__head">
             <span>Objects</span>

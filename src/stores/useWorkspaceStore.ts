@@ -31,6 +31,7 @@ import { effectiveTaskDate } from '../lib/tasks/dates';
 import type { Activity } from '../lib/home/types';
 import { canonicalJson } from '../lib/sync/canonical';
 import { mergeDoc } from '../lib/sync/mergeDoc';
+import { objectQuickActions, type ObjectQuickActions } from './objectQuickActions';
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {
@@ -45,7 +46,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState {
+export interface WorkspaceState extends ObjectQuickActions {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -658,6 +659,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           set({ objects: await repos.objects.findAll() });
           await reindexObject(objectId);
         }),
+
+      ...objectQuickActions({ repos, get, set, guard, reindexObject }),
 
       deleteObject: (id) =>
         guard(async () => {

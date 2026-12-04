@@ -7,6 +7,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
 import { CalendarPlus, FileDown } from 'lucide-react';
 import { Search, Plus, Inbox, ChevronLeft } from '../../lib/icons/ui';
+import { DsIcon } from '../../lib/icons/DsIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import type { ObjectType } from '../../types/domain';
 import { useCreateObject, type OpenMode } from './useCreateObject';
@@ -28,13 +29,17 @@ type Entry =
   | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType }
   | { key: string; kind: 'create' | 'today' | 'inbox' }
   | { key: string; kind: 'export'; objectId: string; title: string }
+  /** Stars or unstars the open object (#28). */
+  | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
   | { key: string; kind: 'type'; type: ObjectType };
 
 interface Section { label: string; entries: Entry[]; empty?: string }
 
 const RECENT_COUNT = 6;
+/** A search that asks for the favorite action rather than an object. */
+const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
-const HINT: Record<Entry['kind'], string> = { object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export' };
+const HINT: Record<Entry['kind'], string> = { object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', favorite: 'Star' };
 
 /** Words that find "Export as Markdown": each typed word must start one of them. */
 const EXPORT_WORDS = ['export', 'as', 'markdown', 'md'];
@@ -59,6 +64,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const runSearch = useWorkspaceSelector((s) => s.runSearch);
   const captureToToday = useWorkspaceSelector((s) => s.captureToToday);
   const captureToInbox = useWorkspaceSelector((s) => s.captureToInbox);
+  const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
   const { openTarget, currentTarget } = useNav();
   const { openInNewTab } = useLayout();
   const { types, create } = useCreateObject();
@@ -108,26 +114,34 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     if (currentTarget.kind === 'day') return objects.find((o) => o.typeId === dailyNoteTypeId && o.title === currentTarget.date) ?? null;
     return null;
   }, [canExport, currentTarget, objects, dailyNoteTypeId]);
+  // The open object (daily notes aside: they have no star), for its favorite action.
+  const openObject = currentTarget.kind === 'object'
+    ? objects.find((o) => o.id === currentTarget.objectId && o.typeId !== dailyNoteTypeId)
+    : undefined;
   const sections: Section[] = useMemo(() => {
     if (view === 'create') {
       return [{ label: title ? `Create “${title}” as` : 'New object', entries: types.map((type) => ({ key: type.id, kind: 'type', type })) }];
     }
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
+    const favorite: Entry[] = openObject
+      ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
+      : [];
     if (!title) {
       const recent = objects
         .filter((o) => types.some((t) => t.id === o.typeId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...exportEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     return [
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
-      { label: 'Actions', entries: [...exportEntry, createEntry, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      // Typed as a command ("fav", "star"…), the favorite action leads.
+      { label: 'Actions', entries: [...exportEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown]);
+  }, [view, title, types, objects, results, typeOf, shown, openObject]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -155,6 +169,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'today': leave(); void captureToToday(title).then(() => go({ kind: 'day', date: todayIso() }, newTab)); return;
       case 'inbox': onClose(); void captureToInbox(title); return;
       case 'export': leave(); void exportObject(entry.objectId); return;
+      case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
     }
   }
 
@@ -175,6 +190,10 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
+      case 'favorite': {
+        const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;
+        return <><span className="app-palette__ic"><DsIcon name="Star" size={15} /></span><span className="app-palette__t">{entry.starred ? <>Remove {name} from favorites</> : <>Add {name} to favorites</>}</span></>;
+      }
     }
   };
 
@@ -202,7 +221,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
                   <button key={entry.key} type="button" role="option" aria-selected={i === active} className="app-palette__row" tabIndex={-1}
                     onMouseMove={() => setActive(i)} onClick={(e) => run(entry, e.metaKey || e.ctrlKey)}>
                     {label(entry)}
-                    <span className="app-palette__hint" aria-hidden="true">{HINT[entry.kind]} ↵</span>
+                    <span className="app-palette__hint" aria-hidden="true">{entry.kind === 'favorite' && entry.starred ? 'Unstar' : HINT[entry.kind]} ↵</span>
                   </button>
                 );
               })}
