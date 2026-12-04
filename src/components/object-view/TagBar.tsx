@@ -7,7 +7,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { Plus } from '../../lib/icons/ui';
 import { TagSuggestMenu } from '../tag/TagSuggestMenu';
 import { useTagRows } from '../tag/useTagRows';
-import { tagOptionId, type TagRow } from '../../lib/tags/suggest';
+import { tagOptionId, tagQuery, type TagRow } from '../../lib/tags/suggest';
 
 const LIST_ID = 'tag-bar-suggest';
 
@@ -41,7 +41,7 @@ export function TagBar() {
   }
 
   function add(name: string) {
-    const v = name.trim();
+    const v = tagQuery(name);
     if (v && objectId) void addTag(objectId, v);
     close();
   }

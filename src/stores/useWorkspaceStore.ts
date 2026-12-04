@@ -41,6 +41,10 @@ import { inboxUndo, type InboxUndo } from './inboxUndo';
 import { importActions, type ImportActions } from './importActions';
 import { versionActions, type VersionActions } from './versionActions';
 import type { VersionReason } from '../lib/db/VersionRepo';
+import { snapshotMerge, undoTag, type TagUndo } from './tagUndo';
+
+/** How long a tag rename or merge can be undone. */
+const TAG_UNDO_MS = 8000;
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {
@@ -64,6 +68,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   tags: Tag[];
   /** object id -> tag names; synchronous map the collections engine needs. Refreshed with `tags`. */
   tagMembership: Map<string, string[]>;
+  /** The last tag rename or merge, while it can still be undone. */
+  tagUndo: TagUndo | null;
   /** Unified collection definitions (Inbox/Tasks seeds, ported queries `q:<id>`, …). */
   collectionDefs: CollectionDef[];
   searchResults: SearchHit[];
@@ -136,6 +142,9 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   setTagColor(tagId: string, color: string | null): Promise<void>;
   deleteTag(tagId: string): Promise<void>;
   mergeTags(sourceId: string, targetId: string): Promise<void>;
+  /** Takes back `tagUndo`; resolves to the id of the tag to show after it (null: nothing to undo, or it failed). */
+  undoTagChange(): Promise<string | null>;
+  dismissTagUndo(): void;
   loadCollectionDefs(): Promise<void>;
   /** Create a blank collection def (edited in-view via FilterBuilder); returns its id.
    *  Pass an ownerTypeId to make it contextual (owner-scoped, out of the top-level sidebar). */
@@ -281,6 +290,11 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       if (merged.conflict) await repos.conflicts.keepDoc(objectId, JSON.stringify(doc), options.deviceId?.() ?? UNSYNCED_DEVICE);
       return { doc: merged.doc, merged: true, reload: canonicalJson(merged.doc) !== canonicalJson(doc) };
     }
+    /** Offers Undo for a tag change for a few seconds (the tag view shows it while it lasts). */
+    function offerTagUndo(undo: TagUndo | null) {
+      set({ tagUndo: undo });
+      if (undo) setTimeout(() => { if (get().tagUndo === undo) set({ tagUndo: null }); }, TAG_UNDO_MS);
+    }
     /** Wikilinks read by their target's title now (wikilinkText): text taken from a doc follows renames. */
     const liveTitles = (): TitleOf => titleLookup(get().objects);
     async function reindexObject(objectId: string, titleOf: TitleOf = liveTitles()) {
@@ -350,6 +364,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       habitCheckins: new Set<string>(),
       activity: null,
       tagMembership: new Map(),
+      tagUndo: null,
       collectionDefs: [],
       searchResults: [],
       tasks: [],
@@ -585,7 +600,10 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       renameTag: (tagId, name) =>
         guard(async () => {
+          const from = get().tags.find((t) => t.id === tagId)?.name;
+          // One UPDATE: objects hold the tag by id, so every one of them shows the new name at once.
           await repos.tags.rename(tagId, name);
+          offerTagUndo(from === undefined ? null : { kind: 'rename', tagId, from, to: name.trim() });
           await get().loadTags(); // names live in tagMembership values — refresh both
         }),
 
@@ -604,10 +622,27 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       mergeTags: (sourceId, targetId) =>
         guard(async () => {
+          const undo = await snapshotMerge(repos, sourceId, targetId);
           await repos.tags.merge(sourceId, targetId);
+          offerTagUndo(undo);
           await get().loadTags(); // merge restructures memberships — refresh the map
           void get().loadInbox();
         }),
+
+      undoTagChange: async () => {
+        const undo = get().tagUndo;
+        if (!undo) return null;
+        set({ tagUndo: null });
+        let shown: string | null = null;
+        await guard(async () => {
+          shown = await undoTag(repos, undo);
+          await get().loadTags();
+          void get().loadInbox();
+        });
+        return shown;
+      },
+
+      dismissTagUndo: () => set({ tagUndo: null }),
 
       loadCollectionDefs: () =>
         guard(async () => set({ collectionDefs: await repos.collectionDefs.listAll() })),

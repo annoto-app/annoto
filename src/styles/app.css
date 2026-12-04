@@ -1373,3 +1373,5 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 .tag-bar__field { position: relative; display: inline-flex; }
 .tag-bar__field .tag-suggest { top: calc(100% + 4px); left: 0; z-index: 60; }
 .tag-suggest__uses { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tag-merge-row { flex-wrap: wrap; }
+.tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
