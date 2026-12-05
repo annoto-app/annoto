@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Edit by voice** keeps the links to notes and the dates in the selection: the writing model now
+  reads them, as in Rewrite, instead of an edit that dropped their names. The result stays selected,
+  and if the selected text changed while listening, nothing is replaced.
+
 ## [0.3.0] — 2026-12-05
 
 **Update every device, and your sync server, to this version.** Annoto 0.2.2 and older open a note

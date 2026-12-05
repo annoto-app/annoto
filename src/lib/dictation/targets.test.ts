@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { richDocExtensions } from '../editor/extensions';
+import type { ProseMirrorJSON } from '../../types/domain';
 import { editorTarget, fieldTarget, focusedTarget, inboxEntry, inboxTarget, oneLine } from './targets';
 
 const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
@@ -107,6 +108,27 @@ describe('editorTarget', () => {
     editor.commands.setTextSelection(1);
     expect(target.insert('4')).toBe(true);
     expect(editor.getText()).toBe('Meet at 4 today');
+  });
+
+  it('sends a link to an object in the selection as [[Title]], and the edit keeps it as the same link', () => {
+    const maya = { type: 'wikilink', attrs: { targetId: 'p1', label: 'Maya Chen' } };
+    editor = new Editor({ extensions: richDocExtensions('p'), content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'ask ' }, maya, { type: 'text', text: ' about it' }] }] } });
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    const target = editorTarget(editor)!;
+    expect(target.selection).toBe('ask [[Maya Chen]] about it');
+    expect(target.insert('Ask [[Maya Chen]] about the budget.')).toBe(true);
+    const inline = (editor.getJSON() as ProseMirrorJSON).content?.[0]?.content ?? [];
+    expect(inline.map((n) => n.text ?? n.attrs?.label)).toEqual(['Ask ', 'Maya Chen', ' about the budget.']);
+    expect(inline[1]).toMatchObject(maya);
+  });
+
+  it('an edit whose selected text changed while listening replaces nothing', () => {
+    editor = new Editor({ extensions: richDocExtensions('p'), content: { type: 'doc', content: [p('Meet at 3 today')] } });
+    editor.commands.setTextSelection({ from: 9, to: 10 });
+    const target = editorTarget(editor)!;
+    editor.commands.insertContentAt({ from: 9, to: 10 }, '5');
+    expect(target.insert('4')).toBe(false);
+    expect(editor.getText()).toBe('Meet at 5 today');
   });
 
   it('a read-only editor is no place to dictate', () => {

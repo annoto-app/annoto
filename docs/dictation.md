@@ -25,8 +25,10 @@ The text is cleaned up on your computer:
 
 Select text, then hold the shortcut (or click the microphone in the selection's
 toolbar) and say what to do with it: "make it shorter", "translate it into English", "turn it into
-a list". The selection is replaced with the result, as one undo step. To type the instruction
-instead, use [Rewrite](rewrite.md) (⌘J).
+a list". The selection is replaced with the result, as one undo step, and stays selected. Links to
+notes and dates in the selection are kept. If you change the selected text while it listens, nothing
+is replaced and the result is shown to copy. To type the instruction instead, use
+[Rewrite](rewrite.md) (⌘J).
 
 ## In any app (macOS and Windows)
 
