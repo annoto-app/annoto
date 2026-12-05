@@ -3,6 +3,8 @@ import { shortDate } from '../../lib/date/day';
 import type { RecapInput } from '../../lib/review/recap';
 import type { NoteInput } from '../../lib/review/note';
 import type { WeekReview } from './useWeekReview';
+import type { WeekPromises } from '../../lib/review/promises';
+import type { FeedItem } from '../../lib/feed/types';
 
 type TitleOf = (id: string) => string;
 
@@ -13,9 +15,18 @@ export function titleLookup(objects: AnnotoObject[]): TitleOf {
 
 const summaryOf = (review: WeekReview, noteId: string | null): string | null => (noteId ? review.summaries[noteId] ?? null : null);
 
-/** The review as the recap reads it: names instead of ids, each meeting with its summary. */
-export function recapInput(review: WeekReview, range: string, title: TitleOf): RecapInput {
+/** A promise as the recap reads it: what, to or from whom, and when it is due. */
+const promisePhrase = (i: FeedItem, to: boolean): string =>
+  `${i.title}${i.who ? ` ${to ? 'to' : 'from'} ${i.who}` : ''}${i.due ? `, due ${shortDate(i.due)}` : ''}`;
+
+/** The review as the recap reads it: names instead of ids, each meeting with its summary, and the week's promises. */
+export function recapInput(review: WeekReview, range: string, title: TitleOf, promises: WeekPromises | null = null): RecapInput {
   return {
+    promises: promises ? {
+      open: promises.open.map((i) => promisePhrase(i, true)),
+      kept: promises.kept.map((i) => promisePhrase(i, true)),
+      owed: promises.owed.map((i) => promisePhrase(i, false)),
+    } : undefined,
     range,
     tasks: review.tasks,
     meetings: review.meetings.map((m) => ({

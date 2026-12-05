@@ -15,6 +15,7 @@ import { useIsWebBuild } from '../../stores/syncController';
 import { todayAgenda } from '../../lib/home/agenda';
 import { todayTasks } from '../../lib/home/todayTasks';
 import { waitingRows } from '../../lib/home/waiting';
+import { promisesDue } from '../../lib/home/promises';
 import { findProjectType, projectsInMotion } from '../../lib/home/projects';
 import { BriefingHeader } from './BriefingHeader';
 import { WaitingSection } from './WaitingSection';
@@ -65,6 +66,7 @@ export function HomeView() {
   const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, dailyNoteTypeId, today, now });
   const behind = projects.reduce<(typeof projects)[number] | null>((top, p) => (p.overdue > (top?.overdue ?? 0) ? p : top), null);
   const web = useIsWebBuild();
+  const promised = promisesDue(items, today, now);
   const parts = summaryParts({
     events: agenda.length,
     meetings: calendar.meetings.length,
@@ -72,6 +74,8 @@ export function HomeView() {
     tasks: todays.length,
     overdue: todays.filter((t) => t.overdue).length,
     people: waitingRows(items, now).length,
+    promises: promised.due,
+    latePromises: promised.late,
   });
   // Meetings and tasks are listed in today's note; people in Waiting on you, where focus goes to the first row.
   const openPart = (to: SummaryPart['opens']) => {

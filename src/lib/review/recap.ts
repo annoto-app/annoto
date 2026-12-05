@@ -26,6 +26,8 @@ export interface RecapInput {
   people: string[];
   created: string[];
   edited: { title: string; days: number }[];
+  /** The week's promises (lib/review/promises), each as a phrase: "Send the headcount to Maya Chen, due Dec 7". */
+  promises?: { open: string[]; kept: string[]; owed: string[] };
 }
 
 export interface RecapNote {
@@ -35,7 +37,7 @@ export interface RecapNote {
 
 /** The recap asked for: one paragraph, in the words of the week. */
 export function recapQuestion(range: string): string {
-  return `Recap my week of ${range} in one short paragraph of three or four sentences, not a list: what got done, what the meetings decided, and what is still open or overdue.`;
+  return `Recap my week of ${range} in one short paragraph of three or four sentences, not a list: what got done, what the meetings decided, which promises were kept, and what is still open or overdue.`;
 }
 
 const todo = (t: TaskItem, times = 1): string => `- ${t.text} (in ${t.sourceTitle}${times > 1 ? `, done ${times} times` : ''})`;
@@ -58,7 +60,7 @@ function pack(title: string, lines: string[]): RecapNote[] {
   return text ? [...notes, { title, text }] : notes;
 }
 
-/** The week's sections as the model's notes, the to-dos and meetings first; at most MAX_NOTES, empty ones left out. */
+/** The week's sections as the model's notes, the to-dos, meetings and promises first; at most MAX_NOTES, empty ones left out. */
 export function recapNotes(input: RecapInput): RecapNote[] {
   const { tasks } = input;
   const sections: [string, string[]][] = [
@@ -66,6 +68,11 @@ export function recapNotes(input: RecapInput): RecapNote[] {
     ['Overdue to-dos of this week', capped(tasks.overdue.map((t) => todo(t)))],
     ['To-dos still open this week', capped(tasks.open.map((t) => todo(t)))],
     ['Meetings this week', input.meetings.map((m) => `- ${m.when}: ${m.title}${m.summary ? `. Summary: ${m.summary}` : ''}`)],
+    ['Promises', capped([
+      ...(input.promises?.open ?? []).map((p) => `- Still mine to keep: ${p}`),
+      ...(input.promises?.kept ?? []).map((p) => `- Kept: ${p}`),
+      ...(input.promises?.owed ?? []).map((p) => `- Still owed to me: ${p}`),
+    ])],
     ['People met this week', input.people.length ? [input.people.join(', ')] : []],
     ['Notes', capped([
       ...input.created.map((t) => `- New: ${t}`),

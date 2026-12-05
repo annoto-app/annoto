@@ -84,7 +84,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
         <header className="review-head">
           <h1 className="review-head__t">{week}<span> {range}</span></h1>
           {quiet ? null : <p className="review-head__sum">{sentence(review)}</p>}
-          {quiet ? null : <WeekRecap range={range} review={review} recap={recap} />}
+          {quiet ? null : <WeekRecap start={start} range={range} review={review} recap={recap} />}
         </header>
         {quiet ? (
           <EmptyState size="page" icon={<CalendarDays />} title="A quiet week" hint="Nothing was dated, met or written in it."

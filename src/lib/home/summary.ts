@@ -8,11 +8,16 @@ export interface SummaryPart { text: string; opens: 'day' | 'waiting' }
  * listed; zero parts are left out. With timed meetings today they replace the events, with
  * the next start (calendar spec 2026-10-19 §4.3).
  */
-export function summaryParts(c: { events: number; meetings?: number; nextAt?: string | null; tasks: number; overdue: number; people: number }): SummaryPart[] {
+export function summaryParts(c: {
+  events: number; meetings?: number; nextAt?: string | null; tasks: number; overdue: number; people: number;
+  /** Promises of yours (lib/home/promises) due today or before, and how many of those are late. */
+  promises?: number; latePromises?: number;
+}): SummaryPart[] {
   const parts: SummaryPart[] = [];
   if (c.meetings) parts.push({ text: count(c.meetings, 'meeting', 'meetings') + (c.nextAt ? ` (next at ${c.nextAt})` : ''), opens: 'day' });
   else if (c.events) parts.push({ text: count(c.events, 'event', 'events'), opens: 'day' });
   if (c.tasks) parts.push({ text: count(c.tasks, 'task', 'tasks') + (c.overdue ? ` (${c.overdue} overdue)` : ''), opens: 'day' });
+  if (c.promises) parts.push({ text: `${count(c.promises, 'promise', 'promises')} due${c.latePromises ? ` (${c.latePromises} late)` : ' today'}`, opens: 'waiting' });
   if (c.people) parts.push({ text: `${count(c.people, 'person', 'people')} waiting on you`, opens: 'waiting' });
   return parts;
 }

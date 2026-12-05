@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createStore } from 'zustand/vanilla';
 import { createTestClient } from '../../lib/db/testClient';
@@ -14,6 +14,8 @@ import type { TaskItem } from '../../lib/tasks/types';
 import type { WeekReview } from './useWeekReview';
 import { WeekRecap } from './WeekRecap';
 import { useWeekRecap } from './useWeekRecap';
+import { createFeedStore } from '../../stores/useFeedStore';
+import { FeedProvider } from '../../stores/FeedContext';
 
 type Asked = { question: string; notes: { title: string; text: string }[] };
 
@@ -29,7 +31,7 @@ const REVIEW: WeekReview = {
 /** The page's part: the recap of week `start`, kept by the view. */
 function Harness({ start, client }: { start: string; client: AskClient }) {
   const recap = useWeekRecap(start, client);
-  return <WeekRecap range="Nov 30 – Dec 6, 2026" review={REVIEW} recap={recap} />;
+  return <WeekRecap start={start} range="Nov 30 – Dec 6, 2026" review={REVIEW} recap={recap} />;
 }
 
 /** A client whose answers the test hands out one by one. */
@@ -45,7 +47,7 @@ function client() {
   return { c, asked, answer: (a: ModelAnswer | Error) => act(async () => { pending.shift()?.(a); }) };
 }
 
-async function setup(model: ModelState = { state: 'ready' }, desktop = true) {
+async function setup(model: ModelState = { state: 'ready' }, desktop = true, withPromise = false) {
   if (desktop) (globalThis as { isTauri?: boolean }).isTauri = true;
   const db = createTestClient();
   await runMigrations(db);
@@ -54,7 +56,11 @@ async function setup(model: ModelState = { state: 'ready' }, desktop = true) {
   const s = createWorkspaceStore(repos, pageTypeId);
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
   const ai = client();
-  const view = (start: string) => <WorkspaceProvider store={s}><ListenProvider store={listen}><Harness start={start} client={ai.c} /></ListenProvider></WorkspaceProvider>;
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => '2026-12-03', runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  if (withPromise) {
+    await feed.getState().proposePromises({ id: 'note', title: 'Budget call', day: '2026-12-01', people: ['Maya Chen'] }, [{ direction: 'theirs', who: 'Maya', what: 'Check the limit with finance', due: null, quote: null }]);
+  }
+  const view = (start: string) => <WorkspaceProvider store={s}><ListenProvider store={listen}><FeedProvider store={feed}><Harness start={start} client={ai.c} /></FeedProvider></ListenProvider></WorkspaceProvider>;
   const { rerender } = render(view('2026-11-30'));
   return { ...ai, show: (start: string) => rerender(view(start)) };
 }
@@ -78,6 +84,19 @@ describe('WeekRecap', () => {
     await answer({ text: ' A calm week: the report went out and Ines took the budget. ', sources: [] });
     expect(screen.getByText('A calm week: the report went out and Ines took the budget.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Write again' })).toBeInTheDocument();
+  });
+
+  it('reads the week’s promises too', async () => {
+    // Found in the week shown: a promise found later belongs to a later week.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T10:00:00'));
+    try {
+      const { asked } = await setup({ state: 'ready' }, true, true);
+      fireEvent.click(screen.getByRole('button', { name: 'Write a recap' }));
+      expect(asked[0].notes.find((n) => n.title === 'Promises')?.text).toBe('- Still owed to me: Check the limit with finance from Maya Chen');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says what went wrong and offers to try again', async () => {

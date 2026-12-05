@@ -7,6 +7,7 @@ import { findMeetingType, findPersonType, peopleDefOf } from '../calendar/meetin
 import { nameKey } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
 import { sameWords } from '../feed/mutes';
+import { isSnoozed } from '../feed/snooze';
 
 /** The feed source of what Annoto finds in the person's notes. No AI client may write it (lib/mcp/tools.ts). */
 export const LOCAL_SOURCE = 'annoto';
@@ -120,4 +121,10 @@ const asInput = (i: FeedItem): FeedItemInput => ({
 export function localSnapshot(stored: FeedItem[], noteId: string, incoming: FeedItemInput[]): FeedItemInput[] {
   const others = stored.filter((i) => i.source === LOCAL_SOURCE && i.status === 'open' && !fromNote(i, noteId));
   return [...others.map(asInput), ...incoming];
+}
+
+/** The person's open promises due today or before, not snoozed, and how many of those are late: the briefing's count. */
+export function promisesDue(items: FeedItem[], today: string, now: Date): { due: number; late: number } {
+  const due = items.filter((i) => i.source === LOCAL_SOURCE && i.status === 'open' && i.data.kind === 'ask' && i.due !== null && i.due <= today && !isSnoozed(i, now));
+  return { due: due.length, late: due.filter((i) => i.due! < today).length };
 }
