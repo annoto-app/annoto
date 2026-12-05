@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { createStore } from 'zustand/vanilla';
@@ -11,6 +11,8 @@ import { NavProvider, useNav } from '../../stores/NavContext';
 import { ListenProvider } from '../../stores/ListenContext';
 import type { ListenState } from '../../stores/useListenStore';
 import type { ModelState } from '../../lib/listen/types';
+import { DictationProvider } from '../../stores/DictationContext';
+import type { DictationStore, DictationTarget } from '../../stores/useDictationStore';
 import { SearchPalette } from './SearchPalette';
 
 type Asked = { question: string; notes: { title: string; text: string }[]; today: string };
@@ -20,7 +22,14 @@ function Target() {
   return <span data-testid="obj">{currentTarget.kind === 'object' ? currentTarget.objectId : currentTarget.kind}</span>;
 }
 
-async function setup(model: ModelState = { state: 'ready' }, answer: (a: Asked) => unknown = () => ({ text: 'Ines owns the budget.', sources: [0] })) {
+/** Dictation as far as the palette sees it: whether it listens, and the click that starts or ends it. */
+function fakeDictation() {
+  const toggle = vi.fn<(target: DictationTarget) => void>();
+  const store = createStore(() => ({ phase: 'idle', toggle })) as unknown as DictationStore;
+  return { store, toggle };
+}
+
+async function setup(model: ModelState = { state: 'ready' }, answer: (a: Asked) => unknown = () => ({ text: 'Ines owns the budget.', sources: [0] }), dictation = fakeDictation()) {
   (globalThis as { isTauri?: boolean }).isTauri = true;
   const asked: Asked[] = [];
   mockIPC((cmd, args) => {
@@ -41,8 +50,8 @@ async function setup(model: ModelState = { state: 'ready' }, answer: (a: Asked) 
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
-  render(<NavProvider><WorkspaceProvider store={s}><ListenProvider store={listen}><Target /><SearchPalette open onClose={() => {}} /></ListenProvider></WorkspaceProvider></NavProvider>);
-  return { asked, budget };
+  render(<NavProvider><WorkspaceProvider store={s}><ListenProvider store={listen}><DictationProvider store={dictation.store}><Target /><SearchPalette open onClose={() => {}} /></DictationProvider></ListenProvider></WorkspaceProvider></NavProvider>);
+  return { asked, budget, dictation };
 }
 
 afterEach(() => { clearMocks(); delete (globalThis as { isTauri?: boolean }).isTauri; });
@@ -141,5 +150,37 @@ describe('SearchPalette › Ask your notes', () => {
     type('Who owns the budget?');
     await screen.findByText(/Capture to Inbox/);
     expect(screen.queryByRole('option', { name: /Ask your notes/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask by voice' })).toBeNull();
+  });
+
+  it('Ask by voice dictates the question into the box, and Ask leads', async () => {
+    const { dictation } = await setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask by voice' }));
+    expect(dictation.toggle).toHaveBeenCalledTimes(1);
+    const target = dictation.toggle.mock.calls[0][0];
+    expect(target.selection).toBe('');
+    act(() => { void target.insert('Who owns the budget?'); });
+    expect(screen.getByRole('textbox')).toHaveValue('Who owns the budget?');
+    expect(await screen.findByRole('option', { name: /Ask your notes: “Who owns the budget\?”/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('a question said by voice takes the place of the one typed', async () => {
+    const { dictation } = await setup();
+    type('Who owns the budget?');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask by voice' }));
+    const target = dictation.toggle.mock.calls[0][0];
+    expect(target.selection).toBe('Who owns the budget?');
+    act(() => { void target.insert('When is the offsite?'); });
+    expect(screen.getByRole('textbox')).toHaveValue('When is the offsite?');
+  });
+
+  it('shows Ask by voice pressed while it listens, and a click ends it', async () => {
+    const dictation = fakeDictation();
+    (dictation.store as unknown as { setState(s: object): void }).setState({ phase: 'listening' });
+    await setup({ state: 'ready' }, undefined, dictation);
+    const mic = screen.getByRole('button', { name: 'Ask by voice' });
+    expect(mic).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(mic);
+    expect(dictation.toggle).toHaveBeenCalledTimes(1);
   });
 });

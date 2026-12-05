@@ -5,7 +5,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
+import { AudioLines, CalendarPlus, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -21,6 +21,10 @@ import { useListenSelector } from '../../stores/ListenContext';
 import { looksLikeQuestion, questionWords } from '../../lib/ai/ask';
 import { useAskNotes } from './useAskNotes';
 import { AskAnswer } from './AskAnswer';
+import { IconButton } from '../ui/IconButton';
+import { fieldTarget } from '../../lib/dictation/targets';
+import { useDictationSelector, useDictationStoreApi } from '../../stores/DictationContext';
+import { shortcutLabel } from '../settings/keys';
 
 /** ask: Ask your notes, the answer over the notes it came from. */
 export type PaletteView = 'search' | 'create' | 'template' | 'ask';
@@ -114,6 +118,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const resetAsk = asking.reset;
   const askState = asking.state;
   const askedQuestion = askState.status === 'idle' ? '' : askState.question;
+  const dictation = useDictationStoreApi();
+  const listening = useDictationSelector((s) => s.phase === 'starting' || s.phase === 'listening');
   const askBlocked = writingModel.state === 'ready' ? null : writingModel.state === 'downloading'
     ? `The writing model is downloading (${Math.floor(writingModel.progress * 100)}%). Ask works once it is there.`
     : 'Ask needs the writing model. It comes with meeting recording: Settings › Meeting recording.';
@@ -124,6 +130,16 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     if (view === 'create') { setView('search'); return true; }
     if (view === 'ask') { asking.reset(); setView('search'); return true; }
     return undefined;
+  }
+
+  /** Ask by voice: dictation fills the box, hands-free, in place of what is typed; a click while it listens ends it. */
+  function dictateQuestion(): void {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    if (!listening) input.select();
+    const target = fieldTarget(input);
+    if (target) dictation.getState().toggle(target);
   }
 
   function startTemplateStep(type: ObjectType, back: PaletteView): void {
@@ -322,6 +338,11 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
           {/* In the type step the field is the new object's title. */}
           <input ref={inputRef} aria-label={view === 'ask' ? 'Question' : creating ? 'Title' : 'Search everything'} placeholder={view === 'ask' ? 'Ask your notes…' : creating ? 'Untitled' : 'Search or create…'}
             value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
+          {canAsk && (view === 'search' || view === 'ask') && (
+            <IconButton size="sm" label="Ask by voice" title={`Ask by voice (${shortcutLabel('dictate')})`} active={listening} aria-pressed={listening} className="app-palette__voice" onClick={dictateQuestion}>
+              <AudioLines />
+            </IconButton>
+          )}
         </div>
         <div className="app-palette__card">
         {view === 'ask' && <AskAnswer state={askState} blocked={askBlocked} />}

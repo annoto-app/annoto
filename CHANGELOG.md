@@ -11,6 +11,9 @@ All notable changes to Annoto are documented here. Format follows
 - **Related** under a note: up to five notes most like it, by the words that set it apart, leaving
   out the ones it already links to or from. Folded at first; a click opens one. Worked out from the
   search index on your device, with no model.
+- **Ask by voice** (desktop app): in ⌘K, click the microphone at the end of the box and say your
+  question; it is typed in for you, in place of what was there, and ↵ asks it. Dictated on this
+  computer, like any dictation.
 
 ### Fixed
 

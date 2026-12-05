@@ -7,6 +7,11 @@ otherwise it is under the actions. The answer comes in a few sentences, in the l
 question, with the notes it comes from listed under it: ↑↓ and ↵ open one. Change the question and
 press ↵ to ask again; Esc goes back to the search.
 
+**Ask by voice**: click the microphone at the end of the box, say the question and click it again:
+the question is typed in, in place of what was there. Check it and press ↵. Holding the
+[dictation](dictation.md) shortcut in the box works too, adding to what is typed. The speech is
+turned into text on your computer, as with any dictation.
+
 ## Everything stays on your computer
 
 The answer is written by the writing model that comes with [meeting recording](recording.md):
@@ -37,4 +42,5 @@ summaries count, as they are in the note. So:
 - Asking: `notes_ask` in `src-tauri/src/listen/mod.rs`, with its prompt in
   `src-tauri/src/listen/ask.rs`. It keeps the model loaded for two minutes, so a follow-up is quick.
 - The view: `src/components/search/useAskNotes.ts` and `AskAnswer.tsx`, in the ⌘K palette
-  (`SearchPalette.tsx`).
+  (`SearchPalette.tsx`). Ask by voice is dictation into the box (`fieldTarget` in
+  `src/lib/dictation/targets.ts`).
