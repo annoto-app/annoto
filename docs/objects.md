@@ -40,6 +40,11 @@ An object page has three tabs:
   them to the right of the text, when the window has room: click a heading (or Tab to it and press
   ↵) to jump there with the cursor on it. The heading of the part you are reading is marked as you
   scroll.
+  **Fold** a heading with the arrow at its left (it shows when you point at the heading), or with ⌘.
+  (Ctrl+. on Windows and Linux) from the heading or any line under it: everything up to the next
+  heading of the same size or larger hides, and the same again shows it. Folds belong to this
+  device: the note itself does not change, and Annoto remembers them for each note. Search, ⌘F and
+  the outline still find words in a folded part; ⌘F and the outline open it at what they found.
 - **Properties**: the type's properties, to fill in.
 - **Backlinks**: the objects that link here, with how many.
 

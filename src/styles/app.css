@@ -168,6 +168,16 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .ProseMirror [data-icon="history"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012a9%209%200%201%200%203-6.7L3%208'/%3E%3Cpath%20d='M3%203v5h5M12%207v5l4%202'/%3E%3C/svg%3E"); }
 .doc-editor .ProseMirror h3 { font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); margin: 18px 0 8px; }
 .doc-editor .ProseMirror :is(h1, h2, h3) { scroll-margin-top: 24px; }
+/* Folding (lib/editor/folding): a chevron in the gutter left of a heading, shown on hover and kept while
+   its section is folded. What a fold hides is display: none, whatever the block's own display. */
+.doc-editor .ProseMirror :is(h1, h2, h3) { position: relative; }
+.fold-toggle { position: absolute; left: -26px; top: 0; width: 22px; height: 1.3em; height: 1lh; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard), var(--transition-colors); }
+.fold-toggle .ds-icon { transition: var(--transition-transform); }
+.ProseMirror :is(h1, h2, h3):hover > .fold-toggle, .ProseMirror .is-folded > .fold-toggle { opacity: 1; }
+.fold-toggle:hover { background: var(--surface-hover); color: var(--text-secondary); }
+.is-folded > .fold-toggle .ds-icon { transform: rotate(-90deg); }
+.ProseMirror .fold-hidden { display: none !important; }
+@media (hover: none) { .fold-toggle { opacity: 1; } }
 
 /* Outline (doc-editor/NoteOutline): a track as tall as the note in the space right of the text,
    its list sticking to the top while you scroll. Left and width are measured in JS. */

@@ -64,6 +64,7 @@ describe('keymap', () => {
     expect(validate('search', 'Mod+KeyT')).toBe('Already used for New tab');
     expect(validate('search', 'Mod+KeyC')).toBe('Reserved for copy, paste and editing');
     expect(validate('search', 'Mod+KeyF')).toBe('Reserved for copy, paste and editing'); // Find in the note
+    expect(validate('search', 'Mod+Period')).toBe('Reserved for copy, paste and editing'); // Fold a section
     expect(validate('search', 'Mod+Digit3')).toBe('Reserved for switching tabs');
     expect(validate('inboxArchive', 'Mod+KeyE')).toBe('One key, no ⌘ ⌥ ⇧');
     expect(validate('inboxArchive', 'KeyJ')).toBe('Already used for Next item');

@@ -14,7 +14,7 @@ const doc = (...lines: string[]): ProseMirrorJSON => ({
   content: lines.map((t) => ({ type: 'paragraph', content: [{ type: 'text', text: t }] })),
 });
 
-async function renderEditor(findable: boolean, onChange = vi.fn()) {
+async function renderEditor(findable: boolean, onChange = vi.fn(), content = doc('Call the marina about the berth.', 'The marina opens at nine.')) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -23,7 +23,7 @@ async function renderEditor(findable: boolean, onChange = vi.fn()) {
   render(
     <NavProvider>
       <WorkspaceProvider store={store}>
-        <DocEditor objectId="o1" doc={doc('Call the marina about the berth.', 'The marina opens at nine.')} onChange={onChange} findable={findable} />
+        <DocEditor objectId="o1" doc={content} onChange={onChange} findable={findable} />
       </WorkspaceProvider>
     </NavProvider>,
   );
@@ -35,6 +35,29 @@ const pressFind = () => fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrl
 const marks = () => [...document.querySelectorAll('.find-match')];
 
 describe('Find in note', () => {
+  it('finds text in a folded section and opens it at that match', async () => {
+    const folded: ProseMirrorJSON = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Call the marina about the berth.' }] },
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Later' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'The marina opens at nine.' }] },
+      ],
+    };
+    await renderEditor(true, vi.fn(), folded);
+    const lastLine = () => [...document.querySelectorAll('.ProseMirror > p')].at(-1)!;
+    fireEvent.click(document.querySelector('.fold-toggle')!);
+    expect(lastLine().classList).toContain('fold-hidden');
+    pressFind();
+    const input = await screen.findByRole('textbox', { name: 'Find in note' });
+    fireEvent.change(input, { target: { value: 'marina' } });
+    await screen.findByText('1 of 2'); // the folded one counts
+    expect(lastLine().classList).toContain('fold-hidden');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    expect(lastLine().classList).not.toContain('fold-hidden');
+  });
+
   it('Ctrl/⌘F opens it; typing highlights every match and counts them', async () => {
     await renderEditor(true);
     pressFind();

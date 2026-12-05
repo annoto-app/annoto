@@ -15,6 +15,10 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Fold headings**: the arrow left of a heading, or ⌘. (Ctrl+.) anywhere in its section, hides
+  everything up to the next heading of the same size or larger. Folds are this device's and
+  remembered per note; they never change the note, so nothing syncs. Search, ⌘F and the outline
+  still find text in a folded part, and ⌘F and the outline open it.
 - **Version history**: **Version history…** in a note's ⋯ menu, or in ⌘K, lists the versions of the
   note this device kept, by day and time, with the device that saved each one. Pick one to see
   what changed since (lines and words added or removed) or the version as it was; **Restore this
