@@ -20,7 +20,7 @@ export interface McpDeps {
 }
 
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26'];
-const SERVER_INFO = { name: 'annoto', version: '0.2.2' };
+const SERVER_INFO = { name: 'annoto', version: '0.3.0' };
 const PROMPT = { name: 'refresh_home', description: 'Refresh the Annoto Home feed from the chat, email and task tracker you connected.' };
 
 type Id = string | number | null;

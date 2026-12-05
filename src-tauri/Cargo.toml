@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.2.2"
+version = "0.3.0"
 description = "Annoto — an object-based, local-first knowledge management app"
 authors = ["Luigi Barbato"]
 license = "MIT"

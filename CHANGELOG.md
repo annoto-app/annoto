@@ -6,6 +6,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-05
+
 **Update every device, and your sync server, to this version.** Annoto 0.2.2 and older open a note
 that holds a table as empty, and an edit there would sync the emptied note to your other devices. So
 once one device runs this version, devices on 0.2.2 or older stop syncing and say "Update Annoto on
