@@ -6,6 +6,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { Plus } from '../../lib/icons/ui';
 import { PropertyValueRow } from '../object-view/PropertyValueRow';
 import { Tag } from '../ui/Tag';
+import { Input } from '../ui/Input';
 
 interface Props {
   type: ObjectType;
@@ -59,10 +60,10 @@ export function TemplateDefaults({ type, template, onChange }: Props) {
             onRemove={() => onChange({ tagIds: tagIds.filter((id) => id !== t.id) })} />
         ))}
         {draft !== null ? (
-          <input
-            className="tag-bar__input"
+          <Input
+            size="sm"
             aria-label="Add tag"
-            placeholder="tag…"
+            placeholder="Tag name"
             list="template-tag-names"
             autoFocus
             value={draft}

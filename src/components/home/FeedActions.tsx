@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { AlarmClock, ArrowUpRight } from 'lucide-react';
 import { Check, MoreHorizontal } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { IconButton } from '../ui/IconButton';
 import type { FeedItem } from '../../lib/feed/types';
 import { sourceLabel } from '../../lib/feed/syncLabel';
@@ -69,7 +70,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
           <button type="button" className="home-menu__item" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>Pick a date…</button>
           {picking ? (
             <div className="home-menu__pick">
-              <input className="home-menu__date" type="date" aria-label="Pick a date" value={picked} onChange={(e) => setPicked(e.target.value)} />
+              <Input size="sm" type="date" aria-label="Pick a date" value={picked} onChange={(e) => setPicked(e.target.value)} />
               <Button variant="primary" size="sm" disabled={!picked} onClick={() => onSchedule(picked)}>Add</Button>
             </div>
           ) : null}

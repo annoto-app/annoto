@@ -125,7 +125,7 @@
 .home-menu__item { justify-content: space-between; gap: var(--space-4); }
 .home-menu__hint { color: var(--text-tertiary); font-size: var(--text-xs); }
 .home-menu__pick { display: flex; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-2); }
-.home-menu__date { flex: 1; height: 28px; padding: 0 var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-app); color: var(--text-primary); font: var(--text-xs) var(--font-sans); }
+.home-menu__pick > .an-input-wrap { flex: 1; }
 .home-menu__sep { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--border-subtle); }
 /* Inline undo toast: same pill and undo chip as the inbox toast, just not floating */
 

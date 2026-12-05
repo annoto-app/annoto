@@ -7,6 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { Input } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
 import { useWeekReview, type WeekReview } from './useWeekReview';
 import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
@@ -67,7 +68,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
       <KeepWeekNote start={start} review={review} recap={recap.state} />
       <label className="review-pick">
         <span className="review-sr">Go to the week of</span>
-        <input type="date" className="review-pick__input" value={start} data-tooltip="Go to the week of a day"
+        <Input size="sm" type="date" value={start} data-tooltip="Go to the week of a day"
           onChange={(e) => { if (isPickedDay(e.target.value)) goWeek(e.target.value); }} />
       </label>
       <Button variant="secondary" size="sm" data-tooltip="This week" data-tooltip-kbd="T" aria-keyshortcuts="T" onClick={() => goWeek(today)}>This week</Button>

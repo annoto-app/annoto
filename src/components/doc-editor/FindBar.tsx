@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } fr
 import type { Editor } from '@tiptap/core';
 import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Search, X } from '../../lib/icons/ui';
 import { findState, matchFrom, replaceAll, replaceCurrent, setFind } from '../../lib/editor/findInDoc';
 import { revealPos } from '../../lib/editor/folding';
@@ -90,17 +91,16 @@ export function FindBar({ editor, focusSignal, onClose }: Props): ReactElement {
           <IconButton size="sm" label={replacing ? 'Hide replace' : 'Replace…'} aria-expanded={replacing} onClick={() => setReplacing((r) => !r)}>
             {replacing ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </IconButton>
-          <span className="doc-find__field">
-            <Search size={14} aria-hidden="true" />
-            <input
-              ref={inputRef}
-              aria-label="Find in note"
-              placeholder="Find in note"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onFindKey}
-            />
-          </span>
+          <Input
+            size="sm"
+            ref={inputRef}
+            leadingIcon={<Search />}
+            aria-label="Find in note"
+            placeholder="Find in note"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onFindKey}
+          />
           <span className="doc-find__count" aria-live="polite">{status}</span>
           <IconButton size="sm" label="Previous match" disabled={count === 0} onClick={() => step(-1)}><ArrowUp size={14} /></IconButton>
           <IconButton size="sm" label="Next match" disabled={count === 0} onClick={() => step(1)}><ArrowDown size={14} /></IconButton>
@@ -108,15 +108,14 @@ export function FindBar({ editor, focusSignal, onClose }: Props): ReactElement {
         </div>
         {replacing && (
           <div className="doc-find__row doc-find__row--replace">
-            <span className="doc-find__field">
-              <input
-                aria-label="Replace with"
-                placeholder="Replace with"
-                value={replacement}
-                onChange={(e) => setReplacement(e.target.value)}
-                onKeyDown={onReplaceKey}
-              />
-            </span>
+            <Input
+              size="sm"
+              aria-label="Replace with"
+              placeholder="Replace with"
+              value={replacement}
+              onChange={(e) => setReplacement(e.target.value)}
+              onKeyDown={onReplaceKey}
+            />
             <Button variant="secondary" size="sm" disabled={count === 0} onClick={() => { replaceCurrent(editor, replacement); revealCurrent(editor); }}>Replace</Button>
             <Button variant="ghost" size="sm" disabled={count === 0} onClick={() => replaceAll(editor, replacement)}>Replace all</Button>
           </div>

@@ -108,6 +108,9 @@ Headings are bold with tight tracking.
   opened by typing, on hover or from the keyboard appears at once, and every menu leaves at once.
 - **One of a list:** `Select` (a native `<select>` drawn like `Input`: `--control-sm|md`, the same edge and
   halo, a design-system chevron). Never a bare `<select>` with its own class.
+- **Text fields:** `Input` (`size="sm"` beside small buttons, in popovers and toolbars). Never a raw
+  `<input>` with its own border and halo; place and size it from the parent (`.my-bar > .an-input-wrap`).
+  A field that edits text in place (a title, a block's name, a caption) stays borderless.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

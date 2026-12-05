@@ -2,6 +2,7 @@ import { Minus, Plus } from '../../../lib/icons/ui';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { asBlockColor, asBlockIcon, clampGoal, pipValue } from '../../../lib/editor/blocks/blockModel';
 import { BlockHead } from './BlockIcon';
+import { Input } from '../../ui/Input';
 import { tint } from './blockGlyphs';
 
 /** Count toward a goal: tap a pip or step with − / +. Turns green at the goal. */
@@ -14,7 +15,7 @@ export function TrackerView({ node, updateAttributes }: NodeViewProps) {
   const goalField = (
     <label className="bk-pop__field">
       <span className="bk-pop__lbl">Goal</span>
-      <input type="number" min={1} max={24} value={goal} aria-label="Goal"
+      <Input size="sm" type="number" min={1} max={24} value={goal} aria-label="Goal"
         onChange={(e) => updateAttributes({ goal: clampGoal(Number(e.target.value)) })} />
     </label>
   );

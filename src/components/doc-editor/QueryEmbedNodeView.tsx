@@ -4,6 +4,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { CollectionEmbed } from '../collection/CollectionEmbed';
 import { Button } from '../ui/Button';
+import { Select } from '../ui/Select';
 import { EmptyState } from '../ui/EmptyState';
 import { AlertTriangle } from 'lucide-react';
 import { Search } from '../../lib/icons/ui';
@@ -60,8 +61,8 @@ export function QueryEmbedNodeView({ node, updateAttributes }: NodeViewProps): R
     body = (
       <div className="query-embed">
         <p className="muted">Choose a collection to embed.</p>
-        <select
-          className="an-field"
+        <Select
+          size="sm"
           aria-label="Choose a collection"
           value=""
           onChange={(e) => {
@@ -72,7 +73,7 @@ export function QueryEmbedNodeView({ node, updateAttributes }: NodeViewProps): R
           {pickable.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
-        </select>
+        </Select>
       </div>
     );
   } else if (loadError) {
