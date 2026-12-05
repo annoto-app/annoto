@@ -17,7 +17,7 @@ export function SurfaceCheck({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: Su
 export function SurfaceTitle({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: SurfaceCtx }): ReactElement {
   const cls = 'app-srow__t' + (d.done ? ' done' : '');
   if (ctx.onNavigate && d.navable) {
-    return <button className={cls + ' link'} title="Open" onClick={() => ctx.onNavigate!(row)}>{d.title}</button>;
+    return <button type="button" className={cls + ' link'} onClick={() => ctx.onNavigate!(row)}>{d.title}</button>;
   }
   return <span className={cls}>{d.title}</span>;
 }

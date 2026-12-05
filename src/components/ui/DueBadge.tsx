@@ -24,7 +24,7 @@ export function DueBadge({ due, today, done = false, repeat = null, time = null 
   const label = formatDueLabel(due, today, time);
   const words = rule ? describeRule(rule) : null;
   return (
-    <Badge variant={done ? 'neutral' : VARIANT[dueTone(due, today)]} pill title={words ?? undefined}>
+    <Badge variant={done ? 'neutral' : VARIANT[dueTone(due, today)]} pill data-tooltip={words ?? undefined}>
       {words ? <DsIcon name="Repeat" size={REPEAT_ICON_PX} role="img" aria-label={words} /> : null}
       {label}
     </Badge>

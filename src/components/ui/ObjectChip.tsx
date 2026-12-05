@@ -109,7 +109,7 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
   // Anchor only when it truly navigates (href); otherwise a real button so the
   // chip stays keyboard-focusable and exposes an accessible role.
   const Comp: React.ElementType = href ? 'a' : 'button';
-  const compProps = { title: tooltip, ...(href ? { href } : { type: 'button' as const, disabled }) };
+  const compProps = { 'data-tooltip': tooltip, 'aria-description': tooltip, ...(href ? { href } : { type: 'button' as const, disabled }) };
 
   if (variant === 'inline') {
     return (

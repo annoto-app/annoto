@@ -133,7 +133,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
       <span className="hotkey-wrap">
         {isDefault(id) || listening ? null : (
           <button type="button" className="hotkey__reset" aria-label={`Reset ${label} to ${shortcutLabel(id, defaultKeys(id))}`}
-            title={`Back to ${shortcutLabel(id, defaultKeys(id))}`} onClick={reset}>
+            data-tooltip={`Back to ${shortcutLabel(id, defaultKeys(id))}`} onClick={reset}>
             <RotateCcw size={13} aria-hidden="true" />
           </button>
         )}

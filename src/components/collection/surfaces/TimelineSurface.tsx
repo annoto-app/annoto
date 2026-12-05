@@ -63,8 +63,8 @@ export function TimelineSurface({ rows, view: _view, ctx: _ctx, lookups, today }
               <span
                 className="app-timeline__dot"
                 style={dotStyle}
-                title={fmtDate(d.due!)}
                 aria-label={`${d.title} — ${fmtDate(d.due!)}`}
+                data-tooltip={`${d.title} — ${fmtDate(d.due!)}`}
               />
             </span>
             <span className="app-timeline__d">{fmtDate(d.due!)}</span>

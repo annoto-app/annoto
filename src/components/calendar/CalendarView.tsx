@@ -75,13 +75,13 @@ export function CalendarView() {
   const actions = (
     <>
       {mode === 'week' && (
-        <Button variant="ghost" size="sm" title="Open the review of this week, Monday to Sunday" onClick={() => openTarget({ kind: 'week', start: weekStart(viewDays('week', anchor)[1]) })}>
+        <Button variant="ghost" size="sm" data-tooltip="This week's review, Monday to Sunday" aria-description="This week's review, Monday to Sunday" onClick={() => openTarget({ kind: 'week', start: weekStart(viewDays('week', anchor)[1]) })}>
           Review week
         </Button>
       )}
       <Tabs
         variant="segmented"
-        tabs={MODES.map((m) => ({ id: m.id, label: <span title={`${m.label} (${m.key})`}>{m.label}</span> }))}
+        tabs={MODES.map((m) => ({ id: m.id, label: m.label, tooltip: m.label, shortcut: m.key }))}
         value={mode}
         onChange={(id) => setMode(id as CalendarMode)}
       />

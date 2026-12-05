@@ -67,10 +67,10 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
       <KeepWeekNote start={start} review={review} recap={recap.state} />
       <label className="review-pick">
         <span className="review-sr">Go to the week of</span>
-        <input type="date" className="review-pick__input" value={start} title="Go to the week of a day"
+        <input type="date" className="review-pick__input" value={start} data-tooltip="Go to the week of a day"
           onChange={(e) => { if (isPickedDay(e.target.value)) goWeek(e.target.value); }} />
       </label>
-      <Button variant="secondary" size="sm" title="This week (T)" onClick={() => goWeek(today)}>This week</Button>
+      <Button variant="secondary" size="sm" data-tooltip="This week" data-tooltip-kbd="T" aria-keyshortcuts="T" onClick={() => goWeek(today)}>This week</Button>
       <IconButton label="Previous week" shortcut="←" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
       <IconButton label="Next week" shortcut="→" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>
     </>

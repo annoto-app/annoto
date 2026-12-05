@@ -113,7 +113,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
       href={href}
       role={role}
       disabled={Comp === 'button' ? disabled : undefined}
-      title={title}
+      data-tooltip={title}
       aria-current={active ? 'true' : undefined}
     >
       <span
@@ -127,7 +127,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
       {icon ? <span className="an-side__icon" aria-hidden="true">{icon}</span> : null}
       <span className="an-side__label">{label}</span>
       {count !== undefined && count !== null ? <span className="an-side__count">{count}</span> : null}
-      {dot ? <><span className="an-side__dot" title="Something to set up" aria-hidden="true" /><span className="an-side__sr">, needs setup</span></> : null}
+      {dot ? <><span className="an-side__dot" data-tooltip="Needs setup" aria-hidden="true" /><span className="an-side__sr">, needs setup</span></> : null}
     </Comp>
   );
 }

@@ -191,7 +191,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             <span> {MONTH_DAY.format(utcDay(date))}</span>
           </h1>
           <p className="day-head__meta">
-            <button type="button" className="home-textlink" title="Open the week's review" onClick={() => openTarget({ kind: 'week', start: weekStart(date) })}>
+            <button type="button" className="home-textlink" data-tooltip="Open the week's review" aria-description="Open the week's review" onClick={() => openTarget({ kind: 'week', start: weekStart(date) })}>
               Week {isoWeek(date)}
             </button>
           </p>

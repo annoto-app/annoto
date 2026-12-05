@@ -42,11 +42,12 @@ export function DayHabits({ dayIso }: Props): React.ReactElement | null {
         {habits.map((h, i) => {
           const checked = done.has(checkinKey(dayIso, h.id));
           const week = habitWeek(set, done, h.id, dayIso, today);
+          const streak = habitStreak(set, done, h.id, dayIso, today);
           return (
             <div className="day-habit" key={h.id}>
               <span className="day-habit__name">{h.name}</span>
-              <span className="day-habit__streak" title="Streak (scheduled days in a row)" style={{ '--_i': i } as CSSProperties}>
-                <Flame aria-hidden="true" /> {habitStreak(set, done, h.id, dayIso, today)}
+              <span className="day-habit__streak" role="img" aria-label={`Streak: ${streak}`} data-tooltip="Streak: scheduled days in a row" style={{ '--_i': i } as CSSProperties}>
+                <Flame aria-hidden="true" /> {streak}
               </span>
               <span className="day-habit__dots">
                 {week.slice(0, 6).map((state, i) => <span key={i} className="day-hdot" data-state={state} aria-hidden="true" />)}

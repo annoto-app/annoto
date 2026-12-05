@@ -47,7 +47,8 @@ describe('DueDate pill', () => {
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.textContent).toBe('Jun 15');
     expect(pill.querySelector('svg')!.getAttribute('aria-label')).toBe('Every Monday');
-    expect(pill.title).toMatch(/^Every Monday/);
+    expect(pill.dataset.tooltip).toMatch(/^Every Monday/);
+    expect(pill.title).toBe('');
     // Copied out, it reads as the date, not the stored rule.
     expect(editor.getHTML()).toContain('>2026-06-15</span>');
     expect(editor.getHTML()).toContain('data-repeat="FREQ=WEEKLY;BYDAY=MO"');

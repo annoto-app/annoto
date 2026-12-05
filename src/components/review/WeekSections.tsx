@@ -90,7 +90,7 @@ export function MeetingsSection({ review, open }: { review: WeekReview; open: Op
             <li key={`${m.key}|${m.day}`} className="review-meeting">
               <span className="review-meeting__when">{weekday(m.day)}{m.time ? ` ${m.time.slice(0, 5)}` : ''}</span>
               <div className="review-meeting__body">
-                <button type="button" className="review-meeting__title" title={m.noteId ? 'Open its note' : 'Open the day'}
+                <button type="button" className="review-meeting__title" data-tooltip={m.noteId ? 'Open its note' : 'Open the day'} aria-description={m.noteId ? 'Open its note' : 'Open the day'}
                   onClick={() => (m.noteId ? open.object(m.noteId) : open.day(m.day))}>
                   {m.title || 'Untitled'}
                 </button>
@@ -111,7 +111,7 @@ export function PeopleSection({ review, open }: { review: WeekReview; open: Open
         {review.people.map((p) => (
           <li key={p.personId} className="review-person">
             <ObjectRefChip objectId={p.personId} onSelect={open.object} />
-            {p.meetings > 1 && <span className="review-person__n" title={plural(p.meetings, 'meeting', 'meetings')}>×{p.meetings}</span>}
+            {p.meetings > 1 && <span className="review-person__n" role="img" aria-label={plural(p.meetings, 'meeting', 'meetings')} data-tooltip={plural(p.meetings, 'meeting', 'meetings')}>×{p.meetings}</span>}
           </li>
         ))}
       </ul>
@@ -143,7 +143,7 @@ export function NotesSection({ review, open }: { review: WeekReview; open: Open 
             <Capped items={edited} render={(n) => (
               <li key={n.object.id} className="review-note">
                 <ObjectRefChip objectId={n.object.id} object={n.object} onSelect={open.object} />
-                <span className="review-note__meta" title="Days it was edited on">{plural(n.days, 'day', 'days')}</span>
+                <span className="review-note__meta" data-tooltip="Days it was edited on">{plural(n.days, 'day', 'days')}</span>
               </li>
             )} />
           </ul>

@@ -40,10 +40,10 @@ export function KeepWeekNote({ start, review, recap }: { start: string; review: 
   }
 
   if (kept) {
-    return <Button variant="secondary" size="sm" title={`Open “${kept.title}”`} onClick={() => open(kept.id)}>Open its note</Button>;
+    return <Button variant="secondary" size="sm" data-tooltip={`Open “${kept.title}”`} aria-description={`Open “${kept.title}”`} onClick={() => open(kept.id)}>Open its note</Button>;
   }
   return (
-    <Button variant="secondary" size="sm" title="Keep this review as a note you can write in and link to" aria-disabled={making || undefined} onClick={() => void keep()}>
+    <Button variant="secondary" size="sm" data-tooltip="A note of this review, to write in and link to" aria-description="A note of this review, to write in and link to" aria-disabled={making || undefined} onClick={() => void keep()}>
       Keep as a note
     </Button>
   );

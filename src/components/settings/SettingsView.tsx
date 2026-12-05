@@ -44,7 +44,7 @@ const isDesktopOnly = (s: SettingsSection): s is DesktopOnly => DESKTOP_ONLY.inc
 const DESKTOP_HINT = (
   <>
     <span className="an-side__sr">, desktop app only</span>
-    <span className="settings__nav-hint" title="Desktop app only" aria-hidden="true"><Monitor size={13} /></span>
+    <span className="settings__nav-hint" data-tooltip="Desktop app only" aria-hidden="true"><Monitor size={13} /></span>
   </>
 );
 
