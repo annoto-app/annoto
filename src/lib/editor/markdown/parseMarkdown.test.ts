@@ -83,11 +83,58 @@ describe('parseMarkdown', () => {
   });
 });
 
+describe('parseMarkdown tables', () => {
+  const cell = (type: string, content: object[], align?: string) => ({
+    type, ...(align ? { attrs: { align } } : {}), content: [content.length ? p(...content) : { type: 'paragraph' }],
+  });
+
+  it('reads a GFM table: header row, body rows, each column\'s alignment', () => {
+    const nodes = parse('| Name | Role | Age |\n| :--- | :---: | ---: |\n| Ada | **Lead** | 36 |\n| Linus | Dev | 28 |');
+    expect(nodes).toEqual([{ type: 'table', content: [
+      { type: 'tableRow', content: [cell('tableHeader', [t('Name')], 'left'), cell('tableHeader', [t('Role')], 'center'), cell('tableHeader', [t('Age')], 'right')] },
+      { type: 'tableRow', content: [cell('tableCell', [t('Ada')], 'left'), cell('tableCell', [t('Lead', 'bold')], 'center'), cell('tableCell', [t('36')], 'right')] },
+      { type: 'tableRow', content: [cell('tableCell', [t('Linus')], 'left'), cell('tableCell', [t('Dev')], 'center'), cell('tableCell', [t('28')], 'right')] },
+    ] }]);
+  });
+
+  it('keeps escaped pipes in the cell, reads <br> as a line break, pads short rows and cuts long ones', () => {
+    const nodes = parse('| Cmd | Note |\n|---|---|\n| `a \\| b` | one<br>two |\n| only |\n| x | y | extra |');
+    const rows = (nodes[0] as { content: { content: object[] }[] }).content;
+    expect(JSON.stringify(rows[1].content[0])).toContain('"text":"a | b","marks":[{"type":"code"}]');
+    expect(rows[1].content[1]).toMatchObject({ content: [p(t('one'), { type: 'hardBreak' }, t('two'))] });
+    expect(rows[2].content).toHaveLength(2);
+    expect(rows[2].content[1]).toMatchObject({ content: [{ type: 'paragraph' }] });
+    expect(rows[3].content).toHaveLength(2);
+  });
+
+  it('reads rows without the outer pipes, and ends the table at a blank line or a line with no pipe', () => {
+    const nodes = parse('Intro line\nName | Role\n--- | ---\nAda | Lead\nAfter the table');
+    expect(nodes.map((n) => n.type)).toEqual(['paragraph', 'table', 'paragraph']);
+    expect((nodes[1] as { content: object[] }).content).toHaveLength(2);
+  });
+
+  it('leaves pipes that are not a table as text', () => {
+    expect(parse('a | b\nno delimiter row')).toEqual([p(t('a | b no delimiter row'))]);
+    expect(parse('| a | b |\n| --- |').map((n) => n.type)).toEqual(['paragraph']); // the delimiter row must match the header
+    expect(parse('Title\n---').map((n) => n.type)).toEqual(['paragraph', 'horizontalRule']);
+  });
+
+  it('a table in a quote stays a table', () => {
+    expect(parse('> | a | b |\n> |---|---|\n> | 1 | 2 |')[0]).toMatchObject({ type: 'blockquote', content: [{ type: 'table' }] });
+  });
+});
+
 describe('looksLikeMarkdown', () => {
   it('needs a block marker or a Markdown link', () => {
     expect(looksLikeMarkdown('## Summary\nAll good')).toBe(true);
     expect(looksLikeMarkdown('Buy:\n- milk')).toBe(true);
     expect(looksLikeMarkdown('Read [this](https://annoto.app)')).toBe(true);
     expect(looksLikeMarkdown('Just a sentence, with *stars* maybe.')).toBe(false);
+  });
+
+  it('sees a table by its delimiter row, not by a lone pipe', () => {
+    expect(looksLikeMarkdown('| Name | Role |\n| --- | --- |\n| Ada | Lead |')).toBe(true);
+    expect(looksLikeMarkdown('Name | Role\n:-- | --:')).toBe(true);
+    expect(looksLikeMarkdown('cat a.txt | grep b')).toBe(false);
   });
 });

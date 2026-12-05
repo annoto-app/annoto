@@ -2,8 +2,8 @@ import type { ProseMirrorJSON } from '../../../types/domain';
 
 /*
  * Markdown text → editor nodes, for pasting (markdownPaste.ts). Covers what chat answers and READMEs use: headings,
- * paragraphs, bullet, numbered and task lists (nested by indent), quotes, fenced code, rules; inline bold, italic,
- * strikethrough, code and links. Anything else (tables, HTML) stays as the text it was.
+ * paragraphs, bullet, numbered and task lists (nested by indent), quotes, fenced code, rules, GFM tables; inline bold,
+ * italic, strikethrough, code and links. Anything else (HTML) stays as the text it was.
  * ponytail: a line-based subset, not CommonMark; reach for a real parser if pastes need more.
  */
 
@@ -16,6 +16,9 @@ const QUOTE = /^\s{0,3}>\s?(.*)$/;
 const TASK = /^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$/;
 const BULLET = /^(\s*)[-*+]\s+(.*)$/;
 const ORDERED = /^(\s*)(\d{1,9})[.)]\s+(.*)$/;
+/** One cell of a table's delimiter row: `---`, `:---`, `---:`, `:---:`. */
+const DELIMITER_CELL = /^:?-+:?$/;
+const LINE_BREAK = /<br\s*\/?>/i;
 /** The editor has three heading levels; deeper ones become the smallest. */
 const MAX_HEADING = 3;
 /** Links that may open: never `javascript:` or a file. */
@@ -92,6 +95,44 @@ function buildList(items: Item[], i: number): [ProseMirrorJSON, number] {
   return [{ type: kind, ...(kind === 'orderedList' && start !== 1 ? { attrs: { start } } : {}), content: children }, i];
 }
 
+/** A table row's cells: the outer pipes are optional, `\|` is a pipe inside a cell. */
+function rowCells(line: string): string[] {
+  let text = line.trim();
+  if (text.startsWith('|')) text = text.slice(1);
+  if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1);
+  return text.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+}
+
+type Align = 'left' | 'center' | 'right' | null;
+
+/** The columns' alignments when lines[i] is a table's header row and the next line its delimiter row, else null. */
+function tableAt(lines: string[], i: number): Align[] | null {
+  const header = lines[i];
+  const delimiter = lines[i + 1];
+  if (delimiter === undefined || !header.includes('|') || !delimiter.includes('|')) return null;
+  const marks = rowCells(delimiter);
+  if (!marks.every((c) => DELIMITER_CELL.test(c)) || marks.length !== rowCells(header).length) return null;
+  return marks.map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : c.startsWith(':') ? 'left' : null));
+}
+
+/** A cell's text: inline Markdown, `<br>` a line break (as Markdown export writes a cell's lines). */
+function tableCell(type: string, text: string, align: Align): ProseMirrorJSON {
+  const content = text.split(LINE_BREAK).flatMap((part, k) => [...(k ? [{ type: 'hardBreak' }] : []), ...parseInline(part)]);
+  return { type, ...(align ? { attrs: { align } } : {}), content: [{ type: 'paragraph', ...(content.length ? { content } : {}) }] };
+}
+
+/** A GFM table from its header row at lines[i]. Body rows run to a blank line or a line with no pipe; a short row gets
+ *  empty cells, a long one loses its extra cells (as GitHub reads them). Returns the table and where it stopped. */
+function buildTable(lines: string[], i: number, aligns: Align[]): [ProseMirrorJSON, number] {
+  const row = (line: string, type: string): ProseMirrorJSON => {
+    const cells = rowCells(line);
+    return { type: 'tableRow', content: aligns.map((align, c) => tableCell(type, cells[c] ?? '', align)) };
+  };
+  const rows = [row(lines[i], 'tableHeader')];
+  for (i += 2; i < lines.length && lines[i].trim() && lines[i].includes('|') && !startsBlock(lines[i]); i++) rows.push(row(lines[i], 'tableCell'));
+  return [{ type: 'table', content: rows }, i];
+}
+
 /** Markdown text → the editor's block nodes. */
 export function parseMarkdown(text: string): ProseMirrorJSON[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -124,6 +165,13 @@ export function parseMarkdown(text: string): ProseMirrorJSON[] {
       out.push({ type: 'blockquote', content: content.length ? content : [{ type: 'paragraph' }] });
       continue;
     }
+    const aligns = tableAt(lines, i);
+    if (aligns) {
+      const [table, next] = buildTable(lines, i, aligns);
+      out.push(table);
+      i = next;
+      continue;
+    }
     if (listItemOf(line)) {
       const items: Item[] = [];
       for (; i < lines.length; i++) {
@@ -142,7 +190,7 @@ export function parseMarkdown(text: string): ProseMirrorJSON[] {
     }
     // A paragraph runs to the next blank line or block; its lines join with a space, as Markdown reads them.
     const para: string[] = [];
-    for (; i < lines.length && lines[i].trim() && !startsBlock(lines[i]); i++) para.push(lines[i].trim());
+    for (; i < lines.length && lines[i].trim() && !startsBlock(lines[i]) && !tableAt(lines, i); i++) para.push(lines[i].trim());
     out.push(textblock('paragraph', para.join(' ')));
   }
   return out;
@@ -152,7 +200,8 @@ function startsBlock(line: string): boolean {
   return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || listItemOf(line) !== null;
 }
 
-/** Whether pasted text is worth reading as Markdown: a block marker on some line, or a Markdown link. */
+/** Whether pasted text is worth reading as Markdown: a block marker on some line, a table, or a Markdown link. */
 export function looksLikeMarkdown(text: string): boolean {
-  return text.split(/\r?\n/).some((l) => startsBlock(l)) || /\[[^\]\n]+\]\((https?:\/\/|mailto:)[^)\s]+\)/i.test(text);
+  const lines = text.split(/\r?\n/);
+  return lines.some((l, i) => startsBlock(l) || tableAt(lines, i) !== null) || /\[[^\]\n]+\]\((https?:\/\/|mailto:)[^)\s]+\)/i.test(text);
 }

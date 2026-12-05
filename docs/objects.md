@@ -63,6 +63,9 @@ a column or the table. Inside a table the `/` menu lists the same actions under 
 - Esc selects the whole table, to move, duplicate or delete it like any block.
 - Drag a column's edge to change its width.
 
+A table pasted from a web page or a document stays a table. So does a Markdown table pasted as text,
+from a chat's **Copy** button or a `.md` file: its header row, its rows and each column's alignment.
+
 Tables sync like the rest of the note and [export](export.md) as Markdown tables.
 
 ## Templates

@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Slice } from '@tiptap/pm/model';
+import { Slice, type ResolvedPos } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
 import { looksLikeMarkdown, parseMarkdown } from './parseMarkdown';
 
@@ -14,17 +14,24 @@ export function shouldPasteAsMarkdown(text: string, html: string): boolean {
   return looksLikeMarkdown(text);
 }
 
+/** A table pasted into a cell would nest there; it pastes as its text, as before Markdown tables. */
+function inTable($pos: ResolvedPos): boolean {
+  for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.spec.tableRole === 'cell') return true;
+  return false;
+}
+
 export function pasteMarkdown(view: EditorView, text: string): boolean {
   const { schema, selection } = view.state;
   if (selection.$from.parent.type.spec.code) return false; // in a code block, text stays text
   const nodes = parseMarkdown(text);
-  if (nodes.length === 0) return false;
+  if (nodes.length === 0 || (nodes.some((n) => n.type === 'table') && inTable(selection.$from))) return false;
   const doc = schema.nodeFromJSON({ type: 'doc', content: nodes });
-  view.dispatch(view.state.tr.replaceSelection(Slice.maxOpen(doc.content)).scrollIntoView().setMeta('uiEvent', 'paste'));
+  // Not open into a table (isolating): its first or last cell would merge into the line around the paste.
+  view.dispatch(view.state.tr.replaceSelection(Slice.maxOpen(doc.content, false)).scrollIntoView().setMeta('uiEvent', 'paste'));
   return true;
 }
 
-/** Markdown pasted as plain text becomes headings, lists, to-dos, quotes, code and links. */
+/** Markdown pasted as plain text becomes headings, lists, to-dos, quotes, code, tables and links. */
 export const MarkdownPaste = Extension.create({
   name: 'markdownPaste',
   addProseMirrorPlugins() {

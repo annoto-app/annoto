@@ -35,6 +35,39 @@ describe('pasteMarkdown', () => {
     expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true);
   });
 
+  it('turns a pasted GFM table into a table, the text around it kept', () => {
+    const editor = editorWith({ type: 'doc', content: [{ type: 'paragraph' }] });
+    expect(pasteMarkdown(editor.view, 'Team:\n\n| Name | Role |\n| --- | ---: |\n| Ada | Lead |\n\nDone.')).toBe(true);
+    expect(editor.state.doc.content.content.map((n) => n.type.name)).toEqual(['paragraph', 'table', 'paragraph']);
+    const html = editor.getHTML();
+    expect(html).toContain('<th colspan="1" rowspan="1"><p>Name</p></th>');
+    expect(html).toContain('text-align: right');
+    expect(editor.getText()).toContain('Ada');
+  });
+
+  it('a table alone pastes as a table, also into a line with text', () => {
+    const editor = editorWith({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }] });
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    expect(pasteMarkdown(editor.view, '| a | b |\n|---|---|\n| 1 | 2 |')).toBe(true);
+    const doc = editor.state.doc;
+    expect(doc.content.content.map((n) => n.type.name)).toContain('table');
+    expect(doc.textContent).toContain('Before');
+    const table = doc.content.content.find((n) => n.type.name === 'table')!;
+    expect(table.childCount).toBe(2);
+    expect(table.child(0).childCount).toBe(2);
+  });
+
+  it('in a table cell, a Markdown table stays text instead of nesting a table', () => {
+    const editor = editorWith({ type: 'doc', content: [{ type: 'paragraph' }] });
+    pasteMarkdown(editor.view, '| a | b |\n|---|---|\n| 1 | 2 |');
+    expect(editor.state.selection.$from.parent.textContent).toBe('2'); // the caret ends in the last cell
+    expect(pasteMarkdown(editor.view, '| c | d |\n|---|---|')).toBe(false);
+    expect(pasteMarkdown(editor.view, '- a list is fine')).toBe(true);
+    let tables = 0;
+    editor.state.doc.descendants((n) => { if (n.type.name === 'table') tables++; });
+    expect(tables).toBe(1);
+  });
+
   it('pastes into a code block as the text it is', () => {
     const editor = editorWith({ type: 'doc', content: [{ type: 'codeBlock', attrs: { language: null } }] });
     editor.commands.setTextSelection(1);
