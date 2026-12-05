@@ -5,6 +5,7 @@ import { parseFeedItems } from '../lib/feed/parse';
 import { sortFeed } from '../lib/feed/sort';
 import { feedTodoBlock, type NoteLink } from '../lib/feed/todo';
 import { askProject } from '../lib/home/askProject';
+import { LOCAL_SOURCE, localSnapshot, promiseInputs, type FoundPromise, type PromiseNote } from '../lib/home/promises';
 import { nextMorning } from '../lib/feed/snooze';
 import { newId, nowIso } from '../lib/db/ids';
 import { DEFAULT_REFRESH_INTERVAL_MIN } from '../lib/ai/snippets';
@@ -46,6 +47,8 @@ export interface FeedState {
   load(): Promise<void>;
   setItems(source: string, raw: unknown, clientName: string | null): Promise<SetItemsResult>;
   dismiss(id: string): Promise<void>;
+  /** Promises found in `note` (lib/home/promises) replace the ones found there before, as rows of the local source. */
+  proposePromises(note: PromiseNote, found: FoundPromise[]): Promise<void>;
   /** Out of sight until tomorrow morning, still open and not a to-do (Linear's snooze). */
   snooze(id: string): Promise<void>;
   undoDone(): Promise<void>;
@@ -86,6 +89,9 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       await get().load();
     }
 
+    // One note's promises at a time: each reads the local source and writes it whole.
+    let promising: Promise<void> = Promise.resolve();
+
     return {
       items: [],
       syncs: [],
@@ -96,7 +102,19 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       intervalMin: DEFAULT_REFRESH_INTERVAL_MIN,
       claudePath: null,
       load: async () => {
-        set({ items: sortFeed(await repo.all()), syncs: await repo.syncs() });
+        // Promises from the person's notes are no AI client: they never say when "your AI" last wrote.
+        set({ items: sortFeed(await repo.all()), syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
+      },
+      proposePromises: (note, found) => {
+        const run = promising.then(async () => {
+          const now = nowIso();
+          const stored = await repo.all();
+          const incoming = promiseInputs(found, note, stored, now, newId);
+          await repo.applySnapshot(LOCAL_SOURCE, localSnapshot(stored, note.id, incoming), null, now);
+          await get().load();
+        });
+        promising = run.catch(() => undefined);
+        return run;
       },
       setItems: async (source, raw, clientName) => {
         const now = nowIso();
@@ -134,7 +152,8 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         await get().load();
       }),
       clearDone: () => set({ lastDone: null }),
-      toDaily: (id) => guard(() => convert(id, null)),
+      // A promise due on a day keeps it: the to-do lands in today's note, dated.
+      toDaily: (id) => guard(() => convert(id, get().items.find((i) => i.id === id)?.due ?? null)),
       toTask: (id, dateIso) => guard(() => convert(id, dateIso)),
       setRefresh: (status) => set({ refresh: status }),
       setRefreshConfig: (refreshCommand, intervalMin) => set({ refreshCommand, intervalMin }),

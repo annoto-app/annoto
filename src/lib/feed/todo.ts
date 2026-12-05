@@ -79,7 +79,9 @@ export function feedTodoBlock(
 
   const line: ProseMirrorJSON[] = [];
   if (item.who) line.push(name(item.who), ...(ask?.whoOrg ? [text(` (${ask.whoOrg})`)] : []), sep);
-  line.push(text(item.where ?? sourceLabel(item.source)));
+  // A promise found in a note links it, so the to-do shows in that note's backlinks.
+  const noteId = ask?.noteId ?? null;
+  line.push(noteId ? wikilinkNodeJSON(noteId, item.where ?? 'Note') : text(item.where ?? sourceLabel(item.source)));
   if (ask?.askedAt) line.push(sep, text(localDay(ask.askedAt)));
   if (project) line.push(sep, name(project.name));
   if (item.url) line.push(sep, { type: 'text', text: `Open in ${sourceLabel(item.source)} ↗`, marks: [{ type: 'link', attrs: { href: item.url } }] });

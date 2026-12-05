@@ -122,6 +122,7 @@ pub fn run() {
     listen::dictation_tidy,
     listen::dictation_edit,
     listen::notes_ask,
+    listen::notes_promises,
     anywhere::dictation_anywhere,
     anywhere::dictation_anywhere_suspend,
     anywhere::dictation_hud,

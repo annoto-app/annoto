@@ -5,6 +5,7 @@ import { docPlainText } from '../editor/doc';
 import { titleLookup, withLiveLabels } from '../editor/wikilink';
 import { sortFeed } from '../feed/sort';
 import { noteTitled, todoBlock } from '../feed/todo';
+import { LOCAL_SOURCE } from '../home/promises';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoState } from '../editor/doc';
 import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
@@ -216,6 +217,7 @@ export const TOOLS: ToolDef[] = [
     async run(args, deps, session) {
       const source = typeof args.source === 'string' ? args.source : '';
       if (!SOURCE_RE.test(source)) throw new ToolInputError('source must be a lowercase id like "slack"');
+      if (source === LOCAL_SOURCE) throw new ToolInputError(`source "${LOCAL_SOURCE}" is Annoto's own (promises found in the person's notes): use your connector's name`);
       return { ...(await deps.feed.getState().setItems(source, args.items, session.clientName)) };
     },
   },

@@ -80,7 +80,7 @@ describe('parseFeedItems kinds', () => {
       related: ['APP-1', 'APP-2', 'APP-3', 'APP-4'], occurred_at: '2026-10-18T08:00:00+02:00',
     }], NOW).items;
     expect(item.title).toBe('Fix ticket #1426 status');
-    expect(item.data).toEqual({ kind: 'ask', whoOrg: 'Northwind', related: ['APP-1', 'APP-2', 'APP-3'], askedAt: '2026-10-18T06:00:00.000Z', excerpt: null, projectId: null, projectName: null });
+    expect(item.data).toEqual({ kind: 'ask', whoOrg: 'Northwind', related: ['APP-1', 'APP-2', 'APP-3'], askedAt: '2026-10-18T06:00:00.000Z', excerpt: null, projectId: null, projectName: null, noteId: null });
   });
 
   it('refuses an explicit ask without who', () => {
@@ -97,7 +97,7 @@ describe('parseFeedItems kinds', () => {
 
   it('treats an item without kind as an ask, who optional, no ask time when occurred_at is missing', () => {
     const [item] = parseFeedItems([{ external_id: 'x', title: 'Old' }], NOW).items;
-    expect(item.data).toEqual({ kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null });
+    expect(item.data).toEqual({ kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null });
     expect(item.occurredAt).toBe(NOW);
   });
 

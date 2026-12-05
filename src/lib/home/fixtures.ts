@@ -26,6 +26,6 @@ export function feed(id: string, data: FeedData, extra: Partial<FeedItem> = {}):
   };
 }
 
-export const askData = (extra: Partial<Extract<FeedData, { kind: 'ask' }>> = {}): FeedData => ({ kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, ...extra });
+export const askData = (extra: Partial<Extract<FeedData, { kind: 'ask' }>> = {}): FeedData => ({ kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null, ...extra });
 export const taskData = (extra: Partial<Extract<FeedData, { kind: 'task' }>> = {}): FeedData => ({ kind: 'task', key: null, status: null, reason: null, projectId: null, projectName: null, ...extra });
 export const projectData = (extra: Partial<Extract<FeedData, { kind: 'project' }>> = {}): FeedData => ({ kind: 'project', openCount: 0, overdueCount: 0, nextDue: null, topTasks: [], ...extra });

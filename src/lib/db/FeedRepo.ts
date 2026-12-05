@@ -32,7 +32,7 @@ interface Row {
 function emptyData(kind: string): FeedData {
   if (kind === 'task') return { kind, key: null, status: null, reason: null, projectId: null, projectName: null };
   if (kind === 'project') return { kind, openCount: 0, overdueCount: 0, nextDue: null, topTasks: [] };
-  return { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null };
+  return { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null };
 }
 
 function readData(kind: string, json: string | null): FeedData {

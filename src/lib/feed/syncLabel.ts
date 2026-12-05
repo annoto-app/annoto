@@ -5,7 +5,7 @@ const MINUTE = 60_000;
 
 export type SyncTone = 'never' | 'ok' | 'stale' | 'running' | 'error';
 
-export const SOURCE_LABEL: Record<string, string> = { slack: 'Slack', gmail: 'Email', clickup: 'ClickUp' };
+export const SOURCE_LABEL: Record<string, string> = { slack: 'Slack', gmail: 'Email', clickup: 'ClickUp', annoto: 'Your notes' };
 
 export function sourceLabel(source: string): string {
   return SOURCE_LABEL[source] ?? source.charAt(0).toUpperCase() + source.slice(1);

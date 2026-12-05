@@ -32,10 +32,10 @@ async function setup(items?: unknown[]) {
   return { ws, feed, repos, runRefresh, enableClaudeCode };
 }
 
-function show(feed: FeedStore, openExternal = vi.fn(), onConnect = vi.fn()) {
+function show(feed: FeedStore, openExternal = vi.fn(), onConnect = vi.fn(), openNote = vi.fn()) {
   useToasts.setState({ toasts: [] });
-  render(<FeedProvider store={feed}><WaitingSection openExternal={openExternal} onConnect={onConnect} /><Toaster /></FeedProvider>);
-  return { openExternal, onConnect };
+  render(<FeedProvider store={feed}><WaitingSection openExternal={openExternal} openNote={openNote} onConnect={onConnect} /><Toaster /></FeedProvider>);
+  return { openExternal, onConnect, openNote };
 }
 
 const rowOf = (text: string) => screen.getByText(text).closest('li')!;
@@ -114,6 +114,43 @@ describe('WaitingSection', () => {
     fireEvent.click(within(rowOf('Ask u')).getByRole('button', { name: 'Reply in Slack' }));
     expect(openExternal).toHaveBeenCalledWith('https://slack.com/u');
     expect(within(rowOf('Ask n')).queryByRole('button', { name: /reply/i })).toBeNull();
+  });
+
+  describe('promises from your notes', () => {
+    const note = { id: 'm1', title: 'Budget call', day: '2026-12-03', people: ['Sara Lindqvist'] };
+    const promise = (what: string, due: string | null = null) => ({ direction: 'mine' as const, who: 'Sara', what, due, quote: 'You will send Sara the draft.' });
+
+    it('show on the person’s row with when they are due; the thread says the note, and R opens it', async () => {
+      const { feed } = await setup([ask('s', 'Sara Lindqvist', { ask: 'Reply about the offsite', url: 'https://slack.com/s', urgency: 'later' })]);
+      await feed.getState().proposePromises(note, [promise('Send the budget draft', todayIso())]);
+      const { openNote } = show(feed);
+      const line = screen.getByRole('button', { name: /sara lindqvist.*and 1 more/i });
+      // Due today, the promise comes before the Slack ask for later of the same person.
+      expect(line).toHaveTextContent('Send the budget draft');
+      expect(line).toHaveTextContent(/via Your notes/);
+      const row = line.closest('li')!;
+      expect(within(row).getByText('Today')).toBeInTheDocument();
+      fireEvent.click(line);
+      expect(within(row).getAllByText(/^Your notes · Budget call · /)[0]).toBeInTheDocument();
+      expect(within(row).getByText('“You will send Sara the draft.”')).toBeInTheDocument();
+      fireEvent.click(within(row).getAllByRole('button', { name: 'Open the note' })[0]);
+      expect(openNote).toHaveBeenCalledWith('m1');
+    });
+
+    it('show without an AI connected, before the card that offers one, and the sync line stays unset', async () => {
+      const { feed } = await setup();
+      await feed.getState().proposePromises(note, [promise('Send the budget draft')]);
+      show(feed);
+      const row = rowOf('Send the budget draft');
+      const card = document.querySelector('[data-home-setup]')!;
+      expect(card).not.toBeNull();
+      expect(row.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(card).toHaveTextContent('Connect an AI to see who is waiting in chat and email');
+      // The card is the one way to connect: no Refresh or second Connect AI by the heading.
+      expect(screen.queryByText(/^Updated/)).toBeNull();
+      expect(screen.queryByRole('button', { name: /^refresh$/i })).toBeNull();
+      expect(screen.getAllByRole('button', { name: /connect ai/i })).toHaveLength(1);
+    });
   });
 
   it('⋯ opens the plan menu; Escape closes it and returns focus to ⋯', async () => {
@@ -230,7 +267,7 @@ describe('WaitingSection', () => {
   describe('on the web build (no MCP server, no refresh command)', () => {
     const showWeb = (feed: FeedStore) => render(
       <SyncControllerContext.Provider value={{} as SyncController}>
-        <FeedProvider store={feed}><WaitingSection openExternal={vi.fn()} onConnect={vi.fn()} /></FeedProvider>
+        <FeedProvider store={feed}><WaitingSection openExternal={vi.fn()} openNote={vi.fn()} onConnect={vi.fn()} /></FeedProvider>
       </SyncControllerContext.Provider>,
     );
 

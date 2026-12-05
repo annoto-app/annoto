@@ -8,7 +8,7 @@ function input(externalId: string, extra: Partial<FeedItemInput> = {}): FeedItem
   return {
     externalId, title: `t-${externalId}`, who: null, where: null, url: null, urgency: 'today', rank: 0,
     occurredAt: '2026-10-18T08:00:00.000Z', lastActivityAt: '2026-10-18T08:00:00.000Z', due: null,
-    data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null }, ...extra,
+    data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null }, ...extra,
   };
 }
 

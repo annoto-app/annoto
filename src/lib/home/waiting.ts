@@ -1,6 +1,7 @@
 import type { FeedItem, FeedUrgency } from '../feed/types';
 import { sourceLabel } from '../feed/syncLabel';
 import { isSnoozed } from '../feed/snooze';
+import { isoDayOf } from '../date/day';
 
 export interface PersonRow {
   key: string;
@@ -22,13 +23,17 @@ const URGENCY_ORDER: Record<FeedUrgency, number> = { now: 0, today: 1, later: 2 
 
 const askedAt = (i: FeedItem) => (i.data.kind === 'ask' ? i.data.askedAt : null);
 
+/** An ask due today or before is for today at least, whatever it was when it came. */
+const urgencyOn = (i: FeedItem, today: string): FeedUrgency => (i.urgency === 'later' && i.due !== null && i.due <= today ? 'today' : i.urgency);
+
 /** Urgency first, then the longest waiting; unknown ask times last. */
-function byUrgencyThenWaiting(a: FeedItem, b: FeedItem): number {
-  return URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (askedAt(a) ?? '9999').localeCompare(askedAt(b) ?? '9999');
+function byUrgencyThenWaiting(today: string): (a: FeedItem, b: FeedItem) => number {
+  return (a, b) => URGENCY_ORDER[urgencyOn(a, today)] - URGENCY_ORDER[urgencyOn(b, today)] || (askedAt(a) ?? '9999').localeCompare(askedAt(b) ?? '9999');
 }
 
 /** "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. A snoozed ask waits out of sight. */
 export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
+  const order = byUrgencyThenWaiting(isoDayOf(now));
   const groups = new Map<string, FeedItem[]>();
   for (const item of feed) {
     if (item.status !== 'open' || item.data.kind !== 'ask' || isSnoozed(item, now)) continue;
@@ -37,7 +42,7 @@ export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   const rows = [...groups].map(([key, items]): PersonRow => {
-    const asks = [...items].sort(byUrgencyThenWaiting);
+    const asks = [...items].sort(order);
     const first = asks[0];
     const at = askedAt(first);
     return {
@@ -49,5 +54,5 @@ export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
       urgent: asks.some((a) => a.urgency === 'now'),
     };
   });
-  return rows.sort((a, b) => byUrgencyThenWaiting(a.asks[0], b.asks[0]));
+  return rows.sort((a, b) => order(a.asks[0], b.asks[0]));
 }

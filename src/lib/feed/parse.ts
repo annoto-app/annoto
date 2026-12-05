@@ -52,7 +52,7 @@ function kindFields(r: Record<string, unknown>, explicit: boolean, kind: FeedKin
     title,
     data: {
       kind, whoOrg: clip(r.who_org, MAX_LABEL), related, askedAt: iso(r.occurred_at), excerpt: clip(r.excerpt, MAX_EXCERPT),
-      projectId: clip(r.project_id, MAX_LABEL), projectName: clip(r.project_name, MAX_LABEL),
+      projectId: clip(r.project_id, MAX_LABEL), projectName: clip(r.project_name, MAX_LABEL), noteId: null,
     },
   };
 }
