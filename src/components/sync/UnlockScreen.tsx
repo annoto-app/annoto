@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type HTMLAttributes, type ReactElement, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type HTMLAttributes, type ReactElement, type Ref } from 'react';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
 import { Input } from '../ui/Input';
@@ -114,7 +114,7 @@ export function UnlockScreen({ actions, onJoined, onCreated }: UnlockScreenProps
 /** A heading that takes focus when its step appears, so a screen reader starts there. */
 function FocusedTitle({ children }: { children: string }): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  useLayoutEffect(() => heading.current?.focus(), []);
   return <Title level={1} ref={heading} tabIndex={-1}>{children}</Title>;
 }
 
@@ -307,7 +307,8 @@ export function RecoveryStep({ actions, pending, recoveryKey, onCreated, onVault
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The form that had focus is gone: the heading takes it, so a screen reader starts at the key.
-  useEffect(() => heading.current?.focus(), []);
+  // A layout effect, so focus moves in the same commit that shows the step, never a frame later.
+  useLayoutEffect(() => heading.current?.focus(), []);
 
   /** On a phone the key is long to type out: the clipboard, when the browser allows it. */
   const copy = async () => {

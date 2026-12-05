@@ -149,6 +149,19 @@ describe('UnlockScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Recovery key copied');
   });
 
+  it('the recovery key heading has focus the moment the key shows, even on a slow machine', async () => {
+    // Every slice of React's scheduler overruns its 5ms frame, as on a loaded CI runner: an effect
+    // that ran a task after the commit would leave focus on the body when the key appears.
+    let t = performance.now();
+    const slow = vi.spyOn(performance, 'now').mockImplementation(() => (t += 20));
+    try {
+      await toRecoveryKey();
+      expect(screen.getByRole('heading', { name: 'Save your recovery key' })).toHaveFocus();
+    } finally {
+      slow.mockRestore();
+    }
+  });
+
   it('a copy the browser refuses says to copy the key by hand (#33)', async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) } });
     await toRecoveryKey();
