@@ -14,6 +14,7 @@ import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './We
 import { WeekRecap } from './WeekRecap';
 import { useWeekRecap } from './useWeekRecap';
 import { KeepWeekNote } from './KeepWeekNote';
+import { WeekPromises } from './WeekPromises';
 
 const WEEK = 7;
 
@@ -28,7 +29,7 @@ const sentence = (r: WeekReview): string => weekSentence({
 const isQuiet = (r: WeekReview): boolean =>
   !r.tasks.done.length && !r.tasks.overdue.length && !r.tasks.open.length && !r.meetings.length && !r.people.length && !r.notes.created.length && !r.notes.edited.length;
 
-/** The Weekly review (docs/weekly-review.md): a week's to-dos, meetings, people and notes, read back. */
+/** The Weekly review (docs/weekly-review.md): a week's to-dos, meetings, promises, people and notes, read back. */
 export function WeekReviewView({ target }: { target: { kind: 'week'; start: string } }): ReactElement {
   const { openTarget } = useNav();
   // A start that is not a Monday (typed into a link, or from an older tab) shows its week.
@@ -92,6 +93,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
           <>
             <TasksSection review={review} today={today} open={open} />
             <MeetingsSection review={review} open={open} />
+            <WeekPromises start={start} today={today} now={new Date()} openObject={open.object} />
             <PeopleSection review={review} open={open} />
             <NotesSection review={review} open={open} />
           </>
