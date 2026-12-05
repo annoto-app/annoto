@@ -13,11 +13,7 @@ import { objectLabel } from '../../lib/objectLabel';
 import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
 import { runToastAction, showToast } from '../toast/toastStore';
-
-// ── Kbd chip ──────────────────────────────────────────────────────────────────
-function Kbd({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <kbd className="k-kbd">{children}</kbd>;
-}
+import { Kbd } from '../ui/Kbd';
 
 // ── Picker palette (type / link) ─────────────────────────────────────────────
 interface PickerOption {
@@ -102,7 +98,7 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
                 {o.icon}
               </span>
               <span className="app-palette__t">{o.label}</span>
-              {i < 9 && <Kbd>{i + 1}</Kbd>}
+              {i < 9 && <Kbd size="sm">{i + 1}</Kbd>}
             </button>
           ))}
           {options.length === 0 && (
@@ -110,9 +106,9 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
           )}
         </div>
         <div className="app-palette__foot">
-          <span className="h"><Kbd>↑</Kbd><Kbd>↓</Kbd> choose</span>
-          <span className="h"><Kbd>↵</Kbd> confirm</span>
-          <span className="h"><Kbd>Esc</Kbd> back</span>
+          <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
+          <span className="h"><Kbd size="sm">↵</Kbd> confirm</span>
+          <span className="h"><Kbd size="sm">esc</Kbd> back</span>
         </div>
         </div>
       </div>
@@ -340,7 +336,7 @@ export function InboxView(): React.ReactElement {
             onKeyDown={handleCaptureKey}
             aria-label="Quick capture"
           />
-          <Kbd>↵</Kbd>
+          <Kbd size="sm">↵</Kbd>
         </div>
 
         {/* Item list or inbox-zero */}
@@ -393,21 +389,21 @@ export function InboxView(): React.ReactElement {
                       size="sm"
                       onClick={() => setPicker({ mode: 'type', item: it })}
                     >
-                      Type <Kbd>T</Kbd>
+                      Type <Kbd size="sm">T</Kbd>
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => { setLinkFilter(''); setPicker({ mode: 'link', item: it }); }}
                     >
-                      Link <Kbd>L</Kbd>
+                      Link <Kbd size="sm">L</Kbd>
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => removeItem(it, 'Archived', () => inboxArchive(it.id))}
                     >
-                      Archive <Kbd>E</Kbd>
+                      Archive <Kbd size="sm">E</Kbd>
                     </Button>
                   </span>
                 </div>
@@ -419,11 +415,11 @@ export function InboxView(): React.ReactElement {
         {/* Keyboard hints */}
         {inboxObjects.length > 0 && (
           <div className="ibx-hints">
-            <span className="h"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
-            <span className="h"><Kbd>T</Kbd> assign type</span>
-            <span className="h"><Kbd>L</Kbd> link to object</span>
-            <span className="h"><Kbd>E</Kbd> archive</span>
-            <span className="h"><Kbd>⌘Z</Kbd> undo</span>
+            <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> navigate</span>
+            <span className="h"><Kbd size="sm">T</Kbd> assign type</span>
+            <span className="h"><Kbd size="sm">L</Kbd> link to object</span>
+            <span className="h"><Kbd size="sm">E</Kbd> archive</span>
+            <span className="h"><Kbd size="sm">⌘Z</Kbd> undo</span>
           </div>
         )}
       </div>

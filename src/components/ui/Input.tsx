@@ -17,13 +17,13 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-input-cs
 .an-field__label { font: var(--type-ui-medium); color: var(--text-primary); }
 .an-field__hint { font: var(--type-caption); color: var(--text-tertiary); }
 .an-field__hint--error { color: var(--status-danger); }
-.an-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 0 12px; height: 36px; transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
+.an-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 0 12px; height: var(--control-md); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
 .an-input-wrap:hover { border-color: var(--border-strong); }
 .an-input-wrap:focus-within { border-color: var(--border-focus); box-shadow: var(--focus-halo); }
 .an-input-wrap--error { border-color: var(--status-danger); }
 .an-input-wrap--error:focus-within { box-shadow: 0 0 0 3px var(--status-danger-soft); }
-.an-input-wrap--sm { height: 30px; padding: 0 10px; }
-.an-input-wrap--lg { height: 42px; padding: 0 14px; }
+.an-input-wrap--sm { height: var(--control-sm); padding: 0 10px; }
+.an-input-wrap--lg { height: var(--control-lg); padding: 0 14px; }
 .an-input-wrap__icon { display: inline-flex; color: var(--text-tertiary); flex: none; }
 .an-input-wrap__icon svg { width: 16px; height: 16px; display: block; }
 .an-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: var(--type-body); font-size: var(--text-sm); color: var(--text-primary); padding: 0; }

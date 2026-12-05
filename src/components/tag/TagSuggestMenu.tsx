@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react';
 import { Hash, Plus } from '../../lib/icons/ui';
 import { tagOptionId, type TagRow } from '../../lib/tags/suggest';
+import { Kbd } from '../ui/Kbd';
 
 export interface TagSuggestMenuProps {
   rows: TagRow[];
@@ -44,7 +45,7 @@ export function TagSuggestMenu({ rows, activeIndex, onPick, id = 'tag-suggest' }
                   Create tag <span className="doc-wiki-menu__q">{row.name}</span>
                 </span>
               )}
-              {i === activeIndex ? <kbd className="doc-wiki-menu__kbd">↵</kbd> : null}
+              {i === activeIndex ? <Kbd>↵</Kbd> : null}
             </button>
           </li>
         ))}

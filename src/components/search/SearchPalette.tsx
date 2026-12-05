@@ -26,6 +26,7 @@ import { IconButton } from '../ui/IconButton';
 import { fieldTarget } from '../../lib/dictation/targets';
 import { useDictationSelector, useDictationStoreApi } from '../../stores/DictationContext';
 import { shortcutLabel } from '../settings/keys';
+import { Kbd } from '../ui/Kbd';
 
 /** ask: Ask your notes, the answer over the notes it came from. */
 export type PaletteView = 'search' | 'create' | 'template' | 'ask';
@@ -83,10 +84,6 @@ const matchesExport = startsWords(['export', 'as', 'markdown', 'md']);
 const matchesShortcuts = startsWords(['keyboard', 'shortcuts', 'keys', 'hotkeys']);
 const matchesHistory = startsWords(['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous']);
 const matchesWeek = startsWords(['weekly', 'week', 'review', 'recap', 'summary']);
-
-function Kbd({ children }: { children: string }) {
-  return <kbd className="k-kbd">{children}</kbd>;
-}
 
 function TypeIcon({ type }: { type?: ObjectType }) {
   const c = asTypeColor(type?.color);
@@ -372,10 +369,10 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
           ))}
         </div>
         <div className="app-palette__foot" aria-hidden="true">
-          <span className="h"><Kbd>↑</Kbd><Kbd>↓</Kbd> choose</span>
-          <span className="h"><Kbd>↵</Kbd> {view === 'ask' ? 'ask, or open a note' : creating ? 'create' : 'open'}</span>
-          <span className="h"><Kbd>⌘↵</Kbd> new tab</span>
-          <span className="h"><Kbd>esc</Kbd> {creating ? 'back' : 'close'}</span>
+          <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
+          <span className="h"><Kbd size="sm">↵</Kbd> {view === 'ask' ? 'ask, or open a note' : creating ? 'create' : 'open'}</span>
+          <span className="h"><Kbd size="sm">⌘↵</Kbd> new tab</span>
+          <span className="h"><Kbd size="sm">esc</Kbd> {creating ? 'back' : 'close'}</span>
         </div>
         </div>
       </div>

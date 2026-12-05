@@ -38,7 +38,8 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-more-men
   padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; white-space: nowrap;
   font: var(--type-ui); color: var(--text-primary); transition: var(--transition-colors);
 }
-.an-more__item:is(:hover, :focus-visible) { background: var(--surface-hover); outline: none; }
+.an-more__item:hover { background: var(--surface-hover); }
+.an-more__item:focus-visible { background: var(--surface-selected); outline: none; } /* the keyboard row: same tint as the slash menu and ⌘K */
 .an-more__item svg { width: 15px; height: 15px; flex: none; color: var(--text-tertiary); }
 .an-more__item--danger { color: var(--status-danger); }
 .an-more__item--danger svg { color: var(--status-danger); }

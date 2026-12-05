@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Check } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { Segmented, type SegmentedOption } from '../ui/Segmented';
 import { SettingRow } from './SettingRow';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { desktopImport, type ImportBridge } from '../../lib/import/desktop';
@@ -8,6 +9,11 @@ import { planImport, type ImportPlan, type ImportSource, type ImportWarning, typ
 import type { DuplicateMode, ImportSummary } from '../../lib/import/importRun';
 import { previewOf, type ImportPreview } from '../../lib/import/preview';
 import { exportErrorText } from '../../lib/export/desktop';
+
+const DUPE_MODES: readonly SegmentedOption<DuplicateMode>[] = [
+  { value: 'skip', label: 'Leave them' },
+  { value: 'copy', label: 'Import copies' },
+];
 
 type Step =
   | { kind: 'idle' }
@@ -97,10 +103,7 @@ function Preview({ plan, p, mode, onMode }: PreviewProps): ReactElement {
           <p className="settings__text">
             {say(p.duplicates, 'note has', 'notes have')} the type and title of an object you have, or came from an Annoto export of it.
           </p>
-          <div className="settings__seg" role="radiogroup" aria-label="Notes already in Annoto">
-            <label className="settings__seg-opt"><input type="radio" name="import-dupes" checked={mode === 'skip'} onChange={() => onMode('skip')} />Leave them</label>
-            <label className="settings__seg-opt"><input type="radio" name="import-dupes" checked={mode === 'copy'} onChange={() => onMode('copy')} />Import copies</label>
-          </div>
+          <Segmented name="import-dupes" aria-label="Notes already in Annoto" value={mode} options={DUPE_MODES} onChange={onMode} />
         </fieldset>
       ) : null}
       <Warnings warnings={plan.warnings} />

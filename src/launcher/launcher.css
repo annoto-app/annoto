@@ -45,7 +45,7 @@ body { margin: 0; overflow: hidden; }
 }
 .lx-dest:hover { background: color-mix(in oklch, var(--text-primary) 10%, var(--lx-card)); color: var(--text-primary); }
 .lx-dest__swap { display: inline-flex; align-items: center; gap: 6px; animation: lx-swap var(--dur-base) var(--ease-out); }
-.lx .k-kbd { height: 18px; background: var(--lx-card); }
+.lx .an-kbd { background: var(--lx-card); }
 
 /* Expanding Icon Tabs: the keyboard-selected tool opens into a labelled pill, slowly.
    The mouse only tints (see Tools in parts.tsx), so hovering never reflows the row. */

@@ -48,6 +48,8 @@ Headings are bold with tight tracking.
 - **Radii:** 12px (`--radius-lg`) for buttons, inputs and cards; 6–8px (`--radius-sm`, `--radius-md`)
   for chips and menu rows; pills (`--radius-pill`) for tags and switches.
 - **Rows:** 34px (`--row-height`) for sidebar items and menu rows.
+- **Small controls:** a `sm` button (28px) takes `--radius-md`, like icon buttons and menu rows; 12px
+  on 28px would read as a pill.
 - **Controls:** buttons and text fields share `--control-sm|md|lg` (28/34/40px), so a field and its
   button line up.
 - **Sidebar:** flat, the canvas color, no border; whitespace and a subtle selection fill separate it.
@@ -76,9 +78,16 @@ Headings are bold with tight tracking.
 
 - **Hover:** a subtle fill (`--surface-hover`) or the accent one step darker.
 - **Pressed:** a slightly stronger fill and the 0.5px move.
-- **Selected:** `--surface-selected` (indigo-tinted) with primary-weight text.
+- **Selected:** `--surface-selected` (indigo-tinted) with primary-weight text. The row the keyboard is on in
+  a menu or list wears it too, so it never reads as a stray hover.
 - **Focus:** `outline: var(--focus-ring)` (2px indigo) with `--ring-offset`; inputs add a soft accent
   halo (`--focus-halo`). Never a hand-written outline color or width.
+
+## Shared pieces
+
+- **Key hints:** `Kbd` (`size="sm"` in hint rows and toasts). Never a local `<kbd>` with its own class.
+- **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
+  between views or sections is `Tabs` (arrow keys move between tabs).
 
 ## Icons
 
