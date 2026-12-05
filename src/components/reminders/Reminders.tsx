@@ -100,10 +100,12 @@ export function RemindersIntro({ next }: { next: Reminder }): ReactElement {
   };
   return (
     <div className="reminders-intro" role="dialog" aria-labelledby="reminders-intro-title" aria-describedby="reminders-intro-about">
-      <p id="reminders-intro-title" className="reminders-intro__title">Get a reminder at a to-do&apos;s time</p>
+      <p id="reminders-intro-title" className="reminders-intro__title">{next.taskId === HOME_NUDGE ? 'Get a nudge on the days that need you' : "Get a reminder at a to-do's time"}</p>
       <p id="reminders-intro-about" className="reminders-intro__about">
-        Annoto will send a notification for “{next.text}” at {next.due}, and for every to-do with a time. If this
-        computer asks, allow notifications from Annoto.
+        {next.taskId === HOME_NUDGE
+          ? <>Annoto will send a notification at {next.due} about what needs you that day (“{next.text}”), and for every to-do with a time.</>
+          : <>Annoto will send a notification for “{next.text}” at {next.due}, and for every to-do with a time.</>}
+        {' '}If this computer asks, allow notifications from Annoto.
       </p>
       <div className="reminders-intro__actions">
         <Button variant="ghost" size="sm" onClick={turnOff}>Turn off</Button>

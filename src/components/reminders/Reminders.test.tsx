@@ -126,6 +126,11 @@ describe('Reminders', () => {
       expect(target).toEqual({ kind: 'home' });
     });
 
+    it('first use, with the nudge next: the explanation says what the nudge is', async () => {
+      await mount([], due);
+      expect(screen.getByRole('dialog').textContent).toContain('about what needs you that day (“1 thing due today”)');
+    });
+
     it('turned off in Settings › Home, it stays quiet', async () => {
       prefs.markRemindersIntroduced();
       prefs.setHomeNudgeOn(false);
