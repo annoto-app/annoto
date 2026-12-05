@@ -48,7 +48,7 @@ Headings are bold with tight tracking.
 - **Radii:** 12px (`--radius-lg`) for buttons, inputs and cards; 6–8px (`--radius-sm`, `--radius-md`)
   for chips and menu rows; pills (`--radius-pill`) for tags and switches.
 - **Rows:** 34px (`--row-height`) for sidebar items and menu rows.
-- **Small controls:** a `sm` button (28px) takes `--radius-md`, like icon buttons and menu rows; 12px
+- **Small controls:** a `sm` button or field (28px) takes `--radius-md`, like icon buttons and menu rows; 12px
   on 28px would read as a pill.
 - **Controls:** buttons and text fields share `--control-sm|md|lg` (28/34/40px), so a field and its
   button line up.
@@ -96,6 +96,10 @@ Headings are bold with tight tracking.
   `md` (a form), `lg` (a reference or two panes); `role="alertdialog"` for a confirmation (no Close, the
   scrim does not dismiss it). Call `dialog.close()` from its buttons: a click fades it out, a key closes
   it at once. A palette that is not a dialog (⌘K) still sits on `Scrim`. Never a hand-built overlay.
+- **Settings:** a section is its title (the same word as in the section list), an optional lead line, then
+  `SettingRow`s in a `setup-list`; any later group starts with an eyebrow (`settings__sub`). A row's control is
+  `sm`; a form with fields keeps `md` fields and buttons. A status is a `StatusMark` (done, working, needs you,
+  not started; a numbered step shows its number). A destructive action asks first, inside its row.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

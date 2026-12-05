@@ -6,6 +6,7 @@ import { CreateForm, JoinForm, RecoveryStep, type JoinCopy } from '../sync/Unloc
 import type { DesktopSetup, MacStep } from '../../lib/sync/desktopSetup';
 import type { SyncConfigBridge } from '../../lib/sync/desktopSync';
 import { isNetworkError } from '../../lib/sync/transport';
+import { SettingRow, StatusMark } from './SettingRow';
 import type { PendingVault } from '../../lib/sync/vault';
 
 const JOIN_COPY: JoinCopy = { title: 'Join the vault', line: "Enter the vault passphrase. The vault's notes come to this computer.", submit: 'Join', busy: 'Joining…' };
@@ -156,18 +157,10 @@ export function SyncConnect({ config, setup, start, restart }: SyncConnectProps)
 
 /** The server this Mac talks to, as a Settings row: in the same place while setting up and once sync runs. */
 export function ServerRow({ url, tone, children }: { url: string; tone: 'ok' | 'todo' | 'idle'; children?: ReactNode }): ReactElement {
-  return (
-    <li className="setup-row">
-      <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true">
-        {tone === 'todo' ? '!' : <Server size={13} />}
-      </span>
-      <div className="setup-row__about">
-        <span className="setup-row__name">Server</span>
-        <span className="setup-row__line sync-setup__url">{url}</span>
-      </div>
-      {children && <div className="setup-row__end">{children}</div>}
-    </li>
-  );
+  const lead = tone === 'todo'
+    ? <StatusMark tone="todo" />
+    : <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true"><Server size={13} /></span>;
+  return <SettingRow lead={lead} name="Server" about={<span className="sync-setup__url">{url}</span>}>{children}</SettingRow>;
 }
 
 const ERASE_WORD = 'erase';

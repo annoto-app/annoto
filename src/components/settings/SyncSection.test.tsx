@@ -47,8 +47,8 @@ async function lockButton(): Promise<HTMLElement> {
   return button;
 }
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
-/** The visible status row (the live region repeats some of its words for screen readers). */
-const row = () => within(screen.getByRole('listitem'));
+/** The visible status row, the page's first (the live region repeats some of its words for screen readers). */
+const row = () => within(screen.getAllByRole('listitem')[0]);
 
 describe('SyncSection', () => {
   it('shows pending count and last sync', () => {
@@ -106,7 +106,7 @@ describe('SyncSection', () => {
     render(<SyncSection controller={controllerFor(fakeScheduler({}))} now={() => NOW} />);
     expect(screen.queryByText(/encrypted copy/)).toBeNull();
     expect(screen.getByText(/Notes are encrypted before they leave this browser\. It keeps its own readable copy/)).toBeInTheDocument();
-    expect(screen.getByText(/Lock any browser on a computer you don't control/)).toBeInTheDocument();
+    expect(screen.getByText(/For a computer you don't control/)).toBeInTheDocument();
     expect(screen.getByText(/deletes this browser's copy and any changes not synced yet/)).toBeInTheDocument();
   });
 

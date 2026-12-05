@@ -1,16 +1,14 @@
 import { useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Dialog, useDialog } from '../ui/Dialog';
 import { ChangePassphrase } from './ChangePassphrase';
+import { SettingRow, StatusMark, type Tone } from './SettingRow';
 import { KeysNotClearedError, lockBrowser, type SyncController } from '../../lib/sync/lock';
 import { UPDATE_REQUIRED, VAULT_CHANGED, VAULT_MISSING, type SyncScheduler, type SyncStatus } from '../../lib/sync/scheduler';
 
 /** How often "synced N min ago" is brought up to date. */
 const AGO_TICK_MS = 30_000;
 const MINUTE = 60_000;
-
-type Tone = 'ok' | 'busy' | 'todo' | 'idle';
 
 function ago(iso: string, now: number): string {
   const minutes = Math.floor((now - Date.parse(iso)) / MINUTE);
@@ -115,20 +113,11 @@ export function SyncStatusRow({ scheduler, now = Date.now, before }: { scheduler
       <p className="settings__sr" role="status">{announcement(settled)}</p>
       <ul className="setup-list">
         {before}
-        <li className="setup-row">
-          <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true">
-            {tone === 'ok' ? <Check /> : tone === 'todo' ? '!' : null}
-          </span>
-          <div className="setup-row__about">
-            <span className="setup-row__name">{headline}</span>
-            {line && <span className="setup-row__line">{line}</span>}
-          </div>
-          <div className="setup-row__end">
-            <Button variant="secondary" size="sm" disabled={isStopped(status.state)} onClick={() => void scheduler.syncNow()}>
-              Sync now
-            </Button>
-          </div>
-        </li>
+        <SettingRow lead={<StatusMark tone={tone} />} name={headline} about={line}>
+          <Button variant="secondary" size="sm" disabled={isStopped(status.state)} onClick={() => void scheduler.syncNow()}>
+            Sync now
+          </Button>
+        </SettingRow>
       </ul>
     </>
   );
@@ -144,14 +133,16 @@ export function SyncSection({ controller, now = Date.now }: SyncSectionProps): R
         Notes are encrypted before they leave this browser. It keeps its own readable copy and syncs it in the background.
       </p>
       <SyncStatusRow scheduler={controller.scheduler} now={now} />
-      <h3 className="settings__sub">Passphrase</h3>
-      <ChangePassphrase change={controller.changePassphrase} />
+      <h3 className="settings__sub">Vault</h3>
+      <ul className="setup-list">
+        <ChangePassphrase change={controller.changePassphrase} />
+      </ul>
       <h3 className="settings__sub">This browser</h3>
-      <p className="settings__text">
-        Lock any browser on a computer you don't control. Lock deletes this browser's copy and any changes not synced yet,
-        with the vault keys; the vault keeps the rest, and the passphrase opens it here again.
-      </p>
-      <Button variant="secondary" onClick={() => setConfirming(true)}>Lock this browser</Button>
+      <ul className="setup-list">
+        <SettingRow name="Lock this browser" about="For a computer you don't control. Lock deletes this browser's copy and any changes not synced yet, with the vault keys; the passphrase opens the vault here again.">
+          <Button variant="secondary" size="sm" aria-label="Lock this browser" onClick={() => setConfirming(true)}>Lock…</Button>
+        </SettingRow>
+      </ul>
       {confirming && <LockDialog controller={controller} onCancel={() => setConfirming(false)} />}
     </>
   );

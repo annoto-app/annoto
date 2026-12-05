@@ -3,6 +3,7 @@ import { Button } from '../ui/Button';
 import { ChangePassphrase } from './ChangePassphrase';
 import { ServerRow, SyncConnect } from './SyncConnect';
 import { SyncStatusRow } from './SyncSection';
+import { SettingRow } from './SettingRow';
 import { desktopSetup } from '../../lib/sync/desktopSetup';
 import { BACKUP_KEY } from '../../lib/sync/backup';
 import { getMeta } from '../../lib/sync/rows';
@@ -69,24 +70,24 @@ export function MacSyncSection({ desktop, now, config = syncConfig, reload = res
             Notes are encrypted before they leave this computer. They sync in the background with your other devices.
           </p>
           <SyncStatusRow scheduler={running.scheduler} now={now} before={url && <ServerRow url={url} tone="idle" />} />
-          <h3 className="settings__sub">Passphrase</h3>
-          <ChangePassphrase change={running.changePassphrase} />
+          <h3 className="settings__sub">Vault</h3>
+          <ul className="setup-list">
+            <ChangePassphrase change={running.changePassphrase} />
+          </ul>
           <h3 className="settings__sub">This computer</h3>
-          <p className="settings__text">
-            Disconnecting stops sync and removes the vault keys from this computer. The notes stay here; reconnect with the
-            passphrase to sync again.
-          </p>
-          {backup && (
-            <BackupCopy
-              path={backup}
-              remove={async () => {
-                await deleteBackups();
-                await desktop.deps.db.execute('DELETE FROM sync_meta WHERE key = ?', [BACKUP_KEY]);
-                setBackup(null);
-              }}
-            />
-          )}
-          <Disconnect running={running} disconnect={() => disconnectMac(running, desktop.deps.keyStore, config, desktop.stopped)} />
+          <ul className="setup-list">
+            {backup && (
+              <BackupCopy
+                path={backup}
+                remove={async () => {
+                  await deleteBackups();
+                  await desktop.deps.db.execute('DELETE FROM sync_meta WHERE key = ?', [BACKUP_KEY]);
+                  setBackup(null);
+                }}
+              />
+            )}
+            <Disconnect running={running} disconnect={() => disconnectMac(running, desktop.deps.keyStore, config, desktop.stopped)} />
+          </ul>
         </>
       ) : (
         <SyncConnect config={config} setup={setup} start={desktop.start} restart={reload} />
@@ -112,28 +113,28 @@ function BackupCopy({ path, remove }: { path: string; remove(): Promise<void> })
     }
   };
 
-  return (
-    <>
-      <p className="settings__text">
-        A copy of the notes from before sync started is kept at <span className="sync-setup__url">{path}</span>
+  const about = <>The notes as they were when sync started, at <span className="sync-setup__url">{path}</span></>;
+  if (!confirming) {
+    return (
+      <SettingRow name="Copy from before sync" about={about}>
+        <Button variant="secondary" size="sm" aria-label="Delete this copy" onClick={() => setConfirming(true)}>Delete…</Button>
+      </SettingRow>
+    );
+  }
+  const question = (
+    <div className="setup-row__more" role="group" aria-labelledby="sync-backup-q">
+      <p id="sync-backup-q" className="settings__text">
+        Delete the copy? It still holds the notes, recordings and images from before sync started, also those
+        deleted since. The notes here and on your other devices stay.
       </p>
-      {!confirming ? (
-        <div><Button variant="secondary" onClick={() => setConfirming(true)}>Delete this copy</Button></div>
-      ) : (
-        <div className="sync-setup" role="group" aria-labelledby="sync-backup-q">
-          <p id="sync-backup-q" className="settings__text">
-            Delete the copy? It still holds the notes, recordings and images from before sync started, also those
-            deleted since. The notes here and on your other devices stay.
-          </p>
-          {error && <p className="unlock__error" role="alert">{error}</p>}
-          <div className="sync-setup__actions sync-setup__actions--start">
-            <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
-            <Button variant="danger" disabled={busy} onClick={() => void go()}>{busy ? 'Deleting…' : 'Delete'}</Button>
-          </div>
-        </div>
-      )}
-    </>
+      {error && <p className="unlock__error" role="alert">{error}</p>}
+      <div className="setup-row__actions">
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+        <Button variant="danger" size="sm" disabled={busy} onClick={() => void go()}>{busy ? 'Deleting…' : 'Delete'}</Button>
+      </div>
+    </div>
   );
+  return <SettingRow name="Copy from before sync" about={about} extra={question} />;
 }
 
 const changes = (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'}`;
@@ -167,17 +168,25 @@ function Disconnect({ running, disconnect }: { running: RunningSync; disconnect(
     }
   };
 
-  if (!confirming) return <div><Button variant="secondary" onClick={ask}>Disconnect this computer</Button></div>;
-  return (
-    <div className="sync-setup" role="group" aria-labelledby="sync-disconnect-q">
+  const about = 'Stops sync and removes the vault keys from this computer. The notes stay here; reconnect with the passphrase to sync again.';
+  if (!confirming) {
+    return (
+      <SettingRow name="Disconnect this computer" about={about}>
+        <Button variant="secondary" size="sm" aria-label="Disconnect this computer" onClick={ask}>Disconnect…</Button>
+      </SettingRow>
+    );
+  }
+  const question = (
+    <div className="setup-row__more" role="group" aria-labelledby="sync-disconnect-q">
       <p id="sync-disconnect-q" className="settings__text">
         Disconnect this computer?{pending !== null && pending > 0 && ` ${changes(pending)} not synced yet stay here and sync after you reconnect.`}
       </p>
       {error && <p className="unlock__error" role="alert">{error}</p>}
-      <div className="sync-setup__actions sync-setup__actions--start">
-        <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
-        <Button variant="danger" disabled={busy} onClick={() => void go()}>{busy ? 'Disconnecting…' : 'Disconnect'}</Button>
+      <div className="setup-row__actions">
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+        <Button variant="danger" size="sm" disabled={busy} onClick={() => void go()}>{busy ? 'Disconnecting…' : 'Disconnect'}</Button>
       </div>
     </div>
   );
+  return <SettingRow name="Disconnect this computer" about={about} extra={question} />;
 }

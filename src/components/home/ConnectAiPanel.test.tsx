@@ -23,7 +23,7 @@ async function renderPanel() {
   await runMigrations(db);
   const feed: FeedStore = createFeedStore(createRepos(db).feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
   const { container } = render(<FeedProvider store={feed}><ConnectAiSettings /></FeedProvider>);
-  await screen.findByRole('heading', { name: /connect an ai/i });
+  await screen.findByRole('heading', { name: 'AI' });
   return { feed, container };
 }
 
@@ -48,6 +48,7 @@ describe('ConnectAiSettings', () => {
   it('the Claude Code example fills the command; Save calls setAiSettings with command and clamped interval', async () => {
     const { feed } = await renderPanel();
     await screen.findByText(SETTINGS.endpoint!);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
     fireEvent.click(screen.getByRole('button', { name: /claude code example/i }));
     const command = screen.getByLabelText(/refresh command/i) as HTMLTextAreaElement;
     expect(command.value).toMatch(/^claude -p /);
@@ -67,13 +68,14 @@ describe('ConnectAiSettings', () => {
   it('says so when the endpoint is not running', async () => {
     client.getAiSettings.mockResolvedValue({ ...SETTINGS, endpoint: null });
     await renderPanel();
-    expect(await screen.findByText(/endpoint is not running/i)).toBeInTheDocument();
+    expect(await screen.findByText(/endpoint isn't running/i)).toBeInTheDocument();
   });
 
   it('the Claude Code example uses the binary Annoto found', async () => {
     const { feed } = await renderPanel();
     await screen.findByText(SETTINGS.endpoint!);
     act(() => feed.getState().setClaudePath('/opt/homebrew/bin/claude'));
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
     fireEvent.click(screen.getByRole('button', { name: /claude code example/i }));
     expect((screen.getByLabelText(/refresh command/i) as HTMLTextAreaElement).value).toMatch(/^"\/opt\/homebrew\/bin\/claude" -p /);
   });
@@ -86,5 +88,41 @@ describe('ConnectAiSettings', () => {
     expect(prose).not.toMatch(/Slack|ClickUp|Gmail/);
     const titles = [...container.querySelectorAll('.connect-ai__snippet-head span')].map((s) => s.textContent);
     expect(titles[0]).toMatch(/any mcp client/i);
+  });
+
+  it('shows three numbered steps; once an AI has written the Home, steps 1 and 2 say so and the setup folds away', async () => {
+    const { feed, container } = await renderPanel();
+    await screen.findByText(SETTINGS.endpoint!);
+    const steps = container.querySelectorAll('ol > li');
+    expect([...steps].map((li) => li.querySelector('.setup-row__name')?.textContent)).toEqual(['Add Annoto to your AI', 'Choose your sources', 'Refresh on its own']);
+    expect(steps[0].querySelector('.setup-row__mark')).toHaveTextContent('1');
+
+    act(() => feed.setState({ syncs: [{ source: 'mail', lastSyncedAt: new Date(Date.now() - 5.5 * 60_000).toISOString(), clientName: 'Desk client' }] }));
+    expect(screen.getByText('Connected · Desk client wrote the Home 5 min ago')).toBeInTheDocument();
+    expect(screen.getByText('From Mail. Add or remove connectors in your AI.')).toBeInTheDocument();
+    expect(screen.queryByText(SETTINGS.endpoint!)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect another' }));
+    expect(screen.getByText(SETTINGS.endpoint!)).toBeInTheDocument();
+  });
+
+  it('a saved refresh command shows its schedule, or why its last run failed', async () => {
+    client.getAiSettings.mockResolvedValue({ ...SETTINGS, refreshCommand: 'claude -p hi', intervalMin: 30 });
+    const { feed } = await renderPanel();
+    expect(await screen.findByText('Every 30 min while Annoto is open')).toBeInTheDocument();
+    expect(screen.getByLabelText(/refresh command/i)).toHaveValue('claude -p hi');
+    act(() => feed.getState().setRefresh({ state: 'error', at: new Date().toISOString(), error: 'exit 1' }));
+    expect(screen.getByText('The last refresh failed: exit 1')).toBeInTheDocument();
+  });
+
+  it('settings that cannot be read say so, and Try again reads them again', async () => {
+    client.getAiSettings.mockRejectedValueOnce(new Error('database is locked'));
+    const db = createTestClient();
+    await runMigrations(db);
+    const feed: FeedStore = createFeedStore(createRepos(db).feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
+    render(<FeedProvider store={feed}><ConnectAiSettings /></FeedProvider>);
+    expect(await screen.findByText("Couldn't read the AI settings")).toBeInTheDocument();
+    expect(screen.getByText('database is locked')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(SETTINGS.endpoint!)).toBeInTheDocument();
   });
 });

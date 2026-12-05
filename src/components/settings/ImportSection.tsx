@@ -1,8 +1,7 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Check } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
 import { Segmented, type SegmentedOption } from '../ui/Segmented';
-import { SettingRow } from './SettingRow';
+import { SettingBar, SettingRow, StatusMark } from './SettingRow';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { desktopImport, type ImportBridge } from '../../lib/import/desktop';
 import { planImport, type ImportPlan, type ImportSource, type ImportWarning, type WarningKind } from '../../lib/import/plan';
@@ -41,18 +40,7 @@ const WARNING_TEXT: Record<WarningKind, (n: number) => string> = {
 /** Paths shown under a warning before "and N more". */
 const SHOWN_PATHS = 50;
 
-function Mark({ tone }: { tone: 'ok' | 'busy' | 'todo' | 'idle' }): ReactElement {
-  return <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true">{tone === 'ok' ? <Check /> : tone === 'todo' ? '!' : null}</span>;
-}
-
-function Bar({ done, total, label }: { done: number; total: number; label: string }): ReactElement {
-  const share = total ? done / total : 0;
-  return (
-    <span className="setup-row__bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
-      <span style={{ transform: `scaleX(${share})` }} />
-    </span>
-  );
-}
+const share = (done: number, total: number): number => (total ? done / total : 0);
 
 /** Warnings by kind: what happened, then the notes it happened in, folded. */
 function Warnings({ warnings }: { warnings: ImportWarning[] }): ReactElement | null {
@@ -154,16 +142,16 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
   let below: ReactNode = null;
   switch (step.kind) {
     case 'idle':
-      row = <SettingRow lead={<Mark tone="idle" />} name="Import Markdown" about="A folder of notes, an Obsidian vault or an Annoto export">{pickers(false)}</SettingRow>;
+      row = <SettingRow lead={<StatusMark tone="idle" />} name="Import Markdown" about="A folder of notes, an Obsidian vault or an Annoto export">{pickers(false)}</SettingRow>;
       break;
     case 'reading':
-      row = <SettingRow lead={<Mark tone="busy" />} name="Reading notes…" about={step.total ? `${Math.floor((step.done / step.total) * 100)}%` : 'Listing the folder'} extra={<Bar {...step} label="Reading notes" />}>{stop}</SettingRow>;
+      row = <SettingRow lead={<StatusMark tone="busy" />} name="Reading notes…" about={step.total ? `${Math.floor((step.done / step.total) * 100)}%` : 'Listing the folder'} extra={<SettingBar label="Reading notes" progress={share(step.done, step.total)} />}>{stop}</SettingRow>;
       break;
     case 'preview': {
       const { plan, source } = step;
       const p = previewOf(plan, mode);
       row = (
-        <SettingRow lead={<Mark tone="idle" />} name={p.notes ? `Ready to import ${count(p.notes, 'note')}` : 'Nothing new to import'} about={<span className="export-path">{plan.label}</span>}>
+        <SettingRow lead={<StatusMark tone="idle" />} name={p.notes ? `Ready to import ${count(p.notes, 'note')}` : 'Nothing new to import'} about={<span className="export-path">{plan.label}</span>}>
           <Button variant="ghost" size="sm" onClick={() => setStep({ kind: 'idle' })}>Cancel</Button>
           <Button variant="primary" size="sm" disabled={!p.notes && !p.addedToDays} autoFocus onClick={() => void start(plan, source, p.notes + p.addedToDays)}>Import</Button>
         </SettingRow>
@@ -172,7 +160,7 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
       break;
     }
     case 'importing':
-      row = <SettingRow lead={<Mark tone="busy" />} name="Importing…" about={`${step.done.toLocaleString()} of ${count(step.total, 'note')}`} extra={<Bar {...step} label="Import" />}>{stop}</SettingRow>;
+      row = <SettingRow lead={<StatusMark tone="busy" />} name="Importing…" about={`${step.done.toLocaleString()} of ${count(step.total, 'note')}`} extra={<SettingBar label="Import" progress={share(step.done, step.total)} />}>{stop}</SettingRow>;
       break;
     case 'done': {
       const { notes, files, addedToDays, skipped, cancelled } = step.summary;
@@ -182,7 +170,7 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
         cancelled ? 'Cancelled: the notes imported until then stay.' : '',
       ].filter(Boolean);
       row = (
-        <SettingRow lead={<Mark tone={cancelled ? 'todo' : 'ok'} />} name={`Imported ${count(notes, 'note')}${files ? ` and ${count(files, 'file')}` : ''}`}
+        <SettingRow lead={<StatusMark tone={cancelled ? 'todo' : 'ok'} />} name={`Imported ${count(notes, 'note')}${files ? ` and ${count(files, 'file')}` : ''}`}
           about={lines.length ? lines.join(' ') : 'Find them in the sidebar under their type.'}>
           {pickers(true)}
         </SettingRow>
@@ -191,7 +179,7 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
       break;
     }
     case 'error':
-      row = <SettingRow lead={<Mark tone="todo" />} name="Couldn't import" about={step.message}>{pickers(true)}</SettingRow>;
+      row = <SettingRow lead={<StatusMark tone="todo" />} name="Couldn't import" about={step.message}>{pickers(true)}</SettingRow>;
       break;
   }
 

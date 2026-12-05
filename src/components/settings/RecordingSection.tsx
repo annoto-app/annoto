@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Check } from '../../lib/icons/ui';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Button } from '../ui/Button';
 import { useListenSelector } from '../../stores/ListenContext';
 import type { ModelState, SummaryEngine, SummaryModelState } from '../../lib/listen/types';
 import { RecordingCheck } from './RecordingCheck';
-import { SettingRow } from './SettingRow';
+import { SettingBar, SettingRow, StatusMark, type Tone } from './SettingRow';
 
 const PRIVACY = 'x-apple.systempreferences:com.apple.preference.security?';
 const MIC_SETTINGS = `${PRIVACY}Privacy_Microphone`;
@@ -13,12 +12,9 @@ const CALL_SETTINGS = `${PRIVACY}Privacy_ScreenCapture`;
 /** How often the page reads the microphone again while it waits on System Settings. */
 const RECHECK_MS = 2000;
 
-type Tone = 'ok' | 'busy' | 'todo' | 'idle';
-
 /** A setup row with its status circle (settings spec §4). */
 function Row({ tone, name, about, children, extra }: { tone: Tone; name: string; about: ReactNode; children?: ReactNode; extra?: ReactNode }): ReactElement {
-  const mark = <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true">{tone === 'ok' ? <Check /> : tone === 'todo' ? '!' : null}</span>;
-  return <SettingRow lead={mark} name={name} about={about} extra={extra}>{children}</SettingRow>;
+  return <SettingRow lead={<StatusMark tone={tone} />} name={name} about={about} extra={extra}>{children}</SettingRow>;
 }
 
 const State = ({ children }: { children: ReactNode }) => <span className="setup-row__state">{children}</span>;
@@ -35,14 +31,6 @@ function why(engine: SummaryEngine): string {
     case 'low-memory': return `The smaller model, as the larger one needs 16 GB of memory and this computer has ${ramGb(engine.ram)}`;
     case 'no-gpu': return 'The smaller model, as this computer has no graphics chip Annoto can use';
   }
-}
-
-function Bar({ label, progress }: { label: string; progress: number }): ReactElement {
-  return (
-    <span className="setup-row__bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(progress * 100)}>
-      <span style={{ transform: `scaleX(${progress})` }} />
-    </span>
-  );
 }
 
 interface ModelRowProps {
@@ -67,7 +55,7 @@ export function ModelRow({ name, about, model, queued, retry, bytes, notes = [] 
     case 'downloading': {
       const percent = Math.floor(model.progress * 100);
       const done = bytes ? ` · ${(model.progress * bytes / 1e9).toFixed(1)} of ${gb(bytes)}` : '';
-      return <Row tone="busy" name={name} about={about} extra={extra(<Bar label={name} progress={model.progress} />)}><State>{`${percent}%${done}`}</State></Row>;
+      return <Row tone="busy" name={name} about={about} extra={extra(<SettingBar label={name} progress={model.progress} />)}><State>{`${percent}%${done}`}</State></Row>;
     }
     case 'missing':
       return <Row tone="idle" name={name} about={`${about}${queued}`} extra={extra()}><State>waiting</State></Row>;
@@ -107,7 +95,7 @@ export function SummaryModelRow({ model, retry }: { model: SummaryModelState; re
   const about = engine ? `${engine.name} by Qwen, Apache-2.0 · ${gb(engine.bytes)}` : 'Writes the summaries on this computer';
   const notes = summaryNotes(model);
   if (model.state === 'ready' && upgrade?.state === 'downloading') {
-    return <Row tone="ok" name="Summary model" about={about} extra={<><Lines notes={notes} /><Bar label={upgrade.name} progress={upgrade.progress} /></>}><State>Ready</State></Row>;
+    return <Row tone="ok" name="Summary model" about={about} extra={<><Lines notes={notes} /><SettingBar label={upgrade.name} progress={upgrade.progress} /></>}><State>Ready</State></Row>;
   }
   if (model.state === 'ready' && upgrade?.state === 'failed') {
     return <Row tone="ok" name="Summary model" about={about} extra={<Lines notes={notes} />}><Button variant="ghost" size="sm" onClick={retry}>Try again</Button></Row>;

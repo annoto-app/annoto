@@ -4,14 +4,13 @@ import { Button } from '../ui/Button';
 import { Switch } from '../ui/Switch';
 import { Input } from '../ui/Input';
 import { Tag } from '../ui/Tag';
-import { Check } from '../../lib/icons/ui';
 import { useListenSelector } from '../../stores/ListenContext';
 import { useNav } from '../../stores/NavContext';
 import { addDictionaryWord, removeDictionaryWord, useDictionary } from '../../lib/dictation/vocabulary';
 import { canType, setAnywhere, useAnywhereOn } from '../../lib/dictation/anywhere';
 import type { ModelState } from '../../lib/listen/types';
 import { KeyCapture } from './KeyCapture';
-import { SettingRow } from './SettingRow';
+import { SettingRow, StatusMark } from './SettingRow';
 import { isMac, isWindows } from './keys';
 
 const ACCESSIBILITY = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
@@ -36,9 +35,8 @@ function Status(): ReactElement {
   const { ok, line } = readiness(speech, writing);
   const micOff = mic === 'denied' || mic === 'restricted';
   const good = ok && !micOff;
-  const mark = <span className={`setup-row__mark setup-row__mark--${good ? 'ok' : 'todo'}`} aria-hidden="true">{good ? <Check /> : '!'}</span>;
   return (
-    <SettingRow lead={mark} name={good ? 'Ready' : 'Getting ready'} about={micOff ? "Annoto isn't allowed to use the microphone" : line}>
+    <SettingRow lead={<StatusMark tone={good ? 'ok' : 'todo'} />} name={good ? 'Ready' : 'Getting ready'} about={micOff ? "Annoto isn't allowed to use the microphone" : line}>
       {good ? null : <Button variant="ghost" size="sm" onClick={() => openTarget({ kind: 'settings', section: 'recording' })}>Models and microphone</Button>}
     </SettingRow>
   );
@@ -76,7 +74,7 @@ function Anywhere(): ReactElement {
         <Switch checked={on} onChange={(e) => toggle(e.target.checked)} aria-label="Dictate in any app" />
       </SettingRow>
       {on && allowed === false ? (
-        <SettingRow lead={<span className="setup-row__mark setup-row__mark--todo" aria-hidden="true">!</span>} name="Let Annoto type for you"
+        <SettingRow lead={<StatusMark tone="todo" />} name="Let Annoto type for you"
           about="Without it the text is copied for you to paste. Allow Annoto under Accessibility in System Settings">
           <Button variant="secondary" size="sm" onClick={allow}>Allow</Button>
         </SettingRow>

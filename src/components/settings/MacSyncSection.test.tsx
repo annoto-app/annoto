@@ -55,7 +55,8 @@ describe('Settings › Sync on the Mac, once it syncs', () => {
     f.desktop.deps.db = { select: async <T,>() => [{ value: path }] as T[], execute: async () => {} };
     render(<MacSyncSection desktop={f.desktop} config={f.config} reload={f.reload} />);
     expect(await screen.findByText(path)).toBeInTheDocument();
-    expect(screen.getByText(/A copy of the notes from before sync started is kept at/)).toBeInTheDocument();
+    expect(screen.getByText('Copy from before sync')).toBeInTheDocument();
+    expect(screen.getByText(/The notes as they were when sync started, at/)).toBeInTheDocument();
   });
 
   it('the copy taken before sync can be deleted, after a question in the page', async () => {
