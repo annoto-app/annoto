@@ -148,6 +148,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-slash-menu button[aria-selected="true"],
 .doc-wiki-menu button[aria-selected="true"] { background: var(--surface-selected); }
 .wikilink-chip { display: inline; }
+/* A mention of a deleted object: Restore shrinks to the line, so the paragraph keeps its rhythm. */
+.wikilink-chip--gone .an-btn { --_h: 1.6em; --_px: 6px; vertical-align: baseline; }
 
 /* Single-document editor prose — real ProseMirror nodes (kit .kit-blocks treatment) */
 .doc-editor .ProseMirror { font: var(--type-body); color: var(--text-primary); outline: none; }

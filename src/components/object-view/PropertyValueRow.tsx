@@ -15,7 +15,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import type { TrashEntry } from '../../lib/db/TrashRepo';
-import { Button } from '../ui/Button';
+import { GoneObjectChip } from '../object-chip/GoneObjectChip';
 
 interface Props {
   def: PropertyDef;
@@ -278,18 +278,12 @@ interface MissingRefProps {
   onRemove: () => void;
 }
 
-/** A chip naming an object that is gone: its title and Restore while it is in the Trash, "Deleted" once it is gone for good.
- *  Remove stays visible, so the stale value is easy to clear. */
+/** A property chip naming an object that is gone. Remove stays visible, so the stale value is easy to clear. */
 function MissingRef({ entry, onRestore, onRemove }: MissingRefProps) {
-  const title = entry ? objectLabel(entry.title) : 'Deleted';
   return (
     <span className="object-ref-chip object-ref-chip--missing">
-      <ObjectChip variant="inline" title={title} disabled />
-      {entry && <span className="object-ref-note">In Trash</span>}
-      {entry && onRestore && (
-        <Button variant="ghost" size="sm" aria-label={`Restore ${title}`} onClick={() => onRestore(entry.id)}>Restore</Button>
-      )}
-      <IconButton label={entry ? `Remove ${title}` : 'Remove deleted object'} size="sm" onClick={onRemove}><X size={16} /></IconButton>
+      <GoneObjectChip entry={entry} onRestore={onRestore} />
+      <IconButton label={entry ? `Remove ${objectLabel(entry.title)}` : 'Remove deleted object'} size="sm" onClick={onRemove}><X size={16} /></IconButton>
     </span>
   );
 }
