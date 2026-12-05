@@ -1,0 +1,28 @@
+/* Markdown import: Settings › Import's preview (what comes in, notes already here) and its warnings. */
+
+.import-facts { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.import-facts li { position: relative; padding-left: var(--space-4); font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
+.import-facts li::before { content: ''; position: absolute; left: 4px; top: 0.7em; width: 5px; height: 5px; border-radius: var(--radius-round); background: var(--border-strong); }
+
+.import-dupes { margin: var(--space-5) 0 0; padding: 0; border: 0; min-width: 0; }
+.import-dupes legend { padding: 0; margin: 0 0 var(--space-2); }
+
+.import-warnings { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-subtle); }
+.import-warnings > li { border-bottom: 1px solid var(--border-subtle); }
+.import-warnings summary {
+  display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-2) var(--space-1); border-radius: var(--radius-md);
+  font: var(--text-sm)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); cursor: pointer; list-style: none;
+  transition: var(--transition-colors);
+}
+.import-warnings summary::-webkit-details-marker { display: none; }
+.import-warnings summary::before { content: '›'; flex: none; width: 10px; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
+.import-warnings details[open] summary::before { transform: rotate(90deg); }
+.import-warnings summary:hover { color: var(--text-primary); background: var(--surface-hover); }
+.import-warnings summary:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.import-warnings__paths {
+  max-height: 220px; overflow: auto; margin: 0 0 var(--space-2) var(--space-5); padding: var(--space-2) var(--space-3); list-style: none;
+  background: var(--surface-sunken); border-radius: var(--radius-md);
+  font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); color: var(--text-secondary); overflow-wrap: anywhere;
+}
+.import-warnings__paths span { color: var(--text-tertiary); }
+@media (prefers-reduced-motion: reduce) { .import-warnings summary::before { transition: none; } }

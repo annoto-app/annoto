@@ -34,7 +34,8 @@ export interface ObjectRepo {
   findAll(): Promise<AnnotoObject[]>;
   findById(id: string): Promise<AnnotoObject | null>;
   searchByTitle(query: string, limit: number): Promise<AnnotoObject[]>;
-  create(input: { id?: string; typeId: string; title?: string; inbox?: boolean }): Promise<AnnotoObject>;
+  /** `createdAt`: when it was made elsewhere (an imported note); now when left out. */
+  create(input: { id?: string; typeId: string; title?: string; inbox?: boolean; createdAt?: string }): Promise<AnnotoObject>;
   update(id: string, patch: { title?: string; properties?: Record<string, unknown>; typeId?: string; inbox?: boolean }): Promise<AnnotoObject>;
   delete(id: string): Promise<void>;
   /** Stars (a position) or unstars (null) an object. Not an edit of the object: updated_at stays. */
@@ -65,12 +66,12 @@ export function createObjectRepo(db: SqlClient): ObjectRepo {
       );
       return rows.map(mapRow);
     },
-    async create({ id = newId(), typeId, title = '', inbox = false }) {
+    async create({ id = newId(), typeId, title = '', inbox = false, createdAt }) {
       const ts = nowIso();
       await db.execute(
         `INSERT INTO objects (id, type_id, title, properties, inbox, created_at, updated_at)
          VALUES (?, ?, ?, NULL, ?, ?, ?)`,
-        [id, typeId, title, inbox ? 1 : 0, ts, ts],
+        [id, typeId, title, inbox ? 1 : 0, createdAt ?? ts, ts],
       );
       return requireById(id);
     },

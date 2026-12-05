@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { richDocExtensions } from '../extensions';
-import { looksLikeMarkdown, parseInline, parseMarkdown } from './parseMarkdown';
+import { looksLikeMarkdown, parseInline, parseMarkdown, type MarkdownReadContext } from './parseMarkdown';
 
 const schema = getSchema(richDocExtensions(''));
 /** Every result must be a doc the editor accepts. */
@@ -121,6 +121,111 @@ describe('parseMarkdown tables', () => {
 
   it('a table in a quote stays a table', () => {
     expect(parse('> | a | b |\n> |---|---|\n> | 1 | 2 |')[0]).toMatchObject({ type: 'blockquote', content: [{ type: 'table' }] });
+  });
+});
+
+describe('parseMarkdown: what notes and Annoto\'s export write', () => {
+  const task = (state: string, ...content: object[]) => ({ type: 'taskItem', attrs: { checked: state === 'done', state }, content });
+
+  it('reads backslash escapes as the character, never as syntax', () => {
+    expect(parse('\\# not a heading \\*plain\\* a\\_b \\[x\\] \\=\\=no\\=\\=')).toEqual([p(t('# not a heading *plain* a_b [x] ==no=='))]);
+    expect(parse('\\- not a list\n\n1\\. not numbered\n\n\\> not a quote').map((n) => n.type)).toEqual(['paragraph', 'paragraph', 'paragraph']);
+  });
+
+  it('reads highlight, underline, a doing to-do and its due date', () => {
+    expect(parseInline('==hi== <u>under</u>')).toEqual([t('hi', 'highlight'), t(' '), t('under', 'underline')]);
+    expect(parse('- [/] Review 📅 2026-12-04\n- [x] Done')).toEqual([{ type: 'taskList', content: [
+      task('doing', p(t('Review '), { type: 'dueDate', attrs: { date: '2026-12-04', label: '' } })),
+      task('done', p(t('Done'))),
+    ] }]);
+  });
+
+  it('closes bold on the last stars of a run: **bold *both***', () => {
+    expect(parseInline('**bold *both***')).toEqual([t('bold ', 'bold'), { type: 'text', text: 'both', marks: [{ type: 'italic' }, { type: 'bold' }] }]);
+  });
+
+  it('reads a repeat after the date (Annoto\'s export) or before it (Obsidian Tasks)', () => {
+    const pill = (date: string, rule: string) => ({ type: 'dueDate', attrs: { date, label: rule, repeat: rule } });
+    expect(parseInline('Water 📅 2026-12-10 🔁 every Monday and Thursday')).toEqual([t('Water '), pill('2026-12-10', 'FREQ=WEEKLY;BYDAY=MO,TH')]);
+    // `every week` takes the date's weekday (2026-12-10 is a Thursday).
+    expect(parseInline('Bins 🔁 every week 📅 2026-12-10')).toEqual([t('Bins '), pill('2026-12-10', 'FREQ=WEEKLY;BYDAY=TH')]);
+    expect(parseInline('X 📅 2026-12-10 🔁 when it rains')).toEqual([t('X '), { type: 'dueDate', attrs: { date: '2026-12-10', label: '' } }, t(' 🔁 when it rains')]);
+  });
+
+  it('keeps spaced delimiters as text: a == b, 2 ** 3', () => {
+    expect(parseInline('a == b == c and 2 ** 3 ** 4')).toEqual([t('a == b == c and 2 ** 3 ** 4')]);
+  });
+
+  it('reads a fence longer than the backticks inside it', () => {
+    expect(parse('````md\n```\ninner\n```\n````')).toEqual([{ type: 'codeBlock', attrs: { language: 'md' }, content: [t('```\ninner\n```')] }]);
+  });
+
+  it('keeps paragraphs, code and lists inside an item; blank lines between items keep one list', () => {
+    expect(parse('- one\n\n  more of one\n  ```\n  code\n  ```\n\n- two\n\t- tab nested')).toEqual([{ type: 'bulletList', content: [
+      { type: 'listItem', content: [p(t('one')), p(t('more of one')), { type: 'codeBlock', attrs: { language: null }, content: [t('code')] }] },
+      { type: 'listItem', content: [p(t('two')), { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('tab nested'))] }] }] },
+    ] }]);
+  });
+
+  it('reads a backslash or two spaces at a line end as a break; lineBreaks keeps every line break', () => {
+    const br = { type: 'hardBreak' };
+    expect(parse('one\\\ntwo  \nthree\nfour')).toEqual([p(t('one'), br, t('two'), br, t('three four'))]);
+    expect(parseMarkdown('one\ntwo', { lineBreaks: true })).toEqual([p(t('one'), br, t('two'))]);
+  });
+
+  it('links bare addresses and <autolinks>, and a link inside a label gives way to the label\'s', () => {
+    const link = (text: string, href: string) => ({ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] });
+    expect(parseInline('see https://annoto.app/docs. or <https://x.org>')).toEqual([t('see '), link('https://annoto.app/docs', 'https://annoto.app/docs'), t('. or '), link('https://x.org', 'https://x.org')]);
+    expect(parseInline('[https://a.org](https://b.org)')).toEqual([link('https://a.org', 'https://b.org')]);
+  });
+
+  it('without a context, wikilinks, images and relative links stay as written', () => {
+    expect(parseInline('[[Note]] ![p](a.png) [n](n.md)')).toEqual([t('[[Note]] ![p](a.png) [n](n.md)')]);
+  });
+});
+
+describe('parseMarkdown with a context', () => {
+  const link = (label: string) => ({ type: 'wikilink', attrs: { targetId: `id:${label}`, label } });
+  const image = (src: string) => ({ type: 'image', attrs: { attachmentId: `file:${src}`, alt: '', title: '', caption: '' } });
+  const tags: string[] = [];
+  const ctx: MarkdownReadContext = {
+    wikilink: (target, alias, embed) => (target === 'Missing' ? null : embed ? image(target) : link(alias ?? target)),
+    file: (src) => (src.endsWith('.png') ? image(src) : null),
+    relativeLink: (path, label) => (path.endsWith('.md') ? link(`${label}@${path}`) : null),
+    tag: (name) => tags.push(name),
+    lineBreaks: true,
+  };
+  const read = (md: string) => {
+    const nodes = parseMarkdown(md, ctx);
+    schema.nodeFromJSON({ type: 'doc', content: nodes }).check();
+    return nodes;
+  };
+
+  it('resolves wikilinks with aliases and headings; an unknown one stays text', () => {
+    expect(read('See [[Atlas]], [[Q3 - Q4 plan|Q3 / Q4]] and [[Missing]]')).toEqual([
+      p(t('See '), link('Atlas'), t(', '), link('Q3 / Q4'), t(' and [[Missing]]')),
+    ]);
+  });
+
+  it('puts images and embeds on their own, between the text around them', () => {
+    expect(read('Before ![shot](attachments/shot%201.png) after\n![[pic.png]]')).toEqual([
+      p(t('Before')), image('attachments/shot 1.png'), p(t('after')), image('pic.png'),
+    ]);
+    expect(read('- [ ] ![](a.png)')).toEqual([{ type: 'taskList', content: [
+      { type: 'taskItem', attrs: { checked: false, state: 'open' }, content: [{ type: 'paragraph' }, image('a.png')] },
+    ] }]);
+  });
+
+  it('turns relative links to notes into links; a link to another file keeps its words; unsafe ones too', () => {
+    expect(read('[Plan](../Projects/Plan%20B.md) [doc](file.pdf) [x](javascript:void)')).toEqual([
+      p(link('Plan@../Projects/Plan B.md'), t(' doc x')),
+    ]);
+  });
+
+  it('reports #tags but not headings, escaped hashes, numbers, code or a hash inside a word', () => {
+    tags.length = 0;
+    read('# Title\n\n#idea and #work/deep, \\#not, #2026, C#, `#code`, a#b');
+    expect(tags).toEqual(['idea', 'work/deep']);
   });
 });
 

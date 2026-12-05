@@ -6,6 +6,8 @@ mod anywhere;
 mod calendars;
 #[cfg(desktop)]
 mod export;
+#[cfg(desktop)]
+mod import;
 mod listen;
 #[cfg(desktop)]
 mod launcher;
@@ -68,6 +70,7 @@ pub fn run() {
     .plugin(tauri_plugin_updater::Builder::new().build())
     // Managed before any window exists: a command may run as soon as the page loads.
     .manage(export::ExportRoot::default())
+    .manage(import::ImportRoot::default())
     .invoke_handler(tauri::generate_handler![
     launcher::launcher_show,
     launcher::launcher_set_shortcut,
@@ -121,7 +124,11 @@ pub fn run() {
     export::export_choose_file,
     export::export_choose_folder,
     export::export_write,
-    export::export_reveal
+    export::export_reveal,
+    import::import_choose_folder,
+    import::import_choose_file,
+    import::import_read_texts,
+    import::import_read_file
   ]);
   builder
     .setup(|app| {

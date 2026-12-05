@@ -1,5 +1,6 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { seedPreview } from './seed';
+import { importAnswer } from './importVault';
 
 /**
  * Dev-only: `index.html?preview` runs the whole app in a plain browser — real components,
@@ -77,7 +78,7 @@ function answer(cmd: string, args: Args): unknown {
       files[String(args?.path)] = args?.text ?? args?.base64;
       return new URLSearchParams(location.search).has('slowexport') ? new Promise((done) => setTimeout(done, 250)) : null;
     }
-    default: return null;
+    default: return cmd.startsWith('import_') ? importAnswer(cmd, args) : null;
   }
 }
 
