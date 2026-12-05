@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { FolderOutput } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { SettingBar, SettingRow, StatusMark } from './SettingRow';
 import { shortcutLabel } from './keys';
 import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
@@ -59,7 +61,7 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
     case 'idle':
       row = total
         ? <SettingRow lead={<StatusMark tone="idle" />} name="Export everything" about={`${plural(total, 'object')}, one Markdown file each`}>{exportButton('Export…')}</SettingRow>
-        : <SettingRow lead={<StatusMark tone="idle" />} name="Nothing to export yet" about="Objects you make show up here, one Markdown file each" />;
+        : null;
       break;
     case 'running': {
       const bar = <SettingBar label="Export" progress={run.total ? run.done / run.total : 0} />;
@@ -91,7 +93,7 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
     <>
       <h2 className="settings__title">Export</h2>
       <p className="settings__text">Your notes as plain Markdown files. They open in Obsidian or any text editor, and stay yours wherever you take them.</p>
-      <ul className="setup-list">{row}</ul>
+      {row ? <ul className="setup-list">{row}</ul> : <EmptyState framed icon={<FolderOutput />} title="Nothing to export yet" hint="Objects you make become one Markdown file each." />}
       {total ? (
         <>
           <h3 className="settings__sub">What you get</h3>

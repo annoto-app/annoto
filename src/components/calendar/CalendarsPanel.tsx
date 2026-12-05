@@ -1,8 +1,9 @@
 import { useState, type ReactElement } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { CalendarDays, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Input } from '../ui/Input';
+import { EmptyState } from '../ui/EmptyState';
 import { SettingRow, StatusMark } from '../settings/SettingRow';
 import { useCalendarSelector, useCalendarStoreApi } from '../../stores/CalendarContext';
 import type { CalendarView } from '../../lib/calendar/client';
@@ -160,14 +161,14 @@ export function CalendarsSettings(): ReactElement {
         ) : null}
       </div>
       <p className="settings__text">Annoto reads each calendar from its secret link every 15 minutes while it is open, and keeps a copy so your day shows offline. The links stay on this computer.</p>
-      <ul className="setup-list calendars__list">
-        {calendars.map((c) => <CalendarItem key={c.id} cal={c} status={statuses[c.id]} now={now} />)}
-        {calendars.length === 0 && !adding ? (
-          <SettingRow lead={<StatusMark tone="idle" />} name="No calendars yet" about="Add one to see your meetings in the Daily note and the Calendar">
-            <Button variant="primary" size="sm" onClick={() => setAdding(true)}>Add calendar</Button>
-          </SettingRow>
-        ) : null}
-      </ul>
+      {calendars.length === 0 && !adding ? (
+        <EmptyState framed icon={<CalendarDays />} title="No calendars yet" hint="Add one to see your meetings in the Daily note and the Calendar."
+          action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>Add calendar</Button>} />
+      ) : (
+        <ul className="setup-list calendars__list">
+          {calendars.map((c) => <CalendarItem key={c.id} cal={c} status={statuses[c.id]} now={now} />)}
+        </ul>
+      )}
       {adding ? <AddCalendar onDone={() => setAdding(false)} /> : calendars.length > 0 ? (
         <div className="settings__actions">
           <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Add calendar</Button>

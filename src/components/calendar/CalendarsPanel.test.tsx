@@ -122,8 +122,8 @@ describe('CalendarsSettings', () => {
   it('with no calendars, says so and offers Add calendar; Cancel brings the empty state back', async () => {
     const { store } = await setup();
     show(store);
-    const empty = screen.getByText('No calendars yet').closest('li')!;
-    fireEvent.click(within(empty).getByRole('button', { name: 'Add calendar' }));
+    expect(screen.getByText('No calendars yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add calendar' }));
     expect(screen.queryByText('No calendars yet')).toBeNull();
     expect(screen.getByLabelText('Calendar link')).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

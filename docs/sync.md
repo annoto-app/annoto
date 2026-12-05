@@ -20,8 +20,8 @@ control.
   vault from there first, then join from the browser and the phone. Before it creates or joins a vault, the
   app saves a copy of its database beside it (`annoto-before-sync-<date>.db`, in
   `~/Library/Application Support/com.luigibarbato.annoto/` on macOS); Settings › Sync shows where. That copy
-  keeps every recording and image of that moment, also the ones you delete later: **Delete this copy** in
-  Settings › Sync removes it once sync works for you.
+  keeps every recording and image of that moment, also the ones you delete later: **Delete…** beside
+  *Copy from before sync* in Settings › Sync removes it once sync works for you.
 
 ## Day to day
 
@@ -33,8 +33,8 @@ control.
   device, with **Move to Trash** to delete it again and **Done** to keep it.
 - Attachments up to 25 MB sync.
 - The [Trash](objects.md#trash) is the same on every device: restore or delete for good from any of them.
-- **Change passphrase** (Settings › Sync, any device) keeps every device syncing; the old passphrase stops
-  opening the vault.
+- **Change…** beside *Passphrase* (Settings › Sync, any device) keeps every device syncing; the old passphrase
+  stops opening the vault.
 
 ## Versions
 

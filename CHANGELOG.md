@@ -64,6 +64,19 @@ All notable changes to Annoto are documented here. Format follows
   fades in and settles, and it fades out faster when closed; opened or closed from the keyboard, it
   appears and goes at once. Convert type shows Convert from the start, greyed out until you pick a
   type.
+- **Settings reads as one page.** Every section is built the same way: its title (the same word as in
+  the section list), a short lead, then rows with the control at the end. Sync's passphrase,
+  Disconnect, Lock and the copy from before sync are rows like the rest, each asking inside its row
+  before it deletes anything; Calendars' fields and buttons line up; small fields are rounded like
+  small buttons.
+- **The AI section is three numbered steps, each with its status.** Add Annoto to your AI, choose your
+  sources, and (optionally) refresh on its own: each step shows a check once it is done (which client
+  wrote the Home and when, the sources it read, when the refresh command last ran) or a warning when
+  something needs you. Once connected, the configs fold away; the optional refresh opens on **Set up**.
+  The section is titled **AI** as in the list, no longer "Connect an AI".
+- **Empty and failed Settings sections say so.** No calendars yet, nothing to export yet, and AI
+  settings that can't be read (with **Try again**) show a clear state instead of a bare button or a
+  red line; a failed shortcut reset in Keyboard now reads as an error.
 
 ### Fixed
 
