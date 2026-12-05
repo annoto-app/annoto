@@ -3,6 +3,7 @@ import type { GroupNodeResult } from '../../../lib/collections/grouping';
 import type { SurfaceProps } from './surfaceTypes';
 import type { Surface } from '../../../lib/collections/types';
 import { ListSurface } from './ListSurface';
+import { SurfaceEmpty } from './SurfaceBits';
 import { TableSurface } from './TableSurface';
 import { BoardSurface } from './BoardSurface';
 import { AgendaSurface } from './AgendaSurface';
@@ -72,7 +73,7 @@ export function CollectionSurface(props: CollectionSurfaceProps): ReactElement {
 
   // Empty state
   if (rows.length === 0) {
-    return <p className="app-empty">Nothing here yet.</p>;
+    return <SurfaceEmpty />;
   }
 
   const Component = SURFACE_REGISTRY[view.surface] ?? ListSurface;

@@ -94,7 +94,7 @@ describe('CollectionDefView', () => {
       views: [{ id: 'v-list', name: 'List', surface: 'list' }],
     });
     const { container } = renderView(store, def);
-    expect(container.querySelector('.zero')).toBeTruthy();
+    expect(container.querySelector('.an-empty')).toBeTruthy();
     expect(screen.getByText(/no items match this filter/i)).toBeTruthy();
     // Clearing filters brings the rows back.
     fireEvent.click(screen.getByRole('button', { name: /clear filters/i }));

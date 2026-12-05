@@ -47,6 +47,13 @@ All notable changes to Annoto are documented here. Format follows
   second, with its shortcut when it has one (Back ⌘[, Next month →, Done E), and the next one along
   a toolbar opens at once. Moving to a button with the keyboard shows it too. It replaces the
   system tooltip, which took over a second to appear and never showed shortcuts.
+- **Empty places look and read alike.** A list, tab or page with nothing in it now shows the same
+  empty state everywhere: an icon, one line, a short hint on how it fills up and, where there is
+  one, the button that fills it. That covers Properties, Backlinks, the Trash, the Inbox, collections
+  and tags, the Home's sections, an empty image or audio block, ⌘K and the pickers with no match, and
+  the Weekly review. The Backlinks tab of a note nothing links to was blank; it now says "No
+  backlinks yet". A Weekly review of a week with nothing in it shows one "A quiet week" instead of
+  four empty sections.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 

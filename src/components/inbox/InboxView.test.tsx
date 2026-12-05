@@ -262,7 +262,7 @@ describe('InboxView', () => {
       vi.advanceTimersByTime(200);
     });
     const title = await screen.findByText('Inbox zero', {}, { timeout: 3000 });
-    expect(title.closest('.zero')).toHaveClass('zero--cleared');
+    expect(title.closest('.an-empty')).toHaveClass('ibx-zero--cleared');
   }, 10000);
 
   it('an inbox that opens empty shows inbox zero without the celebration', async () => {
@@ -272,7 +272,7 @@ describe('InboxView', () => {
         <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
-    expect(screen.getByText('Inbox zero').closest('.zero')).not.toHaveClass('zero--cleared');
+    expect(screen.getByText('Inbox zero').closest('.an-empty')).not.toHaveClass('ibx-zero--cleared');
   });
 
   it('shows inbox zero when empty', async () => {

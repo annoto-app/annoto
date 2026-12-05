@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { toDisplayRow } from './rowDisplay';
-import { SurfaceCheck, SurfaceTitle, DueBadge } from './SurfaceBits';
+import { SurfaceCheck, SurfaceTitle, DueBadge, SurfaceEmpty } from './SurfaceBits';
 import type { SurfaceProps } from './surfaceTypes';
 import type { TypeColor } from '../../../lib/typeColor';
 
@@ -49,7 +49,7 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
     .filter((g) => g.rows.length > 0);
 
   if (groups.length === 0) {
-    return <p className="muted">No items to display.</p>;
+    return <SurfaceEmpty />;
   }
 
   return (

@@ -362,4 +362,18 @@ describe('ObjectView › Properties', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add property/ }));
     expect(captured).toEqual({ kind: 'settings', section: 'types' });
   });
+
+  it('a type with no properties says so, with Add property as its action', async () => {
+    await renderView();
+    fireEvent.click(screen.getByRole('tab', { name: /Properties/ }));
+    expect(screen.getByText('No properties yet').closest('.an-empty')).toContainElement(screen.getByRole('button', { name: /Add property/ }));
+  });
+});
+
+describe('ObjectView › Backlinks', () => {
+  it('says so when nothing links here yet', async () => {
+    await renderView();
+    fireEvent.click(screen.getByRole('tab', { name: /Backlinks/ }));
+    expect(screen.getByText('No backlinks yet')).toBeInTheDocument();
+  });
 });

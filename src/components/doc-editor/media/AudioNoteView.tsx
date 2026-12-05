@@ -10,6 +10,7 @@ import { useRecorder } from './useRecorder';
 import { MediaMeta } from './MediaMeta';
 import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
+import { EmptyState } from '../../ui/EmptyState';
 
 function Waveform({ bars, progress, onSeek }: { bars: number[]; progress: number; onSeek?: (ratio: number) => void }): ReactElement {
   return (
@@ -147,17 +148,16 @@ export function AudioNoteView({ node, updateAttributes }: NodeViewProps): ReactE
     );
   } else {
     body = (
-      <div className="media-empty">
-        <span className="media-empty__ic"><Mic size={18} /></span>
-        <div className="media-empty__txt">
-          <strong>{attachmentId ? 'Audio not found' : 'Audio note'}</strong>
-          <span>{error ?? 'Record a voice memo, or import an audio file.'}</span>
-        </div>
-        <Button variant="danger" size="sm" leadingIcon={<Mic size={14} />} onClick={() => void record()}>Record</Button>
-        <IconButton label="Import audio file" onClick={() => input.current?.click()}><Upload size={14} /></IconButton>
+      <>
+        <EmptyState framed icon={<Mic />} title={attachmentId ? 'Audio not found' : 'Audio note'}
+          hint={error ?? 'Record a voice memo, or import an audio file.'}
+          action={<>
+            <Button variant="danger" size="sm" leadingIcon={<Mic size={14} />} onClick={() => void record()}>Record</Button>
+            <IconButton size="sm" label="Import audio file" onClick={() => input.current?.click()}><Upload size={14} /></IconButton>
+          </>} />
         <input ref={input} type="file" accept="audio/*" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void save(f, f.name); e.target.value = ''; }} />
-      </div>
+      </>
     );
   }
   return <NodeViewWrapper className="media-block" contentEditable={false}>{body}</NodeViewWrapper>;

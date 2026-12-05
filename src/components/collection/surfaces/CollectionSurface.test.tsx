@@ -278,7 +278,7 @@ describe('CollectionSurface — grouped render', () => {
 // ── Test: (c) empty rows → empty state ───────────────────────────────────────
 
 describe('CollectionSurface — empty state', () => {
-  it('renders .app-empty when rows is empty', () => {
+  it('renders the empty state when rows is empty', () => {
     const view: ViewDef = { id: 'v-e', name: 'List', surface: 'list' };
     const { container } = render(
       <CollectionSurface
@@ -289,7 +289,7 @@ describe('CollectionSurface — empty state', () => {
         today={today}
       />
     );
-    expect(container.querySelector('.app-empty')).toBeInTheDocument();
+    expect(container.querySelector('.an-empty')).toBeInTheDocument();
   });
 
   it('shows a calm message in the empty state', () => {
@@ -317,6 +317,6 @@ describe('CollectionSurface — empty state', () => {
         today={today}
       />
     );
-    expect(container.querySelector('.app-empty')).not.toBeInTheDocument();
+    expect(container.querySelector('.an-empty')).not.toBeInTheDocument();
   });
 });

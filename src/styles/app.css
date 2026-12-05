@@ -414,7 +414,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-progress { width: 120px; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
 .app-progress span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 .app-progress__n { font: var(--text-xs) var(--font-mono); color: var(--text-secondary); }
-.app-empty { color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); padding: 12px 0; }
 
 /* Grouped collection sections */
 .app-group { margin-bottom: var(--space-4); }
@@ -602,7 +601,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-palette__ty { flex: none; font-size: var(--text-2xs); color: var(--text-tertiary); }
 /* A template row's title preview and Default: unlike the type name, kept on the chosen row — it is what Enter makes. */
 .app-palette__meta { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-2xs); color: var(--text-tertiary); }
-.app-palette__empty { padding: 14px 12px; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); }
+.an-empty.app-palette__empty { padding: var(--space-2) var(--space-3); } /* an EmptyState in a picker list: the rows' inset */
 .app-palette__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-palette__back:hover { background: var(--surface-hover); }
 .app-palette__back:hover svg { color: var(--text-primary); }
@@ -1150,23 +1149,15 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-hints { display: flex; justify-content: center; gap: 18px; padding-top: 6px;
   color: var(--text-tertiary); font: var(--text-2xs) var(--font-sans); }
 .ibx-hints .h { display: inline-flex; align-items: center; gap: 5px; }
-/* Zero state: one centred recipe for any empty page or list (icon disc, title, hint, optional action) */
-.zero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 72px 0 48px; text-align: center; }
-.zero__ic { width: 44px; height: 44px; margin-bottom: 6px; border-radius: var(--radius-round); background: var(--surface-sunken); color: var(--text-tertiary);
-  display: inline-flex; align-items: center; justify-content: center; }
-.zero__ic--done { background: var(--status-success-soft); color: var(--status-success); }
-/* The last capture was just filed: the app's one celebratory moment. */
-.zero--cleared .zero__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
-.zero--cleared .zero__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
-.zero--cleared .zero__t { animation: zero-rise var(--dur-slow) var(--ease-out) 180ms both; }
-.zero--cleared .zero__s { animation: zero-rise var(--dur-slow) var(--ease-out) 240ms both; }
+/* Inbox zero (an EmptyState): the last capture was just filed, the app's one celebratory moment. */
+.ibx-zero--cleared .an-empty__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
+.ibx-zero--cleared .an-empty__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
+.ibx-zero--cleared .an-empty__title { animation: zero-rise var(--dur-slow) var(--ease-out) 180ms both; }
+.ibx-zero--cleared .an-empty__hint { animation: zero-rise var(--dur-slow) var(--ease-out) 240ms both; }
 @keyframes zero-pop { from { opacity: 0; transform: scale(.6); } }
 @keyframes zero-fade { from { opacity: 0; } }
 @keyframes zero-draw { from { stroke-dashoffset: 23; } }
 @keyframes zero-rise { from { opacity: 0; transform: translateY(var(--enter-y)); } }
-.zero__t { font: var(--weight-semibold) var(--text-lg) var(--font-display); color: var(--text-primary); }
-.zero__s { font: var(--text-sm) var(--font-sans); color: var(--text-tertiary); max-width: 36ch; }
-.zero > .an-btn { margin-top: var(--space-2); }
 
 /* picker width override */
 .ibx-picker { width: 400px; }
@@ -1181,8 +1172,8 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 @media (prefers-reduced-motion: reduce) {
   .reminders-intro { animation: none; }
   .ibx-item--leave { transition: none; }
-  .zero--cleared .zero__ic { animation-name: zero-fade; }
-  .zero--cleared .zero__ic path { animation: none; }
+  .ibx-zero--cleared .an-empty__ic { animation-name: zero-fade; }
+  .ibx-zero--cleared .an-empty__ic path { animation: none; }
 }
 
 /* ============================================================================

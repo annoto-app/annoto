@@ -36,6 +36,10 @@ the date field in the top bar jumps to the week of any day.
   this device keeps. Daily notes, Meeting notes and captures still in the Inbox are not counted
   here.
 
+A section with nothing in it says so in one line. A week with nothing at all (no to-do dated, no
+meeting, no note made or changed) shows **A quiet week** instead of four empty sections, with **Go to
+this week** when it is another week.
+
 The review reads only what the workspace already holds, so it stays quick on a large one: the
 to-dos Annoto already lists, the week's seven calendar days, the version history's save times, and
 the week's meeting notes.

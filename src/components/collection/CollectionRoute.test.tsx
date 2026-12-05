@@ -43,6 +43,6 @@ describe('CollectionRoute', () => {
   it('shows a graceful empty state when the def id is unknown', async () => {
     const store = await setup();
     renderRoute(store, 'q:does-not-exist');
-    expect(screen.getByText('Collection not found.')).toBeInTheDocument();
+    expect(screen.getByText('Collection not found')).toBeInTheDocument();
   });
 });

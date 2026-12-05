@@ -31,7 +31,6 @@
 .review-sec { padding: var(--space-5) 0 0; margin: var(--space-5) 0 0; border-top: 1px solid var(--border-subtle); }
 .review-head + .review-sec { border-top: 0; margin-top: 0; padding-top: 0; }
 .review-sec__h { display: flex; align-items: baseline; margin-bottom: var(--space-3); }
-.review-quiet { margin: 0; font: var(--type-ui); color: var(--text-tertiary); }
 .review-group + .review-group { margin-top: var(--space-4); }
 .review-group .app-carry { padding-block: 3px; }
 .review-group .home-more { align-self: flex-start; margin-left: 0; }

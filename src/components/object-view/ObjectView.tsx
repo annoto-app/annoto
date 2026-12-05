@@ -19,12 +19,14 @@ import { DailyTasks } from '../day/DailyTasks';
 import { TagBar } from './TagBar';
 import { useTagRows } from '../tag/useTagRows';
 import { Tabs } from '../ui/Tabs';
+import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { ObjectActions } from './ObjectActions';
 import { ViewShell } from '../shell/ViewShell';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { useIsWebBuild } from '../../stores/syncController';
 import { useExportObject } from '../export/useExportObject';
-import { CalendarDays, Plus } from '../../lib/icons/ui';
+import { CalendarDays, Link2, List, Plus } from '../../lib/icons/ui';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { formatDayLong } from '../../lib/date/day';
@@ -193,6 +195,7 @@ export function ObjectView({ target }: ObjectViewProps) {
   }
 
   const propCount = type?.properties.length ?? 0;
+  const openTypeSettings = () => openTarget({ kind: 'settings', section: 'types' });
   const tabs = [
     { id: 'content', label: 'Content' },
     { id: 'props', label: 'Properties', count: propCount || undefined },
@@ -259,17 +262,20 @@ export function ObjectView({ target }: ObjectViewProps) {
         {tab === 'props' && (
           <>
             <PropertyPanel object={active} />
-            {propCount === 0 && (
-              <p className="app-empty">This type has no properties yet.</p>
+            {propCount === 0 ? (
+              <EmptyState icon={<List />} title="No properties yet"
+                hint={type ? `Properties belong to the type, so every ${type.name} shares them.` : undefined}
+                action={<Button variant="secondary" size="sm" leadingIcon={<Plus size={14} />} onClick={openTypeSettings}>Add property</Button>} />
+            ) : (
+              <button type="button" className="app-add-prop" onClick={openTypeSettings}>
+                <Plus size={14} aria-hidden="true" /> Add property
+              </button>
             )}
-            <button type="button" className="app-add-prop" onClick={() => openTarget({ kind: 'settings', section: 'types' })}>
-              <Plus size={14} aria-hidden="true" /> Add property
-            </button>
           </>
         )}
         {tab === 'links' && (
           <>
-            <LinkedReferences />
+            <LinkedReferences empty={<EmptyState icon={<Link2 />} title="No backlinks yet" hint="Type [[ in another note and pick this one: the link shows here." />} />
             <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
           </>
         )}

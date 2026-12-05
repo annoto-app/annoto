@@ -27,6 +27,7 @@ import { fieldTarget } from '../../lib/dictation/targets';
 import { useDictationSelector, useDictationStoreApi } from '../../stores/DictationContext';
 import { shortcutLabel } from '../settings/keys';
 import { Kbd } from '../ui/Kbd';
+import { EmptyState } from '../ui/EmptyState';
 
 /** ask: Ask your notes, the answer over the notes it came from. */
 export type PaletteView = 'search' | 'create' | 'template' | 'ask';
@@ -354,7 +355,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
           {sections.map((sec) => (
             <div key={sec.label} role="group" aria-label={sec.label}>
               <div className="app-palette__sec">{sec.label}</div>
-              {sec.entries.length === 0 && sec.empty ? <div className="app-palette__empty">{sec.empty}</div> : null}
+              {sec.entries.length === 0 && sec.empty ? <EmptyState className="app-palette__empty" role="status" icon={<Search />} title={sec.empty} /> : null}
               {sec.entries.map((entry) => {
                 const i = flat.indexOf(entry);
                 return (
