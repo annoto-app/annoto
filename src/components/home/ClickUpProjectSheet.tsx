@@ -5,6 +5,8 @@ import { initials } from '../../lib/home/waiting';
 import { sourceLabel } from '../../lib/feed/syncLabel';
 import { WaitTime } from './WaitingSection';
 import { useNow } from './useNow';
+import { EmptyState } from '../ui/EmptyState';
+import { CheckSquare } from '../../lib/icons/ui';
 
 interface Props {
   project: FeedItem;
@@ -90,7 +92,7 @@ export function ClickUpProjectSheet({ project, waiting, openExternal, onTrack }:
             </li>
           ))}
         </ul>
-      ) : <p className="home-quiet">Its open tasks show after the next refresh.</p>}
+      ) : <EmptyState icon={<CheckSquare />} title="No open tasks yet" hint="They show after the next refresh." />}
       <div className="home-plist__foot">
         {more > 0 ? <span>+{more} more in {tracker}</span> : null}
         {onTrack ? <button type="button" className="home-link" disabled={creating} onClick={() => void track()}>Track in Annoto</button> : null}

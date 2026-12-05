@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Check, FileText } from '../../lib/icons/ui';
+import { Plus, Check, FileText, Search } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -14,6 +14,7 @@ import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
 import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
 import { Kbd } from '../ui/Kbd';
+import { EmptyState } from '../ui/EmptyState';
 
 // ── Picker palette (type / link) ─────────────────────────────────────────────
 interface PickerOption {
@@ -102,7 +103,7 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
             </button>
           ))}
           {options.length === 0 && (
-            <div className="app-palette__empty">No objects found</div>
+            <EmptyState className="app-palette__empty" role="status" icon={<Search />} title="No objects match" />
           )}
         </div>
         <div className="app-palette__foot">
@@ -341,11 +342,8 @@ export function InboxView(): React.ReactElement {
 
         {/* Item list or inbox-zero */}
         {inboxObjects.length === 0 ? (
-          <div className={cleared ? 'zero zero--cleared' : 'zero'}>
-            <span className="zero__ic zero__ic--done"><Check size={20} aria-hidden="true" /></span>
-            <div className="zero__t">Inbox zero</div>
-            <div className="zero__s">Everything is filed. New captures from {shortcutLabel('search')} and shares land here.</div>
-          </div>
+          <EmptyState size="page" tone="success" className={cleared ? 'ibx-zero--cleared' : undefined} icon={<Check />}
+            title="Inbox zero" hint={`Everything is filed. New captures from ${shortcutLabel('search')} and shares land here.`} />
         ) : (
           <div className="ibx-list">
             {inboxObjects.map((it, i) => {

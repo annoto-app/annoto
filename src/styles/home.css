@@ -56,7 +56,6 @@
 .home-chip--late { background: var(--status-danger-soft); color: var(--status-danger); }
 .home-chip--project { background: var(--type-orange-soft); color: var(--type-orange-solid); }
 .home-more { margin: var(--space-1) 0 0 var(--space-2); padding: 0; border: 0; background: none; font: var(--text-xs) var(--font-sans); color: var(--text-link); cursor: pointer; border-radius: var(--radius-sm); }
-.home-quiet { margin: 0; padding: var(--space-1) var(--space-2); font: var(--text-sm) var(--font-sans); color: var(--text-tertiary); }
 /* A link inside a sentence: the sentence's own colour with a quiet underline, the link colour on hover. */
 .home-textlink { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline 1px color-mix(in oklch, currentColor 35%, transparent); text-underline-offset: 3px; border-radius: var(--radius-sm); transition: color var(--dur-fast) var(--ease-standard), text-decoration-color var(--dur-fast) var(--ease-standard); }
 .home-textlink:hover { color: var(--text-link); text-decoration-color: currentColor; }
@@ -76,10 +75,6 @@
 .home-sync__details summary { width: max-content; cursor: pointer; }
 .home-sync__details pre { margin: var(--space-2) 0 0; padding: var(--space-3); max-height: 12rem; overflow: auto; white-space: pre-wrap; border-radius: var(--radius-md); background: var(--surface-sunken); font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); }
 
-.home-empty { padding: var(--space-4) var(--space-5); border: 1px dashed var(--border-default); border-radius: var(--radius-lg); }
-.home-empty__title { margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-sans); }
-.home-empty__text { margin: 0; max-width: 60ch; font: var(--text-xs)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
-.home-empty__cta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* One line per person; actions float over the line on hover/focus instead of taking a line. */
 .home-person__line {

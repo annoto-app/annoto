@@ -7,6 +7,7 @@ import { takePendingFile } from '../../../lib/media/pending';
 import { primeAttachmentUrl, useAttachmentUrl } from './useAttachmentUrl';
 import { MediaMeta } from './MediaMeta';
 import { Button } from '../../ui/Button';
+import { EmptyState } from '../../ui/EmptyState';
 
 /**
  * Image block. Empty → "choose a file, or paste / drop one"; a pasted/dropped
@@ -57,16 +58,13 @@ export function ImageView({ node, updateAttributes }: NodeViewProps): ReactEleme
       ) : attachmentId && saved.status === 'loading' ? (
         <div className="media-image media-image--loading" aria-label="Loading image" />
       ) : (
-        <div className="media-empty">
-          <span className="media-empty__ic"><ImageIcon size={18} /></span>
-          <div className="media-empty__txt">
-            <strong>{attachmentId ? 'Image not found' : 'Add an image'}</strong>
-            <span>{error ?? 'Choose a file, or paste / drop one into the note.'}</span>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>Choose image</Button>
+        <>
+          <EmptyState framed icon={<ImageIcon />} title={attachmentId ? 'Image not found' : 'Add an image'}
+            hint={error ?? 'Choose a file, or paste or drop one into the note.'}
+            action={<Button variant="secondary" size="sm" onClick={() => input.current?.click()}>Choose image</Button>} />
           <input ref={input} type="file" accept="image/*" hidden
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void save(f); e.target.value = ''; }} />
-        </div>
+        </>
       )}
     </NodeViewWrapper>
   );

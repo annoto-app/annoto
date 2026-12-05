@@ -6,6 +6,8 @@ import { findProjectType, type ProjectGroup, type ProjectRow } from '../../lib/h
 import { createProjectFromClickUp } from '../../lib/home/createProject';
 import { addStarterTypes } from '../../lib/onboarding/onboarding';
 import { useCreateObject } from '../search/useCreateObject';
+import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { ClickUpProjectSheet } from './ClickUpProjectSheet';
 
 const PROJECT_CAP = 8;
@@ -74,7 +76,7 @@ function Empty(): ReactElement {
   const { create } = useCreateObject();
   const projectTypeId = useWorkspaceSelector((s) => findProjectType(s.objectTypes)?.id ?? null);
   const hasProjects = useWorkspaceSelector((s) => projectTypeId !== null && s.objects.some((o) => o.typeId === projectTypeId));
-  const line = useRef<HTMLParagraphElement>(null);
+  const line = useRef<HTMLDivElement>(null);
   const addType = async () => {
     const fromKeyboard = line.current?.contains(document.activeElement) ?? false;
     await addStarterTypes(ws, ['project']);
@@ -82,12 +84,18 @@ function Empty(): ReactElement {
     if (fromKeyboard) requestAnimationFrame(() => line.current?.querySelector('button')?.focus());
   };
   if (!projectTypeId) {
-    return <p ref={line} className="home-quiet"><button type="button" className="home-textlink" onClick={() => void addType()}>Add a Project type</button> to see the projects you are working on.</p>;
+    return (
+      <EmptyState ref={line} icon={<Box />} title="No Project type yet" hint="Add one to see the projects you are working on."
+        action={<Button variant="secondary" size="sm" onClick={() => void addType()}>Add a Project type</Button>} />
+    );
   }
   if (!hasProjects) {
-    return <p ref={line} className="home-quiet">No projects yet · <button type="button" className="home-textlink" onClick={() => void create(projectTypeId, '', 'replace')}>New project</button></p>;
+    return (
+      <EmptyState ref={line} icon={<Box />} title="No projects yet"
+        action={<Button variant="secondary" size="sm" onClick={() => void create(projectTypeId, '', 'replace')}>New project</Button>} />
+    );
   }
-  return <p className="home-quiet">No project moved in the last 14 days.</p>;
+  return <EmptyState icon={<Box />} title="No project moved in the last 14 days" />;
 }
 
 /** "Projects in motion" (LifeOS spec §4.4, compact): one line each — name, what's next, one number. */

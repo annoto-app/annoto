@@ -4,6 +4,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { CollectionEmbed } from '../collection/CollectionEmbed';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { AlertTriangle } from 'lucide-react';
 import { Search } from '../../lib/icons/ui';
 import type { CollectionDef } from '../../lib/collections/types';
@@ -90,8 +91,8 @@ export function QueryEmbedNodeView({ node, updateAttributes }: NodeViewProps): R
   } else if (!def) {
     body = (
       <div className="query-embed">
-        <p className="muted">Collection not found.</p>
-        <Button variant="ghost" size="sm" onClick={() => updateAttributes({ queryId: null })}>Change</Button>
+        <EmptyState framed icon={<Search />} title="Collection not found" hint="It may have been deleted. Pick another one to show here."
+          action={<Button variant="secondary" size="sm" onClick={() => updateAttributes({ queryId: null })}>Change</Button>} />
       </div>
     );
   } else {

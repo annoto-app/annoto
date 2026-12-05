@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type DragEvent, type ReactElement } from 
 import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
-import { SurfaceCheck, DueBadge } from './SurfaceBits';
+import { SurfaceCheck, DueBadge, SurfaceEmpty } from './SurfaceBits';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
@@ -153,7 +153,7 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
   const groups = groupRowsByProp(rows, effectiveProp, lookups);
 
   if (groups.length === 0) {
-    return <p className="muted">No items to display.</p>;
+    return <SurfaceEmpty />;
   }
 
   return (

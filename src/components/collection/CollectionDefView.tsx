@@ -6,6 +6,7 @@ import { useNav } from '../../stores/NavContext';
 import { ViewShell } from '../shell/ViewShell';
 import { Tabs } from '../ui/Tabs';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
 import { QPopButton } from './QPopButton';
 import { SortBody, GroupBody } from './QueryControls';
@@ -346,18 +347,13 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
 
         {rows.length === 0 ? (
           ruleCount > 0 ? (
-            <div className="zero">
-              <span className="zero__ic"><SearchX size={20} aria-hidden="true" /></span>
-              <div className="zero__t">No items match this filter</div>
+            <EmptyState size="page" icon={<SearchX />} title="No items match this filter" action={
               <Button variant="secondary" size="sm" onClick={() => onFilter(() => ({ id: 'g', op: 'and', rules: [] }))}>
                 Clear filters
               </Button>
-            </div>
+            } />
           ) : (
-            <div className="zero">
-              <span className="zero__ic"><Inbox size={20} aria-hidden="true" /></span>
-              <div className="zero__t">This collection is empty</div>
-            </div>
+            <EmptyState size="page" icon={<Inbox />} title="This collection is empty" hint="Objects that match its rules show here." />
           )
         ) : (
           view && (

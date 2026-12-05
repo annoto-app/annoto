@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { AtSign, Mail, MessageSquare, Plug, RefreshCw } from 'lucide-react';
+import { AtSign, Mail, MessageSquare, Plug, RefreshCw, UserCheck } from 'lucide-react';
 import { Hash } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
 import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { useIsWebBuild } from '../../stores/syncController';
@@ -186,47 +187,40 @@ interface EmptyProps {
 function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, onNotNow, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
   const later = <Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button>;
   if (notNow && !refreshCommand) {
+    // Parked by "Not now": the same line, unframed, with one way back.
     return web
-      ? <p className="home-quiet">Connect an AI in the desktop app to see who is waiting on you.</p>
-      : <p className="home-quiet"><button type="button" className="home-textlink" onClick={onConnect}>Connect an AI</button> to see who is waiting on you.</p>;
+      ? <EmptyState icon={<Plug />} title="Connect an AI in the desktop app to see who is waiting on you" />
+      : <EmptyState data-home-later="" icon={<Plug />} title="Connect an AI to see who is waiting on you"
+          action={<Button variant="ghost" size="sm" onClick={onConnect}>Connect an AI</Button>} />;
   }
   if (web) {
     return (
-      <div className="home-empty">
-        <p className="home-empty__title">Connect an AI in the desktop app to see who is waiting on you</p>
-        <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and writes this list through the desktop app. What it lists there shows here too.</p>
-        <div className="home-empty__cta">{later}</div>
-      </div>
+      <EmptyState framed data-home-setup="" icon={<Plug />} title="Connect an AI in the desktop app to see who is waiting on you"
+        hint="Your AI writes this list through the desktop app from the chat, email and task tracker you connect. It shows here too." action={later} />
     );
   }
   if (refreshCommand) {
     return (
-      <div className="home-empty">
-        <p className="home-empty__title">Ready to ask {aiName(refreshCommand)}</p>
-        <p className="home-empty__text">Annoto asks it while this window is open, at most every {intervalMin} minutes, and lists here who is waiting on you.</p>
-        <div className="home-empty__cta"><Button variant="primary" size="sm" onClick={onRefresh}>Refresh now</Button></div>
-      </div>
+      <EmptyState framed data-home-setup="" icon={<RefreshCw />} title={`Ready to ask ${aiName(refreshCommand)}`}
+        hint={`Annoto asks it while this window is open, at most every ${intervalMin} minutes.`}
+        action={<Button variant="primary" size="sm" onClick={onRefresh}>Refresh now</Button>} />
     );
   }
   if (claudePath) {
     return (
-      <div className="home-empty">
-        <p className="home-empty__title">See who is waiting on you with Claude Code</p>
-        <p className="home-empty__text">Annoto asks Claude Code, with your own Slack, Gmail and ClickUp connectors, while this window is open. It can read those sources and fill this page; it cannot read your notes.</p>
-        <div className="home-empty__cta">
+      <EmptyState framed data-home-setup="" icon={<Plug />} title="See who is waiting on you with Claude Code"
+        hint="Annoto asks it with your own Slack, Gmail and ClickUp connectors while this window is open. It cannot read your notes."
+        action={<>
           <Button variant="primary" size="sm" onClick={onUseClaude}>Use Claude Code</Button>
           <Button variant="secondary" size="sm" onClick={onConnect}>Other AI…</Button>
           {later}
-        </div>
-      </div>
+        </>} />
     );
   }
   return (
-    <div className="home-empty">
-      <p className="home-empty__title">Connect an AI to see who is waiting on you</p>
-      <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and lists the people waiting on you, your active tasks and projects.</p>
-      <div className="home-empty__cta"><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button>{later}</div>
-    </div>
+    <EmptyState framed data-home-setup="" icon={<Plug />} title="Connect an AI to see who is waiting on you"
+      hint="It reads the chat, email and task tracker you connect, and lists who is waiting on you, your tasks and projects."
+      action={<><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button>{later}</>} />
   );
 }
 
@@ -264,11 +258,11 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   const [notNow, setNotNow] = useState(readNotNow);
   const section = useRef<HTMLElement>(null);
   const sayNotNow = () => {
-    // From the keyboard, focus goes on to the quiet line's link rather than off the page.
-    const fromCard = section.current?.querySelector('.home-empty')?.contains(document.activeElement) ?? false;
+    // From the keyboard, focus goes on to the parked line's button rather than off the page.
+    const fromCard = section.current?.querySelector('[data-home-setup]')?.contains(document.activeElement) ?? false;
     setNotNow(true);
     try { localStorage.setItem(NOT_NOW_KEY, '1'); } catch { /* storage blocked: the line holds until the app closes */ }
-    if (fromCard) requestAnimationFrame(() => section.current?.querySelector<HTMLElement>('.home-quiet .home-textlink')?.focus());
+    if (fromCard) requestAnimationFrame(() => section.current?.querySelector<HTMLElement>('[data-home-later] button')?.focus());
   };
   // Seconds while a run is going, so its elapsed time visibly moves.
   const now = useNow(refresh.state === 'running' ? RUNNING_TICK_MS : TICK_MS);
@@ -321,7 +315,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
           onConnect={onConnect}
         />
       ) : rows.length === 0 && syncs.length > 0 ? (
-        <p className="home-quiet">Nobody is waiting on you.</p>
+        <EmptyState icon={<UserCheck />} title="Nobody is waiting on you" />
       ) : null}
 
       {rows.length > 0 ? (
