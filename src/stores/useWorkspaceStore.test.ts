@@ -176,9 +176,10 @@ describe('workspace store', () => {
   it('FTS search finds an object whose body contains a wikilink label (#40)', async () => {
     const { store } = await freshStore();
     const target = await store.getState().createObject(store.getState().pageTypeId);
+    await store.getState().renameObject(target, 'Zephyrine');
     const host = await store.getState().createObject(store.getState().pageTypeId);
     await store.getState().loadObjects();
-    // Host's body references the target only as an inline wikilink labelled "Zephyrine".
+    // Host's body references the target only as an inline wikilink, which shows the target's title "Zephyrine".
     await store.getState().saveDoc(host, wikilinkDoc(target, 'Zephyrine'));
     await store.getState().runSearch('Zephyrine');
     expect(store.getState().searchResults.map((h) => h.objectId)).toContain(host);

@@ -7,6 +7,8 @@ import { richDocExtensions } from '../../lib/editor/extensions';
 import { fromEditorDoc, toEditorDoc } from '../../lib/editor/unknownContent';
 import { createSlashCommand } from './SlashCommand';
 import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
+import { createTagSuggestion } from './TagSuggestion';
+import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
@@ -52,6 +54,10 @@ export interface DocEditorProps {
   outline?: boolean;
   /** The view's main note: ⌘F finds in it. */
   findable?: boolean;
+  /** `#` autocomplete: the tag rows for what was typed. Omit (with `onTag`) where there is no object to tag. */
+  onSuggestTags?: (typed: string) => TagRow[];
+  /** Tag the object being edited, from the `#` menu. */
+  onTag?: (name: string) => void;
 }
 
 /**
@@ -60,7 +66,7 @@ export interface DocEditorProps {
  * debounced and flushed on blur/unmount. Pure component: store wiring (load /
  * save / toggleTodo / derived data) lands in Phase 2b.
  */
-export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext, outline, findable = false }: DocEditorProps): ReactElement {
+export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext, outline, findable = false, onSuggestTags, onTag }: DocEditorProps): ReactElement {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bind to the object this editor was MOUNTED for; never re-read it. A flush after
   // navigation must still attribute the save to this object, not the active one.
@@ -86,6 +92,8 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
   const allTypesRef = useRef(objectTypes);
   const templatesRef = useRef(templates);
   const templateContextRef = useRef(templateContext);
+  const suggestTagsRef = useRef(onSuggestTags);
+  const tagRef = useRef(onTag);
   useEffect(() => {
     onChangeRef.current = onChange;
     searchRef.current = onSearchObjects;
@@ -94,6 +102,8 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     allTypesRef.current = objectTypes;
     templatesRef.current = templates;
     templateContextRef.current = templateContext;
+    suggestTagsRef.current = onSuggestTags;
+    tagRef.current = onTag;
   });
 
   const editor = useEditor({
@@ -126,6 +136,11 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       FindInDoc,
       // Which headings are folded is this device's, per note (never the note's content).
       Folding.configure({ noteId: objectId }),
+      // eslint-disable-next-line react-hooks/refs
+      createTagSuggestion({
+        getRows: (q) => (suggestTagsRef.current && tagRef.current ? suggestTagsRef.current(q) : null),
+        onTag: (name) => tagRef.current?.(name),
+      }),
     ],
     content,
     onUpdate: ({ editor: ed, transaction }) => {

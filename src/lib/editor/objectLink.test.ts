@@ -27,7 +27,7 @@ describe('objectLink', () => {
     const el = document.createElement('div');
     el.innerHTML = `<p>${objectLink('obj-1', 'Q4 <review>').html}</p>`;
     const doc = PMDOMParser.fromSchema(schema).parse(el).toJSON() as { content: { content: { type: string; attrs?: unknown }[] }[] };
-    expect(doc.content[0].content[0]).toEqual({ type: 'wikilink', attrs: { targetId: 'obj-1', label: 'Q4 <review>' } });
+    expect(doc.content[0].content[0]).toEqual({ type: 'wikilink', attrs: { targetId: 'obj-1', label: 'Q4 <review>', alias: null } });
   });
 });
 

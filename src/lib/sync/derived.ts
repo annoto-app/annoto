@@ -4,7 +4,7 @@ import type { Repos } from '../db/index';
 import type { SqlClient } from '../db/SqlClient';
 import type { ObjectType } from '../../types/domain';
 import { docPlainText } from '../editor/doc';
-import { extractLinkEdges } from '../editor/wikilink';
+import { extractLinkEdges, withLiveLabels } from '../editor/wikilink';
 import { extractRelations } from '../types/objectRelations';
 import { relinkRestored } from '../db/relinkRestored';
 import type { AppliedChange } from './apply';
@@ -66,6 +66,8 @@ export async function rebuildDerived(repos: Repos, changes: AppliedChange[], db?
   const arrived = new Set(changes.filter((c) => c.tbl === 'objects').map((c) => String(c.pk[0])));
   const ids = new Set(changes.filter((c) => OBJECT_TABLES.has(c.tbl)).map((c) => String(c.pk[0])));
   for (const [source, targets] of pending) if (targets.some((t) => arrived.has(t))) ids.add(source);
+  // An object's row may bring a new title: the objects linking to it show it in their search text.
+  for (const source of await repos.links.sourcesOf([...arrived])) ids.add(source);
   const types = new Map<string, ObjectType | null>();
   const next = new Map(pending);
   for (const id of ids) {
@@ -136,8 +138,9 @@ async function rebuildObject(
     return [];
   }
   const doc = await repos.objectDocs.get(id);
-  await repos.search.indexObject({ objectId: id, title: obj.title, body: doc ? docPlainText(doc) : '' });
   const linkTargets = extractLinkEdges(doc);
+  const titles = await repos.objects.titles(linkTargets);
+  await repos.search.indexObject({ objectId: id, title: obj.title, body: doc ? docPlainText(withLiveLabels(doc, (t) => titles.get(t))) : '' });
   if (!types.has(obj.typeId)) types.set(obj.typeId, await repos.objectTypes.findById(obj.typeId));
   const edges = extractRelations(types.get(obj.typeId)?.properties ?? [], obj.properties);
   const targets = [...new Set([...linkTargets, ...edges.map((e) => e.targetId)])];

@@ -1368,3 +1368,10 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 .sync-foot--busy .sync-foot__dot { background: var(--text-secondary); animation: sync-foot-pulse 1.2s ease-in-out infinite; }
 @keyframes sync-foot-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sync-foot--busy .sync-foot__dot { animation: none; } }
+
+/* Tag autocomplete (#12): the tag field's list sits under it; the editor's `#` list floats at the caret. */
+.tag-bar__field { position: relative; display: inline-flex; }
+.tag-bar__field .tag-suggest { top: calc(100% + 4px); left: 0; z-index: 60; }
+.tag-suggest__uses { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tag-merge-row { flex-wrap: wrap; }
+.tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }

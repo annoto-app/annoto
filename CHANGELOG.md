@@ -140,6 +140,11 @@ the phone run the version your server serves, so update the server image too
 - **Home without an AI**: Not now on the Connect AI card shrinks Waiting on you to one quiet line on
   this device, so the Home stays calm for people who keep their notes to themselves. The line still
   links to the setup, and the card comes back once an AI is set up.
+- **Tag suggestions.** The tag field lists existing tags as you type, the most used first, then
+  "Create tag". In a note, `#` opens the same list and tags the object.
+- **Link text of your own.** `[[Title|text]]` links to Title and shows "text"; a rename of Title
+  keeps it.
+- **Undo for a tag rename or merge**, for a few seconds after it.
 
 ### Changed
 
@@ -147,6 +152,10 @@ the phone run the version your server serves, so update the server image too
   export and the Home's Waiting on you each drew their own; now they share one. Two messages stack
   instead of one hiding the other, a message stays while the pointer is on it or a key moves into
   it, and screen readers read each one as it appears (an error at once).
+- **Links follow renames everywhere.** Search, backlink snippets and to-do text show a linked
+  object's title now, not the one it had when the link was made.
+- **Renaming a tag to the name of another tag merges them**, after the tag page asks. The page then
+  opens the tag merged into, as it does after Merge into.
 
 ### Fixed
 

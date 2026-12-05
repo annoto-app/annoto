@@ -1,8 +1,10 @@
-import type { SqlClient } from './SqlClient';
+import { selectIn, type SqlClient } from './SqlClient';
 import type { Backlink } from '../../types/domain';
 import { newId, nowIso } from './ids';
 import { createObjectDocRepo } from './ObjectDocRepo';
+import { createObjectRepo } from './ObjectRepo';
 import { backlinkMentions } from '../editor/doc';
+import { extractLinkEdges, withLiveLabels } from '../editor/wikilink';
 import { withWriteQueue } from './writeQueue';
 
 export interface LinkRepo {
@@ -13,10 +15,13 @@ export interface LinkRepo {
   /** One short text that changes when a doc is saved, added or removed, or a link is: what the Home's activity reads
    *  (docs' edit times and the links) is unchanged while it stays the same. */
   activityStamp(): Promise<string>;
+  /** The objects that link to any of `targetIds`, once each: those whose text shows a target's title. */
+  sourcesOf(targetIds: readonly string[]): Promise<string[]>;
 }
 
 export function createLinkRepo(db: SqlClient): LinkRepo {
   const docs = createObjectDocRepo(db);
+  const objects = createObjectRepo(db);
   return {
     async activityStamp() {
       // Each edit time in whole milliseconds (ROUND: a cast truncates, and float error would fold two neighbouring
@@ -26,6 +31,12 @@ export function createLinkRepo(db: SqlClient): LinkRepo {
         (SELECT COUNT(*) || ':' || IFNULL(SUM(CAST(ROUND((julianday(updated_at) - 2440587.5) * 86400000) AS INTEGER)), 0) FROM object_docs)
         || '/' || (SELECT COUNT(*) || ':' || IFNULL(SUM(rowid), 0) FROM links) AS stamp`);
       return row?.stamp ?? '';
+    },
+    async sourcesOf(targetIds) {
+      const rows = await selectIn<{ source_object_id: string }>(
+        db, 'SELECT DISTINCT source_object_id FROM links WHERE target_object_id IN (?)', [...new Set(targetIds)],
+      );
+      return [...new Set(rows.map((r) => r.source_object_id))];
     },
     async allEdges() {
       const rows = await db.select<{ source_object_id: string; target_object_id: string }>(
@@ -69,7 +80,10 @@ export function createLinkRepo(db: SqlClient): LinkRepo {
       );
       const out: Backlink[] = [];
       for (const r of rows) {
-        const doc = await docs.get(r.source_object_id);
+        const stored = await docs.get(r.source_object_id);
+        // Snippets show every link in the block by its target's title now, not the label it was saved with.
+        const titles = stored ? await objects.titles(extractLinkEdges(stored)) : new Map<string, string>();
+        const doc = stored ? withLiveLabels(stored, (id) => titles.get(id)) : null;
         const mentions = doc ? backlinkMentions(doc, targetObjectId) : [];
         out.push({
           sourceObjectId: r.source_object_id,

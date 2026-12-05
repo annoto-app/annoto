@@ -1,6 +1,7 @@
 import type { AnnotoObject, ObjectType, PropertyDef, ProseMirrorJSON } from '../../types/domain';
 import { dailyObjectId, newId } from '../db/ids';
 import { parseMarkdown, type MarkdownReadContext } from '../editor/markdown/parseMarkdown';
+import { wikilinkNodeJSON } from '../editor/wikilink';
 import { MAX_ATTACHMENT_BYTES } from '../media/media';
 import { readFrontMatter, type FrontMatterValue } from './frontMatter';
 import { NOTE_FILE, baseName, dirOf, extOf, isFileTarget, joinPath, mediaOf, stemOf } from './paths';
@@ -296,6 +297,11 @@ interface BodyDeps {
 }
 
 /** How a note's body resolves its links, files and tags. */
+/** A link to a note found by name; text other than its title is kept as the link's own text (an alias). */
+function linkTo(found: { ref: string; title: string }, text: string | null): ProseMirrorJSON {
+  return wikilinkNodeJSON(found.ref, found.title, text && text !== found.title ? text : null);
+}
+
 function bodyContext(h: Head, { findNote, fileFinder, files, warn, addTag }: BodyDeps): MarkdownReadContext {
   const fromDir = dirOf(h.path);
   const fileNode = (src: string, alt: string): ProseMirrorJSON | null => {
@@ -324,13 +330,13 @@ function bodyContext(h: Head, { findNote, fileFinder, files, warn, addTag }: Bod
       }
       return embed
         ? { type: 'objectEmbed', attrs: { objectId: found.ref } }
-        : { type: 'wikilink', attrs: { targetId: found.ref, label: alias ?? found.title } };
+        : linkTo(found, alias);
     },
     relativeLink(path, label) {
       if (extOf(path) && !NOTE_FILE.test(path)) { warn('otherFile', path); return null; }
       const found = findNote(path, fromDir);
       if (!found) { warn('missingLink', path); return null; }
-      return { type: 'wikilink', attrs: { targetId: found.ref, label: label || found.title } };
+      return linkTo(found, label);
     },
   };
 }

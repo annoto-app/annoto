@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
@@ -8,6 +8,8 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { TagView } from './TagView';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
@@ -109,6 +111,72 @@ describe('TagView', () => {
     fireEvent.click(screen.getByRole('button', { name: /^merge$/i }));
     await waitFor(() => {
       expect(store.getState().tags).toHaveLength(1);
+    });
+  });
+
+  describe('rename onto an existing tag', () => {
+    beforeEach(() => useToasts.setState({ toasts: [] }));
+    /** TagView for whatever tag is open, as MainPane does. */
+    function Routed() {
+      const { currentTarget } = useNav();
+      return currentTarget.kind === 'tag' ? <TagView target={currentTarget} /> : null;
+    }
+    async function renameTo(name: string) {
+      const ctx = await setupTwo();
+      render(<NavProvider initial={{ kind: 'tag', tagId: ctx.srcId }}><NavProbe /><WorkspaceProvider store={ctx.store}><Routed /><Toaster /></WorkspaceProvider></NavProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'Edit tag' }));
+      const input = screen.getByLabelText('Tag name');
+      fireEvent.change(input, { target: { value: name } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      return ctx;
+    }
+
+    it('asks first, then merges, opens the tag merged into, and offers Undo', async () => {
+      const { store, srcId, dstId } = await renameTo(' DESTINATION ');
+      const ask = await screen.findByRole('group', { name: /merge tags/i });
+      expect(ask).toHaveTextContent('#destination already exists. Merge #source into it? Its 1 object moves there.');
+      expect(store.getState().tags).toHaveLength(2); // nothing changes before the answer
+
+      fireEvent.click(within(ask).getByRole('button', { name: 'Merge' }));
+
+      await waitFor(() => expect(store.getState().tags.map((t) => t.id)).toEqual([dstId]));
+      await waitFor(() => expect(captured).toEqual({ kind: 'tag', tagId: dstId }));
+      const toast = (await screen.findByText('Merged #source into #destination')).closest('.an-toast') as HTMLElement;
+
+      fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+
+      await waitFor(() => expect(store.getState().tags.map((t) => t.name).sort()).toEqual(['destination', 'source']));
+      const restored = store.getState().tags.find((t) => t.name === 'source')!;
+      expect(restored.id).not.toBe(srcId);
+      await waitFor(() => expect(captured).toEqual({ kind: 'tag', tagId: restored.id }));
+    });
+
+    it('keeps both tags on Cancel', async () => {
+      const { store } = await renameTo('destination');
+      const ask = await screen.findByRole('group', { name: /merge tags/i });
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByRole('group', { name: /merge tags/i })).toBeNull();
+      expect(store.getState().tags.map((t) => t.name).sort()).toEqual(['destination', 'source']);
+    });
+
+    it('closes the question on Escape', async () => {
+      await renameTo('destination');
+      const ask = await screen.findByRole('group', { name: /merge tags/i });
+      fireEvent.keyDown(within(ask).getByRole('button', { name: 'Merge' }), { key: 'Escape' });
+      expect(screen.queryByRole('group', { name: /merge tags/i })).toBeNull();
+    });
+
+    it('drops a typed # from the new name', async () => {
+      const { store, srcId } = await renameTo('#origin');
+      await waitFor(() => expect(store.getState().tags.find((t) => t.id === srcId)?.name).toBe('origin'));
+    });
+
+    it('offers Undo after a plain rename', async () => {
+      const { store, srcId } = await renameTo('Origin');
+      const toast = (await screen.findByText('Renamed to #Origin')).closest('.an-toast') as HTMLElement;
+      fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(store.getState().tags.find((t) => t.id === srcId)?.name).toBe('source'));
+      await waitFor(() => expect(screen.queryByText('Renamed to #Origin')).toBeNull());
     });
   });
 });

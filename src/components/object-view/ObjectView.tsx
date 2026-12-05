@@ -16,6 +16,7 @@ import { TypePicker } from '../sidebar/TypePicker';
 import { DayStrip } from '../day/DayStrip';
 import { DailyTasks } from '../day/DailyTasks';
 import { TagBar } from './TagBar';
+import { useTagRows } from '../tag/useTagRows';
 import { Tabs } from '../ui/Tabs';
 import { ObjectActions } from './ObjectActions';
 import { ViewShell } from '../shell/ViewShell';
@@ -49,6 +50,8 @@ export function ObjectView({ target }: ObjectViewProps) {
   const saveDoc = useWorkspaceSelector((s) => s.saveDoc);
   const searchObjects = useWorkspaceSelector((s) => s.searchObjects);
   const createObjectTitled = useWorkspaceSelector((s) => s.createObjectTitled);
+  const addTag = useWorkspaceSelector((s) => s.addTag);
+  const suggestTags = useTagRows(target.objectId);
   const pageTypeId = useWorkspaceSelector((s) => s.pageTypeId);
   const { openTarget } = useNav();
   const { openInNewTab } = useLayout();
@@ -118,6 +121,8 @@ export function ObjectView({ target }: ObjectViewProps) {
                 templates={objectTypes.find((t) => t.id === active.typeId)?.templates?.templates}
                 templateContext={{ title: active.title, date: active.typeId === dailyNoteTypeId ? active.title : undefined }}
       outline
+      onSuggestTags={suggestTags}
+      onTag={(name) => void addTag(active.id, name)}
     />
   ) : null;
 

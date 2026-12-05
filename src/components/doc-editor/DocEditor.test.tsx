@@ -399,4 +399,44 @@ describe('DocEditor', () => {
     );
     expect(await screen.findByRole('button')).toBeInTheDocument();
   });
+
+  describe('# tags the object', () => {
+    const TAGS = [
+      { kind: 'tag' as const, tag: { id: 't1', name: 'design', color: null, createdAt: '' }, uses: 3 },
+      { kind: 'tag' as const, tag: { id: 't2', name: 'deep work', color: null, createdAt: '' }, uses: 1 },
+    ];
+    async function typeIn(text: string, props: Partial<Parameters<typeof DocEditor>[0]> = {}) {
+      const onTag = vi.fn();
+      const onSuggestTags = vi.fn((q: string) => [...TAGS.filter((r) => r.tag.name.includes(q)), ...(q ? [{ kind: 'create' as const, name: q }] : [])]);
+      await renderEditor(<DocEditor objectId="o1" doc={paragraph('Plan')} onChange={() => {}} onSuggestTags={onSuggestTags} onTag={onTag} {...props} />);
+      const pm = document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor };
+      pm.editor.commands.focus('end');
+      pm.editor.commands.insertContent(text);
+      return { pm, onTag, onSuggestTags };
+    }
+    const menu = () => document.querySelector('.tag-suggest');
+
+    it('opens a list of tags filtered by what follows #, and Enter tags the object', async () => {
+      const { pm, onTag } = await typeIn(' #de');
+      await waitFor(() => expect(menu()).not.toBeNull());
+      expect(within(menu() as HTMLElement).getAllByRole('option').map((o) => o.textContent)).toEqual(['design3↵', 'deep work1', 'Create tag de']);
+      fireEvent.keyDown(pm, { key: 'ArrowDown' });
+      fireEvent.keyDown(pm, { key: 'Enter' });
+      expect(onTag).toHaveBeenCalledWith('deep work');
+      expect(pm.editor.getText()).toBe('Plan ');
+    });
+
+    it('chooses nothing on a bare #, so Enter still starts a new line', async () => {
+      const { pm, onTag } = await typeIn(' #');
+      await waitFor(() => expect(menu()).not.toBeNull());
+      fireEvent.keyDown(pm, { key: 'Enter' });
+      expect(onTag).not.toHaveBeenCalled();
+    });
+
+    it('opens nothing where there is no object to tag', async () => {
+      await typeIn(' #de', { onTag: undefined, onSuggestTags: undefined });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(menu()).toBeNull();
+    });
+  });
 });

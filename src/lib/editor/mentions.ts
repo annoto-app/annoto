@@ -27,7 +27,7 @@ export function mentionPattern(title: string): RegExp | null {
   return new RegExp(`(?<![\\p{L}\\p{N}_])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}_])`, 'giu');
 }
 
-const inlineText = (n: PMNode): string => (n.type === 'text' ? n.text ?? '' : n.type === 'wikilink' ? String(n.attrs?.label ?? '') : '');
+const inlineText = (n: PMNode): string => (n.type === 'text' ? n.text ?? '' : n.type === 'wikilink' ? String(n.attrs?.alias || n.attrs?.label || '') : '');
 const linkable = (n: PMNode): boolean => n.type === 'text' && !n.marks?.some((m) => SKIP_MARKS.has(m.type));
 const isTextblock = (n: PMNode): boolean => (n.content ?? []).some((c) => c.type === 'text' || c.type === 'wikilink');
 

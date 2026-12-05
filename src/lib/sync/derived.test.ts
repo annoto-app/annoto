@@ -55,6 +55,21 @@ async function insertPoison(db: SqlClient, id = 'poison') {
 }
 
 describe('rebuildDerived', () => {
+  it('a pulled rename reindexes the objects that link to it, under the new title', async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    await insertObject(db, 'rome', 'Rome');
+    await insertObject(db, 'trip', 'Trip');
+    await db.execute("INSERT INTO object_docs(object_id, doc, updated_at) VALUES ('trip', ?, 't0')", [docLinkingTo('rome', 'travel')]);
+    await rebuildDerived(repos, [{ tbl: 'objects', pk: ['rome'] }, { tbl: 'objects', pk: ['trip'] }], db);
+
+    await db.execute("UPDATE objects SET title = 'Roma Città' WHERE id = 'rome'");
+    await rebuildDerived(repos, [{ tbl: 'objects', pk: ['rome'] }], db);
+
+    expect((await repos.search.search('Città')).map((h) => h.objectId).sort()).toEqual(['rome', 'trip']);
+  });
+
   it('an object whose rebuild throws is skipped: the others are indexed and the call resolves (N1)', async () => {
     const { b } = await setup();
     await insertObject(b.db, 'poison', 'Poison');

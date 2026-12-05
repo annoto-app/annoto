@@ -1,4 +1,4 @@
-import type { SqlClient } from './SqlClient';
+import { selectIn, type SqlClient } from './SqlClient';
 import type { AnnotoObject } from '../../types/domain';
 import { newId, nowIso } from './ids';
 
@@ -33,6 +33,8 @@ export function mapRow(r: ObjectRow): AnnotoObject {
 export interface ObjectRepo {
   findAll(): Promise<AnnotoObject[]>;
   findById(id: string): Promise<AnnotoObject | null>;
+  /** Titles of the objects among `ids` that exist here. */
+  titles(ids: readonly string[]): Promise<Map<string, string>>;
   searchByTitle(query: string, limit: number): Promise<AnnotoObject[]>;
   /** `createdAt`: when it was made elsewhere (an imported note); now when left out. */
   create(input: { id?: string; typeId: string; title?: string; inbox?: boolean; createdAt?: string }): Promise<AnnotoObject>;
@@ -58,6 +60,10 @@ export function createObjectRepo(db: SqlClient): ObjectRepo {
     async findById(id) {
       const rows = await db.select<ObjectRow>('SELECT * FROM objects WHERE id = ?', [id]);
       return rows.length ? mapRow(rows[0]) : null;
+    },
+    async titles(ids) {
+      const rows = await selectIn<{ id: string; title: string }>(db, 'SELECT id, title FROM objects WHERE id IN (?)', [...new Set(ids)]);
+      return new Map(rows.map((r) => [r.id, r.title]));
     },
     async searchByTitle(query, limit) {
       const rows = await db.select<ObjectRow>(
