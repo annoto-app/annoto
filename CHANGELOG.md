@@ -8,6 +8,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Outline**: a note with three headings or more lists them to the right of the text when the
+  window has room. Click one to jump there; the part you are reading is marked as you scroll.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,

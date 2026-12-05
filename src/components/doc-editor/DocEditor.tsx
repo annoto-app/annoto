@@ -9,6 +9,7 @@ import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
 import { createDateSuggestion } from './DateSuggestion';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
 import { BlockToolbar } from './BlockToolbar';
+import { NoteOutline } from './NoteOutline';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 
 const DEBOUNCE_MS = 300;
@@ -37,6 +38,8 @@ export interface DocEditorProps {
   templates?: ObjectTemplate[];
   /** Fills an inserted template's {{title}} and {{date}} (a daily note's day; else today). */
   templateContext?: { title: string; date?: string };
+  /** Show the note's headings beside the text when it is long and there is room (an object's note). */
+  outline?: boolean;
 }
 
 /**
@@ -45,7 +48,7 @@ export interface DocEditorProps {
  * debounced and flushed on blur/unmount. Pure component: store wiring (load /
  * save / toggleTodo / derived data) lands in Phase 2b.
  */
-export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext }: DocEditorProps): ReactElement {
+export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext, outline }: DocEditorProps): ReactElement {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bind to the object this editor was MOUNTED for; never re-read it. A flush after
   // navigation must still attribute the save to this object, not the active one.
@@ -205,6 +208,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       <EditorContent editor={editor} />
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}
+      {editor && outline && <NoteOutline editor={editor} container={wrapRef} />}
     </div>
   );
 }

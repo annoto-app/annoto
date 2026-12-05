@@ -115,6 +115,7 @@ export function ObjectView({ target }: ObjectViewProps) {
                 objectTypes={objectTypes}
                 templates={objectTypes.find((t) => t.id === active.typeId)?.templates?.templates}
                 templateContext={{ title: active.title, date: active.typeId === dailyNoteTypeId ? active.title : undefined }}
+      outline
     />
   ) : null;
 

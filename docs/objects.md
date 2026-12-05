@@ -36,7 +36,10 @@ objects by type, with how many each type has.
 An object page has three tabs:
 
 - **Content**: its tags, its properties and the note itself. Under the note, **Linked references**
-  shows every note that links here.
+  shows every note that links here. A note with three headings or more shows an **Outline** of
+  them to the right of the text, when the window has room: click a heading (or Tab to it and press
+  ↵) to jump there with the cursor on it. The heading of the part you are reading is marked as you
+  scroll.
 - **Properties**: the type's properties, to fill in.
 - **Backlinks**: the objects that link here, with how many.
 

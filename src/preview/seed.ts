@@ -59,7 +59,7 @@ export async function seedPreview(): Promise<void> {
   const reading = await make(pageTypeId, 'Reading list');
   const garden = await make(pageTypeId, 'Garden plan');
   const review = await make(pageTypeId, 'Weekly review');
-  await make(pageTypeId, 'Ideas for the offsite');
+  const offsite = await make(pageTypeId, 'Ideas for the offsite');
   await st().loadObjects();
 
   const set = (id: string, def: PropertyDef, v: string | number | string[]) => st().setPropertyValue(id, def.id, v);
@@ -115,6 +115,26 @@ export async function seedPreview(): Promise<void> {
     { type: 'bullets', items: ['Shipped the pricing page', 'Kept Friday afternoons free'] },
     { type: 'heading', level: 2, text: 'What to change', icon: 'history' },
     { type: 'tasks', items: [{ text: 'Send the quarterly report', due: day(0) }, { text: 'Book the offsite venue', due: day(-4) }] },
+  ]);
+  // Long enough to scroll, with headings: shows the note outline.
+  await write(offsite, [
+    { type: 'paragraph', text: 'Two days away from the office in spring, for the whole team. [[Maya Chen]] collects ideas until the end of the month.' },
+    { type: 'heading', level: 2, text: 'Where' },
+    { type: 'paragraph', text: 'Somewhere we can reach by train in under three hours, with one big room and a few small ones for breakouts.' },
+    { type: 'bullets', items: ['A farmhouse in the hills', 'A lake hotel with a meeting room', 'A city venue with good food nearby'] },
+    { type: 'heading', level: 2, text: 'Agenda' },
+    { type: 'heading', level: 3, text: 'Day one' },
+    { type: 'paragraph', text: 'Morning: where we are, what we shipped, what we learned. Afternoon: one long walk, then small groups on the hardest problem of the year.' },
+    { type: 'paragraph', text: 'Evening: dinner together, no talks.' },
+    { type: 'heading', level: 3, text: 'Day two' },
+    { type: 'paragraph', text: 'Plans for the next quarter, written by the groups from day one, then a short vote on what to start first.' },
+    { type: 'bullets', items: ['Each group gets twenty minutes', 'Questions after every plan', 'A written summary by the end of the week'] },
+    { type: 'heading', level: 2, text: 'Budget' },
+    { type: 'paragraph', text: 'Travel, two nights and meals for twelve people. Keep a margin for a second venue if the first one cancels.' },
+    { type: 'paragraph', text: 'Ask finance about the limit before booking anything.' },
+    { type: 'heading', level: 2, text: 'Open questions' },
+    { type: 'bullets', items: ['Do partners join the dinner?', 'Who runs the vote?', 'Do we need a facilitator for the groups?'] },
+    { type: 'paragraph', text: 'Sam Lee offered to book the train tickets once the place is set.' },
   ]);
   await write(sam, [{ type: 'paragraph', text: 'Prefers async updates. Working on [[Website relaunch]] and [[Kitchen renovation]].' }]);
 
