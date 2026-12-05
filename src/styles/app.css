@@ -580,7 +580,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .shortcut-sheet__search { flex: 1; display: flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-3); margin-left: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-app); color: var(--text-tertiary); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
 .shortcut-sheet__search:focus-within { border-color: var(--border-focus); box-shadow: var(--focus-halo); }
 .shortcut-sheet__search svg { flex: none; }
-.shortcut-sheet__search input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; font: var(--type-ui); color: var(--text-primary); caret-color: var(--accent); }
+.shortcut-sheet__search input { flex: 1; min-width: 0; appearance: none; border: 0; outline: 0; padding: 0; background: transparent; font: var(--type-ui); color: var(--text-primary); caret-color: var(--accent); }
 .shortcut-sheet__search input::placeholder { color: var(--text-tertiary); }
 .shortcut-sheet__search input::-webkit-search-cancel-button { display: none; }
 .shortcut-sheet__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-6) var(--space-5); columns: 2 320px; column-gap: var(--space-8); }
