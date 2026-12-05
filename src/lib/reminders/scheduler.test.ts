@@ -197,6 +197,18 @@ describe('createReminderScheduler', () => {
       s.stop();
     });
 
+    it('set before the tasks, one missed while Annoto was closed is told at start', () => {
+      const storage = memoryStorage();
+      make(storage).setTasks([]); // last open at 08:00
+      now = at('11:00');
+      const s = make(storage);
+      s.setExtra([nudge('09:00')]);
+      expect(sent).toEqual([]);
+      s.setTasks([]);
+      expect(sent.map((n) => n.title)).toEqual(['1 thing due today']);
+      s.stop();
+    });
+
     it('one that turns up after its time stays quiet: it never arrives late', () => {
       now = at('10:00');
       const s = make();

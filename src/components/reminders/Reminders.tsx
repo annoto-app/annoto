@@ -46,6 +46,17 @@ export function Reminders(): ReactElement | null {
   const [scheduler] = useState<ReminderScheduler | null>(() =>
     isTauri() ? createReminderScheduler({ notify, storage: localStorage, enabled: remindersOn(), onNext: setNext }) : null);
 
+  // The morning nudge follows the Home's rows; turned off, it is simply not there. Before the tasks: the first
+  // setTasks tells what came due while Annoto was closed, a missed nudge included.
+  useEffect(() => {
+    if (!scheduler || !feed) return;
+    const set = (items: Parameters<typeof homeNudges>[0]) => scheduler.setExtra(nudgeOn ? homeNudges(items, todayIso(), nudgeAt) : []);
+    set(feed.getState().items);
+    return feed.subscribe((state, prev) => {
+      if (state.items !== prev.items) set(state.items);
+    });
+  }, [scheduler, feed, nudgeOn, nudgeAt]);
+
   useEffect(() => {
     if (!scheduler) return;
     scheduler.setTasks(store.getState().tasks);
@@ -59,16 +70,6 @@ export function Reminders(): ReactElement | null {
   }, [store, scheduler]);
 
   useEffect(() => scheduler?.setEnabled(on), [scheduler, on]);
-
-  // The morning nudge follows the Home's rows; turned off, it is simply not there.
-  useEffect(() => {
-    if (!scheduler || !feed) return;
-    const set = (items: Parameters<typeof homeNudges>[0]) => scheduler.setExtra(nudgeOn ? homeNudges(items, todayIso(), nudgeAt) : []);
-    set(feed.getState().items);
-    return feed.subscribe((state, prev) => {
-      if (state.items !== prev.items) set(state.items);
-    });
-  }, [scheduler, feed, nudgeOn, nudgeAt]);
 
   useEffect(() => {
     if (!scheduler) return;
