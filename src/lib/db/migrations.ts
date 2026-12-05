@@ -9,6 +9,7 @@ import { createObjectDocRepo } from './ObjectDocRepo';
 import { createLinkRepo } from './LinkRepo';
 import { sweepAttachments } from './attachmentSweep';
 import { moveBackTrashedAttachments, purgeExpiredTrash } from './TrashRepo';
+import { pruneClosedFeedItems } from './FeedRepo';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -201,7 +202,7 @@ const MIGRATION_012 = [
 ];
 
 // Home feed written by an external AI through Annoto's MCP (spec 2026-10-18 §6.2).
-// ponytail: closed rows are never purged; prune closed rows older than 30 days if the table grows.
+// Closed rows go after 30 days: planSnapshot and pruneClosedFeedItems (FeedRepo).
 const MIGRATION_013 = [
   `CREATE TABLE IF NOT EXISTS feed_items (
     id TEXT PRIMARY KEY,
@@ -403,6 +404,7 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   // and the sweep see what the Trash still uses.
   await moveBackTrashedAttachments(db);
   await purgeExpiredTrash(db);
+  await pruneClosedFeedItems(db);
   // After the heals and the prune, so it judges the docs as they stay; at most once a day.
   await sweepAttachments(db);
   // After the sweep: the first switch's VACUUM then rewrites the file without what it deleted, to the last byte.

@@ -61,6 +61,18 @@ describe('planSnapshot', () => {
     expect(plan).toEqual({ upsert: [], deleteIds: [] });
   });
 
+  it('deletes closed items closed over 30 days ago that the snapshot no longer lists', () => {
+    const old = '2026-09-17T08:00:00.000Z'; // 31 days before NOW
+    const existing = [
+      stored('gone', { status: 'dismissed', closedAt: old }),
+      stored('listed', { status: 'converted', closedAt: old }),
+      stored('recent', { status: 'dismissed', closedAt: '2026-09-20T08:00:00.000Z' }),
+    ];
+    const plan = planSnapshot(existing, [input('listed', { lastActivityAt: null })], 'slack', NOW, makeId);
+    // "listed" stays closed: the AI still sends it, so dropping it would bring the ask back.
+    expect(plan).toEqual({ upsert: [], deleteIds: ['id-gone'] });
+  });
+
   it('reopens a dismissed item when lastActivityAt > closedAt, clearing closedAt and convertedRef', () => {
     const existing = [stored('a', { status: 'converted', closedAt: '2026-10-18T08:30:00.000Z', convertedRef: 't1' })];
     const plan = planSnapshot(existing, [input('a', { title: 'new ask', lastActivityAt: '2026-10-18T08:45:00.000Z' })], 'slack', NOW, makeId);

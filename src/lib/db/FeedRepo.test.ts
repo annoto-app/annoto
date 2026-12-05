@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createTestClient } from './testClient';
 import { runMigrations } from './migrations';
-import { createFeedRepo } from './FeedRepo';
+import { createFeedRepo, pruneClosedFeedItems } from './FeedRepo';
 import type { FeedItemInput } from '../feed/types';
 
 function input(externalId: string, extra: Partial<FeedItemInput> = {}): FeedItemInput {
@@ -23,6 +23,25 @@ async function setupWithDb() {
   await runMigrations(db);
   return { db, repo: createFeedRepo(db) };
 }
+
+describe('pruneClosedFeedItems', () => {
+  it('at start, drops closed rows over 30 days old of sources that stopped syncing, nothing else', async () => {
+    const { db, repo } = await setupWithDb();
+    const old = '2026-09-01T08:00:00.000Z';
+    await repo.applySnapshot('slack', [input('a'), input('b'), input('c')], null, old);
+    await repo.applySnapshot('gmail', [input('m')], null, old);
+    const ids = new Map((await repo.all()).map((i) => [`${i.source}:${i.externalId}`, i.id]));
+    await repo.close(ids.get('slack:a')!, 'dismissed', null, old);
+    await repo.close(ids.get('slack:b')!, 'dismissed', null, '2026-10-01T08:00:00.000Z');
+    await repo.close(ids.get('gmail:m')!, 'converted', 'x', old);
+    await repo.applySnapshot('gmail', [input('m', { lastActivityAt: null })], null, '2026-10-17T08:00:00.000Z'); // gmail still syncs
+
+    await pruneClosedFeedItems(db, new Date('2026-10-18T09:00:00.000Z'));
+
+    // slack:a closed long ago and slack went quiet; slack:b closed recently; slack:c open; gmail:m its source still syncs.
+    expect((await repo.all()).map((i) => `${i.source}:${i.externalId}`).sort()).toEqual(['gmail:m', 'slack:b', 'slack:c']);
+  });
+});
 
 describe('FeedRepo', () => {
   it('applySnapshot round-trips items and records the sync', async () => {
