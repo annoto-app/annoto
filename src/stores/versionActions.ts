@@ -14,6 +14,8 @@ export interface VersionActions {
   /** Makes `docText` (a version's) the note's doc, and returns the doc text it replaced (null: none), for an Undo. That
    *  doc is kept as a version first too, so the restore can still be undone after the Undo is gone. */
   restoreVersion(objectId: string, docText: string): Promise<string | null>;
+  /** When notes were saved between two instants, as the version history kept it (the Weekly review). */
+  savedBetween(from: string, to: string): Promise<{ objectId: string; at: string }[]>;
 }
 
 interface StoreSlice {
@@ -31,6 +33,7 @@ export function versionActions({ repos, get, bumpDocReplaced }: Deps): VersionAc
   return {
     listVersions: (objectId) => repos.versions.list(objectId),
     versionText: (versionId) => repos.versions.text(versionId),
+    savedBetween: (from, to) => repos.versions.savedBetween(from, to),
     async restoreVersion(objectId, docText) {
       const doc = parseDoc(docText);
       if (!doc) throw new Error("This version can't be read, so it was not restored.");

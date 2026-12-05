@@ -71,6 +71,9 @@ export interface VersionRepo {
   noteWriter(objectId: string, device: string, updatedAt: string): Promise<void>;
   /** Deletes these notes' versions (the note was deleted for good). */
   removeFor(objectIds: readonly string[]): Promise<void>;
+  /** When each kept version was saved, of every note, from `from` (inclusive) to `to` (exclusive), oldest first: how
+   *  the Weekly review tells on which days a note was edited. */
+  savedBetween(from: string, to: string): Promise<{ objectId: string; at: string }[]>;
 }
 
 // gzip through the platform's CompressionStream: a note's JSON shrinks about five times. Where it is missing, the
@@ -216,6 +219,14 @@ export function createVersionRepo(db: SqlClient, clock: () => Date = () => new D
          ON CONFLICT(object_id) DO UPDATE SET device = excluded.device, updated_at = excluded.updated_at`,
         [objectId, device, updatedAt],
       );
+    },
+    async savedBetween(from, to) {
+      // ponytail: scans doc_versions, which the budget keeps to a few thousand rows; an index on saved_at if it grows.
+      const rows = await db.select<{ object_id: string; saved_at: string }>(
+        'SELECT object_id, saved_at FROM doc_versions WHERE saved_at >= ? AND saved_at < ? ORDER BY saved_at, id',
+        [from, to],
+      );
+      return rows.map((r) => ({ objectId: r.object_id, at: r.saved_at }));
     },
     async removeFor(objectIds) {
       for (let i = 0; i < objectIds.length; i += DELETE_CHUNK) {

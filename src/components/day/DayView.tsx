@@ -14,6 +14,7 @@ import { ConflictBanner } from '../sync/ConflictBanner';
 import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
 import { objectsByDay } from '../../lib/date/calendar';
 import { isoWeek, todayIso } from '../../lib/date/day';
+import { weekStart } from '../../lib/review/week';
 import { emptyDoc } from '../../lib/editor/content';
 import { instantiateTemplate, pickTemplate, shouldApplyTemplate, templateVars } from '../../lib/editor/template';
 import type { ProseMirrorJSON } from '../../types/domain';
@@ -189,7 +190,11 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             {WEEKDAY.format(utcDay(date))}
             <span> {MONTH_DAY.format(utcDay(date))}</span>
           </h1>
-          <p className="day-head__meta">Week {isoWeek(date)}</p>
+          <p className="day-head__meta">
+            <button type="button" className="home-textlink" title="Open the week's review" onClick={() => openTarget({ kind: 'week', start: weekStart(date) })}>
+              Week {isoWeek(date)}
+            </button>
+          </p>
         </div>
         <nav className="day-head__nav" aria-label="Day navigation">
           <Button variant="secondary" size="sm" className="day-today-btn" onClick={() => goDay(todayIso())}>Today</Button>

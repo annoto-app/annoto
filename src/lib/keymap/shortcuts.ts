@@ -89,6 +89,15 @@ const GROUPS: readonly Group[] = [
     ],
   },
   {
+    title: 'Weekly review',
+    about: 'Single keys in the Weekly review.',
+    rows: [
+      { what: 'The week before', combos: ['ArrowLeft'] },
+      { what: 'The week after', combos: ['ArrowRight'] },
+      { what: 'This week', combos: ['KeyT'] },
+    ],
+  },
+  {
     title: 'Inbox',
     about: 'Single keys in the Inbox.',
     rows: [

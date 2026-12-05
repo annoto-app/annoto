@@ -1,0 +1,52 @@
+# Weekly review
+
+One page that reads a week back to you: the to-dos you closed, the ones that slipped, the meetings
+you had and what they decided, the people you met, and the notes you made or worked on. A week runs
+Monday to Sunday, the same week the Daily note and the Home number.
+
+## Open it
+
+- In a Daily note, click **Week 49** under the date: that note's week.
+- In the **Calendar**'s Week view, **Review week**: the Monday to Sunday the view mostly shows (the
+  Calendar's week starts on Sunday).
+- In **⌘K** (Ctrl+K on Windows and Linux), type *weekly* or *review* and pick **Weekly review**:
+  this week, or last week on a Monday.
+- On the [Home](home.md), on Fridays **Review this week** and on Mondays **Review last week** sit
+  beside the week number.
+
+In the review, **←** and **→** go to the week before and after, **T** comes back to this week, and
+the date field in the top bar jumps to the week of any day.
+
+## What it shows
+
+- **To-dos**: every to-do dated in the week, by its date or by the day of the Daily note it is in.
+  - **Done**: a to-do keeps no record of when it was ticked, so this lists the done to-dos dated in
+    the week. A to-do with no date is not in any week. A [repeating to-do](daily-and-tasks.md)
+    ticked on several days is one row, with **×3** for three times.
+  - **Overdue**: dated before today and not done. In a past week, everything not done is here.
+  - **Still open**: dated today or later in the week.
+  Tick a to-do here as anywhere else; its source note opens from the name on the right.
+- **Meetings**: the meetings from your [calendars](calendars.md) that have begun, then the Meeting
+  notes dated in the week that no calendar event holds. A meeting with a recording shows its
+  summary. Its title opens its note, or that day's Daily note when it has none.
+- **People met**: the people in those meetings that Annoto knows, from a Meeting note's People and
+  the attendees it matched to a Person; **×2** when you met them twice.
+- **Notes**: **New** lists the notes made in the week; **Most edited** the older notes you changed
+  in it, by the number of days you changed them on, from the [version history](objects.md#version-history)
+  this device keeps. Daily notes, Meeting notes and captures still in the Inbox are not counted
+  here.
+
+The review reads only what the workspace already holds, so it stays quick on a large one: the
+to-dos Annoto already lists, the week's seven calendar days, the version history's save times, and
+the week's meeting notes.
+
+The Daily note's **Weekly review** template, used on Mondays, is where you write about the week;
+this page is what the week held.
+
+## How it works
+
+- The week, its to-dos and notes: `src/lib/review/week.ts`. Meetings and people:
+  `src/lib/review/meetings.ts`.
+- The save times: `savedBetween` in `src/lib/db/VersionRepo.ts`.
+- The page: `src/components/review/` (`useWeekReview.ts` gathers, `WeekReviewView.tsx` and
+  `WeekSections.tsx` show).

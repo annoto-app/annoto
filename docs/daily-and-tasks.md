@@ -8,7 +8,7 @@ you until you close it.
 
 **Daily Note** in the sidebar opens today. The header shows the date and the week, with
 **Today** and a strip of the days around it; the **Calendar** in the sidebar opens any day of the
-month.
+month. The week (**Week 49**) opens that week's [Weekly review](weekly-review.md).
 
 A day you have not written in shows an empty note. Annoto saves it the first time you write, and
 removes it again if you clear it and nothing links to it.

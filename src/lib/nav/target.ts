@@ -4,6 +4,8 @@ export type SettingsSection = 'general' | 'types' | 'calendars' | 'recording' | 
 export type ViewTarget =
   | { kind: 'object'; objectId: string }
   | { kind: 'day'; date: string }
+  /** The Weekly review of the week starting `start`, a Monday 'yyyy-mm-dd' (lib/review/week). */
+  | { kind: 'week'; start: string }
   | { kind: 'calendar' }
   | { kind: 'tag'; tagId: string }
   | { kind: 'collection'; collectionId: string } // collectionId = a collection_def id
@@ -20,6 +22,7 @@ export function targetKey(t: ViewTarget): string {
   switch (t.kind) {
     case 'object': return `object:${t.objectId}`;
     case 'day': return `day:${t.date}`;
+    case 'week': return `week:${t.start}`;
     case 'tag': return `tag:${t.tagId}`;
     case 'collection': return `collection:${t.collectionId}`;
     default: return t.kind;

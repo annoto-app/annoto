@@ -17,6 +17,9 @@ describe('tabLabel', () => {
     expect(tabLabel({ kind: 'inbox' }, lookups)).toBe('Inbox');
     expect(tabLabel({ kind: 'calendar' }, lookups)).toBe('Calendar');
   });
+  it('labels a Weekly review by its week number', () => {
+    expect(tabLabel({ kind: 'week', start: '2026-11-30' }, lookups)).toBe('Week 49');
+  });
   it('labels a day by its readable date, not the raw ISO key', () => {
     expect(tabLabel({ kind: 'day', date: '2026-06-17' }, lookups)).toBe(shortDate('2026-06-17'));
   });

@@ -9,6 +9,9 @@
 .home-head__line { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .home-date { margin: 0; font: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
 .home-date__d { color: var(--text-tertiary); font-weight: var(--weight-medium); }
+/* Fridays and Mondays: the week's review, beside the week number. */
+.home-textlink.home-review { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.home-textlink.home-review:hover { color: var(--text-link); }
 .home-summary { margin: var(--space-1) 0 0; font: var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
 /* Each part of the sentence leads to where it is listed (.home-textlink); the late project stays red. */
 .home-summary .home-summary__alert, .home-summary .home-summary__alert:hover { color: var(--status-danger); font-weight: var(--weight-semibold); }

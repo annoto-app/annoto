@@ -13,6 +13,7 @@ import './styles/trash.css'
 import './styles/toast.css'
 import './styles/history.css'
 import './styles/import.css'
+import './styles/review.css'
 import App from './App.tsx'
 
 // macOS draws the window with an overlay title bar (tauri.conf titleBarStyle): CSS keeps room for the traffic lights.

@@ -22,6 +22,11 @@ All notable changes to Annoto are documented here. Format follows
   nothing. Your AI can read it too, with `get_meeting_prep`.
 - A meeting's attendee whose email one of your Person notes holds now counts as that person:
   **Notes** adds them to **People**.
+- **Weekly review**: a page that reads a week back, Monday to Sunday: the to-dos done (a repeating
+  one once, with how many times), overdue and still open; the meetings that took place, with their
+  recording's summary; the people met; and the notes made and the ones most edited. Open it from a
+  Daily note's **Week 49**, the Calendar's week view, **Weekly review** in ⌘K, or the Home on
+  Fridays and Mondays; ←/→ change the week ([Weekly review](docs/weekly-review.md)).
 
 ### Fixed
 

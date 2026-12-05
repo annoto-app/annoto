@@ -23,7 +23,7 @@ describe('ShortcutSheet', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByRole('searchbox', { name: 'Search shortcuts' })).toHaveFocus();
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
-      .toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Inbox']);
+      .toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Weekly review', 'Inbox']);
     expect(keysOf('Search or create')).toEqual(['⌘K']);
     expect(keysOf('Link an object')).toEqual(['[[', '@']);
   });

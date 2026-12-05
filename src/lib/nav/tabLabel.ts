@@ -2,6 +2,7 @@ import type { AnnotoObject, Tag } from '../../types/domain';
 import type { CollectionDef } from '../collections/types';
 import type { ViewTarget } from './target';
 import { objectLabel } from '../objectLabel';
+import { weekTitle } from '../review/week';
 
 export interface TabLabelLookups {
   objects: AnnotoObject[];
@@ -19,6 +20,7 @@ export function tabLabel(t: ViewTarget, l: TabLabelLookups): string {
     case 'calendar': return 'Calendar';
     case 'settings': return 'Settings';
     case 'day': return objectLabel(t.date);
+    case 'week': return weekTitle(t.start).week;
     case 'object': return objectLabel(l.objects.find((o) => o.id === t.objectId)?.title);
     case 'tag': return l.tags.find((x) => x.id === t.tagId)?.name ?? 'Tag';
     case 'collection': return l.collectionDefs.find((d) => d.id === t.collectionId)?.name ?? 'Collection';

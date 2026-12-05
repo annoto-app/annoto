@@ -244,4 +244,20 @@ describe('SearchPalette', () => {
     render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
     expect(screen.queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull();
   });
+
+  it('typing "weekly" or "review" offers the Weekly review of this week, and Enter opens it', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><Target /><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    const field = screen.getByLabelText(/search/i);
+    fireEvent.change(field, { target: { value: 'road' } });
+    expect(screen.queryByRole('option', { name: /Weekly review/ })).toBeNull();
+    fireEvent.change(field, { target: { value: 'weekly rev' } });
+    const option = screen.getByRole('option', { name: /Weekly review/ });
+    expect(option).toHaveAttribute('aria-selected', 'true');
+    expect(option.textContent).toMatch(/Week \d+/);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByTestId('obj').textContent).toBe('week');
+    expect(onClose).toHaveBeenCalled();
+  });
 });

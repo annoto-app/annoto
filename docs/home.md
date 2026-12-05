@@ -15,6 +15,9 @@ from your notes (see [Daily notes and tasks](daily-and-tasks.md)), and the peopl
 **Waiting on you**. When one project is behind, its name follows in red, with how many of its
 tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting."
 
+On Fridays, **Review this week** sits beside the week number, and on Mondays **Review last week**:
+both open the [Weekly review](weekly-review.md).
+
 Each part of the sentence is a link to where it is listed. The meetings and the tasks open today's
 Daily note, which lists them with their times and checkboxes. The people waiting move to the
 first row of **Waiting on you**. The project that is behind opens that project.

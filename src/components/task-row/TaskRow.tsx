@@ -15,6 +15,8 @@ export interface TaskRowProps {
   onSelect: (objectId: string) => void;
   /** Doc-todo rows only: shows the hover "Promote" action. Ignored for object rows. */
   onPromote?: (taskId: string) => void;
+  /** A repeating to-do done this many times (the Weekly review counts them on one row); shown past 1. */
+  times?: number;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface TaskRowProps {
  * a doc-TODO renders as plain text with its source chip and a hover
  * promote-to-Task action (spec 2026-07-04 §1).
  */
-export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect, onPromote }: TaskRowProps): React.ReactElement {
+export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect, onPromote, times = 1 }: TaskRowProps): React.ReactElement {
   const done = task.state === 'done';
   const isObject = task.kind === 'object';
 
@@ -38,6 +40,8 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
       ) : (
         <span className={`app-todo-text${done ? ' done' : ''}`}>{task.text || 'Untitled'}</span>
       )}
+
+      {times > 1 && <span className="app-carry__times" title={`Done ${times} times`}>×{times}</span>}
 
       {showDueBadge && !done && <DueBadge due={task.date ?? null} today={todayStr} repeat={task.repeat} time={task.time} />}
 

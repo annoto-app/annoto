@@ -99,6 +99,16 @@ describe('CalendarView views', () => {
     expect(document.querySelectorAll('.app-cell')).toHaveLength(42);
   });
 
+  it('a week offers its review, of the Monday-to-Sunday week it mostly shows; the month does not', async () => {
+    captured = null;
+    await renderView();
+    expect(screen.queryByRole('button', { name: 'Review week' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review week' }));
+    const sunday = addDays(todayIso(), -new Date(`${todayIso()}T00:00:00Z`).getUTCDay());
+    expect(captured).toEqual({ kind: 'week', start: addDays(sunday, 1) });
+  });
+
   it('M, W and 3 switch the view; typing in a field does not', async () => {
     await renderView();
     fireEvent.keyDown(window, { key: '3' });

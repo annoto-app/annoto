@@ -1,0 +1,82 @@
+import { useEffect, type CSSProperties, type ReactElement } from 'react';
+import { useNav } from '../../stores/NavContext';
+import { addDays, todayIso } from '../../lib/date/day';
+import { weekSentence, weekStart, weekTitle } from '../../lib/review/week';
+import { isTyping } from '../../lib/keymap/isTyping';
+import { CalendarDays, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
+import { ViewShell } from '../shell/ViewShell';
+import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
+import { useWeekReview, type WeekReview } from './useWeekReview';
+import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
+
+const WEEK = 7;
+
+/** A whole day in the date field: a year still being typed ('0002-…') is not one yet. */
+const isPickedDay = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1970';
+
+const sentence = (r: WeekReview): string => weekSentence({
+  done: r.tasks.done.length, overdue: r.tasks.overdue.length, meetings: r.meetings.length, people: r.people.length, created: r.notes.created.length,
+});
+
+/** The Weekly review (docs/weekly-review.md): a week's to-dos, meetings, people and notes, read back. */
+export function WeekReviewView({ target }: { target: { kind: 'week'; start: string } }): ReactElement {
+  const { openTarget } = useNav();
+  // A start that is not a Monday (typed into a link, or from an older tab) shows its week.
+  const start = weekStart(target.start);
+  const review = useWeekReview(start);
+  const today = todayIso();
+  const thisWeek = weekStart(today);
+  const { week, range } = weekTitle(start);
+  const goWeek = (iso: string) => openTarget({ kind: 'week', start: weekStart(iso) });
+  const open = { object: (id: string) => openTarget({ kind: 'object', objectId: id }), day: (iso: string) => openTarget({ kind: 'day', date: iso }) };
+
+  // ←/→ step a week, T comes back to this one: the calendar's keys.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') openTarget({ kind: 'week', start: addDays(start, e.key === 'ArrowLeft' ? -WEEK : WEEK) });
+      else if (e.key.toLowerCase() === 't') openTarget({ kind: 'week', start: thisWeek });
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [start, thisWeek, openTarget]);
+
+  const crumb = (
+    <>
+      <span className="app-crumb-ic" style={{ '--_s': 'var(--type-red-solid)', '--_b': 'var(--type-red-soft)' } as CSSProperties} aria-hidden="true">
+        <CalendarDays />
+      </span>
+      <span className="app-crumb-cur app-crumb-cur--strong">Weekly review</span>
+    </>
+  );
+  const actions = (
+    <>
+      <label className="review-pick">
+        <span className="review-sr">Go to the week of</span>
+        <input type="date" className="review-pick__input" value={start} title="Go to the week of a day"
+          onChange={(e) => { if (isPickedDay(e.target.value)) goWeek(e.target.value); }} />
+      </label>
+      <Button variant="secondary" size="sm" title="This week (T)" onClick={() => goWeek(today)}>This week</Button>
+      <IconButton label="Previous week" title="Previous week (←)" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
+      <IconButton label="Next week" title="Next week (→)" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>
+    </>
+  );
+
+  return (
+    <ViewShell label="Weekly review" crumb={crumb} actions={actions} doc className="app-view--review">
+      <div className="review">
+        <header className="review-head">
+          <h1 className="review-head__t">{week}<span> {range}</span></h1>
+          <p className="review-head__sum">{sentence(review)}</p>
+        </header>
+        <TasksSection review={review} today={today} open={open} />
+        <MeetingsSection review={review} open={open} />
+        <PeopleSection review={review} open={open} />
+        <NotesSection review={review} open={open} />
+      </div>
+    </ViewShell>
+  );
+}

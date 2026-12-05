@@ -32,8 +32,8 @@ summaries count, as they are in the note. So:
   that only says *retreat*.
 - The answer names only what those notes say. When they don't answer it, it says so, and lists the
   notes it read so you can look yourself.
-- Questions about time ("what did I do last week?") have no words to find: use the Daily notes and
-  the Calendar for those.
+- Questions about time ("what did I do last week?") have no words to find: the
+  [Weekly review](weekly-review.md) answers those.
 
 ## How it works
 
