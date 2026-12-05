@@ -43,8 +43,8 @@
 | Esc | Select the block |
 
 The same Markdown works when you paste it. Text copied with a chat's **Copy** button, from a `.md`
-file or from a terminal keeps its headings, lists, to-dos (`- [ ]`), quotes, code, **bold**,
-*italic* and links. A copy from a web page or another note pastes with its formatting, as before.
+file or from a terminal keeps its headings, lists, to-dos (`- [ ]`), quotes, code, tables,
+**bold**, *italic* and links. A copy from a web page or another note pastes with its formatting, as before.
 
 ## Tables
 
