@@ -603,6 +603,8 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-palette__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-palette__back:hover { background: var(--surface-hover); }
 .app-palette__back:hover svg { color: var(--text-primary); }
+.app-palette__voice { flex: none; margin-right: -6px; }
+.app-palette__input .app-palette__voice svg { color: inherit; }
 .app-palette__answer { margin: 0; padding: 16px 20px 4px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; font: var(--type-ui); line-height: var(--leading-relaxed); color: var(--text-primary); }
 .app-palette__answer--quiet { color: var(--text-tertiary); padding-bottom: 14px; }
 .app-palette__answer--error { color: var(--status-danger); padding-bottom: 14px; }
