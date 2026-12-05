@@ -12,6 +12,7 @@ import { DamagedRowError, rowId, type VaultKeys } from './crypto';
 import { isHeld, openEntry } from './incoming';
 import { mergeDoc } from './mergeDoc';
 import { mergeRow } from './mergeRow';
+import { mergeTrash } from './mergeTrash';
 import * as rows from './rows';
 import { encodePk, syncedTable, type SyncedTable } from './tables';
 import type { SyncTransport } from './transport';
@@ -83,6 +84,7 @@ function mergeDocRow(t: SyncedTable, base: Row | null, local: Row, remote: Row):
 function mergeVersions(t: SyncedTable, base: Row | null, local: Row | null, remote: Row | null): Merged {
   if (!local || !remote) return { row: local ?? remote, conflicts: [] };
   if (t.kind !== 'row') return { row: local, conflicts: [] };
+  if (t.name === 'trash') return { row: mergeTrash(local, remote), conflicts: [] };
   if (t.name === 'object_docs') return mergeDocRow(t, base, local, remote);
   const { row, conflicts } = mergeRow(t, base, local, remote);
   return { row, conflicts: conflicts.length ? [{ kind: 'field', payload: JSON.stringify(conflicts) }] : [] };

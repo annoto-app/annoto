@@ -115,8 +115,11 @@ A property of kind Object that names a deleted object says so. While the object 
 it keeps its title, marked **In Trash**, with **Restore** beside it. Once it is gone for good, it
 shows as **Deleted**. Either way, **✕** takes it off the property.
 
-The Trash is kept on the computer or in the browser where you deleted. With [sync](sync.md) on, the
-delete still reaches your other devices, and a restore brings the object back on all of them.
+With [sync](sync.md) on, every device has the same Trash: an object you delete on one is in the
+Trash on all of them, with its recordings and images, and its 30 days run from your delete.
+**Restore** on any device brings it back on all of them; **Delete for good** and **Empty trash**
+delete it everywhere. An object edited on one device while another deleted it, before the two
+synced, stays on every device with the edit, and leaves the Trash: an edit is never lost.
 
 ## Links
 

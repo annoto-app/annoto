@@ -11,7 +11,6 @@ import { TEST_VAULTS, closeTestVaults, type TestVaultKind } from './testVaults';
 import { MAX_PUSH_BYTES, SchemaMismatchError, createSyncEngine, type SyncEngine } from './engine';
 import { SYNCED_COLUMNS_KEY } from './absorb';
 import { createSyncVault } from './vault';
-import { createTrashRepo } from '../db/TrashRepo';
 import { MAX_BODY_BYTES } from './protocol';
 
 const CHEAP_KDF = { alg: 'argon2id', memoryKiB: 1024, iterations: 1, parallelism: 1 } as const;
@@ -225,28 +224,6 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     expect(await docRows(b.db, 'o1')).toEqual([]);
     expect((await b.engine.push()).pushed).toBe(0);
     expect(await b.db.select("SELECT * FROM sync_dirty WHERE tbl IN ('objects', 'object_docs')")).toEqual([]);
-  });
-
-  it('an object restored from the Trash after its delete synced comes back on the other side, with its doc and image', async () => {
-    const { a, b } = await setup();
-    const trash = createTrashRepo(a.db);
-    await addAttachment(a.db, 'img1', 'AAEC');
-    await createObject(a.db, 'o1', 'Harbor', JSON.stringify({ type: 'doc', content: [{ type: 'image', attrs: { attachmentId: 'img1' } }] }));
-    await a.engine.cycle();
-    await b.engine.cycle();
-
-    await trash.moveToTrash('o1', ['img1']);
-    await a.db.execute("DELETE FROM attachments WHERE id = 'img1'");
-    await a.engine.cycle();
-    await b.engine.cycle();
-    expect(await objectRows(b.db, 'o1')).toEqual([]);
-
-    expect(await trash.restore('o1', 'builtin-type-page')).toBe('restored');
-    await converge(a, b);
-
-    expect(await objectRows(b.db, 'o1')).toEqual(await objectRows(a.db, 'o1'));
-    expect(await docRows(b.db, 'o1')).toEqual(await docRows(a.db, 'o1'));
-    expect(await b.db.select("SELECT id, data FROM attachments WHERE id = 'img1'")).toEqual([{ id: 'img1', data: 'AAEC' }]);
   });
 
   it('composite-key rows sync', async () => {

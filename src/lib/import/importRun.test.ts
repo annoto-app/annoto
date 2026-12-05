@@ -191,7 +191,7 @@ describe('runImport', () => {
     const { repos } = await setup();
     const pageId = (await workspaceOf(repos)).pageTypeId;
     const gone = await repos.objects.create({ typeId: pageId, title: 'Gone' });
-    await repos.trash.moveToTrash(gone.id, []);
+    await repos.trash.moveToTrash(gone.id);
     await importFolder(repos, memorySource({ 'Gone.md': `---\nannoto-id: ${gone.id}\n---\nBack.` }));
     const back = await byTitle(repos, 'Gone');
     expect(back.id).not.toBe(gone.id);

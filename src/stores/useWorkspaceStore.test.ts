@@ -108,7 +108,7 @@ describe('workspace store', () => {
     expect(store.getState().objects).toHaveLength(0);
   });
 
-  it('deleting a meeting deletes its recorded audio, and keeps an image another note still shows', async () => {
+  it('a meeting deleted for good takes its recorded audio, and leaves an image another note still shows', async () => {
     const { store, repos } = await freshStore();
     const meeting = await store.getState().createObject(store.getState().pageTypeId);
     const other = await store.getState().createObject(store.getState().pageTypeId);
@@ -119,6 +119,8 @@ describe('workspace store', () => {
     await repos.objectDocs.save(other, { type: 'doc', content: [imageBlock] });
 
     await store.getState().deleteObject(meeting);
+    expect(await repos.attachments.get(audio)).not.toBeNull(); // in the Trash with it
+    await store.getState().deleteForGood([meeting]);
 
     expect(await repos.attachments.get(audio)).toBeNull();
     expect(await repos.attachments.get(image)).not.toBeNull();

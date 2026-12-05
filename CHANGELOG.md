@@ -47,7 +47,9 @@ the phone run the version your server serves, so update the server image too
   window has room. Click one to jump there; the part you are reading is marked as you scroll.
 - **Trash**: deleting an object moves it to the Trash, with **Undo** right after. **Restore** brings
   it back with its text, tags, recordings, images and the links from other notes; after 30 days it
-  goes for good, or sooner with **Delete for good** or **Empty trash**. Before, a delete was at once
+  goes for good, or sooner with **Delete for good** or **Empty trash**. With sync on, every device
+  has the same Trash: a restore or a delete for good on one goes for all of them, and an object
+  edited on one device while another deleted it stays, with the edit. Before, a delete was at once
   and for good, on every synced device.
 - **Back and forward**: each tab remembers where it has been. The arrows left of the tabs, ⌘[ and
   ⌘] (Ctrl on Windows and Linux, changeable in Settings › Keyboard) or the mouse's side buttons go

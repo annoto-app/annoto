@@ -8,7 +8,7 @@ import { createBlockRepo } from './BlockRepo';
 import { createObjectDocRepo } from './ObjectDocRepo';
 import { createLinkRepo } from './LinkRepo';
 import { sweepAttachments } from './attachmentSweep';
-import { purgeExpiredTrash } from './TrashRepo';
+import { moveBackTrashedAttachments, purgeExpiredTrash } from './TrashRepo';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -320,8 +320,8 @@ const MIGRATION_016 = [
   )`,
 ];
 
-// The Trash (TrashRepo.ts): deleted objects and the attachments only they used, kept on this device for 30 days.
-// Not synced: no triggers, so a restore reaches the other devices as the object coming back.
+// The Trash (TrashRepo.ts): deleted objects, kept for 30 days. `trash` syncs (lib/sync/tables.ts). trash_attachments
+// held the recordings and images only they used, on one device: no longer written (moveBackTrashedAttachments).
 const MIGRATION_017 = [
   `CREATE TABLE IF NOT EXISTS trash (
     object_id TEXT PRIMARY KEY,
@@ -399,7 +399,9 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   }
   // After the links rebuild, so "is anything pointing at it" is accurate.
   await pruneEmptyDailyNotes(db);
-  // Before the compaction, so the pages it frees leave the file at this start.
+  // Before the compaction, so the pages it frees leave the file at this start; the attachments first, so the purge
+  // and the sweep see what the Trash still uses.
+  await moveBackTrashedAttachments(db);
   await purgeExpiredTrash(db);
   // After the heals and the prune, so it judges the docs as they stay; at most once a day.
   await sweepAttachments(db);

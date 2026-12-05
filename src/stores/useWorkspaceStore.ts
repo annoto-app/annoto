@@ -283,7 +283,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       await repos.search.indexObject({ objectId, title: obj?.title ?? '', body: doc ? docPlainText(doc) : '' });
     }
     /** What a delete leaves to tidy: search, the lists, to-dos, and the attachments no note uses any more. */
-    async function afterRemoval(id: string, media: string[]) {
+    async function afterRemoval(id: string, media: string[] = []) {
       await repos.search.removeObject(id);
       set({ objects: await repos.objects.findAll() });
       void get().loadInbox();
@@ -722,12 +722,11 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       deleteObject: (id) =>
         guard(async () => {
-          // Its recordings and images go to the Trash with it, and leave the notes unless another note still shows them.
-          const media = await repos.attachments.usedBy(id);
-          const entry = await repos.trash.moveToTrash(id, media);
+          // Its recordings and images stay with it until it goes for good (TrashRepo).
+          const entry = await repos.trash.moveToTrash(id);
           if (!entry) return;
           set({ trash: await repos.trash.list(), lastTrashed: entry });
-          await afterRemoval(id, media);
+          await afterRemoval(id);
         }),
 
       loadTrash: () => guard(async () => { set({ trash: await repos.trash.list() }); }),

@@ -18,6 +18,7 @@ export async function reloadAfterSync(
   await s.loadCollectionDefs();
   await s.loadTasks();
   await s.loadInbox();
+  await s.loadTrash();
   await feed.getState().load();
   if (changedDocIds.length) {
     workspace.setState((st) => ({ docReplacedVersion: st.docReplacedVersion + 1, docReplacedIds: changedDocIds }));
