@@ -27,7 +27,7 @@ function paint(dom: HTMLElement, node: PMNode): void {
   if (rule) {
     const words = describeRule(rule);
     dom.append(dsIconElement('Repeat', REPEAT_ICON_PX, words));
-    dom.title = `${words}. Type ! in this to-do to change it.`;
+    dom.title = `${words}. Click it, or type ! in this to-do, to change it.`;
   }
   dom.append(text);
 }

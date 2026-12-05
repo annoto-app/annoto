@@ -1,4 +1,4 @@
-import { Fragment, type ReactElement } from 'react';
+import { Fragment, useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { CalendarDays } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import type { DateItem } from './DateSuggestion';
@@ -8,6 +8,10 @@ export interface DocDateMenuProps {
   results: DateItem[];
   activeIndex?: number;
   onPick: (item: DateItem) => void;
+  /** A field above the list (the pill menu's). With it the menu stays open on no match. */
+  search?: ReactNode;
+  /** Id for the list, so a field can point at it (aria-controls). */
+  listId?: string;
 }
 
 const isRepeat = (item: DateItem): boolean => Boolean(item.repeat || item.stop);
@@ -32,12 +36,21 @@ export function DocDateMenu({
   results,
   activeIndex = 0,
   onPick,
+  search,
+  listId,
 }: DocDateMenuProps): ReactElement | null {
-  if (results.length === 0) return null;
+  const list = useRef<HTMLUListElement>(null);
+  // The list scrolls when the window is short: keep the row the arrows reached in view.
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIndex, results]);
+  if (results.length === 0 && !search) return null;
 
   return (
     <div className="wikilink-suggest doc-wiki-menu doc-date-menu">
-      <ul role="listbox" aria-label="Date suggestions">
+      {search}
+      {results.length === 0 ? <p className="doc-date-menu__empty">No date or repeat matches</p> : null}
+      <ul ref={list} role="listbox" id={listId} aria-label="Date suggestions">
         {results.map((item, i) => {
           const heading = i === 0 || isRepeat(item) !== isRepeat(results[i - 1]);
           return (
@@ -51,6 +64,7 @@ export function DocDateMenu({
                 <button
                   type="button"
                   role="option"
+                  id={listId ? `${listId}-${i}` : undefined}
                   aria-selected={i === activeIndex}
                   onMouseDown={(e) => {
                     e.preventDefault();
