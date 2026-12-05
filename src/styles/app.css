@@ -130,6 +130,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .qb-pop, .type-picker, .bk-pop, .doc-suggestion-floating--click > * { transform-origin: top left; }
 .home-menu, .an-more__pop, .qb-pop--end { transform-origin: top right; }
 .an-more__pop[data-side="top"] { transform-origin: bottom right; }
+.an-more__pop[data-anchor="point"] { transform-origin: top left; } /* a right-click: grows from the pointer */
+.an-more__pop[data-anchor="point"][data-side="top"] { transform-origin: bottom left; }
 .block-menu { transform-origin: top center; }
 .block-menu[data-side="top"] { transform-origin: bottom center; }
 .doc-suggestion-floating--click[data-side="top"] > * { transform-origin: bottom left; }

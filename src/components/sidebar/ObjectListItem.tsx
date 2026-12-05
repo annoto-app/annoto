@@ -5,7 +5,8 @@ import type { TypeColor } from '../../lib/typeColor';
 import type { ViewTarget } from '../../lib/nav/target';
 import { useLayout } from '../../stores/NavContext';
 import { SidebarItem } from '../ui/SidebarItem';
-import { MoreMenu, type MoreMenuItem } from '../ui/MoreMenu';
+import type { MoreMenuItem } from '../ui/MoreMenu';
+import { SidebarRow } from './SidebarRow';
 import { objectLabel } from '../../lib/objectLabel';
 import { useObjectMenuItems, type Feedback } from '../object-view/useObjectMenuItems';
 import { showToast } from '../toast/toastStore';
@@ -24,7 +25,7 @@ const toastFeedback: Feedback = (ok, text) => void showToast({ key: 'copy-link',
 
 /**
  * An object in the sidebar: a click opens it (⌘/Ctrl or middle click in a new tab), and a More (⋯) button,
- * shown on hover or keyboard focus, holds what can be done to it. Moving it to Trash is in there, with
+ * shown on hover or keyboard focus, holds what can be done to it (a right-click or Shift+F10 opens it too). Moving it to Trash is in there, with
  * the shared Undo toast, not a one-click ✕ on every row.
  */
 export function ObjectListItem({ object, active, color, icon, level, onSelect }: Props) {
@@ -40,7 +41,7 @@ export function ObjectListItem({ object, active, color, icon, level, onSelect }:
   ];
   return (
     <li>
-      <div className="sidebar-row">
+      <SidebarRow menuLabel={`More for ${label}`} items={items}>
         <SidebarItem
           label={label}
           active={active}
@@ -50,8 +51,7 @@ export function ObjectListItem({ object, active, color, icon, level, onSelect }:
           onClick={(e) => (e.metaKey || e.ctrlKey ? openInNewTab(target) : onSelect(object.id))}
           onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInNewTab(target); } }}
         />
-        <MoreMenu size="sm" label={`More for ${label}`} items={items} />
-      </div>
+      </SidebarRow>
     </li>
   );
 }

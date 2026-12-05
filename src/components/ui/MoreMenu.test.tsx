@@ -1,6 +1,7 @@
+import { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MoreMenu, type MoreMenuItem } from './MoreMenu';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { MoreMenu, type MoreMenuHandle, type MoreMenuItem } from './MoreMenu';
 
 function items(onSelect = vi.fn()): MoreMenuItem[] {
   return [
@@ -103,5 +104,29 @@ describe('MoreMenu', () => {
     // Right edges lined up (300 - 200), bottom 6px above the trigger.
     expect(screen.getByRole('menu').style.translate).toBe(`100px ${window.innerHeight - 40 - 6 - 120}px`);
     spy.mockRestore();
+  });
+
+  it('opens where the pointer is (a right-click), its corner at the point, kept inside the window', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { top: 0, bottom: 120, height: 120, left: 0, right: 200, width: 200, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    const menu = createRef<MoreMenuHandle>();
+    render(<MoreMenu ref={menu} items={items()} />);
+    act(() => menu.current?.open({ x: 40, y: 50 }));
+    expect(screen.getByRole('menu').style.translate).toBe('40px 50px');
+    expect(screen.getByRole('menu')).toHaveAttribute('data-anchor', 'point');
+    expect(item('Add to favorites')).toHaveFocus();
+    // Too near the right edge: the menu moves left to stay whole.
+    act(() => menu.current?.open({ x: window.innerWidth - 10, y: 50 }));
+    expect(screen.getByRole('menu').style.translate).toBe(`${window.innerWidth - 8 - 200}px 50px`);
+    spy.mockRestore();
+  });
+
+  it('open() with no point opens under the button, as a click does', () => {
+    const menu = createRef<MoreMenuHandle>();
+    render(<MoreMenu ref={menu} items={items()} />);
+    act(() => menu.current?.open());
+    expect(screen.getByRole('menu')).not.toHaveAttribute('data-anchor');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
 });

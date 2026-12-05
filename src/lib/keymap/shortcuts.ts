@@ -28,6 +28,7 @@ const GROUPS: readonly Group[] = [
       { action: 'forward', about: "Or the mouse's forward button" },
       { what: 'Go to tab 1 to 9', combos: ['Mod+1–9'] },
       { what: 'Open a search result in a new tab', combos: ['Mod+Enter'] },
+      { what: "Open a sidebar row's menu", combos: ['Shift+F10'], about: 'The menu key or a right-click too' },
       { action: 'shortcuts' },
     ],
   },

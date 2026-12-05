@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from '../../lib/icons/ui';
 import { IconButton } from './IconButton';
@@ -16,8 +16,18 @@ export interface MoreMenuItem {
   separated?: boolean;
 }
 
+/** A point in the window, as a mouse event's clientX/clientY. */
+export interface MenuPoint { x: number; y: number }
+
+/** Opens the menu from outside its button: a right-click on its row, or Shift+F10. */
+export interface MoreMenuHandle {
+  /** At `at` (its top-left corner there), or under the button as a click opens it. */
+  open(at?: MenuPoint): void;
+}
+
 export interface MoreMenuProps {
   items: MoreMenuItem[];
+  ref?: React.Ref<MoreMenuHandle>;
   /** Accessible label for the trigger. @default "More" */
   label?: string;
   /** The trigger's size: `sm` in a dense row (a sidebar item). @default "md" */
@@ -69,8 +79,10 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /** The "…" button and its menu (WAI-ARIA menu button): arrows, Home and End move, Esc closes back to the button. */
-export function MoreMenu({ items, label = 'More', size = 'md' }: MoreMenuProps): React.ReactElement {
+export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuProps): React.ReactElement {
   const [open, setOpen] = useState(false);
+  // Where a right-click opened it; null: under the trigger.
+  const [point, setPoint] = useState<MenuPoint | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -81,22 +93,27 @@ export function MoreMenu({ items, label = 'More', size = 'md' }: MoreMenuProps):
     if (refocus) triggerRef.current?.focus();
   };
 
-  // Under the trigger, its right edges lined up; above it when the window has no room below. Placed before
-  // paint, then the first action takes focus.
+  useImperativeHandle(ref, () => ({
+    open: (at) => { setPoint(at ?? null); setOpen(true); },
+  }), []);
+
+  // Under the trigger, its right edges lined up, or at the right-click's point, its left corner there; above
+  // when the window has no room below. Placed before paint, then the first action takes focus.
   useLayoutEffect(() => {
     const pop = popRef.current;
     const trigger = triggerRef.current;
     if (!open || !pop || !trigger) return;
-    const gap = parseFloat(getComputedStyle(pop).getPropertyValue('--popover-offset')) || FALLBACK_GAP_PX;
-    const t = trigger.getBoundingClientRect();
+    const gap = point ? 0 : parseFloat(getComputedStyle(pop).getPropertyValue('--popover-offset')) || FALLBACK_GAP_PX;
+    const t = point ? { top: point.y, bottom: point.y } : trigger.getBoundingClientRect();
     const { width, height } = pop.getBoundingClientRect();
     const fitsBelow = t.bottom + gap + height <= window.innerHeight - EDGE_PX;
     const top = fitsBelow ? t.bottom + gap : Math.max(EDGE_PX, t.top - gap - height);
-    const left = Math.min(Math.max(EDGE_PX, t.right - width), window.innerWidth - EDGE_PX - width);
+    const start = point ? point.x : trigger.getBoundingClientRect().right - width;
+    const left = Math.min(Math.max(EDGE_PX, start), window.innerWidth - EDGE_PX - width);
     pop.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
-    pop.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows out of the corner nearest the trigger
+    pop.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows out of the corner nearest the trigger or the point
     itemRefs.current[0]?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, point]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,15 +159,15 @@ export function MoreMenu({ items, label = 'More', size = 'md' }: MoreMenuProps):
         label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setPoint(null); setOpen((o) => !o); }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true); }
+          if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setPoint(null); setOpen(true); }
         }}
       >
         <MoreHorizontal />
       </IconButton>
       {open && createPortal(
-        <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} onKeyDown={onMenuKeyDown}>
+        <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} data-anchor={point ? 'point' : undefined} onKeyDown={onMenuKeyDown}>
           {items.map((item, i) => (
             <React.Fragment key={item.id}>
               {item.separated && i > 0 ? <div className="an-more__sep" role="separator" /> : null}

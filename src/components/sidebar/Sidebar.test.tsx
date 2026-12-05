@@ -309,6 +309,38 @@ describe('Sidebar', () => {
       .toEqual(['Open in new tab', 'Add to favorites', 'Copy link', 'Move to Trash']);
   });
 
+  it('a right-click on an object row opens its More menu at the pointer, not the system menu', async () => {
+    const store = await renderSidebar();
+    await act(() => store.getState().createObjectTitled('Harbor'));
+    const row = await screen.findByRole('button', { name: 'Harbor' });
+    const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 40 });
+    act(() => { row.dispatchEvent(ev); });
+    expect(ev.defaultPrevented).toBe(true);
+    expect(screen.getByRole('menu', { name: 'More for Harbor' })).toHaveAttribute('data-anchor', 'point');
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent))
+      .toEqual(['Open in new tab', 'Add to favorites', 'Copy link', 'Move to Trash']);
+  });
+
+  it('Shift+F10 or the menu key on a focused row opens its More menu, a collection row too', async () => {
+    const store = await renderSidebar();
+    await act(() => store.getState().createObjectTitled('Harbor'));
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Harbor' }), { key: 'F10', shiftKey: true });
+    expect(screen.getByRole('menuitem', { name: 'Open in new tab' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'More for Harbor' })).toHaveFocus();
+    await store.getState().createCollectionDef('Reading');
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Reading' }), { key: 'ContextMenu' });
+    expect(screen.getByRole('menuitem', { name: 'Delete collection' })).toBeInTheDocument();
+  });
+
+  it('a right-click inside an open row menu does not move it', async () => {
+    const store = await renderSidebar();
+    await act(() => store.getState().createObjectTitled('Harbor'));
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Harbor' }));
+    fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Copy link' }), { clientX: 5, clientY: 5 });
+    expect(screen.getByRole('menu')).not.toHaveAttribute('data-anchor');
+  });
+
   it('the row menu opens an object in a new tab and favorites it', async () => {
     const store = await renderSidebar();
     const id = await act(() => store.getState().createObjectTitled('Harbor'));

@@ -23,6 +23,7 @@ close from the keyboard appears and goes at once.
 | ⌘/ | Show every shortcut | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ⌘↵ in search | Open the result in a new tab | no |
+| Shift+F10 on a sidebar row | Open its **⋯** menu (the menu key or a right-click too) | no |
 
 ## From any app
 
