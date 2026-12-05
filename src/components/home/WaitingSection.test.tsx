@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -44,6 +44,8 @@ async function todaysTodos(ws: Awaited<ReturnType<typeof setup>>['ws']) {
 }
 
 describe('WaitingSection', () => {
+  afterEach(() => localStorage.clear());
+
   it('one row per person: who, where from at a glance, the ask and waiting time; a click opens the thread: how and when it was asked, the quote, the latest message', async () => {
     const { feed } = await setup();
     await feed.getState().setItems('gmail', [
@@ -232,6 +234,9 @@ describe('WaitingSection', () => {
       const { feed } = await setup();
       showWeb(feed);
       expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you')).toBeInTheDocument();
+      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Not now']);
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you.')).toHaveClass('home-quiet');
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
@@ -245,6 +250,40 @@ describe('WaitingSection', () => {
   });
 
   describe('empty states', () => {
+
+    it('"Not now" turns the card into one quiet line, remembered on this device; its link still connects', async () => {
+      const { feed } = await setup();
+      const first = show(feed);
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+      expect(screen.queryByText('Connect an AI to see who is waiting on you')).toBeNull();
+      expect(document.querySelector('.home-quiet')).toHaveTextContent('Connect an AI to see who is waiting on you.');
+      fireEvent.click(screen.getByRole('button', { name: 'Connect an AI' }));
+      expect(first.onConnect).toHaveBeenCalledTimes(1);
+      cleanup();
+      show(feed);
+      expect(document.querySelector('.home-quiet')).toHaveTextContent('Connect an AI to see who is waiting on you.');
+      expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    });
+
+    it('after "Not now", Claude Code alone stays quiet; setting a refresh command brings the Ready card back', async () => {
+      const { feed } = await setup();
+      show(feed);
+      act(() => feed.getState().setClaudePath('/opt/homebrew/bin/claude'));
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+      expect(screen.queryByRole('button', { name: /use claude code/i })).toBeNull();
+      act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
+      expect(screen.getByText(/ready to ask claude code/i)).toBeInTheDocument();
+    });
+
+    it('"Not now" from the keyboard leaves focus on the quiet line\'s link', async () => {
+      const { feed } = await setup();
+      show(feed);
+      const notNow = screen.getByRole('button', { name: 'Not now' });
+      notNow.focus();
+      fireEvent.click(notNow);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Connect an AI' })));
+    });
+
     it('never synced, no command: asks to connect an AI', async () => {
       const { feed } = await setup();
       const { onConnect } = show(feed);

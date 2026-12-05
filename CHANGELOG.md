@@ -37,6 +37,9 @@ All notable changes to Annoto are documented here. Format follows
 - **Home**: each part of the day's sentence is a link. The meetings and the tasks open today's
   Daily note, the people waiting move to the first row of Waiting on you, and the project that is
   behind opens.
+- **Home without an AI**: Not now on the Connect AI card shrinks Waiting on you to one quiet line on
+  this device, so the Home stays calm for people who keep their notes to themselves. The line still
+  links to the setup, and the card comes back once an AI is set up.
 
 ### Fixed
 

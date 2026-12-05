@@ -39,8 +39,9 @@ and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
 
 These rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
 your AI reads them with its own connectors and writes the rows into Annoto. Until an AI is
-connected, the section says so and shows **Connect AI**. [Connect an AI](ai.md) explains the
-setup.
+connected, the section says so and shows **Connect AI**. If you do not want an AI, **Not now**
+shrinks it to one line on this device; the line still links to the setup. [Connect an AI](ai.md)
+explains the setup.
 
 The line beside the heading tells you how fresh the list is ("Updated 5 min ago") and which AI
 filled it. **Refresh** asks your AI to look again. With a refresh command set, Annoto also
