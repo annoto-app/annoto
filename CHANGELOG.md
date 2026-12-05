@@ -45,6 +45,9 @@ the phone run the version your server serves, so update the server image too
   folded with their count. Link turns a mention into a link to the object in one click.
 - **Outline**: a note with three headings or more lists them to the right of the text when the
   window has room. Click one to jump there; the part you are reading is marked as you scroll.
+- **Sync says why a deleted note is back**: a note edited on one device while another deleted it
+  stays, with the edits, and now a banner over it says so on every device, with **Move to Trash**
+  to delete it again. Before, it came back without a word.
 - **Trash**: deleting an object moves it to the Trash, with **Undo** right after. **Restore** brings
   it back with its text, tags, recordings, images and the links from other notes; after 30 days it
   goes for good, or sooner with **Delete for good** or **Empty trash**. With sync on, every device

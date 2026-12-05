@@ -119,7 +119,8 @@ With [sync](sync.md) on, every device has the same Trash: an object you delete o
 Trash on all of them, with its recordings and images, and its 30 days run from your delete.
 **Restore** on any device brings it back on all of them; **Delete for good** and **Empty trash**
 delete it everywhere. An object edited on one device while another deleted it, before the two
-synced, stays on every device with the edit, and leaves the Trash: an edit is never lost.
+synced, stays on every device with the edit, and leaves the Trash: an edit is never lost. A banner
+over it says so, with **Move to Trash** to delete it again.
 
 ## Links
 

@@ -174,12 +174,14 @@ export async function setColumns(db: SqlClient, t: SyncedTable, pk: unknown[], v
   );
 }
 
-export interface ConflictRow { id: string; tbl: string; pk: string; kind: 'doc' | 'field'; payload: string; device: string }
+/** doc, field: a losing version kept aside. kept: a notice that an edit kept an object another device deleted. */
+export interface ConflictRow { id: string; tbl: string; pk: string; kind: 'doc' | 'field' | 'kept'; payload: string; device: string }
 
-/** Keeps a losing version in sync_conflicts (a synced table, so its triggers mark it for push). */
+/** Keeps a losing version, or a notice, in sync_conflicts (a synced table, so its triggers mark it for push). A row
+ *  already there under the id stays as it is: a notice another device wrote first (kept). */
 export async function addConflict(db: SqlClient, c: ConflictRow, createdAt: string): Promise<void> {
   await db.execute(
-    'INSERT INTO sync_conflicts(id, tbl, pk, kind, payload, device, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO sync_conflicts(id, tbl, pk, kind, payload, device, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [c.id, c.tbl, c.pk, c.kind, c.payload, c.device, createdAt],
   );
 }

@@ -55,9 +55,34 @@ function OtherVersion({ conflict }: { conflict: SyncConflict }): ReactElement {
   );
 }
 
+/** An object an edit kept after a delete (sync's update wins): why it is back, and the way to delete it again. Either
+ *  button removes the notice on every device. */
+function KeptCard({ conflict, own }: { conflict: SyncConflict; own: string | null }): ReactElement {
+  const dismissConflict = useWorkspaceSelector((s) => s.dismissConflict);
+  const deleteObject = useWorkspaceSelector((s) => s.deleteObject);
+  const deletedOn = parse<{ deletedOn?: unknown }>(conflict.payload)?.deletedOn;
+  const text = own !== null && deletedOn === own
+    ? 'You deleted this note here while another device was editing it. Annoto kept it, with those edits.'
+    : 'Another device deleted this note while it was being edited. Annoto kept it, with the edits.';
+  const moveToTrash = async () => {
+    await dismissConflict(conflict.id);
+    await deleteObject(conflict.objectId);
+  };
+  return (
+    <div className="conflict-card" role="status">
+      <p className="conflict-card__text">{text}</p>
+      <div className="conflict-card__actions">
+        <Button variant="secondary" size="sm" onClick={() => void moveToTrash()}>Move to Trash</Button>
+        <Button variant="ghost" size="sm" onClick={() => void dismissConflict(conflict.id)}>Done</Button>
+      </div>
+    </div>
+  );
+}
+
 function ConflictCard({ conflict, own }: { conflict: SyncConflict; own: string | null }): ReactElement {
   const dismissConflict = useWorkspaceSelector((s) => s.dismissConflict);
   const [shown, setShown] = useState(false);
+  if (conflict.kind === 'kept') return <KeptCard conflict={conflict} own={own} />;
   const where = conflict.device === own || conflict.device === UNSYNCED_DEVICE ? 'here' : `on another device (${conflict.device.slice(0, 6)})`;
   const text = conflict.kind === 'doc'
     ? `This note was changed in two places at once. The version written ${where} is kept aside.`
@@ -76,7 +101,8 @@ function ConflictCard({ conflict, own }: { conflict: SyncConflict; own: string |
   );
 }
 
-/** Over an open note: each version a sync merge kept aside for it (sync_conflicts). Done removes it on every device. */
+/** Over an open note: each version a sync merge kept aside for it, and the notice that an edit kept it after a delete
+ *  (sync_conflicts). Done removes it on every device. */
 export function ConflictBanner({ objectId }: { objectId: string }): ReactElement | null {
   const conflicts = useObjectConflicts(objectId);
   const own = useRunningSync()?.deviceId ?? null;
