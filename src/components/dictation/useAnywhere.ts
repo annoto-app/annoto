@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { appTarget, HUD_ACTION, onAnywhereEscape, onAnywhereKey, sendHud, showHud } from '../../lib/dictation/anywhere';
+import { appTarget, fnDictation, HUD_ACTION, onAnywhereEscape, onAnywhereKey, sendHud, showHud } from '../../lib/dictation/anywhere';
+import { onFnKey } from '../../lib/keymap/fnKey';
 import { focusedTarget } from '../../lib/dictation/targets';
 import { pillView, type DictationState, type DictationStore, type DictationTarget } from '../../stores/useDictationStore';
 
@@ -11,7 +12,8 @@ const inPanel = (s: DictationState): boolean => s.away && (s.phase !== 'idle' ||
 /**
  * Dictation in any app (Settings › Dictation): the system-wide shortcut's presses arrive here.
  * In Annoto the text goes to the caret as usual; elsewhere to the app in front, with the pill
- * mirrored to the floating panel, which sends back Cancel and Dismiss.
+ * mirrored to the floating panel, which sends back Cancel and Dismiss. fn as the dictate key
+ * (macOS) arrives the same way, in Annoto too: the page never sees it.
  */
 export function useAnywhere(store: DictationStore, fallback: () => DictationTarget): void {
   useEffect(() => {
@@ -22,6 +24,7 @@ export function useAnywhere(store: DictationStore, fallback: () => DictationTarg
         if (!pressed) s.release();
         else s.press(inAnnoto ? (focusedTarget() ?? fallback()) : appTarget(app));
       }),
+      onFnKey(fnDictation(store, fallback)),
       onAnywhereEscape(() => store.getState().cancel()),
       listen<{ action: 'cancel' | 'dismiss' }>(HUD_ACTION, (e) => {
         const s = store.getState();

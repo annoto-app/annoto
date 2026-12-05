@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
 import { RotateCcw } from 'lucide-react';
-import { ACTIONS, comboOf, defaultKeys, heldParts, isDefault, setKeys, useKeymap, validate, type ActionId } from '../../lib/keymap/keymap';
+import { ACTIONS, comboOf, defaultKeys, FN, heldParts, isDefault, setKeys, useKeymap, validate, type ActionId } from '../../lib/keymap/keymap';
 import { applyLauncherKeys, suspendLauncherKeys } from '../../lib/keymap/launcherKeys';
-import { moveAnywhereKeys, suspendAnywhereKeys } from '../../lib/dictation/anywhere';
+import { onFnKey } from '../../lib/keymap/fnKey';
+import { canType, moveAnywhereKeys, suspendAnywhereKeys } from '../../lib/dictation/anywhere';
 import { SettingRow } from './SettingRow';
 import { isMac, shortcutLabel, shortcutParts } from './keys';
 
 const FLASH_MS = 700;
+/** macOS gives a tap of fn its own job (emoji, input source) unless told not to. */
+const FN_HINT = 'If fn also opens emoji or switches the input source: System Settings › Keyboard › “Press 🌐 key to” › Do Nothing';
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** Sets `id`'s combo; a system-wide one (the launcher, dictation in any app) moves first, which another app may hold. */
@@ -14,6 +18,8 @@ async function choose(id: ActionId, combo: string | null): Promise<void> {
   if (id === 'launcher') await applyLauncherKeys(combo ?? defaultKeys(id));
   if (id === 'dictate') await moveAnywhereKeys(combo ?? defaultKeys(id));
   setKeys(id, combo);
+  // fn in other apps is heard only with Accessibility allowed: the system asks once.
+  if (id === 'launcher' && combo === FN) void canType(true).catch(() => {});
 }
 
 /** A system-wide shortcut lets go of its keys while the field listens, so pressing them reaches the page. */
@@ -61,12 +67,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
       setListening(false); setHeld([]);
       suspend(id, false).catch((e: unknown) => setError(message(e)));
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.key === 'Escape') { setError(null); stop(); return; }
-      const combo = comboOf(e);
-      if (!combo) { setHeld(heldParts(e, isMac())); return; }
+    const take = (combo: string) => {
       const why = validate(id, combo);
       if (why) { setError(`${shortcutLabel(id, combo)}: ${why}`); shake(ref.current); return; }
       choose(id, combo).then(
@@ -74,6 +75,20 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
         (err: unknown) => { setError(message(err)); shake(ref.current); },
       );
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') { setError(null); stop(); return; }
+      const combo = comboOf(e);
+      if (!combo) { setHeld(heldParts(e, isMac())); return; }
+      take(combo);
+    };
+    // fn on its own never reaches the page (WebKit drops it): AppKit tells, let go with no other key.
+    const fnOff = isTauri() && isMac() ? onFnKey(({ state }) => {
+      if (state === 'down') setHeld(['fn']);
+      else if (state === 'cancel') setHeld([]);
+      else take(FN);
+    }) : null;
     const onKeyUp = (e: KeyboardEvent) => { e.stopPropagation(); setHeld(heldParts(e, isMac())); };
     const onPointerDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) { setError(null); stop(); }
@@ -85,6 +100,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('pointerdown', onPointerDown, true);
+      void fnOff?.then((off) => off());
       delete document.documentElement.dataset.keyCapture;
     };
   }, [listening, id]);
@@ -110,7 +126,7 @@ export function KeyCapture({ id, about }: { id: ActionId; about?: string }): Rea
   }
 
   const cls = ['hotkey', listening && 'hotkey--on', error && 'hotkey--error', saved && 'hotkey--saved'].filter(Boolean).join(' ');
-  const line = error ? <span className="hotkey__error" role="alert">{error}</span> : about;
+  const line = error ? <span className="hotkey__error" role="alert">{error}</span> : keysOf(id) === FN ? [about, FN_HINT].filter(Boolean).join('. ') : about;
 
   return (
     <SettingRow name={label} about={line}>

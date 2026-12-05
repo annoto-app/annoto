@@ -86,10 +86,15 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut, state: Shortc
   if anywhere.shortcut.lock().unwrap_or_else(|e| e.into_inner()).as_ref() != Some(shortcut) {
     return false;
   }
-  let in_annoto = app.get_webview_window("main").and_then(|w| w.is_focused().ok()).unwrap_or(false);
-  let front = if in_annoto { None } else { front_app() };
+  let (in_annoto, front) = keyboard_at(app);
   let _ = app.emit_to("main", "dictation://anywhere", json!({ "pressed": state == ShortcutState::Pressed, "inAnnoto": in_annoto, "app": front }));
   true
+}
+
+/// Where the keyboard is: Annoto's main window, or (when not) the app in front.
+pub fn keyboard_at<R: Runtime>(app: &AppHandle<R>) -> (bool, Option<serde_json::Value>) {
+  let in_annoto = app.get_webview_window("main").and_then(|w| w.is_focused().ok()).unwrap_or(false);
+  (in_annoto, if in_annoto { None } else { front_app() })
 }
 
 /// Turns dictation in any app on (`accelerator`, as Settings › Keyboard writes it) or off (None).

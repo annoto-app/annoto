@@ -6,6 +6,11 @@ the cursor is, in a note or in any text field. With no cursor anywhere, it becom
 A tap instead of a hold keeps listening until the next press (5 minutes at most); Esc drops it.
 One undo takes the whole dictated text away. In a note you can also type `/dictate`.
 
+On macOS **fn** (🌐) on its own works too: in Settings › Keyboard click the Dictate shortcut and
+press fn. Hold it to talk; fn with another key (fn+← is Home) drops what it started. If tapping fn
+also opens the emoji picker or switches the input source, set System Settings › Keyboard › "Press
+🌐 key to" to Do Nothing. In other apps fn is heard only with Annoto allowed under Accessibility.
+
 The text is cleaned up on your computer:
 
 - Sounds like "ehm" or "um" go, punctuation comes, and a self-correction ("alle 3, anzi alle 4")

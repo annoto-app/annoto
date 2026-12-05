@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { isDefault, keysFor, setKeys, toAccelerator } from './keymap';
 
-/** Moves the launcher's global shortcut (Rust: launcher_set_shortcut); rejects when another app holds it. */
+/** Moves the launcher's global shortcut (Rust: launcher_set_shortcut); rejects when another app holds it. fn lets go of it (fnKey.ts opens the launcher). */
 export async function applyLauncherKeys(combo: string): Promise<void> {
   await invoke('launcher_set_shortcut', { accelerator: toAccelerator(combo) });
 }

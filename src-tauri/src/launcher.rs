@@ -61,7 +61,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
   if let Err(e) = app.global_shortcut().register(shortcut) {
     log::warn!("launcher shortcut ⌘⌥A unavailable: {e}");
   }
-  app.manage(LauncherShortcut(Mutex::new(shortcut)));
+  app.manage(LauncherShortcut(Mutex::new(Some(shortcut))));
   let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("launcher.html".into()))
     .title("Annoto quick actions")
     .inner_size(WIDTH, 104.0)
@@ -99,14 +99,14 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
   Ok(())
 }
 
-/// The shortcut that opens the launcher now.
-pub struct LauncherShortcut(Mutex<Shortcut>);
+/// The shortcut that opens the launcher now; None while it is fn, which the main window watches (src/fn_key.rs).
+pub struct LauncherShortcut(Mutex<Option<Shortcut>>);
 
 /// Lets go of the launcher's shortcut while Settings › Keyboard listens for a new one (so pressing
 /// the current keys reaches the page instead of opening the launcher), and takes it back after.
 #[tauri::command]
 pub fn launcher_suspend_shortcut(app: AppHandle, state: State<'_, LauncherShortcut>, suspended: bool) -> Result<(), String> {
-  let current = *state.0.lock().map_err(|_| "The launcher is busy".to_string())?;
+  let Some(current) = *state.0.lock().map_err(|_| "The launcher is busy".to_string())? else { return Ok(()) };
   let shortcuts = app.global_shortcut();
   if suspended {
     let _ = shortcuts.unregister(current);
@@ -116,20 +116,26 @@ pub fn launcher_suspend_shortcut(app: AppHandle, state: State<'_, LauncherShortc
   Ok(())
 }
 
-/// Moves the launcher to `accelerator` ("CommandOrControl+alt+KeyA", "super+alt+KeyA"). Another app holding it keeps the old one
-/// and says so.
+/// Moves the launcher to `accelerator` ("CommandOrControl+alt+KeyA", "super+alt+KeyA"), or lets go
+/// of its keys for fn (None). Another app holding the new ones keeps the old and says so.
 #[tauri::command]
-pub fn launcher_set_shortcut(app: AppHandle, state: State<'_, LauncherShortcut>, accelerator: String) -> Result<(), String> {
-  let next: Shortcut = accelerator.parse().map_err(|e| format!("Not a shortcut: {e}"))?;
+pub fn launcher_set_shortcut(app: AppHandle, state: State<'_, LauncherShortcut>, accelerator: Option<String>) -> Result<(), String> {
+  let next = accelerator.map(|a| a.parse::<Shortcut>().map_err(|e| format!("Not a shortcut: {e}"))).transpose()?;
   let mut current = state.0.lock().map_err(|_| "The launcher is busy".to_string())?;
   if *current == next {
     return Ok(());
   }
   let shortcuts = app.global_shortcut();
-  let _ = shortcuts.unregister(*current);
-  if let Err(e) = shortcuts.register(next) {
-    let _ = shortcuts.register(*current);
-    return Err(format!("Another app uses it ({e})"));
+  if let Some(old) = *current {
+    let _ = shortcuts.unregister(old);
+  }
+  if let Some(new) = next {
+    if let Err(e) = shortcuts.register(new) {
+      if let Some(old) = *current {
+        let _ = shortcuts.register(old);
+      }
+      return Err(format!("Another app uses it ({e})"));
+    }
   }
   *current = next;
   Ok(())
@@ -200,6 +206,12 @@ pub fn launcher_show<R: Runtime>(app: AppHandle<R>) {
 #[tauri::command]
 pub fn launcher_hide<R: Runtime>(app: AppHandle<R>) {
   hide(&app);
+}
+
+/// fn as the launcher's key: the main window hears the tap (src/lib/keymap/fnKey.ts).
+#[tauri::command]
+pub fn launcher_toggle<R: Runtime>(app: AppHandle<R>) {
+  toggle(&app);
 }
 
 /// The clipboard's image as PNG or TIFF bytes (empty = none). Read natively: WebKit's
