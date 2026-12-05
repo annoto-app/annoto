@@ -1,20 +1,36 @@
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Where a part of the summary leads: the day's note (meetings, events, tasks) or the waiting list. */
+export interface SummaryPart { text: string; opens: 'day' | 'waiting' }
+
 /**
- * The Home's one-sentence day (LifeOS spec §4.1); zero parts are left out. With timed meetings
- * today they replace the events, with the next start (calendar spec 2026-10-19 §4.3).
+ * The Home's one-sentence day (LifeOS spec §4.1) as parts, so each can link to where it is
+ * listed; zero parts are left out. With timed meetings today they replace the events, with
+ * the next start (calendar spec 2026-10-19 §4.3).
  */
-export function homeSummary(c: {
-  events: number; meetings?: number; nextAt?: string | null; tasks: number; overdue: number; people: number;
-  /** False where calendars are not read (the web app): an empty day then says nothing about meetings. */
-  calendars?: boolean;
-}): string {
-  const parts: string[] = [];
-  if (c.meetings) parts.push(count(c.meetings, 'meeting', 'meetings') + (c.nextAt ? ` (next at ${c.nextAt})` : ''));
-  else if (c.events) parts.push(count(c.events, 'event', 'events'));
-  if (c.tasks) parts.push(count(c.tasks, 'task', 'tasks') + (c.overdue ? ` (${c.overdue} overdue)` : ''));
-  if (c.people) parts.push(`${count(c.people, 'person', 'people')} waiting on you`);
-  if (parts.length === 0) return c.calendars === false ? 'Nothing in your notes for today and nobody waiting.' : 'Nothing scheduled and nobody waiting.';
-  const last = parts[parts.length - 1];
-  return `${parts.length === 1 ? last : `${parts.slice(0, -1).join(', ')} and ${last}`}.`;
+export function summaryParts(c: { events: number; meetings?: number; nextAt?: string | null; tasks: number; overdue: number; people: number }): SummaryPart[] {
+  const parts: SummaryPart[] = [];
+  if (c.meetings) parts.push({ text: count(c.meetings, 'meeting', 'meetings') + (c.nextAt ? ` (next at ${c.nextAt})` : ''), opens: 'day' });
+  else if (c.events) parts.push({ text: count(c.events, 'event', 'events'), opens: 'day' });
+  if (c.tasks) parts.push({ text: count(c.tasks, 'task', 'tasks') + (c.overdue ? ` (${c.overdue} overdue)` : ''), opens: 'day' });
+  if (c.people) parts.push({ text: `${count(c.people, 'person', 'people')} waiting on you`, opens: 'waiting' });
+  return parts;
+}
+
+/** The sentence for a day with nothing in it. False `calendars`: calendars are not read (the web app), so it says nothing about meetings. */
+export function emptyDay(calendars = true): string {
+  return calendars ? 'Nothing scheduled and nobody waiting.' : 'Nothing in your notes for today and nobody waiting.';
+}
+
+/** What goes before part `i` of `n`: nothing, a comma, or "and" before the last. */
+export function joiner(i: number, n: number): string {
+  if (i === 0) return '';
+  return i === n - 1 ? ' and ' : ', ';
+}
+
+/** The whole sentence as text, e.g. "2 events, 5 tasks (2 overdue) and 4 people waiting on you." */
+export function homeSummary(c: Parameters<typeof summaryParts>[0] & { calendars?: boolean }): string {
+  const parts = summaryParts(c);
+  if (parts.length === 0) return emptyDay(c.calendars);
+  return `${parts.map((p, i) => joiner(i, parts.length) + p.text).join('')}.`;
 }
