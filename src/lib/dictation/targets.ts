@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import type { ProseMirrorJSON } from '../../types/domain';
 import type { DictationTarget } from '../../stores/useDictationStore';
+import { applyRewrite, selectedText } from '../ai/rewrite';
 import { dictationBlocks, insertDictation, spaced } from './insert';
 
 /** Asked from inside the editor (the slash menu's Dictate, the selection's microphone): dispatched
@@ -11,21 +12,19 @@ export const DICTATE_EVENT = 'annoto:dictate';
 const TITLE_MAX = 80;
 const LIST_MARK = /^([-*•]|\d+[.)])\s+/;
 
-/** A TipTap editor (a note, a capture box): the caret's paragraph so far, the selection. */
+/** A TipTap editor (a note, a capture box): the caret's paragraph so far, the selection. A
+ *  selection goes to the model as Rewrite sends it (links to objects as `[[Title]]`, date pills),
+ *  and the edit takes its place the same way, keeping those links. */
 export function editorTarget(editor: Editor): DictationTarget | undefined {
   if (editor.isDestroyed || !editor.isEditable) return undefined;
-  const { from, to, $from } = editor.state.selection;
-  const selection = editor.state.doc.textBetween(from, to, '\n');
+  const { empty, $from } = editor.state.selection;
+  const selected = empty ? null : selectedText(editor);
   return {
     before: $from.parent.textBetween(0, $from.parentOffset, undefined, ' '),
-    selection,
-    insert: (text) => {
-      if (editor.isDestroyed) return false;
-      // An edit replaces the text that was selected, even if the caret moved while listening.
-      const doc = editor.state.doc;
-      if (selection && to <= doc.content.size && doc.textBetween(from, to, '\n') === selection) editor.commands.setTextSelection({ from, to });
-      return insertDictation(editor, text);
-    },
+    selection: selected?.text ?? '',
+    // An edit replaces the text that was selected, even if the caret moved while listening; if that
+    // text changed meanwhile, nothing is replaced and the edit is shown to copy.
+    insert: (text) => (selected ? applyRewrite(editor, selected, text) : insertDictation(editor, text)),
   };
 }
 
