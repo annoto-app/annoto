@@ -104,6 +104,11 @@ All notable changes to Annoto are documented here. Format follows
   at the row or reach it with Tab, ↓ opens it, and the row keeps its width either way. ⌘-click or
   middle-click on an object in the sidebar now opens it in a new tab, as on every other sidebar row.
   The object's own menu says **Move to Trash** too, instead of **Delete**.
+- **A deleted collection comes back with Undo.** Deleting a collection, from its **⋯** in the
+  sidebar, its own menu or a type's contextual collections, now shows the same toast as Move to
+  Trash, and **Undo** puts it back as it was, with its views, and with every `/` Collection view of
+  it in your notes working again. A collection only saves a filter, so its objects never went
+  anywhere; it skips the Trash.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 - **Every dialog is built the same way.** Convert type, Version history, the shortcut sheet, the

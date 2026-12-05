@@ -28,6 +28,7 @@ import {
 } from '../lib/tasks/statusLabel';
 import { buildCarriedProperties } from '../lib/tasks/promote';
 import type { CollectionDef, EngineData } from '../lib/collections/types';
+import type { RemovedCollectionDef } from '../lib/db/CollectionDefRepo';
 import { runCollection } from '../lib/collections/engine';
 import { resolveSelfTree } from '../lib/collections/selfFilter';
 import { taskItemsToRows } from '../lib/collections/blockSource';
@@ -156,8 +157,10 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   createCollectionDef(name?: string, ownerTypeId?: string | null): Promise<string>;
   /** Persist edits to a collection definition (F5 query builder). */
   updateCollectionDef(id: string, patch: Partial<Pick<CollectionDef, 'name' | 'icon' | 'color' | 'source' | 'filter' | 'views'>>): Promise<void>;
-  /** Delete a collection def (works for both top-level and owner-scoped contextual defs). */
-  deleteCollectionDef(id: string): Promise<void>;
+  /** Delete a collection def (top-level or owner-scoped); resolves to what it removed, for Undo (null: nothing, or it failed). */
+  deleteCollectionDef(id: string): Promise<RemovedCollectionDef | null>;
+  /** Puts a deleted def back with its id, so `/` embeds of it show again; false when it failed. */
+  restoreCollectionDef(def: RemovedCollectionDef): Promise<boolean>;
   /** Owner-scoped (contextual) collection defs for a given object type. */
   getContextualDefs(typeId: string): Promise<CollectionDef[]>;
   /** Resolve any def by id (incl. owner-scoped, absent from the `collectionDefs` slice). */
@@ -675,11 +678,24 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           set({ collectionDefs: await repos.collectionDefs.listAll() });
         }),
 
-      deleteCollectionDef: (id) =>
-        guard(async () => {
-          await repos.collectionDefs.delete(id);
+      deleteCollectionDef: async (id) => {
+        let removed: RemovedCollectionDef | null = null;
+        await guard(async () => {
+          removed = await repos.collectionDefs.delete(id);
           set({ collectionDefs: await repos.collectionDefs.listAll() });
-        }),
+        });
+        return removed;
+      },
+
+      restoreCollectionDef: async (def) => {
+        let ok = false;
+        await guard(async () => {
+          await repos.collectionDefs.create(def);
+          set({ collectionDefs: await repos.collectionDefs.listAll() });
+          ok = true;
+        });
+        return ok;
+      },
 
       getContextualDefs: (typeId) => repos.collectionDefs.listByOwnerType(typeId),
 

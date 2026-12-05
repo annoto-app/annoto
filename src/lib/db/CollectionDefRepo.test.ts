@@ -56,6 +56,18 @@ describe('CollectionDefRepo', () => {
     await repo.delete(c.id);
     expect(await repo.findById(c.id)).toBeNull();
   });
+  it('delete hands back what it removed, and create puts it back with its id and owner (Undo)', async () => {
+    const repo = createCollectionDefRepo(db);
+    const c = await repo.create({ ...base, ownerTypeId: 'project' });
+    const removed = await repo.delete(c.id);
+    expect(removed).toMatchObject({ id: c.id, name: 'Reading', ownerTypeId: 'project' });
+    await repo.create(removed!);
+    expect(await repo.findById(c.id)).toMatchObject({ name: 'Reading', source: base.source, views: base.views });
+    expect((await repo.listByOwnerType('project')).map((d) => d.id)).toEqual([c.id]);
+  });
+  it('delete of a missing id hands back null', async () => {
+    expect(await createCollectionDefRepo(db).delete('nope')).toBeNull();
+  });
   it('deleteByOwnerType removes only the matching owner-scoped defs', async () => {
     const repo = createCollectionDefRepo(db);
     const a = await repo.create({ ...base, name: 'Owned A', ownerTypeId: 'project' });

@@ -35,10 +35,14 @@ export interface CollectionDefRepo {
   findById(id: string): Promise<CollectionDef | null>;
   create(input: NewCollectionDef): Promise<CollectionDef>;
   update(id: string, patch: Partial<Pick<CollectionDef, 'name' | 'icon' | 'color' | 'source' | 'filter' | 'views'>>): Promise<void>;
-  delete(id: string): Promise<void>;
+  /** Removes the def; resolves to what it removed (create() puts it back, same id and owner, for Undo), or null. */
+  delete(id: string): Promise<RemovedCollectionDef | null>;
   /** Delete every owner-scoped def belonging to `ownerTypeId` (cleanup when a type is deleted). */
   deleteByOwnerType(ownerTypeId: string): Promise<void>;
 }
+
+/** A deleted def as create() takes it back. */
+export type RemovedCollectionDef = NewCollectionDef & { id: string };
 
 export function createCollectionDefRepo(db: SqlClient): CollectionDefRepo {
   return {
@@ -78,7 +82,10 @@ export function createCollectionDefRepo(db: SqlClient): CollectionDefRepo {
       await db.execute(`UPDATE collection_defs SET ${sets.join(', ')} WHERE id = ?`, args);
     },
     async delete(id) {
+      const rows = await db.select<Row>('SELECT * FROM collection_defs WHERE id = ?', [id]);
+      if (!rows.length) return null;
       await db.execute('DELETE FROM collection_defs WHERE id = ?', [id]);
+      return { ...mapRow(rows[0]), ownerTypeId: rows[0].owner_type_id };
     },
     async deleteByOwnerType(ownerTypeId) {
       await db.execute('DELETE FROM collection_defs WHERE owner_type_id = ?', [ownerTypeId]);

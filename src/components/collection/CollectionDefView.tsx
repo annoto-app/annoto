@@ -11,6 +11,7 @@ import { IconButton } from '../ui/IconButton';
 import { QPopButton } from './QPopButton';
 import { SortBody, GroupBody } from './QueryControls';
 import { CollectionSettings } from './CollectionSettings';
+import { useDeleteCollection } from './useDeleteCollection';
 import { ViewOptions } from './ViewOptions';
 import { FilterBuilder } from './builder/FilterBuilder';
 import { ReadChips } from './builder/ReadChips';
@@ -62,7 +63,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const cycleTodo = useWorkspaceSelector((s) => s.cycleTodo);
   const setTaskState = useWorkspaceSelector((s) => s.setTaskState);
   const updateCollectionDef = useWorkspaceSelector((s) => s.updateCollectionDef);
-  const deleteCollectionDef = useWorkspaceSelector((s) => s.deleteCollectionDef);
+  const deleteCollectionDef = useDeleteCollection();
   const { openTarget } = useNav();
 
   // Editable query state — initialised from the def, reset when navigating to a
@@ -199,8 +200,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     commitViews(next);
   };
   const deleteCollection = () => {
-    // Def gone → this route is dead; bounce home so we don't render a stale collection.
-    void deleteCollectionDef(def.id);
+    // Def gone → this route is dead; bounce home so we don't render a stale collection. Undo comes back here.
+    void deleteCollectionDef(def.id, (id) => openTarget({ kind: 'collection', collectionId: id }));
     openTarget({ kind: 'home' });
   };
 
