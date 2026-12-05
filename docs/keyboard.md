@@ -27,6 +27,7 @@
 
 | Type | Does |
 | ---- | ---- |
+| ⌘F | Find and replace in the note |
 | `/` | Insert a block |
 | `[[` or `@` | Link an object |
 | `!` | Add a date |

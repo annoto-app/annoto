@@ -24,6 +24,9 @@ All notable changes to Annoto are documented here. Format follows
   under the table and the `/` menu add and delete rows and columns and turn the header row on or
   off. Columns can be dragged wider. Tables pasted from a web page or a document stay tables, sync
   like the rest of the note, and export as Markdown tables.
+- **Find in the note**: ⌘F (Ctrl+F on Windows and Linux) highlights every match in the open note,
+  counts them, and steps through them with Enter and ⇧Enter. **Replace** swaps one match or all of
+  them, undone with one ⌘Z. Before, ⌘F did nothing in the desktop app on macOS and Linux.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,

@@ -202,6 +202,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             {data.objectId && <ConflictBanner objectId={data.objectId} />}
             {editorDoc && (
               <DocEditor
+                findable
                 key={`${date}:${data.docVersion}`}
                 objectId={`day:${date}`}
                 doc={editorDoc}

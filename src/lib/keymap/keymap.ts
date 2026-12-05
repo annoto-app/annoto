@@ -44,8 +44,8 @@ function defaultOf(id: ActionId): string {
 }
 
 // The system's and the editor's (copy, paste, undo, select all, quit, hide, minimize, bold,
-// italic, underline), and the fixed ones: ⌘1–9 switch tabs, ⌘↵ opens a result in a new tab.
-const RESERVED_EDIT = new Set(['C', 'V', 'X', 'Z', 'A', 'Q', 'H', 'M', 'B', 'I', 'U'].map((k) => `Mod+Key${k}`).concat('Mod+Shift+KeyZ'));
+// italic, underline, find in the note), and the fixed ones: ⌘1–9 switch tabs, ⌘↵ opens a result in a new tab.
+const RESERVED_EDIT = new Set(['C', 'V', 'X', 'Z', 'A', 'Q', 'H', 'M', 'B', 'I', 'U', 'F'].map((k) => `Mod+Key${k}`).concat('Mod+Shift+KeyZ'));
 const RESERVED_TABS = /^Mod\+(Digit[1-9]|Enter)$/;
 
 // ── the store ───────────────────────────────────────────────────────────────

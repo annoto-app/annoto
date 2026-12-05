@@ -11,10 +11,15 @@ import { SelectionBar, type SelectionRange } from './SelectionBar';
 import { BlockToolbar } from './BlockToolbar';
 import { NoteOutline } from './NoteOutline';
 import { TableBar } from './TableBar';
+import { FindBar } from './FindBar';
+import { FindInDoc } from '../../lib/editor/findInDoc';
+import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
+/** Find in note: fixed, as in every app (keymap.ts keeps it from the changeable shortcuts). */
+const FIND_COMBO = 'Mod+KeyF';
 
 export interface DocEditorProps {
   /** The object this editor is editing. Captured at mount so saves always land on
@@ -41,6 +46,8 @@ export interface DocEditorProps {
   templateContext?: { title: string; date?: string };
   /** Show the note's headings beside the text when it is long and there is room (an object's note). */
   outline?: boolean;
+  /** The view's main note: ⌘F finds in it. */
+  findable?: boolean;
 }
 
 /**
@@ -49,7 +56,7 @@ export interface DocEditorProps {
  * debounced and flushed on blur/unmount. Pure component: store wiring (load /
  * save / toggleTodo / derived data) lands in Phase 2b.
  */
-export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext, outline }: DocEditorProps): ReactElement {
+export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObjects, onCreateObject, createTypes, objectTypes, templates, templateContext, outline, findable = false }: DocEditorProps): ReactElement {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bind to the object this editor was MOUNTED for; never re-read it. A flush after
   // navigation must still attribute the save to this object, not the active one.
@@ -108,6 +115,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
         getTypes: () => allTypesRef.current ?? [],
       }),
       createDateSuggestion(),
+      FindInDoc,
     ],
     content: doc,
     onUpdate: ({ editor: ed, transaction }) => {
@@ -193,6 +201,20 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     return () => document.removeEventListener(UPDATE_RECORDING_EVENT, onUpdate);
   }, [editor]);
 
+  // ⌘F opens Find in note; again while open, it selects the query. null: closed. On window, so it works from the
+  // title or a property too; a dialog (the search palette) keeps its own keys.
+  const [find, setFindOpen] = useState<number | null>(null);
+  useEffect(() => {
+    if (!findable || !editor) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (comboOf(e) !== FIND_COMBO || (e.target as Element | null)?.closest?.('[role="dialog"]')) return;
+      e.preventDefault();
+      setFindOpen((n) => (n ?? 0) + 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [findable, editor]);
+
   // Flush any pending debounced change on unmount.
   useEffect(
     () => () => {
@@ -206,6 +228,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
 
   return (
     <div ref={wrapRef} className="doc-editor" data-testid="doc-editor" onContextMenu={onContextMenu}>
+      {editor && find !== null && <FindBar editor={editor} focusSignal={find} onClose={() => setFindOpen(null)} />}
       <EditorContent editor={editor} />
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}

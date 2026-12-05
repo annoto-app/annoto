@@ -106,6 +106,7 @@ export function ObjectView({ target }: ObjectViewProps) {
 
   const editor = active && data.doc ? (
     <DocEditor
+      findable
       key={docKey}
       objectId={active.id}
       doc={data.doc}
