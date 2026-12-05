@@ -5,7 +5,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, FileDown, History, LayoutTemplate } from 'lucide-react';
+import { CalendarPlus, FileDown, History, Keyboard, LayoutTemplate } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -15,6 +15,7 @@ import { needsTemplateChoice, templateOptions, templateTitle, templateVars, type
 import { useCreateObject, type OpenMode } from './useCreateObject';
 import { useExportObject } from '../export/useExportObject';
 import { useIsWebBuild } from '../../stores/syncController';
+import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
 
 export type PaletteView = 'search' | 'create' | 'template';
 
@@ -25,11 +26,13 @@ interface Props {
   mode?: OpenMode;
   /** 'create' opens straight on the type step (sidebar +, ⌘N). */
   view?: PaletteView;
+  /** Opens the sheet of every shortcut (⌘/); without it the palette doesn't offer it. */
+  onShowShortcuts?: () => void;
 }
 
 type Entry =
   | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType }
-  | { key: string; kind: 'create' | 'today' | 'inbox' }
+  | { key: string; kind: 'create' | 'today' | 'inbox' | 'shortcuts' }
   | { key: string; kind: 'export'; objectId: string; title: string }
   /** Opens the version history of the object on screen. */
   | { key: string; kind: 'history'; objectId: string; title: string }
@@ -46,7 +49,7 @@ const RECENT_COUNT = 6;
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -56,19 +59,14 @@ function matchesCommand(label: string, query: string): boolean {
 }
 const fromTemplateLabel = (type: ObjectType): string => `New ${type.name} from template…`;
 
-/** Words that find "Export as Markdown": each typed word must start one of them. */
-const EXPORT_WORDS = ['export', 'as', 'markdown', 'md'];
-const matchesExport = (q: string): boolean => {
+/** Whether each typed word starts one of `names`: how a typed command finds its action. */
+const startsWords = (names: string[]) => (q: string): boolean => {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length > 0 && words.every((w) => EXPORT_WORDS.some((e) => e.startsWith(w)));
+  return words.length > 0 && words.every((w) => names.some((e) => e.startsWith(w)));
 };
-
-/** Words that find "Version history": each typed word must start one of them. */
-const HISTORY_WORDS = ['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous'];
-const matchesHistory = (q: string): boolean => {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length > 0 && words.every((w) => HISTORY_WORDS.some((e) => e.startsWith(w)));
-};
+const matchesExport = startsWords(['export', 'as', 'markdown', 'md']);
+const matchesShortcuts = startsWords(['keyboard', 'shortcuts', 'keys', 'hotkeys']);
+const matchesHistory = startsWords(['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous']);
 
 function Kbd({ children }: { children: string }) {
   return <kbd className="k-kbd">{children}</kbd>;
@@ -79,7 +77,7 @@ function TypeIcon({ type }: { type?: ObjectType }) {
   return <span className="app-palette__ic" style={c ? { color: `var(--type-${c}-solid)`, background: `var(--type-${c}-soft)` } : undefined}>{resolveTypeIcon(type?.icon)}</span>;
 }
 
-export function SearchPalette({ open, onClose, mode = 'replace', view: initialView = 'search' }: Props) {
+export function SearchPalette({ open, onClose, mode = 'replace', view: initialView = 'search', onShowShortcuts }: Props) {
   const results = useWorkspaceSelector((s) => s.searchResults);
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
@@ -93,6 +91,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const exportObject = useExportObject();
   const canExport = !useIsWebBuild();
+  const keysFor = useKeymap();
   const [q, setQ] = useState('');
   const [view, setView] = useState<PaletteView>(initialView);
   // The template step: which type it creates, and the step Esc goes back to.
@@ -184,13 +183,14 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const favorite: Entry[] = openObject
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
+    const shortcutsEntry: Entry[] = onShowShortcuts && (!title || matchesShortcuts(title)) ? [{ key: 'shortcuts', kind: 'shortcuts' }] : [];
     if (!title) {
       const recent = objects
         .filter((o) => types.some((t) => t.id === o.typeId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     const fromTemplate = types
@@ -199,9 +199,9 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     return [
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      { label: 'Actions', entries: [...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking]);
+  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -238,6 +238,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'export': leave(); void exportObject(entry.objectId); return;
       case 'history': leave(); openVersionHistory(entry.objectId); return;
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
+      // Plain close: focus goes back where it was, and the sheet returns it there when it closes.
+      case 'shortcuts': onClose(); onShowShortcuts?.(); return;
     }
   }
 
@@ -268,6 +270,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
       case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
+      case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
       case 'favorite': {
         const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;
         return <><span className="app-palette__ic"><DsIcon name="Star" size={15} /></span><span className="app-palette__t">{entry.starred ? <>Remove {name} from favorites</> : <>Add {name} to favorites</>}</span></>;
