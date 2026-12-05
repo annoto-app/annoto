@@ -54,7 +54,8 @@ export function createLayoutStore(initial: ViewTarget = { kind: 'home' }) {
       const key = targetKey(target);
       const existing = tabs.find((t) => targetKey(t.target) === key);
       if (existing) {
-        set({ activeTabId: existing.id });
+        // Same tab, maybe another place in it (Settings at another section) — as openTarget.
+        set({ activeTabId: existing.id, tabs: tabs.map((t) => (t.id === existing.id ? { ...t, target } : t)) });
         return;
       }
       const id = nextId();

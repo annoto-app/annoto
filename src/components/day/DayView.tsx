@@ -15,7 +15,7 @@ import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
 import { objectsByDay } from '../../lib/date/calendar';
 import { isoWeek, todayIso } from '../../lib/date/day';
 import { emptyDoc } from '../../lib/editor/content';
-import { instantiateTemplate, pickTemplate, shouldApplyTemplate } from '../../lib/editor/template';
+import { instantiateTemplate, pickTemplate, shouldApplyTemplate, templateVars } from '../../lib/editor/template';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { CalendarDays } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
@@ -94,7 +94,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
     const template = shouldApplyTemplate({ hasDoc: false, isDaily: true, title: target.date, today: todayIso() })
       ? pickTemplate(dailyTemplates, target.date)
       : null;
-    return template ? instantiateTemplate(template.doc) : emptyDoc();
+    return template ? instantiateTemplate(template.doc, templateVars(target.date, target.date)) : emptyDoc();
   }, [target.date, dailyTemplates]);
   // Resolve the note from the store, not from `data`: right after a date change
   // `data` still carries the PREVIOUS day's bundle for a render, and mounting the
@@ -213,6 +213,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
                 createTypes={createTypes}
                 objectTypes={objectTypes}
                 templates={objectTypes.find((t) => t.id === dailyNoteTypeId)?.templates?.templates}
+                templateContext={{ title: target.date, date: target.date }}
               />
             )}
           </section>

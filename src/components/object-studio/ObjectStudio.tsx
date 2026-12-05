@@ -4,6 +4,7 @@ import type { ObjectType } from '../../types/domain';
 import { TypeEditor } from './TypeEditor';
 import { ContextualCollections } from './ContextualCollections';
 import { TemplateEditor } from './TemplateEditor';
+import { TemplateDefaults } from './TemplateDefaults';
 import { Button } from '../ui/Button';
 import { SettingRow } from '../settings/SettingRow';
 import { ChevronLeft, ChevronRight, Plus } from '../../lib/icons/ui';
@@ -30,8 +31,15 @@ function TypeBadge({ type }: { type: ObjectType }) {
   );
 }
 
+interface TypesStudioProps {
+  /** Open on this type's page… */
+  typeId?: string;
+  /** …with this template selected. */
+  templateId?: string;
+}
+
 /** Settings › Types: the types as settings rows; one opens on its own page (properties, templates, collections). */
-export function TypesStudio() {
+export function TypesStudio({ typeId, templateId }: TypesStudioProps = {}) {
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const createType = useWorkspaceSelector((s) => s.createType);
   const updateType = useWorkspaceSelector((s) => s.updateType);
@@ -44,7 +52,7 @@ export function TypesStudio() {
     for (const o of objects) m.set(o.typeId, (m.get(o.typeId) ?? 0) + 1);
     return m;
   }, [objects]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(typeId ?? null);
   const [draft, setDraft] = useState<ObjectType | null>(null);
 
   const selected: ObjectType | null =
@@ -94,6 +102,8 @@ export function TypesStudio() {
             key={selected.id}
             type={selected}
             isDaily={selected.id === dailyNoteTypeId}
+            initialTemplateId={selected.id === typeId ? templateId : undefined}
+            renderDefaults={(t, change) => <TemplateDefaults type={selected} template={t} onChange={change} />}
             onSave={(set) => void setTypeTemplates(selected.id, set)}
           />
         )}

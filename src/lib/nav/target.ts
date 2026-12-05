@@ -10,8 +10,9 @@ export type ViewTarget =
   | { kind: 'home' }
   | { kind: 'tasks' }
   | { kind: 'inbox' }
-  /** No section: it opens where something is missing, else on General. */
-  | { kind: 'settings'; section?: SettingsSection };
+  /** No section: it opens where something is missing, else on General. Types can open on one type
+   *  (and one of its templates): "Save as template" lands there. */
+  | { kind: 'settings'; section?: SettingsSection; typeId?: string; templateId?: string };
 
 /** Stable string identity for a target — used as a render key and for dedupe. */
 export function targetKey(t: ViewTarget): string {

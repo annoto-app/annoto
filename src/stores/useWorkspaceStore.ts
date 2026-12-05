@@ -13,7 +13,9 @@ import type { SearchHit } from '../lib/db/SearchRepo';
 import type { Attachment } from '../lib/db/AttachmentRepo';
 import { blobToBase64 } from '../lib/media/media';
 import { emptyDoc } from '../lib/editor/content';
-import { instantiateTemplate, isBlankDoc, pickTemplate, shouldApplyTemplate } from '../lib/editor/template';
+import {
+  addTemplate, instantiateTemplate, isBlankDoc, objectFromTemplate, pickTemplate, shouldApplyTemplate, templateFromObject, templateVars,
+} from '../lib/editor/template';
 import { docPlainText, extractTodos, extractDatedLines, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
 import { nextTaskState } from '../lib/tasks/types';
 import type { TaskItem, TaskState } from '../lib/tasks/types';
@@ -87,6 +89,8 @@ export interface WorkspaceState extends ObjectQuickActions {
   getTagObjects(tagId: string): Promise<AnnotoObject[]>;
   renameObject(id: string, title: string): Promise<void>;
   addTag(objectId: string, name: string): Promise<void>;
+  /** The tag called `name` (any case), created when new; null on failure. For templates, which tag before any object exists. */
+  ensureTag(name: string): Promise<Tag | null>;
   removeTag(objectId: string, tagId: string): Promise<void>;
   loadInbox(): Promise<void>;
   captureToInbox(text: string): Promise<void>;
@@ -138,8 +142,11 @@ export interface WorkspaceState extends ObjectQuickActions {
   loadObjects(): Promise<void>;
   loadObjectTypes(): Promise<void>;
   createPage(): Promise<void>;
-  /** Create an object of `typeId` (optionally already titled); resolves to its id. */
-  createObject(typeId: string, title?: string): Promise<string>;
+  /** Create an object of `typeId` (optionally already titled) from a template — undefined = the type's
+   *  default, null = blank (lib/editor/template objectFromTemplate); resolves to its id. */
+  createObject(typeId: string, title?: string, templateId?: string | null): Promise<string>;
+  /** Add the object's body, properties and tags as a new template of its type; resolves to the template's id ('' on failure). */
+  saveAsTemplate(objectId: string): Promise<string>;
   createType(input: { name: string; icon?: string | null; color?: string | null }): Promise<string>;
   updateType(id: string, patch: { name?: string; icon?: string | null; color?: string | null; properties?: PropertyDef[] }): Promise<void>;
   deleteType(id: string): Promise<void>;
@@ -181,6 +188,13 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         set((s) => ({ error: null, catalogVersion: s.catalogVersion + 1 }));
       } catch (e) {
         set({ error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    /** Store an object's property values, re-syncing its relations (every edge, so scalar edits stay correct). */
+    async function writeProperties(objectId: string, type: ObjectType | undefined, properties: Record<string, unknown>): Promise<void> {
+      await repos.objects.update(objectId, { properties });
+      if (type && type.properties.some((d) => d.kind === 'object')) {
+        await repos.relations.syncForObject({ sourceObjectId: objectId, edges: extractRelations(type.properties, properties) });
       }
     }
     /** A task's current state; for an object task also the status-label def that carries it (none when a checkbox does). */
@@ -460,16 +474,39 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           set({ objectTypes, dailyNoteTypeId: daily ? daily.id : null });
         }),
 
-      createObject: (typeId, title) => {
+      createObject: (typeId, title, templateId) => {
           let createdId = '';
           return guard(async () => {
-            const obj = await repos.objects.create({ typeId, ...(title ? { title } : {}) });
+            const type = get().objectTypes.find((t) => t.id === typeId);
+            const made = objectFromTemplate(type, templateId, title ?? '');
+            const obj = await repos.objects.create({ typeId, ...(made.title ? { title: made.title } : {}) });
             createdId = obj.id;
+            if (made.properties) await writeProperties(obj.id, type, made.properties);
+            if (made.doc) await repos.objectDocs.save(obj.id, made.doc);
+            // A template can name a tag deleted since: skip it.
+            const known = made.tagIds.length ? new Set((await repos.tags.listAll()).map((t) => t.id)) : new Set<string>();
+            for (const tagId of made.tagIds.filter((id) => known.has(id))) await repos.tags.addTag(obj.id, tagId);
             set({ objects: await repos.objects.findAll() });
             await reindexObject(obj.id);
+            if (known.size) await get().loadTags();
             void get().loadInbox();
           }).then(() => createdId);
         },
+
+      saveAsTemplate: async (objectId) => {
+        let templateId = '';
+        await guard(async () => {
+          const obj = get().objects.find((o) => o.id === objectId);
+          const type = obj ? get().objectTypes.find((t) => t.id === obj.typeId) : undefined;
+          if (!obj || !type) throw new Error('This object no longer exists.');
+          const [doc, tags] = await Promise.all([get().getDoc(objectId), repos.tags.tagsForObject(objectId)]);
+          const template = templateFromObject(obj.title, doc, obj.properties, tags.map((t) => t.id));
+          await repos.objectTypes.setTemplates(type.id, addTemplate(type.templates, template));
+          set({ objectTypes: await repos.objectTypes.findAll() });
+          templateId = template.id;
+        });
+        return templateId;
+      },
 
       createPage: () => get().createObject(get().pageTypeId).then(() => {}),
 
@@ -627,16 +664,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         guard(async () => {
           const obj = get().objects.find((o) => o.id === objectId);
           const next = setValueInMap(obj?.properties ?? null, defId, value);
-          await repos.objects.update(objectId, { properties: next });
-          const type = get().objectTypes.find((t) => t.id === obj?.typeId);
-          // Re-sync the full relation set for this object whenever any property
-          // changes — scalar edits emit identical edges, so this stays correct.
-          if (type && type.properties.some((d) => d.kind === 'object')) {
-            await repos.relations.syncForObject({
-              sourceObjectId: objectId,
-              edges: extractRelations(type.properties, next),
-            });
-          }
+          await writeProperties(objectId, get().objectTypes.find((t) => t.id === obj?.typeId), next);
           await reindexObject(objectId);
           set({ objects: await repos.objects.findAll() });
         }),
@@ -808,7 +836,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         const set = get().objectTypes.find((t) => t.id === obj.typeId)?.templates;
         const template = pickTemplate(set, isDaily ? obj.title : null);
         if (!template) return emptyDoc();
-        const fresh = instantiateTemplate(template.doc);
+        const fresh = instantiateTemplate(template.doc, templateVars(obj.title, isDaily ? obj.title : undefined));
         await repos.objectDocs.save(objectId, fresh);
         await reindexObject(objectId);
         return fresh;
@@ -850,6 +878,15 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         await get().loadTags(); // refresh tags + tagMembership map
         void get().loadInbox();
       }),
+
+      ensureTag: async (name) => {
+        let tag: Tag | null = null;
+        await guard(async () => {
+          tag = await repos.tags.findOrCreate(name);
+          await get().loadTags();
+        });
+        return tag;
+      },
 
       removeTag: (objectId, tagId) => guard(async () => {
         if (!objectId) return;

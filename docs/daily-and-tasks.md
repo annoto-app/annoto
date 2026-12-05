@@ -19,7 +19,8 @@ Today and the days ahead start from a template:
 - **Weekly review**, on Mondays: Last week, This week (three to-dos), and Notes.
 
 Change them, or add your own for given weekdays, in Settings › Types › Daily Note › Templates.
-Past days start blank.
+Past days start blank. In a Daily note template, `{{date}}` becomes the note's day (see
+[Templates](objects.md#templates)).
 
 ## Day at a glance
 

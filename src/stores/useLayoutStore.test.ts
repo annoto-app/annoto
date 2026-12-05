@@ -54,6 +54,14 @@ describe('useLayoutStore', () => {
     expect(store.getState().tabs).toHaveLength(2);
   });
 
+  it('openInNewTab on an open Settings tab moves it to the new place', () => {
+    const store = createLayoutStore();
+    store.getState().openInNewTab({ kind: 'settings', section: 'ai' });
+    store.getState().openInNewTab({ kind: 'settings', section: 'types', typeId: 'ty1', templateId: 'tp1' });
+    expect(store.getState().tabs).toHaveLength(2);
+    expect(activeTarget(store.getState())).toEqual({ kind: 'settings', section: 'types', typeId: 'ty1', templateId: 'tp1' });
+  });
+
   it('closeTab on the active tab focuses the right neighbor, else left', () => {
     const store = createLayoutStore();          // [home]
     store.getState().openInNewTab(obj('a'));     // [home, a]

@@ -48,16 +48,18 @@ const DESKTOP_HINT = (
 
 interface BodyProps {
   section: SettingsSection;
+  target: Extract<ViewTarget, { kind: 'settings' }>;
   sync: SyncController | null;
   desktop: DesktopSync | null;
 }
 
-function Body({ section, sync, desktop }: BodyProps): ReactElement {
+function Body({ section, target, sync, desktop }: BodyProps): ReactElement {
   if (sync && isDesktopOnly(section)) return <DesktopOnlySection section={section} />;
   if (section === 'general') return <GeneralSection />;
   if (section === 'calendars') return <CalendarsSettings />;
   if (section === 'ai') return <ConnectAiSettings />;
-  if (section === 'types') return <TypesStudio />;
+  // Keyed on the place asked for: a new "Save as template" opens on its template even when Types is showing.
+  if (section === 'types') return <TypesStudio key={`${target.typeId}:${target.templateId}`} typeId={target.typeId} templateId={target.templateId} />;
   if (section === 'keyboard') return <KeyboardSection />;
   if (section === 'dictation') return <DictationSection />;
   if (section === 'export') return <ExportSection />;
@@ -92,7 +94,7 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
           ))}
         </nav>
         <section className="settings__body" aria-label={sections.find((s) => s.id === section)?.label}>
-          <Body section={section} sync={sync} desktop={desktop} />
+          <Body section={section} target={target} sync={sync} desktop={desktop} />
         </section>
       </div>
     </ViewShell>

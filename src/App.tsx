@@ -53,6 +53,7 @@ import { restoreLauncherKeys } from './lib/keymap/launcherKeys';
 import { restoreAnywhere } from './lib/dictation/anywhere';
 import { browserStorage, markOnboarded, shouldOnboard } from './lib/onboarding/onboarding';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
+import { needsTemplateChoice } from './lib/editor/template';
 
 // Memoize boot at module scope so a React StrictMode double-mount (which fires the
 // effect twice in dev) runs migrations and the search backfill exactly once, sharing
@@ -219,9 +220,9 @@ export function WorkspaceShell() {
   // object reuses the active tab ('replace', via ⌘K) or opens in a new tab ('new-tab', via [+]/⌘T).
   const [search, setSearch] = useState<null | { mode: OpenMode; view: PaletteView }>(null);
   const { types, create } = useCreateObject();
-  // One type to choose from: create it straight away; otherwise the palette asks which.
+  // One type (and no template to choose): create it straight away; otherwise the palette asks.
   const newObject = useCallback(() => {
-    if (types.length === 1) void create(types[0].id, '', 'replace');
+    if (types.length === 1 && !needsTemplateChoice(types[0].templates)) void create(types[0].id, '', 'replace');
     else setSearch({ mode: 'replace', view: 'create' });
   }, [types, create]);
 

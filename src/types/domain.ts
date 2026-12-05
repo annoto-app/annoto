@@ -12,6 +12,12 @@ export interface ObjectTemplate {
   id: string;
   name: string;
   doc: ProseMirrorJSON;
+  /** Title of a new object; may use {{date}}, {{time}}, {{title}} (lib/editor/template templateTitle). */
+  title?: string;
+  /** Property values a new object starts with, keyed by PropertyDef id. */
+  properties?: Record<string, unknown>;
+  /** Tags a new object starts with. */
+  tagIds?: string[];
   /** Daily notes only: 0–6 (Sun–Sat) — used on that weekday instead of the default. */
   weekday?: number | null;
   /** Daily notes only: ids of the set's habits tracked on days this template applies to. */

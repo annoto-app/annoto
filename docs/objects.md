@@ -29,7 +29,9 @@ or deleted, but you can change their templates. A type that still has objects ca
 ## Objects
 
 ⌘N (Ctrl+N on Windows and Linux), or **+** next to **Objects** in the sidebar, makes a new object:
-pick its type. The sidebar lists your objects by type, with how many each type has.
+type a title if you like, pick its type, then its template when the type has more than one. It all
+works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists your
+objects by type, with how many each type has.
 
 An object page has three tabs:
 
@@ -40,6 +42,36 @@ An object page has three tabs:
 
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
+
+## Templates
+
+A template is what a new object of a type starts with: its text and, if you set them, its title,
+property values and tags. A type can have several templates; one is the default.
+
+- **New objects** start from the type's default template. When a type has more than one template,
+  ⌘N asks which one after the type. **Blank** starts empty.
+- **⌘K** also offers **New *type* from template…**: type the type's name or "template".
+- **Save as template** in an object's **⋯** menu makes the object a template of its type, with its
+  text, property values and tags. Its to-dos start open again. The template opens in Settings, in a
+  tab next to the note, so you can name it.
+- Edit templates in Settings › Types › *the type* › **Templates**: the name, the title, what a new
+  object **starts with** (property values and tags), and the text. **Set as default** picks the
+  default.
+- Insert a template into any note with `/Template`.
+
+Three variables fill in wherever a template is used, in its title and in its text:
+
+| Variable | Becomes |
+| -------- | ------- |
+| `{{date}}` | today's date, such as 2026-12-04; in a Daily note, the note's day |
+| `{{time}}` | the time, such as 09:30 |
+| `{{title}}` | the new object's title |
+
+A title such as `{{date}} {{title}}` gives "2026-12-04 Standup" when you type "Standup". A title
+without `{{title}}` is used only when you type none.
+
+Objects made another way, such as with `[[` in a note, from a calendar meeting or by your AI,
+keep the title they were given and start from the default template's text.
 
 ## Links
 

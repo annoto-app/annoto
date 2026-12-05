@@ -199,6 +199,16 @@ describe('ObjectView', () => {
     expect(await screen.findByRole('dialog', { name: /convert type/i })).toBeInTheDocument();
   });
 
+  it('saves the object as a template and opens it in Settings › Types, in a new tab', async () => {
+    const { store, objectId } = await renderView();
+    await store.getState().loadObjectTypes();
+    await store.getState().renameObject(objectId, 'Weekly plan');
+    fireEvent.click(screen.getByRole('button', { name: /more/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /save as template/i }));
+    const page = () => store.getState().objectTypes.find((t) => t.id === store.getState().pageTypeId)!;
+    await waitFor(() => expect(page().templates?.templates.map((t) => t.name)).toEqual(['Weekly plan']));
+  });
+
   it('renders the daily-note header (not the title field) for a daily note', async () => {
     const db = createTestClient();
     await runMigrations(db);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { Copy, FileDown, Repeat2 } from 'lucide-react';
+import { Copy, FileDown, LayoutTemplate, Repeat2 } from 'lucide-react';
 import type { AnnotoObject } from '../../types/domain';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
@@ -18,12 +18,14 @@ interface Props {
   object: AnnotoObject;
   /** Opens the Convert type dialog (ObjectView owns it). */
   onConvert: () => void;
+  /** Saves the object as a template of its type. */
+  onSaveAsTemplate?: () => void;
   /** Exports the object as Markdown; left out where export isn't available (the web build). */
   onExport?: () => void;
 }
 
 /** The object top bar's actions: the favorite star, the More menu, and ⌘L to copy a link (#27, #28, #29). */
-export function ObjectActions({ object, onConvert, onExport }: Props): ReactElement {
+export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }: Props): ReactElement {
   const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
   const duplicateObject = useWorkspaceSelector((s) => s.duplicateObject);
   const deleteObject = useWorkspaceSelector((s) => s.deleteObject);
@@ -70,6 +72,7 @@ export function ObjectActions({ object, onConvert, onExport }: Props): ReactElem
       onSelect: () => void duplicateObject(object.id).then((id) => { if (id) openTarget({ kind: 'object', objectId: id }); }),
     },
     { id: 'convert', label: 'Convert type…', icon: <Repeat2 />, onSelect: onConvert },
+    ...(onSaveAsTemplate ? [{ id: 'template', label: 'Save as template', icon: <LayoutTemplate />, onSelect: onSaveAsTemplate }] : []),
     ...(onExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: onExport }] : []),
     {
       id: 'delete',

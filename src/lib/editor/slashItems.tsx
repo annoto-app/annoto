@@ -4,7 +4,7 @@ import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Imag
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import type { Selection } from '@tiptap/pm/state';
 import type { ObjectTemplate } from '../../types/domain';
-import { instantiateTemplate } from './template';
+import { instantiateTemplate, type TemplateVars } from './template';
 import { NEW_BLOCK } from './blocks/BlockNodes';
 import { DICTATE_EVENT } from '../dictation/targets';
 
@@ -126,15 +126,16 @@ const PROMOTE_TODO: SlashItem = item('promoteTodo', 'Promote to object', <ArrowU
   editor.view.dom.dispatchEvent(new CustomEvent('annoto:promote-todo', { detail: { taskId }, bubbles: true }));
 }, undefined, ['task', 'convert']);
 
-/** One item per template of the doc's type — inserts a fresh copy (new todo ids). */
-export function templateSlashItems(templates: ObjectTemplate[]): SlashItem[] {
+/** One item per template of the doc's type — inserts a fresh copy (new todo ids), its
+ *  variables filled from `varsFor` (read as it runs, so {{time}} is the insert's). */
+export function templateSlashItems(templates: ObjectTemplate[], varsFor?: () => TemplateVars): SlashItem[] {
   return templates.map((t) => ({
     key: `template:${t.id}`,
     label: t.name,
     icon: <LayoutTemplate size={ICON} />,
     aliases: ['template'],
     run: (editor) => {
-      editor.chain().focus().insertContent(instantiateTemplate(t.doc).content ?? []).run();
+      editor.chain().focus().insertContent(instantiateTemplate(t.doc, varsFor?.()).content ?? []).run();
     },
   }));
 }

@@ -58,7 +58,9 @@ small open-source models, each picked for one job, and they run on your computer
   at the cursor, cleaned up, with your names spelled right. Select text and say how to change it.
   On macOS and Windows it also types into other apps. [More](docs/dictation.md)
 - **Objects with types.** Notes, people, projects, books: anything you give a type and properties.
-  Link them with `[[`, and every object shows what links back to it.
+  Link them with `[[`, and every object shows what links back to it. Templates fill a new object's
+  title, text, properties and tags; ⌘N asks for the type and the template from the keyboard.
+  [More](docs/objects.md#templates)
 - **Tasks and collections.** To-dos live inside any note and gather in one list, as an agenda, a
   board or a table. Collections are saved filters over your objects.
 - **Calendars.** Paste any calendar's ICS link to see your meetings in the day and make meeting

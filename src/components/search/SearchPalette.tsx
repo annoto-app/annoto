@@ -5,16 +5,17 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, FileDown } from 'lucide-react';
-import { Search, Plus, Inbox, ChevronLeft } from '../../lib/icons/ui';
+import { CalendarPlus, FileDown, LayoutTemplate } from 'lucide-react';
+import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import type { ObjectType } from '../../types/domain';
+import { needsTemplateChoice, templateOptions, templateTitle, templateVars, type TemplateOption } from '../../lib/editor/template';
 import { useCreateObject, type OpenMode } from './useCreateObject';
 import { useExportObject } from '../export/useExportObject';
 import { useIsWebBuild } from '../../stores/syncController';
 
-export type PaletteView = 'search' | 'create';
+export type PaletteView = 'search' | 'create' | 'template';
 
 interface Props {
   open: boolean;
@@ -31,7 +32,9 @@ type Entry =
   | { key: string; kind: 'export'; objectId: string; title: string }
   /** Stars or unstars the open object (#28). */
   | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
-  | { key: string; kind: 'type'; type: ObjectType };
+  | { key: string; kind: 'type'; type: ObjectType }
+  | { key: string; kind: 'fromTemplate'; type: ObjectType }
+  | { key: string; kind: 'template'; type: ObjectType; option: TemplateOption };
 
 interface Section { label: string; entries: Entry[]; empty?: string }
 
@@ -39,7 +42,16 @@ const RECENT_COUNT = 6;
 /** A search that asks for the favorite action rather than an object. */
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
-const HINT: Record<Entry['kind'], string> = { object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', favorite: 'Star' };
+const HINT: Record<Entry['kind'], string> = {
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', favorite: 'Star', fromTemplate: 'Choose', template: 'Create',
+};
+
+/** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
+function matchesCommand(label: string, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => label.toLowerCase().includes(w));
+}
+const fromTemplateLabel = (type: ObjectType): string => `New ${type.name} from template…`;
 
 /** Words that find "Export as Markdown": each typed word must start one of them. */
 const EXPORT_WORDS = ['export', 'as', 'markdown', 'md'];
@@ -73,32 +85,59 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const canExport = !useIsWebBuild();
   const [q, setQ] = useState('');
   const [view, setView] = useState<PaletteView>(initialView);
+  // The template step: which type it creates, and the step Esc goes back to.
+  const [picking, setPicking] = useState<{ type: ObjectType; back: PaletteView } | null>(null);
   const [active, setActive] = useState(0);
   const paletteRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Esc steps back from the type step before it closes the palette.
+  /** One step back (template → where it came from, types → search); undefined when already on the search. */
+  function goBack(): true | undefined {
+    if (view === 'template') { setView(picking?.back ?? 'create'); return true; }
+    if (view === 'create') { setView('search'); return true; }
+    return undefined;
+  }
+
+  function startTemplateStep(type: ObjectType, back: PaletteView): void {
+    setPicking({ type, back });
+    setView('template');
+  }
+  // The only type, when it has templates to choose from: ⌘N skips its one-row type step.
+  const soleRef = useRef<ObjectType | null>(null);
+  useEffect(() => { soleRef.current = types.length === 1 && needsTemplateChoice(types[0].templates) ? types[0] : null; });
+
+  // Esc steps back (goBack) before it closes the palette.
   // Opening or creating something moves the person on: focus must not spring back to
   // (and ring) whatever sidebar item or button was focused before the palette.
   const movedOn = useRef(false);
   useEffect(() => { if (open) movedOn.current = false; }, [open]);
   useFocusTrap(paletteRef, {
-    onEscape: () => (view === 'create' ? setView('search') : onClose()),
+    onEscape: () => goBack() ?? onClose(),
     active: open,
     restoreFocus: () => !movedOn.current,
   });
   // The field owns focus in both steps (the trap would pick the back button); runs after the trap's own focus.
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open, view]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- start fresh each time the palette opens
-  useEffect(() => { if (open) { setQ(''); setView(initialView); void runSearch(''); } }, [open, initialView, runSearch]);
+  // Start fresh each time the palette opens.
+  useEffect(() => {
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on open
+    setQ('');
+    const sole = initialView === 'create' ? soleRef.current : null;
+    setPicking(sole ? { type: sole, back: 'search' } : null);
+    setView(sole ? 'template' : initialView);
+    void runSearch('');
+  }, [open, initialView, runSearch]);
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(() => void runSearch(q), 120);
     return () => clearTimeout(id);
   }, [q, open, runSearch]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- a new list starts at its first row
-  useEffect(() => setActive(0), [q, view]);
+  // A new list starts at its first row. In the create steps the field is the title, so typing keeps the highlight.
+  const listKey = view === 'search' ? `search:${q}` : `${view}:${picking?.type.id ?? ''}`;
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on a new list only
+  useEffect(() => setActive(0), [listKey]);
 
   const typeOf = useMemo(() => {
     const byId = new Map(objectTypes.map((t) => [t.id, t]));
@@ -119,6 +158,13 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     ? objects.find((o) => o.id === currentTarget.objectId && o.typeId !== dailyNoteTypeId)
     : undefined;
   const sections: Section[] = useMemo(() => {
+    if (view === 'template' && picking) {
+      const { type } = picking;
+      return [{
+        label: title ? `Create “${title}” from` : `New ${type.name} from`,
+        entries: templateOptions(type.templates).map((option) => ({ key: option.id ?? 'blank', kind: 'template', type, option })),
+      }];
+    }
     if (view === 'create') {
       return [{ label: title ? `Create “${title}” as` : 'New object', entries: types.map((type) => ({ key: type.id, kind: 'type', type })) }];
     }
@@ -136,12 +182,15 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
+    const fromTemplate = types
+      .filter((type) => type.templates?.templates.length && matchesCommand(fromTemplateLabel(type), title))
+      .map((type): Entry => ({ key: `from:${type.id}`, kind: 'fromTemplate', type }));
     return [
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...exportEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      { label: 'Actions', entries: [...exportEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown, openObject]);
+  }, [view, title, types, objects, results, typeOf, shown, openObject, picking]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -161,10 +210,17 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const leave = () => { movedOn.current = true; onClose(); };
     switch (entry.kind) {
       case 'object': go({ kind: 'object', objectId: entry.objectId }, newTab); leave(); return;
-      case 'type': leave(); void create(entry.type.id, title, openMode); return;
+      case 'type':
+        // The default template just applies unless there is a choice to make (needsTemplateChoice).
+        if (needsTemplateChoice(entry.type.templates)) { startTemplateStep(entry.type, types.length === 1 ? 'search' : 'create'); return; }
+        leave(); void create(entry.type.id, title, openMode); return;
+      case 'template': leave(); void create(entry.type.id, title, openMode, entry.option.id); return;
+      // The query was the command, not a title.
+      case 'fromTemplate': setQ(''); startTemplateStep(entry.type, 'search'); return;
       case 'create':
-        // One type to choose from: no step to take.
-        if (types.length === 1) { leave(); void create(types[0].id, title, openMode); } else setView('create');
+        // One type to choose from: no type step to take.
+        if (types.length === 1) run({ key: types[0].id, kind: 'type', type: types[0] }, newTab);
+        else setView('create');
         return;
       case 'today': leave(); void captureToToday(title).then(() => go({ kind: 'day', date: todayIso() }, newTab)); return;
       case 'inbox': onClose(); void captureToInbox(title); return;
@@ -186,6 +242,15 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     switch (entry.kind) {
       case 'object': return <><TypeIcon type={entry.type} /><span className="app-palette__t">{objectLabel(entry.title)}</span>{entry.type ? <span className="app-palette__ty">{entry.type.name}</span> : null}</>;
       case 'type': return <><TypeIcon type={entry.type} /><span className="app-palette__t">{entry.type.name}</span></>;
+      case 'fromTemplate': return <><TypeIcon type={entry.type} /><span className="app-palette__t">{fromTemplateLabel(entry.type)}</span></>;
+      case 'template': {
+        const { option } = entry;
+        // The title this template will give, when it shapes one ({{date}} – {{title}}).
+        const pattern = entry.type.templates?.templates.find((t) => t.id === option.id)?.title;
+        const preview = pattern ? templateTitle(pattern, title, templateVars('')) : '';
+        const meta = [preview && `“${preview}”`, option.isDefault && 'Default'].filter(Boolean).join(' · ');
+        return <><span className="app-palette__ic">{option.id ? <LayoutTemplate size={15} /> : <FileText size={15} />}</span><span className="app-palette__t">{option.name}</span>{meta ? <span className="app-palette__meta">{meta}</span> : null}</>;
+      }
       case 'create': return <><span className="app-palette__ic"><Plus size={15} /></span><span className="app-palette__t">{title ? <>Create &ldquo;{title}&rdquo;</> : 'New object'}</span></>;
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
@@ -197,20 +262,20 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     }
   };
 
-  const creating = view === 'create';
+  const creating = view !== 'search';
   return (
     <div className="app-overlay" onClick={onClose}>
       <div className="app-palette" role="dialog" aria-label="Command palette" ref={paletteRef} onClick={(e) => e.stopPropagation()}>
         <div className="app-palette__input">
           {creating
-            ? <button type="button" className="app-palette__back" aria-label="Back to search" onClick={() => setView('search')}><ChevronLeft size={18} /></button>
+            ? <button type="button" className="app-palette__back" aria-label={view === 'template' && picking?.back === 'create' ? 'Back to types' : 'Back to search'} onClick={goBack}><ChevronLeft size={18} /></button>
             : <Search size={18} aria-hidden="true" />}
           {/* In the type step the field is the new object's title. */}
           <input ref={inputRef} aria-label={creating ? 'Title' : 'Search everything'} placeholder={creating ? 'Untitled' : 'Search or create…'}
             value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
         </div>
         <div className="app-palette__card">
-        <div className="app-palette__list" role="listbox" aria-label={creating ? 'Type' : 'Results'} ref={listRef}>
+        <div className="app-palette__list" role="listbox" aria-label={view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>
           {sections.map((sec) => (
             <div key={sec.label} role="group" aria-label={sec.label}>
               <div className="app-palette__sec">{sec.label}</div>
