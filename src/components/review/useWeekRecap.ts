@@ -17,7 +17,12 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
  * `start`: another week shows its own, or none, and an answer that comes after the page moved on waits for its week.
  * Asked again, only the latest answer counts.
  */
-export function useWeekRecap(start: string, client: AskClient = tauriAskClient): { state: RecapState; write: (input: RecapInput) => void } {
+export interface WeekRecapApi {
+  state: RecapState;
+  write(input: RecapInput): void;
+}
+
+export function useWeekRecap(start: string, client: AskClient = tauriAskClient): WeekRecapApi {
   const [byWeek, setByWeek] = useState<Record<string, RecapState>>({});
   const latest = useRef<Record<string, number>>({});
   const live = useRef(true);

@@ -13,6 +13,7 @@ import { toNodes } from '../../lib/mcp/blocks';
 import type { ViewTarget } from '../../lib/nav/target';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { WeekReviewView } from './WeekReviewView';
+import { keepWeekAsNote } from '../../lib/review/note';
 
 const MONDAY = '2026-11-30';
 let current: ViewTarget | null = null;
@@ -123,5 +124,28 @@ describe('WeekReviewView', () => {
     expect(current).toEqual({ kind: 'week', start: MONDAY });
     fireEvent.change(picker, { target: { value: '2026-10-15' } });
     expect(current).toEqual({ kind: 'week', start: '2026-10-12' });
+  });
+
+  it('keeps the week as a Weekly review note and opens it; once kept, opens that note instead', async () => {
+    const { s } = await setup(async (st) => {
+      const id = await st.getState().createObjectTitled('Morning routine');
+      await write(st, id, [{ type: 'tasks', items: [{ text: 'Stretch', due: '2026-12-01', state: 'done' }] }]);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as a note' }));
+    await waitFor(() => expect(current?.kind).toBe('object'));
+    const noteId = current?.kind === 'object' ? current.objectId : '';
+    const note = s.getState().objects.find((o) => o.id === noteId);
+    expect(note?.title).toBe('Week 49, 2026');
+    expect(JSON.stringify(await s.getState().getDoc(noteId))).toContain('Stretch');
+
+    expect(s.getState().objects.filter((o) => o.title === 'Week 49, 2026')).toHaveLength(1);
+  });
+
+  it('offers to open the week’s note when it was kept before', async () => {
+    let kept = '';
+    await setup(async (st) => { kept = await keepWeekAsNote(st, { start: MONDAY, tasks: { done: [], overdue: [], open: [] }, meetings: [], people: [], created: [], edited: [], recap: null }); });
+    expect(screen.queryByRole('button', { name: 'Keep as a note' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open its note' }));
+    expect(current).toEqual({ kind: 'object', objectId: kept });
   });
 });

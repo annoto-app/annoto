@@ -56,6 +56,22 @@ people's names, the notes' titles) and nothing else. Nothing leaves the computer
 downloaded (**Settings › Meeting recording**), the page says so; while a meeting summary is being
 written, the model is busy, so try again when it is done. In a browser, the recap is not offered.
 
+## Keep it as a note
+
+**Keep as a note** in the top bar turns the review into a note of the **Weekly review** type, titled
+**Week 49, 2026**, and opens it. The type is made the first time, with a **Date**: the week's Monday,
+which also puts the note on that day in the Calendar. The note holds the week's sentence, the recap
+when you wrote one, the to-dos, meetings with their summaries, people and notes as the review
+showed them, then **Thoughts** for your own words. The notes, meetings and people it names are
+`[[links]]`, so each of them lists the week among its backlinks.
+
+A note is what you keep: it does not change when the week does. Once a week has its note, the
+button reads **Open its note** and opens it as you left it; delete the note to keep the week again.
+
+Why a type and not a template: a Weekly review is a thing of its own, like a Meeting. A type groups
+the weeks in the sidebar, gives each one the date that ties it to its week, and lets
+[collections](objects.md) list them.
+
 ## How it works
 
 - The week, its to-dos and notes: `src/lib/review/week.ts`. Meetings and people:
@@ -63,6 +79,8 @@ written, the model is busy, so try again when it is done. In a browser, the reca
 - The save times: `savedBetween` in `src/lib/db/VersionRepo.ts`.
 - The page: `src/components/review/` (`useWeekReview.ts` gathers, `WeekReviewView.tsx` and
   `WeekSections.tsx` show).
+- The note: `src/lib/review/note.ts` (its body, the type, one per week); the button in
+  `KeepWeekNote.tsx`.
 - The recap: `src/lib/review/recap.ts` turns the page into what the model reads, and
   `useWeekRecap.ts` asks through Ask your notes' `notes_ask` (`src-tauri/src/listen/ask.rs`), with the
   recap as the question.
