@@ -38,6 +38,20 @@
 | ⌘D | Duplicate the block |
 | Esc | Select the block |
 
+## Home
+
+Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
+
+| Key | Does |
+| --- | ---- |
+| J / K | Next and previous row: people waiting on you, then projects in motion |
+| ↓ / ↑ | The same, once a row is selected |
+| ↵ | Open the row: a person's thread, or the project |
+| E | Done: close the ask |
+| R | Reply in the app it came from |
+| T | Put the ask in today's Daily note as a to-do |
+| ⌘Z | Undo Done, while Undo shows |
+
 ## Inbox
 
 These are single keys, with no ⌘, and work only in the Inbox. See [Inbox](objects.md#inbox).

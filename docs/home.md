@@ -34,6 +34,9 @@ On each row:
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.
 
+From the keyboard, J and K move between people and projects. On a person, E is Done, R replies
+and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
+
 These rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
 your AI reads them with its own connectors and writes the rows into Annoto. Until an AI is
 connected, the section says so and shows **Connect AI**. [Connect an AI](ai.md) explains the

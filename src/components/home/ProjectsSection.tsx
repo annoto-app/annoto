@@ -33,6 +33,7 @@ function Project({ row, canTrack, openExternal }: { row: ProjectRow; canTrack: b
         ref={trigger}
         type="button"
         className="home-row home-project"
+        data-home-row=""
         aria-expanded={expandable ? open : undefined}
         onClick={() => (row.objectId ? openTarget({ kind: 'object', objectId: row.objectId }) : setOpen((o) => !o))}
       >
