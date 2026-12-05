@@ -28,6 +28,9 @@ All notable changes to Annoto are documented here. Format follows
   note's ⋯ menu turns any note into one.
 - **Quick create**: ⌘N asks for the type, then the template when there is a choice, with the title
   typed along the way. ⌘K offers "New <type> from template…".
+- **Home, Projects in motion when empty** says why: without a Project type, **Add a Project type**
+  makes one (with the Area label that groups Work and Personal); with the type and no project yet,
+  **New project** starts one.
 
 ### Fixed
 

@@ -145,4 +145,41 @@ describe('ProjectsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: '+2 more' }));
     expect(screen.getByRole('button', { name: /^P9/ })).toBeInTheDocument();
   });
+
+  describe('nothing in motion', () => {
+    it('without a Project type, one click adds it with the Area label that groups Work and Personal', async () => {
+      const { ws } = await show([], vi.fn(), false);
+      expect(document.querySelector('.home-quiet')).toHaveTextContent('Add a Project type to see the projects you are working on.');
+      fireEvent.click(screen.getByRole('button', { name: 'Add a Project type' }));
+      await screen.findByRole('button', { name: 'New project' });
+      const type = ws.getState().objectTypes.find((t) => t.name === 'Project');
+      expect(type?.properties.find((d) => d.name === 'Area')?.choices).toEqual(['Work', 'Personal']);
+      expect(document.querySelector('.home-quiet')).toHaveTextContent('No projects yet · New project');
+    });
+
+    it('with the type but no project yet, "New project" creates one and opens it', async () => {
+      const { ws } = await show([]);
+      fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+      await waitFor(() => expect(captured?.kind).toBe('object'));
+      const created = ws.getState().objects.find((o) => captured?.kind === 'object' && o.id === captured.objectId);
+      expect(created?.typeId).toBe(ws.getState().objectTypes.find((t) => t.name === 'Project')?.id);
+    });
+
+    it('with projects that did not move lately, says so', async () => {
+      const ws = await store();
+      const typeId = ws.getState().objectTypes.find((t) => t.name === 'Project')!.id;
+      await ws.getState().createObjectTitled('Old garden', typeId);
+      render(<NavProvider><WorkspaceProvider store={ws}><ProjectsSection rows={[]} openExternal={vi.fn()} /></WorkspaceProvider></NavProvider>);
+      expect(document.querySelector('.home-quiet')).toHaveTextContent('No project moved in the last 14 days.');
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('from the keyboard, adding the type moves focus on to "New project"', async () => {
+      await show([], vi.fn(), false);
+      const add = screen.getByRole('button', { name: 'Add a Project type' });
+      add.focus();
+      fireEvent.click(add);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New project' })));
+    });
+  });
 });
