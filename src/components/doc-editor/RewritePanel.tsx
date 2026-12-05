@@ -3,19 +3,12 @@ import type { Editor } from '@tiptap/core';
 import { applyRewrite, REWRITE_PRESETS, selectedText, type RewritePreset } from '../../lib/ai/rewrite';
 import { useDictationSelector } from '../../stores/DictationContext';
 import { useListenSelector } from '../../stores/ListenContext';
-import type { ModelState } from '../../lib/listen/types';
+import { writingModelNotReady } from '../../hooks/useWritingModel';
 import { formatCombo } from '../../lib/keymap/keymap';
 import { isMac } from '../settings/keys';
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const CHANGED = 'The text changed meanwhile, so nothing was replaced.';
-
-/** Why the writing model can't rewrite yet, or null when it can. */
-function notReady(model: ModelState): string | null {
-  if (model.state === 'ready') return null;
-  if (model.state === 'downloading') return `The writing model is downloading (${Math.floor(model.progress * 100)}%).`;
-  return 'Rewriting needs the writing model. It comes with meeting recording: Settings › Meeting recording.';
-}
 
 /**
  * The selection bar's Rewrite: a ready-made rewrite or one typed, done by the writing model on this
@@ -33,7 +26,7 @@ export function RewritePanel({ editor, onClose }: { editor: Editor; onClose: () 
   useEffect(() => () => { open.current = false; }, []);
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
-  const blocked = notReady(model);
+  const blocked = writingModelNotReady(model, 'Rewriting');
 
   async function run(preset: RewritePreset): Promise<void> {
     const selected = selectedText(editor);

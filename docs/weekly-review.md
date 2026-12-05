@@ -43,6 +43,19 @@ the week's meeting notes.
 The Daily note's **Weekly review** template, used on Mondays, is where you write about the week;
 this page is what the week held.
 
+## Recap
+
+In the desktop app, **Write a recap** under the week's sentence asks the writing model for a short
+paragraph about the week: what got done, what the meetings decided, what is still open or overdue.
+It is written only when you click, never on its own, and **Write again** asks once more.
+
+The writing model is the one that comes with [meeting recording](recording.md) and answers
+[Ask your notes](ask.md); it runs on this computer through llama.cpp on 127.0.0.1. It reads what
+this page shows (the to-dos with the notes they are in, the meetings with their summaries, the
+people's names, the notes' titles) and nothing else. Nothing leaves the computer. Until the model is
+downloaded (**Settings › Meeting recording**), the page says so; while a meeting summary is being
+written, the model is busy, so try again when it is done. In a browser, the recap is not offered.
+
 ## How it works
 
 - The week, its to-dos and notes: `src/lib/review/week.ts`. Meetings and people:
@@ -50,3 +63,6 @@ this page is what the week held.
 - The save times: `savedBetween` in `src/lib/db/VersionRepo.ts`.
 - The page: `src/components/review/` (`useWeekReview.ts` gathers, `WeekReviewView.tsx` and
   `WeekSections.tsx` show).
+- The recap: `src/lib/review/recap.ts` turns the page into what the model reads, and
+  `useWeekRecap.ts` asks through Ask your notes' `notes_ask` (`src-tauri/src/listen/ask.rs`), with the
+  recap as the question.
