@@ -53,10 +53,12 @@ interface Deps {
   bumpDocReplaced: (ids: string[]) => void;
 }
 
-/** The day a note is about, for ordering: a daily note's date, a meeting's date property, else its last edit. */
+/** The day a note is about, for ordering: a daily note's date, a meeting's date (as its row shows it), else its last
+ *  edit. Not any date property: a project's due date is not when it was written. */
 function dayOf(obj: AnnotoObject, types: ObjectType[]): string {
   if (ISO_DAY.test(obj.title)) return obj.title;
-  const def = types.find((t) => t.id === obj.typeId)?.properties.find((p) => p.kind === 'date');
+  const type = types.find((t) => t.id === obj.typeId);
+  const def = type?.name.trim().toLowerCase() === 'meeting' ? type.properties.find((p) => p.kind === 'date') : undefined;
   const on = def ? getValue(obj.properties, def.id) : undefined;
   return typeof on === 'string' && ISO_DAY.test(on) ? on : obj.updatedAt.slice(0, 10);
 }
