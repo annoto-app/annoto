@@ -158,7 +158,7 @@ describe('InboxView', () => {
 
     // Pick first option in the palette list
     const paletteDlg = screen.getByRole('dialog', { name: /file as/i });
-    const rows = Array.from(paletteDlg.querySelectorAll('button'));
+    const rows = Array.from(paletteDlg.querySelectorAll('[role="option"]')) as HTMLElement[];
     expect(rows.length).toBeGreaterThan(0);
 
     await act(async () => {
@@ -231,7 +231,7 @@ describe('InboxView', () => {
     await act(async () => { fireEvent.keyDown(window, { key: 'l' }); });
     const picker = await screen.findByRole('dialog', { name: /link to/i });
     await act(async () => {
-      Array.from(picker.querySelectorAll('button')).find((b) => b.textContent?.includes('Reading list'))!.click();
+      (Array.from(picker.querySelectorAll('[role="option"]')) as HTMLElement[]).find((b) => b.textContent?.includes('Reading list'))!.click();
       vi.advanceTimersByTime(200);
     });
     await waitFor(() => expect(screen.getByText(/linked to reading list/i)).toBeInTheDocument(), { timeout: 3000 });

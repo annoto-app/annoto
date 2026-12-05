@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, within, act, cleanup, waitFor } from '@testing-library/react';
 import { resetKeys, setKeys } from '../../lib/keymap/keymap';
 import { ShortcutSheet } from './ShortcutSheet';
 
@@ -53,24 +53,30 @@ describe('ShortcutSheet', () => {
     expect(screen.getByText('No shortcut matches')).toBeInTheDocument();
   });
 
-  it('Esc and a click outside close it; a click inside does not', () => {
+  it('Esc and a click outside close it; a click inside does not', async () => {
     const onClose = vi.fn();
     render(<ShortcutSheet onClose={onClose} onOpenSettings={vi.fn()} />);
     fireEvent.click(screen.getByText('Writing'));
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search shortcuts' }), { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1); // a key closes at once
+    cleanup();
+
+    const again = vi.fn();
+    render(<ShortcutSheet onClose={again} onOpenSettings={vi.fn()} />);
+    fireEvent.pointerDown(window);
     fireEvent.click(screen.getByRole('dialog').parentElement!);
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(again).not.toHaveBeenCalled(); // a click fades it out first
+    await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
   });
 
-  it('the close button and the Settings link do what they say', () => {
+  it('the close button and the Settings link do what they say', async () => {
     const onClose = vi.fn();
     const onOpenSettings = vi.fn();
     render(<ShortcutSheet onClose={onClose} onOpenSettings={onOpenSettings} />);
     fireEvent.click(screen.getByRole('button', { name: 'Change shortcuts' }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

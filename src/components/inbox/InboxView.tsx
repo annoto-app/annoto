@@ -8,7 +8,7 @@ import { relativeTime } from '../../lib/date/relativeTime';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { Dialog, useDialog } from '../ui/Dialog';
 import { objectLabel } from '../../lib/objectLabel';
 import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
@@ -29,18 +29,21 @@ interface IbxPickerProps {
   options: PickerOption[];
   onPick: (o: PickerOption) => void;
   onClose: () => void;
-  /** Optional filter input rendered above the list (link picker) */
+  /** A filter field in the header (link picker). */
   filterInput?: React.ReactNode;
 }
 
 function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerProps): React.ReactElement {
   const [active, setActive] = useState(0);
-  const pickerRef = useRef<HTMLDivElement>(null);
-
-  useFocusTrap(pickerRef, { onEscape: onClose, active: true });
+  const dialog = useDialog(onClose);
+  const { closing, close } = dialog;
+  const pick = useCallback((o: PickerOption) => { onPick(o); close(); }, [onPick, close]);
 
   useEffect(() => {
+    if (closing) return;
     const h = (e: KeyboardEvent) => {
+      // Enter on Close (reached with Tab) presses Close, not the chosen row.
+      if (e.key === 'Enter' && (e.target as Element | null)?.closest?.('.an-dialog__head button')) return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActive((a) => Math.min(options.length - 1, a + 1));
@@ -49,71 +52,65 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
         setActive((a) => Math.max(0, a - 1));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (options[active]) onPick(options[active]);
+        if (options[active]) pick(options[active]);
       } else if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        close();
       } else if (/^[1-9]$/.test(e.key)) {
         const i = Number(e.key) - 1;
-        if (options[i]) onPick(options[i]);
+        if (options[i]) pick(options[i]);
       }
     };
     window.addEventListener('keydown', h, true);
     return () => window.removeEventListener('keydown', h, true);
-  }, [active, options, onPick, onClose]);
+  }, [active, options, pick, close, closing]);
 
   return (
-    <div className="app-overlay" onClick={onClose}>
-      <div
-        className="app-palette ibx-picker"
-        role="dialog"
-        aria-label={title}
-        ref={pickerRef}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {filterInput && (
-          <div className="app-palette__input">
-            {filterInput}
-          </div>
-        )}
-        <div className="app-palette__card">
-        <div className="app-palette__sec">{title}</div>
-        <div className="app-palette__list">
-          {options.map((o, i) => (
-            <button
-              key={o.id}
-              className="app-palette__row"
-              aria-selected={active === i}
-              onMouseMove={() => setActive(i)}
-              onClick={() => onPick(o)}
-              type="button"
-            >
-              <span
-                className="app-palette__ic"
-                style={
-                  o.color
-                    ? { color: `var(--type-${o.color}-solid)`, background: `var(--type-${o.color}-soft)` }
-                    : undefined
-                }
-              >
-                {o.icon}
-              </span>
-              <span className="app-palette__t">{o.label}</span>
-              {i < 9 && <Kbd size="sm">{i + 1}</Kbd>}
-            </button>
-          ))}
-          {options.length === 0 && (
-            <EmptyState className="app-palette__empty" role="status" icon={<Search />} title="No objects match" />
-          )}
-        </div>
-        <div className="app-palette__foot">
+    <Dialog
+      control={dialog}
+      size="sm"
+      title={title}
+      headerEnd={filterInput}
+      bodyClassName="ibx-picker"
+      footer={
+        <span className="an-dialog__note ibx-picker__keys">
           <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
           <span className="h"><Kbd size="sm">↵</Kbd> confirm</span>
-          <span className="h"><Kbd size="sm">esc</Kbd> back</span>
-        </div>
-        </div>
+          <span className="h"><Kbd size="sm">esc</Kbd> close</span>
+        </span>
+      }
+    >
+      <div role="listbox" aria-label={title}>
+        {options.map((o, i) => (
+          <button
+            key={o.id}
+            className="app-palette__row"
+            role="option"
+            aria-selected={active === i}
+            tabIndex={-1}
+            onMouseMove={() => setActive(i)}
+            onClick={() => pick(o)}
+            type="button"
+          >
+            <span
+              className="app-palette__ic"
+              style={
+                o.color
+                  ? { color: `var(--type-${o.color}-solid)`, background: `var(--type-${o.color}-soft)` }
+                  : undefined
+              }
+            >
+              {o.icon}
+            </span>
+            <span className="app-palette__t">{o.label}</span>
+            {i < 9 && <Kbd size="sm">{i + 1}</Kbd>}
+          </button>
+        ))}
+        {options.length === 0 && (
+          <EmptyState className="app-palette__empty" role="status" icon={<Search />} title="No objects match" />
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -276,8 +273,8 @@ export function InboxView(): React.ReactElement {
   const onPick = useCallback(
     (o: PickerOption) => {
       if (!picker) return;
+      // The picker closes itself (with its fade when clicked), then unmounts through onClose.
       const { mode, item } = picker;
-      setPicker(null);
       if (mode === 'type') {
         removeItem(item, `Filed as ${o.label}`, () => inboxAssignType(item.id, o.id));
       } else {
@@ -432,7 +429,7 @@ export function InboxView(): React.ReactElement {
           filterInput={
             picker.mode === 'link' ? (
               <Input
-                autoFocus
+                leadingIcon={<Search />}
                 placeholder="Filter objects…"
                 value={linkFilter}
                 onChange={(e) => setLinkFilter(e.target.value)}

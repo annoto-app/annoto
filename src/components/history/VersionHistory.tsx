@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { History } from 'lucide-react';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useRunningSync } from '../../stores/syncController';
 import type { DocVersion, VersionReason } from '../../lib/db/VersionRepo';
@@ -9,9 +8,9 @@ import { docToMarkdown } from '../../lib/export/markdown';
 import { diffLines, docLines, type DiffRow, type DocLine } from '../../lib/history/versionDiff';
 import { objectLabel } from '../../lib/objectLabel';
 import { dayLabel, timeLabel, whenLabel } from '../../lib/history/versionTime';
-import { Check, X } from '../../lib/icons/ui';
+import { Check } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
-import { IconButton } from '../ui/IconButton';
+import { Dialog, useDialog } from '../ui/Dialog';
 import { Tabs } from '../ui/Tabs';
 import { closeVersionHistory, useVersionHistory } from './historyStore';
 import { showToast } from '../toast/toastStore';
@@ -43,6 +42,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
   const getDoc = useWorkspaceSelector((s) => s.getDoc);
   const objects = useWorkspaceSelector((s) => s.objects);
   const own = useRunningSync()?.deviceId ?? null;
+  const dialog = useDialog(closeVersionHistory);
   const title = objectLabel(objects.find((o) => o.id === objectId)?.title ?? '');
 
   const [versions, setVersions] = useState<DocVersion[] | null>(null);
@@ -148,86 +148,82 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
           },
         }),
       });
-      closeVersionHistory();
+      dialog.close();
     } catch (e) {
       setBusy(false);
       setStatus({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
   };
 
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  useFocusTrap(overlayRef, { onEscape: closeVersionHistory });
-
   const groups = groupByDay(versions ?? []);
   return (
-    <div className="app-overlay vh-overlay" onClick={closeVersionHistory}>
-      <div className="vh" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={overlayRef} onClick={(e) => e.stopPropagation()}>
-        <header className="vh__head">
-          <History size={18} aria-hidden="true" className="vh__icon" />
-          <h2 id={titleId} className="vh__title">Version history</h2>
-          <span className="vh__note">{title}</span>
-          <IconButton label="Close" onClick={closeVersionHistory}><X size={16} /></IconButton>
-        </header>
-        <div className="vh__body">
-          <div className="vh__list" role="listbox" aria-label="Versions" ref={listRef}>
-            <Row selected={selected === 'current'} onSelect={() => setSelected('current')} when="Now" label="Current version" />
-            {groups.map(([day, list]) => (
-              <div key={day} role="group" aria-label={day}>
-                <div className="vh__day" aria-hidden="true">{day}</div>
-                {list.map((v) => (
-                  <Row
-                    key={v.id}
-                    selected={selected === v.id}
-                    onSelect={() => setSelected(v.id)}
-                    when={timeLabel(v.savedAt)}
-                    label={deviceLabel(v.device, own)}
-                    reason={REASONS[v.reason]}
-                  />
-                ))}
-              </div>
-            ))}
-            {versions?.length === 0 ? (
-              <p className="vh__empty">No earlier versions yet. Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import or a restore changes it.</p>
-            ) : null}
-          </div>
-          <section className="vh-preview" aria-label="Preview" tabIndex={0}>
-            {selected === 'current' ? null : (
-              <div className="vh-preview__bar">
-                <Tabs
-                  variant="segmented"
-                  value={mode}
-                  onChange={(id) => setMode(id as 'changes' | 'version')}
-                  tabs={[{ id: 'changes', label: 'Changes since' }, { id: 'version', label: 'This version' }]}
-                />
-                {mode === 'changes' ? (
-                  <span className="vh-preview__legend"><ins>Added</ins><del>Removed</del><span>since this version</span></span>
-                ) : null}
-              </div>
-            )}
-            {text instanceof Error ? <p className="vh-preview__empty" role="alert">{text.message}</p>
-              : selected !== 'current' && text === undefined ? null
-              : selected !== 'current' && !doc ? <p className="vh-preview__empty" role="alert">This version can't be read.</p>
-              : rows.length === 0 ? <p className="vh-preview__empty">This version is empty.</p>
-              : mode === 'changes' && selected !== 'current' && rows.every((r) => r.op === 'same') ? (
-                <><p className="vh-preview__same">No changes in the text since this version.</p><VersionLines rows={rows} /></>
-              ) : <VersionLines rows={rows} />}
-          </section>
-        </div>
-        <footer className="vh__foot">
-          <span className="vh__local">Versions stay on this device. They don't sync.</span>
+    <Dialog
+      control={dialog}
+      size="lg"
+      className="vh"
+      bodyClassName="vh__body"
+      icon={<History />}
+      title="Version history"
+      meta={title}
+      footer={
+        <>
+          <span className="an-dialog__note">Versions stay on this device. They don't sync.</span>
           <span className="vh__status" data-ok={status?.ok ?? true} role="status">
             {status ? <>{status.ok ? <Check size={14} aria-hidden="true" /> : null}{status.text}</> : null}
           </span>
           {version ? (
             <>
-              <Button variant="secondary" size="sm" onClick={() => void copy()} disabled={!doc}>Copy text</Button>
-              <Button size="sm" onClick={() => void restore()} disabled={!doc || busy}>Restore this version</Button>
+              <Button variant="secondary" onClick={() => void copy()} disabled={!doc}>Copy text</Button>
+              <Button onClick={() => void restore()} disabled={!doc || busy}>Restore this version</Button>
             </>
           ) : null}
-        </footer>
+        </>
+      }
+    >
+      <div className="vh__list" role="listbox" aria-label="Versions" ref={listRef}>
+        <Row selected={selected === 'current'} onSelect={() => setSelected('current')} when="Now" label="Current version" />
+        {groups.map(([day, list]) => (
+          <div key={day} role="group" aria-label={day}>
+            <div className="vh__day" aria-hidden="true">{day}</div>
+            {list.map((v) => (
+              <Row
+                key={v.id}
+                selected={selected === v.id}
+                onSelect={() => setSelected(v.id)}
+                when={timeLabel(v.savedAt)}
+                label={deviceLabel(v.device, own)}
+                reason={REASONS[v.reason]}
+              />
+            ))}
+          </div>
+        ))}
+        {versions?.length === 0 ? (
+          <p className="vh__empty">No earlier versions yet. Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import or a restore changes it.</p>
+        ) : null}
       </div>
-    </div>
+      <section className="vh-preview" aria-label="Preview" tabIndex={0}>
+        {selected === 'current' ? null : (
+          <div className="vh-preview__bar">
+            <Tabs
+              variant="segmented"
+              value={mode}
+              onChange={(id) => setMode(id as 'changes' | 'version')}
+              tabs={[{ id: 'changes', label: 'Changes since' }, { id: 'version', label: 'This version' }]}
+            />
+            {mode === 'changes' ? (
+              <span className="vh-preview__legend"><ins>Added</ins><del>Removed</del><span>since this version</span></span>
+            ) : null}
+          </div>
+        )}
+        {text instanceof Error ? <p className="vh-preview__empty" role="alert">{text.message}</p>
+          : selected !== 'current' && text === undefined ? null
+          : selected !== 'current' && !doc ? <p className="vh-preview__empty" role="alert">This version can't be read.</p>
+          : rows.length === 0 ? <p className="vh-preview__empty">This version is empty.</p>
+          : mode === 'changes' && selected !== 'current' && rows.every((r) => r.op === 'same') ? (
+            <><p className="vh-preview__same">No changes in the text since this version.</p><VersionLines rows={rows} /></>
+          ) : <VersionLines rows={rows} />}
+      </section>
+    </Dialog>
   );
 }
 

@@ -82,4 +82,25 @@ describe('useFocusTrap', () => {
     expect(document.activeElement).toBe(outside);
     outside.remove();
   });
+
+  it('skips a control marked data-no-autofocus when it opens, and a control out of the Tab order when it wraps', () => {
+    function Palette() {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(ref);
+      return (
+        <div ref={ref} role="dialog" aria-label="Palette">
+          <button data-no-autofocus="">close</button>
+          <input aria-label="query" />
+          <button tabIndex={-1}>row</button>
+        </div>
+      );
+    }
+    render(<Palette />);
+    const query = screen.getByRole('textbox', { name: 'query' });
+    const close = screen.getByRole('button', { name: 'close' });
+    expect(query).toHaveFocus();
+    // The row is reached with the arrows, not Tab: from the field (the last Tab stop) Tab wraps to Close.
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab' });
+    expect(close).toHaveFocus();
+  });
 });

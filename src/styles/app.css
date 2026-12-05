@@ -450,25 +450,12 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 
 /* Type conversion */
 .object-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.convert-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: var(--surface-overlay); z-index: var(--z-overlay); }
-.convert-dialog { width: min(520px, 92vw); max-height: 85vh; overflow: auto; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-xl); padding: var(--space-4); box-shadow: var(--shadow-xl); }
-/* Fades in and settles; on close it fades faster, then unmounts (EXIT_MS in ConvertTypeDialog). */
-.convert-overlay { transition: opacity var(--dur-base) var(--ease-out); }
-.convert-dialog { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
-@starting-style {
-  .convert-overlay { opacity: 0; }
-  .convert-dialog { opacity: 0; transform: scale(var(--enter-scale)); }
-}
-.convert-overlay.is-closing { opacity: 0; transition-duration: var(--dur-fast); }
-.convert-overlay.is-closing .convert-dialog { opacity: 0; transform: scale(var(--enter-scale)); transition-duration: var(--dur-fast); }
-.convert-dialog header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
-.convert-dialog > label { display: flex; flex-direction: column; gap: var(--space-1); font: var(--type-ui-medium); color: var(--text-secondary); margin-bottom: var(--space-2); }
+.convert-target { display: flex; flex-direction: column; gap: var(--space-1); font: var(--type-ui-medium); color: var(--text-secondary); margin-bottom: var(--space-3); }
 .convert-mapping { display: flex; flex-direction: column; gap: 0.4rem; }
 .convert-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-2); }
 .convert-row em { color: var(--text-tertiary); font-style: normal; font-size: var(--text-xs); }
 .convert-dropped { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
 .convert-dropped h3 { font-size: var(--text-sm); margin: 0 0 0.25rem; }
-.convert-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
 
 /* Daily notes — ±2-day strip in the day header (kit .kit-daystrip / .kit-day) */
 .app-daystrip { display: flex; gap: 3px; }
@@ -578,7 +565,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 /* Sidebar identity (DS-1) */
 
 /* Search palette (Phase 6) */
-.app-overlay { position: fixed; inset: 0; background: var(--surface-overlay); display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh; z-index: var(--z-overlay); backdrop-filter: blur(2px); }
 /* Palette, launcher look (src/launcher/launcher.css): a capsule field, results in their own card below. */
 .app-palette { width: 720px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 10px; }
 .app-palette__card { background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl); overflow: hidden; } /* no entrance: it opens from the keyboard, 100+ times a day */
@@ -614,17 +600,8 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 @keyframes palette-think { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .app-palette__dots { animation: none; } }
 
-/* Shortcut sheet (⌘/): the palette's card, the groups in two columns when there is room. No entrance, as the palette. */
-.shortcut-sheet { width: 880px; max-width: calc(100vw - 32px); max-height: 76vh; display: flex; flex-direction: column; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl); overflow: hidden; }
-.shortcut-sheet__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-subtle); }
-.shortcut-sheet__title { flex: none; margin: 0; font: var(--type-h4); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
-.shortcut-sheet__search { flex: 1; display: flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-3); margin-left: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-app); color: var(--text-tertiary); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
-.shortcut-sheet__search:focus-within { border-color: var(--border-focus); box-shadow: var(--focus-halo); }
-.shortcut-sheet__search svg { flex: none; }
-.shortcut-sheet__search input { flex: 1; min-width: 0; appearance: none; border: 0; outline: 0; padding: 0; background: transparent; font: var(--type-ui); color: var(--text-primary); caret-color: var(--accent); }
-.shortcut-sheet__search input::placeholder { color: var(--text-tertiary); }
-.shortcut-sheet__search input::-webkit-search-cancel-button { display: none; }
-.shortcut-sheet__body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-6) var(--space-5); columns: 2 320px; column-gap: var(--space-8); }
+/* Shortcut sheet (⌘/), a large Dialog: the groups in two columns when there is room. */
+.an-dialog .an-dialog__body.shortcut-sheet { padding-top: 0; columns: 2 320px; column-gap: var(--space-8); }
 .shortcut-sheet__group { break-inside: avoid; padding-top: var(--space-5); }
 .shortcut-sheet__group h3 { margin: 0 0 var(--space-1); }
 .shortcut-sheet__group ul { margin: 0; padding: 0; list-style: none; }
@@ -635,7 +612,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .shortcut-sheet__about { font: var(--type-caption); color: var(--text-tertiary); }
 .shortcut-sheet__keys { flex: none; display: inline-flex; align-items: center; }
 .shortcut-sheet__empty { margin: 0; padding: var(--space-6) 0; font: var(--type-ui); color: var(--text-tertiary); }
-.shortcut-sheet__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6); border-top: 1px solid var(--border-subtle); font: var(--type-caption); color: var(--text-tertiary); }
 
 .app-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; margin: 2px 0 8px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--surface-raised); color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
 .app-search:hover { border-color: var(--border-default); }
@@ -718,7 +694,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
   border-radius: var(--radius-sm); }
 
 /* ============================================================
-   PALETTE FOOTER — keyboard hint row at the bottom of IbxPicker
+   PALETTE FOOTER — keyboard hint row at the bottom of the search palette
    ============================================================ */
 .app-palette__foot { display: flex; align-items: center; gap: 14px; padding: 8px 14px;
   border-top: 1px solid var(--border-subtle); color: var(--text-tertiary);
@@ -1159,8 +1135,11 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 @keyframes zero-draw { from { stroke-dashoffset: 23; } }
 @keyframes zero-rise { from { opacity: 0; transform: translateY(var(--enter-y)); } }
 
-/* picker width override */
-.ibx-picker { width: 400px; }
+/* Inbox picker (File as… / Link to…), a small Dialog: palette rows, the text in line with the title. */
+.an-dialog .an-dialog__body.ibx-picker { padding: 0 var(--space-2) var(--space-2); }
+.ibx-picker .app-palette__row { padding-inline: var(--space-4); }
+.ibx-picker__keys { display: flex; gap: var(--space-4); }
+.ibx-picker__keys .h { display: inline-flex; align-items: center; gap: 5px; }
 /* Reminders' first-use explanation (components/reminders): in App's bottom dock, under the toasts, until answered. */
 .reminders-intro { pointer-events: auto; width: min(440px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4);
   background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg);

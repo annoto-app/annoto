@@ -70,12 +70,8 @@
 /* Sync (web): the settled status for screen readers only. */
 .settings__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Sync (web): Lock asks first, in a small dialog centred over the page. */
-.sync-lock { align-items: center; padding: var(--space-4); }
-.sync-lock__card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-popover); }
-.sync-lock__title { margin: 0; font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
 .sync-lock__text { margin: 0; font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
-.sync-lock__error { margin: 0; font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--status-danger); }
-.sync-lock__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+.sync-lock__error { margin: var(--space-3) 0 0; font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--status-danger); }
 
 /* Settings › Sync on the Mac: setting sync up (SyncConnect.tsx). */
 .sync-setup { display: flex; flex-direction: column; gap: var(--space-4); max-width: 420px; }

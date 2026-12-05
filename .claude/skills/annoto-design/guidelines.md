@@ -91,6 +91,11 @@ Headings are bold with tight tracking.
 - **Empty places:** `EmptyState` (icon, one line without a period, an optional one-sentence hint and
   action). `size="page"` centres it in a whole view, the default sits in a list or a tab, `framed`
   marks a place still to fill (an empty media block). Never a bare grey sentence of its own.
+- **Modals:** `Dialog` with `useDialog(onClose)`: one scrim, a header (title, Close), a scrolling body and
+  a footer with the actions on the right, the main one last. Sizes `sm` (a choice, a confirmation),
+  `md` (a form), `lg` (a reference or two panes); `role="alertdialog"` for a confirmation (no Close, the
+  scrim does not dismiss it). Call `dialog.close()` from its buttons: a click fades it out, a key closes
+  it at once. A palette that is not a dialog (⌘K) still sits on `Scrim`. Never a hand-built overlay.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 
