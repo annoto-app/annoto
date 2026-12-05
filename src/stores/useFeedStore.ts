@@ -33,6 +33,8 @@ export interface SetItemsResult {
 export interface FeedState {
   /** Open items in display order. */
   items: FeedItem[];
+  /** Items marked done or made a to-do, while they are remembered (CLOSED_KEEP_DAYS): what the Weekly review counts as kept. */
+  closed: FeedItem[];
   syncs: FeedSync[];
   /** Last failed row action, shown to the user; cleared by the next action. */
   error: string | null;
@@ -94,6 +96,7 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
 
     return {
       items: [],
+      closed: [],
       syncs: [],
       error: null,
       lastDone: null,
@@ -103,7 +106,8 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       claudePath: null,
       load: async () => {
         // Promises from the person's notes are no AI client: they never say when "your AI" last wrote.
-        set({ items: sortFeed(await repo.all()), syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
+        const all = await repo.all();
+        set({ items: sortFeed(all), closed: all.filter((i) => i.status !== 'open'), syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
       },
       proposePromises: (note, found) => {
         const run = promising.then(async () => {
