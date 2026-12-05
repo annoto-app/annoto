@@ -149,7 +149,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
       <span className="app-crumb-ic" style={{ '--_s': 'var(--type-red-solid)', '--_b': 'var(--type-red-soft)' } as CSSProperties} aria-hidden="true">
         <CalendarDays />
       </span>
-      <span className="app-crumb-cur app-crumb-cur--strong">Daily Note</span>
+      <span className="app-crumb-cur app-crumb-cur--strong">Daily note</span>
     </>
   );
   const goDay = (iso: string) => openTarget({ kind: 'day', date: iso });

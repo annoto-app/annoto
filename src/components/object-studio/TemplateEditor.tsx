@@ -93,7 +93,7 @@ export function TemplateEditor({ type, isDaily, onSave, initialTemplateId, rende
   };
 
   const hint = isDaily
-    ? 'Today and future days start from the default — or from a weekday’s template — while their note is still empty. Past days stay blank.'
+    ? "Today and future days start from the default — or from a weekday's template — while their note is still empty. Past days stay blank."
     : `New ${type.name} objects start from the default; ⌘N lets you pick another.`;
 
   return (

@@ -108,7 +108,7 @@ function BackupCopy({ path, remove }: { path: string; remove(): Promise<void> })
     try {
       await remove();
     } catch (e) {
-      setError(`Could not delete the copy: ${e instanceof Error ? e.message : String(e)}.`);
+      setError(`Couldn't delete the copy: ${e instanceof Error ? e.message : String(e)}.`);
       setBusy(false);
     }
   };
@@ -163,7 +163,7 @@ function Disconnect({ running, disconnect }: { running: RunningSync; disconnect(
     try {
       await disconnect();
     } catch (e) {
-      setError(`Could not disconnect: ${e instanceof Error ? e.message : String(e)}. Sync goes on.`);
+      setError(`Couldn't disconnect: ${e instanceof Error ? e.message : String(e)}. Sync goes on.`);
       setBusy(false);
     }
   };

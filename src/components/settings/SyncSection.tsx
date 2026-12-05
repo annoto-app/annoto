@@ -180,8 +180,8 @@ function LockDialog({ controller, onCancel }: { controller: SyncController; onCa
       const why = e instanceof Error ? e.message : String(e);
       setError(
         e instanceof KeysNotClearedError
-          ? `Could not lock this browser: ${why}. Sync goes on.`
-          : `Could not remove the notes from this browser: ${why}. Reloading finishes the lock.`,
+          ? `Couldn't lock this browser: ${why}. Sync goes on.`
+          : `Couldn't remove the notes from this browser: ${why}. Reloading finishes the lock.`,
       );
       setBusy(false);
     }

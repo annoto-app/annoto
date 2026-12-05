@@ -123,7 +123,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
           <RecordingRow title={recordingTitle} since={recordingSince} onOpen={() => openTarget({ kind: 'object', objectId: recordingId })} />
         ) : null}
         <SidebarItem icon={<DsIcon name="Home" />} label="Home" active={currentTarget.kind === 'home'} {...nav({ kind: 'home' })} />
-        <SidebarItem icon={<DsIcon name="Calendar" />} label="Daily Note" {...nav({ kind: 'day', date: todayIso() })} />
+        <SidebarItem icon={<DsIcon name="Calendar" />} label="Daily note" {...nav({ kind: 'day', date: todayIso() })} />
         <SidebarItem icon={<DsIcon name="Calendar" />} label="Calendar" active={currentTarget.kind === 'calendar'} {...nav({ kind: 'calendar' })} />
         <SidebarItem icon={<DsIcon name="Inbox" />} label="Inbox" count={inboxObjects.length || undefined} active={currentTarget.kind === 'inbox'} {...nav({ kind: 'inbox' })} />
         <SidebarItem icon={<DsIcon name="CheckSq" />} color="green" label="Tasks" count={openTaskCount(tasks) || undefined} active={currentTarget.kind === 'tasks'} {...nav({ kind: 'tasks' })} />

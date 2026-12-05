@@ -83,7 +83,7 @@ export function createObjectTypeRepo(db: SqlClient): ObjectTypeRepo {
     },
     async update(id, patch) {
       const current = await requireById(id);
-      if (current.isBuiltin) throw new Error('Cannot edit a built-in type');
+      if (current.isBuiltin) throw new Error("Can't change a built-in type");
       const next = {
         name: patch.name ?? current.name,
         icon: patch.icon !== undefined ? patch.icon : current.icon,
@@ -104,9 +104,9 @@ export function createObjectTypeRepo(db: SqlClient): ObjectTypeRepo {
     },
     async delete(id) {
       const current = await requireById(id);
-      if (current.isBuiltin) throw new Error('Cannot delete a built-in type');
+      if (current.isBuiltin) throw new Error("Can't delete a built-in type");
       const count = await this.countObjects(id);
-      if (count > 0) throw new Error(`Cannot delete a type with ${count} object(s)`);
+      if (count > 0) throw new Error(`Can't delete a type that has ${count === 1 ? '1 object' : `${count} objects`}: move or delete them first`);
       await db.execute('DELETE FROM object_types WHERE id = ?', [id]);
     },
   };

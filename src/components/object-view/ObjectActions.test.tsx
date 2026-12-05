@@ -118,7 +118,7 @@ describe('ObjectActions', () => {
     mockClipboard(vi.fn().mockRejectedValue(new Error('denied')));
     await setup();
     await act(async () => { fireEvent.keyDown(window, { key: 'l', code: 'KeyL', ctrlKey: true }); });
-    expect(await screen.findByRole('status')).toHaveTextContent('Could not copy the link');
+    expect(await screen.findByRole('status')).toHaveTextContent("Couldn't copy the link");
   });
 
   it('Version history… opens the history of this object', async () => {

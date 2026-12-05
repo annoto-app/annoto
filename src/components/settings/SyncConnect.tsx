@@ -191,7 +191,7 @@ function EraseServerVault({ erase, onErased, alongside }: EraseServerVaultProps)
       await erase();
       onErased();
     } catch (e) {
-      setError(`Could not erase the vault: ${errorText(e)}`);
+      setError(`Couldn't erase the vault: ${errorText(e)}`);
       setBusy(false);
     }
   };

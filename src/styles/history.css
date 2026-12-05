@@ -5,7 +5,7 @@
 .vh__list { overflow-y: auto; padding: var(--space-2); border-right: 1px solid var(--border-subtle); background: var(--surface-app); }
 .vh__day { padding: var(--space-3) var(--space-2) var(--space-1); font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase;
   color: var(--text-tertiary); }
-.vh__empty { margin: var(--space-3) var(--space-2); font: var(--type-caption); color: var(--text-tertiary); }
+.vh__empty { margin: var(--space-2); }
 .vh-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--space-2); width: 100%;
   min-height: var(--row-height); padding: 6px var(--space-2); border: 0; border-radius: var(--radius-md); background: none; text-align: left;
   cursor: pointer; transition: var(--transition-colors); }

@@ -11,7 +11,7 @@ import { RecordingField, ResultList, SearchField, Tools } from './parts';
 
 const SEARCH_DEBOUNCE_MS = 120;
 const TOOLS = launcherItems('', []);
-const MIC_DENIED = 'Annoto can’t use the microphone: allow it in System Settings → Privacy & Security → Microphone';
+const MIC_DENIED = "Annoto can't use the microphone: allow it in System Settings → Privacy & Security → Microphone";
 const isMac = navigator.userAgent.includes('Mac');
 
 function stamp(what: string): string {

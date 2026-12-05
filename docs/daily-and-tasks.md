@@ -6,7 +6,7 @@ you until you close it.
 
 ## A note for each day
 
-**Daily Note** in the sidebar opens today. The header shows the date and the week, with
+**Daily note** in the sidebar opens today. The header shows the date and the week, with
 **Today** and a strip of the days around it; the **Calendar** in the sidebar opens any day of the
 month. The week (**Week 49**) opens that week's [Weekly review](weekly-review.md).
 

@@ -28,7 +28,7 @@ export function LinkPreviewView({ node, updateAttributes }: NodeViewProps) {
             placeholder="Paste a link and press Enter"
             onChange={(e) => { setDraft(e.target.value); setInvalid(false); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
-          {invalid && <span className="bk-lp__err">That doesn’t look like a web link.</span>}
+          {invalid && <span className="bk-lp__err">That doesn't look like a web link.</span>}
         </div>
       </NodeViewWrapper>
     );

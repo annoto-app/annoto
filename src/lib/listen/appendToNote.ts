@@ -20,7 +20,7 @@ export async function appendToNote(
   await ws.getState().saveDoc(noteId, { ...doc, content });
   // saveDoc reports failures in the workspace's error line and resolves: check what was kept.
   const saved = await readDoc(noteId);
-  if ((saved?.content?.length ?? 0) < content.length) throw new Error('The note could not be saved');
+  if ((saved?.content?.length ?? 0) < content.length) throw new Error("The note couldn't be saved");
   ws.setState((s) => ({ docReplacedVersion: s.docReplacedVersion + 1 }));
 }
 
@@ -43,6 +43,6 @@ export async function updateRecording(
   const content = (doc.content ?? []).map((b) => (isIt(b) ? { ...b, attrs: { ...b.attrs, ...attrs } } : b));
   await ws.getState().saveDoc(noteId, { ...doc, content });
   const kept = (await readDoc(noteId))?.content?.find(isIt);
-  if (!kept || Object.entries(attrs).some(([k, v]) => JSON.stringify(kept.attrs?.[k]) !== JSON.stringify(v))) throw new Error('The note could not be saved');
+  if (!kept || Object.entries(attrs).some(([k, v]) => JSON.stringify(kept.attrs?.[k]) !== JSON.stringify(v))) throw new Error("The note couldn't be saved");
   ws.setState((s) => ({ docReplacedVersion: s.docReplacedVersion + 1 }));
 }

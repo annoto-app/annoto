@@ -102,7 +102,7 @@ async function ensureWeekType(ws: WorkspaceStore): Promise<ObjectType> {
     await ws.getState().updateType(id, { properties: [{ id: newId(), name: 'Date', kind: 'date' }] });
   }
   const type = findWeekType(ws.getState().objectTypes);
-  if (!type) throw new Error('Could not create the Weekly review type');
+  if (!type) throw new Error("Couldn't create the Weekly review type");
   return type;
 }
 
@@ -120,7 +120,7 @@ export async function keepWeekAsNote(ws: WorkspaceStore, input: NoteInput): Prom
   if (!date) await ws.getState().updateType(type.id, { properties: [...type.properties, { id: dateId, name: 'Date', kind: 'date' }] });
   const id = await ws.getState().createObject(type.id, weekNoteTitle(input.start), null);
   // The store reports a failure in its error line and resolves to no id.
-  if (!id) throw new Error(ws.getState().error ?? 'The note could not be made.');
+  if (!id) throw new Error(ws.getState().error ?? "The note couldn't be made.");
   await ws.getState().setPropertyValue(id, dateId, input.start);
   await ws.getState().saveDoc(id, weekNoteDoc(input));
   return id;

@@ -133,6 +133,14 @@ All notable changes to Annoto are documented here. Format follows
   Calendar's Day, Week, 3 days and Month name their key, the Weekly review's **This week** shows T,
   and cancelling a dictation shows Esc. A long tooltip wraps instead of running past its edge.
 
+- **The same words for the same things.** The sidebar and the day's header say **Daily note** in
+  sentence case, as onboarding does. A collection's scope reads **To-do blocks**. The Home's connect
+  button says **Connect an AI** everywhere. A failure reads "Couldn't…" or "Can't…" everywhere,
+  instead of a mix of "Could not", "Cannot" and "Failed to". Deleting a type that still has objects
+  says how many, with a proper plural, and what to do. Settings › Meeting recording no longer names
+  the operating system ("Not allowed on this computer"). Empty lines drop their trailing period, and
+  an empty Version history shows the shared empty state.
+
 ### Fixed
 
 - **Selecting text in a dialog no longer closes it.** Dragging a selection out of the shortcut

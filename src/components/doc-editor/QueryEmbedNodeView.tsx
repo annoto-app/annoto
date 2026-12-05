@@ -81,7 +81,7 @@ export function QueryEmbedNodeView({ node, updateAttributes }: NodeViewProps): R
       <div className="query-embed">
         <p role="alert" className="query-embed-error">
           <AlertTriangle size={14} aria-hidden="true" />
-          Couldn’t load this collection.
+          Couldn't load this collection.
         </p>
         <div className="query-embed-error-actions">
           <Button variant="ghost" size="sm" onClick={() => setRetry((n) => n + 1)}>Retry</Button>

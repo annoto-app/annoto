@@ -86,7 +86,7 @@ export async function ensureMeetingType(ws: WorkspaceStore): Promise<ObjectType>
     await ws.getState().updateType(id, { properties: [{ id: newId(), name: 'Date', kind: 'date' }, { id: newId(), name: 'People', kind: 'object' }] });
   }
   const type = findMeetingType(ws.getState().objectTypes);
-  if (!type) throw new Error('Could not create the Meeting type');
+  if (!type) throw new Error("Couldn't create the Meeting type");
   return type;
 }
 

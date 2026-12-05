@@ -129,7 +129,7 @@ describe('HomeView', () => {
 
   it('Connect AI opens Settings at AI', async () => {
     await setup(false);
-    fireEvent.click(screen.getAllByRole('button', { name: /connect ai/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /connect an ai/i })[0]);
     expect(captured).toEqual({ kind: 'settings', section: 'ai' });
   });
 

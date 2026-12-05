@@ -55,7 +55,7 @@ function joinErrorText(e: unknown): string {
   if (e instanceof MacHasNotesError) return 'This computer has notes now, so it can only create a vault.';
   if (e instanceof BackupError) return e.message;
   if (e instanceof DamagedKeyringError) return 'The vault on the server looks damaged.';
-  return 'Could not reach the server. Check the connection and try again.';
+  return "Couldn't reach the server. Check the connection and try again.";
 }
 
 export function UnlockScreen({ actions, onJoined, onCreated }: UnlockScreenProps): ReactElement {
@@ -248,7 +248,7 @@ export function CreateForm({ actions, onPrepared, note = CREATE_WARNING, level =
       setAgain('');
       onPrepared(pending, recoveryKey);
     } catch {
-      setError('Could not create the keys. Try again.');
+      setError("Couldn't create the keys. Try again.");
       inFlight.current = false;
       setBusy(false);
     }
@@ -331,7 +331,7 @@ export function RecoveryStep({ actions, pending, recoveryKey, onCreated, onVault
       inFlight.current = false;
       setBusy(false);
       if (err instanceof VaultExistsError) onVaultExists();
-      else setFailure(err instanceof BackupError ? err.message : 'Could not finish creating the vault. Check the connection and try again.');
+      else setFailure(err instanceof BackupError ? err.message : "Couldn't finish creating the vault. Check the connection and try again.");
     }
   };
 

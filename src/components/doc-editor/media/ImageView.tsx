@@ -37,7 +37,7 @@ export function ImageView({ node, updateAttributes }: NodeViewProps): ReactEleme
       updateAttributes({ attachmentId: id, pendingId: null, alt: alt || file.name.replace(/\.[^.]+$/, '') });
     } catch {
       setPreview(null);
-      setError('Could not save the image. Try again.');
+      setError("Couldn't save the image. Try again.");
     }
   }, [store, updateAttributes, alt]);
 

@@ -10,6 +10,7 @@ import { objectLabel } from '../../lib/objectLabel';
 import { dayLabel, timeLabel, whenLabel } from '../../lib/history/versionTime';
 import { Check } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { Dialog, useDialog } from '../ui/Dialog';
 import { Tabs } from '../ui/Tabs';
 import { closeVersionHistory, useVersionHistory } from './historyStore';
@@ -198,7 +199,8 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
           </div>
         ))}
         {versions?.length === 0 ? (
-          <p className="vh__empty">No earlier versions yet. Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import or a restore changes it.</p>
+          <EmptyState className="vh__empty" icon={<History />} title="No earlier versions yet"
+            hint="Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import or a restore changes it." />
         ) : null}
       </div>
       <section className="vh-preview" aria-label="Preview" tabIndex={0}>
@@ -218,7 +220,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
         {text instanceof Error ? <p className="vh-preview__empty" role="alert">{text.message}</p>
           : selected !== 'current' && text === undefined ? null
           : selected !== 'current' && !doc ? <p className="vh-preview__empty" role="alert">This version can't be read.</p>
-          : rows.length === 0 ? <p className="vh-preview__empty">This version is empty.</p>
+          : rows.length === 0 ? <p className="vh-preview__empty">This version is empty</p>
           : mode === 'changes' && selected !== 'current' && rows.every((r) => r.op === 'same') ? (
             <><p className="vh-preview__same">No changes in the text since this version.</p><VersionLines rows={rows} /></>
           ) : <VersionLines rows={rows} />}

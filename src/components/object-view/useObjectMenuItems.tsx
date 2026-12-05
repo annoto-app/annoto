@@ -32,7 +32,7 @@ export function useObjectMenuItems(object: AnnotoObject, feedback: Feedback, aft
   const copy = useCallback(() => {
     copyObjectLink(object.id, object.title).then(
       () => feedback(true, 'Link copied'),
-      () => feedback(false, 'Could not copy the link'),
+      () => feedback(false, "Couldn't copy the link"),
     );
   }, [object.id, object.title, feedback]);
 

@@ -340,7 +340,7 @@ function BootError({ error }: { error: unknown }) {
     const action = known.retry ? { label: known.retry, onClick: () => location.reload() } : undefined;
     return <BootMessage alert title={known.title} detail={known.detail} action={action} />;
   }
-  return <div role="alert">Failed to start: {error instanceof Error ? error.message : String(error)}</div>;
+  return <div role="alert">Annoto couldn't start: {error instanceof Error ? error.message : String(error)}</div>;
 }
 
 export default function App() {

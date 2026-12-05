@@ -44,7 +44,7 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
   }, [store]);
 
   const fail = useCallback(() => {
-    lastToast.current = showToast({ key: 'calendar', tone: 'error', text: 'Couldn’t move it. Try again.' });
+    lastToast.current = showToast({ key: 'calendar', tone: 'error', text: "Couldn't move it. Try again." });
   }, []);
 
   const move = useCallback(async (o: AnnotoObject, type: ObjectType, from: string, to: string) => {
