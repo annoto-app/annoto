@@ -47,10 +47,16 @@ describe('SelectionBar', () => {
     const pm = document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor };
     pm.editor.commands.setTextSelection({ from: 1, to: 6 });
     view.unmount();
-    vi.stubGlobal('DOMRect', undefined); // the delayed reposition can fire after the window (or jsdom) is gone
+    // The delayed reposition can fire after the window (or jsdom) is gone: no DOMRect, no getComputedStyle.
+    vi.stubGlobal('DOMRect', undefined);
+    const computedStyle = vi.spyOn(document.defaultView!, 'getComputedStyle').mockImplementation(() => {
+      throw new TypeError('getComputedStyle is not a function');
+    });
     try {
       await new Promise((r) => setTimeout(r, 400)); // past the bubble menu's 250ms update delay
+      expect(computedStyle).not.toHaveBeenCalled(); // the bar of a closed note is never placed again
     } finally {
+      computedStyle.mockRestore();
       vi.unstubAllGlobals();
     }
   });

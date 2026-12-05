@@ -121,6 +121,9 @@ export function SelectionBar({ editor, openFor, onOpen }: {
   }, [editor, open]);
 
   const shouldShow = ({ state }: { state: Editor['state'] }): boolean => {
+    // The bubble menu's 250ms update timer outlives the editor (TipTap clears it on destroy only
+    // from 3.33): a closed note's bar is never placed again, the window may be gone by then.
+    if (editor.isDestroyed) return false;
     const { selection } = state;
     if (selection.empty || !(selection instanceof TextSelection)) return false;
     return editor.isEditable && !editor.isActive('codeBlock');
@@ -128,13 +131,8 @@ export function SelectionBar({ editor, openFor, onOpen }: {
 
   // Anchor to the end of the selection, where the pointer was released: the chip sits
   // just after the last character, and the pill opens centred over that spot.
+  // Called only while the bar is shown, which `shouldShow` refuses once the editor is gone.
   const selectionEnd = () => {
-    // The menu repositions on a delay — the editor may be gone by then (note closed right after selecting).
-    // A plain rect, not `new DOMRect()`: by then the window itself may be gone too (jsdom teardown in tests).
-    if (editor.isDestroyed) {
-      const none: DOMRect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
-      return { getBoundingClientRect: () => none, getClientRects: () => [none] };
-    }
     const { left, top, bottom } = editor.view.coordsAtPos(editor.state.selection.to, -1);
     const rect = new DOMRect(left, top, 0, bottom - top);
     return { getBoundingClientRect: () => rect, getClientRects: () => [rect] };
