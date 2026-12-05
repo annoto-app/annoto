@@ -107,7 +107,7 @@ export function MeetingsSection({ review, open }: { review: WeekReview; open: Op
 
 export function PeopleSection({ review, open }: { review: WeekReview; open: Open }): ReactElement {
   return (
-    <Section id="review-people" title="People met" count={review.people.length} icon={<Users />} empty="No one from your notes was in this week’s meetings">
+    <Section id="review-people" title="People met" count={review.people.length} icon={<Users />} empty="No one from your notes was in this week's meetings">
       <ul className="review-people">
         {review.people.map((p) => (
           <li key={p.personId} className="review-person">

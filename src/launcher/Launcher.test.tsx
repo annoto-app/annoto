@@ -90,6 +90,6 @@ describe('Launcher tiles', () => {
     const input = screen.getByRole('textbox', { name: 'Capture or search' });
     fireEvent.keyDown(input, { key: 'ArrowLeft' });
     await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
-    expect(screen.getByRole('status').textContent).toMatch(/can’t use the microphone/);
+    expect(screen.getByRole('status').textContent).toMatch(/can't use the microphone/);
   });
 });

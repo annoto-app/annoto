@@ -8,7 +8,7 @@ export const BACKUP_KEY = 'backup_path';
 export class BackupError extends Error {
   name = 'BackupError';
   constructor(cause: unknown) {
-    super("Could not save a copy of this computer's notes first, so nothing changed.", { cause });
+    super("Couldn't save a copy of this computer's notes first, so nothing changed.", { cause });
   }
 }
 

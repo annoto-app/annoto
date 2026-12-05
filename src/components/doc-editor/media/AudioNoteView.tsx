@@ -106,7 +106,7 @@ export function AudioNoteView({ node, updateAttributes }: NodeViewProps): ReactE
       primeAttachmentUrl(id, URL.createObjectURL(blob));
       updateAttributes({ attachmentId: id, pendingId: null, duration, peaks });
     } catch {
-      setError('Could not save the audio. Try again.');
+      setError("Couldn't save the audio. Try again.");
     } finally {
       setSaving(false);
     }

@@ -87,7 +87,7 @@ describe('Settings › Sync on the Mac, once it syncs', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete this copy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the copy: Permission denied.');
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete the copy: Permission denied.");
     expect(screen.getByText(path)).toBeInTheDocument();
   });
 

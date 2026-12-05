@@ -11,7 +11,7 @@ connector for. Annoto never talks to them and holds no model key: your AI reads 
 connectors and writes into Annoto through an MCP server that Annoto runs on
 `127.0.0.1:47821/mcp` while it is open (closing the window keeps it running).
 
-Open **Settings › AI** (or **Connect AI** on the Home). It has three numbered steps, and each says where it
+Open **Settings › AI** (or **Connect an AI** on the Home). It has three numbered steps, and each says where it
 stands: a check once it is done, a warning when something needs you.
 
 1. **Add Annoto to your AI.** Your token and ready-to-paste configs. Once an AI has written the Home, the step

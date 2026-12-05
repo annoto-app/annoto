@@ -102,7 +102,7 @@ describe('Settings › Sync on the Mac, before it syncs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create vault' }));
     fireEvent.click(await screen.findByLabelText('I saved it'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent("Could not save a copy of this computer's notes first, so nothing changed.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save a copy of this computer's notes first, so nothing changed.");
     expect(f.start).not.toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe('Settings › Sync on the Mac, before it syncs', () => {
     await screen.findByLabelText('Passphrase');
     type('Passphrase', PASS);
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent("Could not save a copy of this computer's notes first, so nothing changed.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save a copy of this computer's notes first, so nothing changed.");
   });
 
   it("refused: erasing the server's vault takes a typed confirmation, then offers create", async () => {
@@ -143,7 +143,7 @@ describe('Settings › Sync on the Mac, before it syncs', () => {
     fireEvent.click(screen.getByRole('button', { name: "Erase the server's vault…" }));
     type('Type erase to confirm', 'erase');
     fireEvent.click(screen.getByRole('button', { name: 'Erase vault' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not erase the vault: Sync POST /api/vault/erase failed: 409');
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't erase the vault: Sync POST /api/vault/erase failed: 409");
     expect(screen.getByRole('heading', { name: 'This computer already has notes' })).toBeInTheDocument();
   });
 

@@ -176,7 +176,7 @@ export function OnboardingWizard({ onDone }: { onDone: () => void }): ReactEleme
       await addStarterTypes(ws, picks);
       go(step + 1);
     } catch (e) {
-      setError(`Could not create the types: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Couldn't create the types: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }

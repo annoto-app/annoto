@@ -259,7 +259,7 @@ describe('WaitingSection', () => {
     const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
     const { onConnect } = show(feed);
     fireEvent.click(screen.getByRole('button', { name: /^refresh$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /connect ai/i }));
+    fireEvent.click(screen.getByRole('button', { name: /connect an ai/i }));
     expect(onConnect).toHaveBeenCalledTimes(2);
     expect(runRefresh).not.toHaveBeenCalled();
   });
@@ -330,8 +330,8 @@ describe('WaitingSection', () => {
       const { feed } = await setup();
       const { onConnect } = show(feed);
       expect(screen.getByText('Connect an AI to see who is waiting on you')).toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: /connect ai/i })).toHaveLength(1); // the card's, not a second in the header
-      fireEvent.click(screen.getAllByRole('button', { name: /connect ai/i })[0]);
+      expect(screen.getAllByRole('button', { name: /connect an ai/i })).toHaveLength(1); // the card's, not a second in the header
+      fireEvent.click(screen.getAllByRole('button', { name: /connect an ai/i })[0]);
       expect(onConnect).toHaveBeenCalled();
     });
 

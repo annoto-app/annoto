@@ -271,7 +271,7 @@ describe('UnlockScreen', () => {
     const commit = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(VAULT);
     const onCreated = await toRecovery(actions({ getVault: vi.fn(async () => null), commit }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not finish/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't finish/i);
     expect(screen.getByText('ABCD-EFGH-1234')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(VAULT, 'ABCD-EFGH-1234'));

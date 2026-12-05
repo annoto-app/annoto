@@ -285,7 +285,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
           if ((base64.length * 3) / 4 > MAX_ATTACHMENT_BYTES) throw new Error('Too long');
           attachmentId = await deps.saveAudio(base64, `${pending.noteTitle || 'Meeting'}.webm`);
         } catch (e) {
-          notices.push(message(e) === 'Too long' ? TOO_LONG : `The audio could not be attached: ${message(e)}`);
+          notices.push(message(e) === 'Too long' ? TOO_LONG : `The audio couldn't be attached: ${message(e)}`);
         }
       }
       if (missing && pending.lines.length === 0) notices.push(missing);

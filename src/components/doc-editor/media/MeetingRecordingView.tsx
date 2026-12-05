@@ -72,7 +72,7 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
             playFrom={seek} fallbackName="Recording" kind="recording" />
         ) : (
           <div className="audio-note audio-note--busy">
-            {audio.status === 'loading' && node.attrs.attachmentId ? <><span className="audio-note__spinner" /><span>Loading…</span></> : <span>No audio for this recording.</span>}
+            {audio.status === 'loading' && node.attrs.attachmentId ? <><span className="audio-note__spinner" /><span>Loading…</span></> : <span>No audio for this recording</span>}
           </div>
         )}
         {count > 0 && (

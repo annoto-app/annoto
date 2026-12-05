@@ -42,7 +42,7 @@ export function ScopeBar({ source, types, onChange }: ScopeBarProps): React.Reac
         onChange={(e) => handleEntityChange(e.target.value as 'object' | 'block')}
       >
         <option value="object">Objects</option>
-        <option value="block">Todo blocks</option>
+        <option value="block">To-do blocks</option>
       </Select>
       {source.entity === 'object' && (
         <div className="q-types" role="group" aria-label="Types">

@@ -138,15 +138,15 @@ export function Permissions({ busy }: { busy: boolean }): ReactElement | null {
         {settings(MIC_SETTINGS)}
       </Row>
     ),
-    restricted: <Row tone="idle" name="Microphone" about="Not allowed on this Mac" />,
+    restricted: <Row tone="idle" name="Microphone" about="Not allowed on this computer" />,
   }[permissions.mic];
 
   const callAbout = 'The others in Meet, Zoom or Teams';
   let call: ReactElement | null = null;
-  if (permissions.call === 'unavailable') call = <Row tone="idle" name="Call audio" about="Needs macOS 14.6 or later" />;
+  if (permissions.call === 'unavailable') call = <Row tone="idle" name="Call audio" about="Needs a newer system: version 14.6 or later" />;
   else if (permissions.call === 'askable') {
     call = {
-      never: <Row tone="todo" name="Call audio" about={`${callAbout} · macOS asks once`}>{allow('call')}</Row>,
+      never: <Row tone="todo" name="Call audio" about={`${callAbout} · the system asks once`}>{allow('call')}</Row>,
       asked: <Row tone="idle" name="Call audio" about={`${callAbout} · asked — Test checks it`}><State>Asked</State></Row>,
       heard: <Row tone="ok" name="Call audio" about={callAbout}><State>Allowed</State></Row>,
       silent: <Row tone="todo" name="Call audio" about="The last call was silent — allow Annoto under Screen & System Audio Recording">{settings(CALL_SETTINGS, () => setCallAudio('asked'))}</Row>,

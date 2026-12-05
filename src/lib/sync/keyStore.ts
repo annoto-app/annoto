@@ -41,7 +41,7 @@ function open(name: string): Promise<IDBDatabase> {
     const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('Could not open the key store'));
+    req.onerror = () => reject(req.error ?? new Error("Couldn't open the key store"));
   });
 }
 

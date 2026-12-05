@@ -121,7 +121,7 @@ export function ContextualCollections({ type }: Props) {
             </li>
           );
         })}
-        {list.length === 0 && <li className="muted">No contextual collections yet.</li>}
+        {list.length === 0 && <li className="muted">No contextual collections yet</li>}
       </ul>
       <Button variant="ghost" size="sm" leadingIcon={<Plus size={14} />} onClick={() => void addNew()}>
         New contextual collection

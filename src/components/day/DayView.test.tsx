@@ -181,7 +181,7 @@ describe('DayView', () => {
   it('renders the day header and the daily note section', async () => {
     const { store } = await setup();
     render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider>);
-    expect(document.querySelector('.app-crumb-cur')?.textContent).toBe('Daily Note');
+    expect(document.querySelector('.app-crumb-cur')?.textContent).toBe('Daily note');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Daily note' })).toBeInTheDocument();
   });

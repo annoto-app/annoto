@@ -102,7 +102,7 @@ export function createTagRepo(db: SqlClient): TagRepo {
       await db.execute('DELETE FROM tags WHERE id = ?', [id]);
     },
     async merge(sourceId, targetId) {
-      if (sourceId === targetId) throw new Error('Cannot merge a tag into itself');
+      if (sourceId === targetId) throw new Error("Can't merge a tag into itself");
       await requireTag(sourceId);
       await requireTag(targetId);
       // Three steps without a transaction — consistent with LinkRepo/RelationRepo convention.

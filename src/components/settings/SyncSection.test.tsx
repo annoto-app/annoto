@@ -267,7 +267,7 @@ describe('SyncSection', () => {
     render(<SyncSection controller={clearFails} now={() => NOW} />);
     fireEvent.click(screen.getByRole('button', { name: 'Lock this browser' }));
     fireEvent.click(await lockButton());
-    expect(await screen.findByText(/Could not lock this browser: IndexedDB blocked\. Sync goes on\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't lock this browser: IndexedDB blocked\. Sync goes on\./)).toBeInTheDocument();
     expect(clearFails.db.wipe).not.toHaveBeenCalled();
     expect(clearFails.reload).not.toHaveBeenCalled();
     // The scheduler was stopped for the lock; it starts again, so this browser keeps syncing.

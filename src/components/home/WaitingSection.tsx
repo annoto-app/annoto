@@ -232,7 +232,7 @@ function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, hasRows, 
   return (
     <EmptyState framed data-home-setup="" icon={<Plug />} title={`Connect an AI to see ${who}`}
       hint="It reads the chat, email and task tracker you connect, and lists who is waiting on you, your tasks and projects."
-      action={<><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button>{later}</>} />
+      action={<><Button variant="secondary" size="sm" onClick={onConnect}>Connect an AI</Button>{later}</>} />
   );
 }
 
@@ -300,7 +300,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
                 <IconButton size="sm" label="Refresh" disabled={sync.tone === 'running'} onClick={refreshCommand ? refreshNow : onConnect}>
                   <RefreshCw size={14} />
                 </IconButton>
-                <Button variant="ghost" size="sm" leadingIcon={<Plug size={14} />} onClick={onConnect}>Connect AI</Button>
+                <Button variant="ghost" size="sm" leadingIcon={<Plug size={14} />} onClick={onConnect}>Connect an AI</Button>
               </>
             )}
           </div>

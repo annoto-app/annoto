@@ -38,7 +38,7 @@ describe('appendToNote', () => {
 
   it('fails when the save did not keep the blocks', async () => {
     const { ws, note } = await setup();
-    await expect(appendToNote(ws, async () => null, note, [line('Transcript')])).rejects.toThrow('The note could not be saved');
+    await expect(appendToNote(ws, async () => null, note, [line('Transcript')])).rejects.toThrow("The note couldn't be saved");
   });
 
   it('sets a recording block\'s attrs in a closed note', async () => {

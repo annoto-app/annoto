@@ -9,7 +9,7 @@ export const MAX_LISTEN_MS = 5 * 60_000;
 const NO_TARGET = 'Put the cursor in a note or a text field to dictate.';
 const SILENCE = 'Annoto heard only silence. Check that the microphone is allowed in Settings › Meeting recording.';
 const NO_WORDS = 'No words came through. Try again a little closer to the microphone.';
-const GONE = 'The text could not go where you dictated (closed, or no longer editable). Here it is to copy.';
+const GONE = "The text couldn't go where you dictated (closed, or no longer editable). Here it is to copy.";
 const CRASHED = 'Dictation stopped unexpectedly.';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const asHeard = (why: string) => `Put in as heard, not tidied: ${why}`;

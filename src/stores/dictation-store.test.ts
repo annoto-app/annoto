@@ -178,7 +178,7 @@ describe('dictation store', () => {
     s.note.open = false;
     await dictate(s, ['keep me']);
     expect(s.store.getState()).toMatchObject({ phase: 'idle', leftover: 'Tidy: keep me' });
-    expect(s.store.getState().error).toMatch(/could not go where you dictated/);
+    expect(s.store.getState().error).toMatch(/couldn't go where you dictated/);
     s.store.getState().dismiss();
     expect(s.store.getState()).toMatchObject({ leftover: null, error: null });
   });
