@@ -7,6 +7,7 @@ import { createBlockRepo } from './BlockRepo';
 import { createObjectDocRepo } from './ObjectDocRepo';
 import { createLinkRepo } from './LinkRepo';
 import { sweepAttachments } from './attachmentSweep';
+import { purgeExpiredTrash } from './TrashRepo';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -318,12 +319,34 @@ const MIGRATION_016 = [
   )`,
 ];
 
+// The Trash (TrashRepo.ts): deleted objects and the attachments only they used, kept on this device for 30 days.
+// Not synced: no triggers, so a restore reaches the other devices as the object coming back.
+const MIGRATION_017 = [
+  `CREATE TABLE IF NOT EXISTS trash (
+    object_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    type_id TEXT NOT NULL,
+    deleted_at TEXT NOT NULL,
+    snapshot TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS trash_attachments (
+    object_id TEXT NOT NULL REFERENCES trash(object_id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (object_id, id)
+  )`,
+];
+
 /** sync_meta: the version of the per-object heals this database has had. Bump it when one is added or changed. */
 const OBJECT_HEALS_KEY = 'object_heals';
 const OBJECT_HEALS_VERSION = '1';
 
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
-  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016]) {
+  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017]) {
     await db.execute(stmt);
   }
   await ensureColumn(db, 'object_types', 'properties', 'TEXT');
@@ -373,6 +396,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   }
   // After the links rebuild, so "is anything pointing at it" is accurate.
   await pruneEmptyDailyNotes(db);
+  // Before the compaction, so the pages it frees leave the file at this start.
+  await purgeExpiredTrash(db);
   // After the heals and the prune, so it judges the docs as they stay; at most once a day.
   await sweepAttachments(db);
   // After the sweep: the first switch's VACUUM then rewrites the file without what it deleted, to the last byte.

@@ -54,6 +54,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const deleteCollectionDef = useWorkspaceSelector((s) => s.deleteCollectionDef);
   const tasks = useWorkspaceSelector((s) => s.tasks);
   const inboxObjects = useWorkspaceSelector((s) => s.inboxObjects);
+  const trashCount = useWorkspaceSelector((s) => s.trash.length);
   const { currentTarget, openTarget } = useNav();
   const { openInNewTab } = useLayout();
   const { theme, toggle } = useTheme();
@@ -199,6 +200,9 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
 
       <footer className="app-foot">
         {isTauri() && <UpdateRow />}
+        {trashCount > 0 && (
+          <SidebarItem icon={<DsIcon name="Trash" />} label="Trash" count={trashCount} active={currentTarget.kind === 'trash'} {...nav({ kind: 'trash' })} />
+        )}
         <SyncIndicator onOpen={() => openTarget({ kind: 'settings', section: 'sync' })} />
         <SidebarItem icon={<DsIcon name="Settings" />} label="Settings" dot={setup} active={currentTarget.kind === 'settings'} {...nav({ kind: 'settings' })} />
       </footer>
