@@ -1,19 +1,26 @@
 import React from 'react';
 import type { TypeColor } from './Tag';
+import { splitTitlePrefix } from '../../lib/titlePrefix';
 
 export interface ObjectChipProps {
   /** The referenced object's title. */
   title: React.ReactNode;
-  /** Object-type display name (shown in card variants), e.g. "Project". */
+  /** Object-type display name (shown by the small variant), e.g. "Project". */
   typeName?: string;
   /** Object-type color key — drives icon tint & accent. */
   color?: TypeColor;
   /** Type icon node. Falls back to a generic page glyph. */
   icon?: React.ReactNode;
-  /** Reference presentation. @default "inline" */
-  variant?: 'inline' | 'small' | 'wide';
-  /** Body snippet for the wide card variant. */
+  /** Reference presentation: `row` is one line of a list of objects. @default "inline" */
+  variant?: 'inline' | 'small' | 'row';
+  /** A line of the object's text under the title (row). */
   snippet?: React.ReactNode;
+  /** Quiet detail at the row's end: a date, or the type when it says something. */
+  meta?: React.ReactNode;
+  /** Buttons at the row's end, shown on hover and keyboard focus (row). */
+  actions?: React.ReactNode;
+  /** Right-click or the context-menu key on the row. */
+  onContextMenu?: (e: React.MouseEvent) => void;
   onClick?: (e: React.MouseEvent) => void;
   href?: string;
   /** Inert state (e.g. a dangling/missing reference). Button variant only. */
@@ -58,20 +65,31 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-objectch
 .an-obj__title { font: var(--type-ui-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .an-obj__type { font-size: var(--text-2xs); color: var(--_solid); font-weight: var(--weight-medium); }
 
-/* wide card */
-.an-obj--wide {
-  display: flex; align-items: stretch; gap: 0; cursor: pointer; overflow: hidden;
-  border-radius: var(--radius-lg); background: var(--surface-raised);
-  border: 1px solid var(--border-default); box-shadow: var(--shadow-xs);
-  transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard);
-  max-width: 420px; text-align: left; /* a button centres its text by default */
+/* row: one line in a list of objects (references, embeds, mentions). Full width, so rows line up. */
+.an-obj--row {
+  display: flex; align-items: flex-start; gap: var(--space-1); width: 100%; min-width: 0;
+  border-radius: var(--radius-md); transition: var(--transition-colors);
 }
-.an-obj--wide:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
-.an-obj--wide .an-obj__accent { width: 4px; flex: none; background: var(--_solid); }
-.an-obj--wide .an-obj__inner { display: flex; gap: 12px; padding: 13px 15px; align-items: flex-start; min-width: 0; }
-.an-obj--wide .an-obj__icon { width: 34px; height: 34px; border-radius: var(--radius-md); }
-.an-obj--wide .an-obj__title { font: var(--type-h4); white-space: normal; }
-.an-obj__snippet { font: var(--type-caption); color: var(--text-secondary); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.an-obj--row:hover { background: var(--surface-hover); }
+.an-obj__main {
+  display: flex; align-items: flex-start; gap: var(--space-2); flex: 1; min-width: 0;
+  padding: 6px var(--space-2); border: 0; border-radius: inherit; background: none; color: inherit;
+  font: var(--type-ui); text-align: left; text-decoration: none; cursor: pointer;
+}
+.an-obj__main:disabled { cursor: default; color: var(--text-tertiary); font-style: italic; }
+.an-obj--row:has(.an-obj__main:disabled):hover { background: none; }
+.an-obj__main:focus-visible { outline: var(--focus-ring); outline-offset: calc(var(--ring-offset) * -1); }
+.an-obj--row .an-obj__icon { width: 18px; height: 20px; background: none; }
+.an-obj--row .an-obj__icon svg { width: 16px; height: 16px; }
+.an-obj__line { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.an-obj--row .an-obj__body { flex: 1; }
+.an-obj--row .an-obj__title { flex: 0 1 auto; }
+.an-obj__prefix { color: var(--text-tertiary); font-weight: var(--weight-regular); }
+.an-obj__meta { margin-left: auto; flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.an-obj__snippet { font: var(--type-caption); color: var(--text-secondary); margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.an-obj__actions { display: flex; align-items: center; gap: 2px; flex: none; padding: 3px var(--space-1) 0 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.an-obj--row:hover .an-obj__actions, .an-obj--row:focus-within .an-obj__actions, .an-obj__actions:has([aria-expanded="true"]) { opacity: 1; }
+@media (hover: none) { .an-obj__actions { opacity: 1; } }
 `;
   document.head.appendChild(s);
 }
@@ -85,6 +103,11 @@ function defaultGlyph(): React.ReactElement {
   );
 }
 
+function rowTitle(title: React.ReactNode): React.ReactNode {
+  const parts = typeof title === 'string' ? splitTitlePrefix(title) : null;
+  return parts ? <><span className="an-obj__prefix">{parts[0]}</span>{parts[1]}</> : title;
+}
+
 export function ObjectChip(props: ObjectChipProps): React.ReactElement {
   const {
     title,
@@ -93,6 +116,9 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
     icon,
     variant = 'inline',
     snippet,
+    meta,
+    actions,
+    onContextMenu,
     className = '',
     onClick,
     href,
@@ -119,19 +145,21 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
     );
   }
 
-  if (variant === 'wide') {
+  if (variant === 'row') {
     return (
-      <Comp className={cls} style={styleVars} onClick={onClick} {...compProps}>
-        <span className="an-obj__accent" />
-        <span className="an-obj__inner">
+      <div className={cls} style={styleVars} onContextMenu={onContextMenu}>
+        <Comp className="an-obj__main" onClick={onClick} {...compProps}>
           {glyph}
           <span className="an-obj__body">
-            {typeName ? <span className="an-obj__type">{typeName}</span> : null}
-            <span className="an-obj__title">{title}</span>
+            <span className="an-obj__line">
+              <span className="an-obj__title">{rowTitle(title)}</span>
+              {meta ? <span className="an-obj__meta">{meta}</span> : null}
+            </span>
             {snippet ? <span className="an-obj__snippet">{snippet}</span> : null}
           </span>
-        </span>
-      </Comp>
+        </Comp>
+        {actions ? <span className="an-obj__actions">{actions}</span> : null}
+      </div>
     );
   }
 

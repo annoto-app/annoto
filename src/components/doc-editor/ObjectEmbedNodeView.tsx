@@ -30,7 +30,7 @@ import { todayIso } from '../../lib/date/day';
  *   (displays 'open'); first cycle SETS the property. This differs from TasksView's
  *   object-task rows, which only show tasks with an explicitly SET checkbox value —
  *   here the user deliberately embedded the object, so the checkbox is always shown.
- * - otherwise → wide ObjectRefChip (store-connected, resolves title/type/color/icon).
+ * - otherwise → an object row (ObjectRefChip, store-connected: title, type icon and color, date or type, a menu).
  */
 export function ObjectEmbedNodeView({ node, updateAttributes }: NodeViewProps): ReactElement {
   const objects = useWorkspaceSelector((s) => s.objects);
@@ -146,14 +146,15 @@ export function ObjectEmbedNodeView({ node, updateAttributes }: NodeViewProps): 
     );
   }
 
-  // — Non-task object → wide ObjectRefChip —
+  // — Non-task object → one object row —
   return (
     <NodeViewWrapper className="object-embed-nodeview" contentEditable={false}>
-      <div className="object-embed">
+      <div className="object-embed object-embed--ref">
         <ObjectRefChip
           objectId={object.id}
           object={object}
-          variant="wide"
+          variant="row"
+          menu
           onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
         />
       </div>

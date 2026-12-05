@@ -1,6 +1,7 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { seedPreview } from './seed';
 import { importAnswer } from './importVault';
+import { seedRefs } from './seedRefs';
 
 /**
  * Dev-only: `index.html?preview` runs the whole app in a plain browser — real components,
@@ -110,5 +111,7 @@ export async function installAppPreview(): Promise<void> {
   (globalThis as { isTauri?: boolean }).isTauri = true;
   // `?preview&fresh` on a just-started dev server: a first-run workspace (no synthetic seed).
   if (!new URLSearchParams(location.search).has('fresh')) await seedPreview();
+  // `?preview&refs`: object lists like a grown vault's (seedRefs.ts), on top of the sample workspace.
+  if (params.has('refs')) await seedRefs();
   seeded = true;
 }

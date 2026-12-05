@@ -193,6 +193,13 @@ name the object in plain text, without a link: its title as a whole word, in any
 and links. It starts folded with how many there are; open it to see each line, and **Link** turns
 that mention into a link to the object.
 
+Each object in these lists, and an object embedded in a note, is one row: the type's icon, the
+title, and at the end a meeting's date, a daily note's year when it is not this one, or the type
+when it is not a Page. When titles share a start ("Finance · Budgeting", "Finance · Work"), that
+start is lighter. ↑ and ↓ move between the rows, ↵ opens one, and **…** at the end of a row (or a
+right-click on it) opens its menu: **Open in new tab**, **Add to favorites**, **Copy link** and
+**Move to Trash**, as on its sidebar row.
+
 **Related**, under them, lists up to five notes most like this one, by the words that set it apart
 from your other notes (a word in half your notes or more doesn't count). Notes it already links to,
 or that link to it, are left out. It starts folded, with a line of each note that shares the words.
@@ -219,7 +226,7 @@ property of the type, with and/or groups. Dates can be filtered as "is overdue",
 this week" or "within 7 days". **Sort** and **Group** order the rest.
 
 To show a collection inside a note, choose **Collection view** in the `/` menu: it stays live as
-your objects change. **Embed object** puts one object's card in a note.
+your objects change. **Embed object** puts one object in a note, as a row that opens it.
 
 ## Inbox
 

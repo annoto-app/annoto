@@ -59,10 +59,10 @@ export function UnlinkedMentions({ objectId, title }: Props): ReactElement | nul
         </button>
       </h2>
       <Collapse open={open}>
-        <ul>
+        <ul className="unlinked-mentions__sources">
           {sources.map((s) => (
             <li key={s.sourceObjectId}>
-              <ObjectRefChip objectId={s.sourceObjectId} variant="wide" onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
+              <ObjectRefChip objectId={s.sourceObjectId} variant="row" menu onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
               <ul className="unlinked-mentions__rows">
                 {s.mentions.map((m) => {
                   const id = `mention-${s.sourceObjectId}-${m.occurrence}`;
