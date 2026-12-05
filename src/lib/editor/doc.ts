@@ -36,8 +36,12 @@ function blockText(node: PMNode): string {
       .filter(Boolean).join(' ') || (node.attrs?.attachmentId ? '[recording]' : '');
   }
   if (node.type === 'checklist') return [node.attrs?.name, ...(node.content ?? []).map(blockText)].filter(Boolean).join(' ');
-  return (node.content ?? []).map(blockText).join('');
+  // A paragraph's pieces run together; a list's items (or a quote's paragraphs) are lines, so the last word of one
+  // and the first of the next stay two words for search.
+  return (node.content ?? []).map(blockText).join(TEXTBLOCKS.has(node.type) ? '' : '\n');
 }
+
+const TEXTBLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);
 
 export interface DocTodo { taskId: string; text: string; state: TaskState; date: string | null; }
 

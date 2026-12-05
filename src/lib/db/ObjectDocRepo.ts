@@ -8,12 +8,19 @@ export interface ObjectDocRepo {
   save(objectId: string, doc: ProseMirrorJSON): Promise<void>;
   delete(objectId: string): Promise<void>;
   all(): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
+  /** The docs of these objects, in one query; a missing or malformed one is left out. */
+  getMany(objectIds: string[]): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
   /** objectId → when its document was last saved. */
   updatedAtAll(): Promise<Record<string, string>>;
 }
 
 /** A malformed doc reads as missing, so no walker (a heal at boot, the editor) ever meets it. */
 const parse = (raw: string): ProseMirrorJSON | null => parseDoc(raw);
+const parsed = (rows: { object_id: string; doc: string }[]): { objectId: string; doc: ProseMirrorJSON }[] =>
+  rows.flatMap((r) => {
+    const doc = parse(r.doc);
+    return doc ? [{ objectId: r.object_id, doc }] : [];
+  });
 
 export function createObjectDocRepo(db: SqlClient): ObjectDocRepo {
   return {
@@ -38,11 +45,12 @@ export function createObjectDocRepo(db: SqlClient): ObjectDocRepo {
       return Object.fromEntries(rows.map((r) => [r.object_id, r.updated_at]));
     },
     async all() {
-      const rows = await db.select<{ object_id: string; doc: string }>('SELECT object_id, doc FROM object_docs');
-      return rows.flatMap((r) => {
-        const doc = parse(r.doc);
-        return doc ? [{ objectId: r.object_id, doc }] : [];
-      });
+      return parsed(await db.select<{ object_id: string; doc: string }>('SELECT object_id, doc FROM object_docs'));
+    },
+    async getMany(objectIds) {
+      if (!objectIds.length) return [];
+      const marks = objectIds.map(() => '?').join(', ');
+      return parsed(await db.select<{ object_id: string; doc: string }>(`SELECT object_id, doc FROM object_docs WHERE object_id IN (${marks})`, objectIds));
     },
   };
 }

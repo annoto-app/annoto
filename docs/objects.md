@@ -85,6 +85,11 @@ Links work in both directions. The object you link to lists your note in **Linke
 with the line that mentions it. A property of kind Object counts too: it shows as "Linked as" and
 the property's name.
 
+**Unlinked mentions**, under Linked references (and in the Backlinks tab), lists the notes that
+name the object in plain text, without a link: its title as a whole word, in any case, outside code
+and links. It starts folded with how many there are; open it to see each line, and **Link** turns
+that mention into a link to the object.
+
 ## Tags
 
 **Add tag** at the top of an object gives it a tag. Once you have tags, they show in the sidebar:

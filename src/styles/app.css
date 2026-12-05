@@ -249,6 +249,17 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .linked-references li { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-width: 560px; }
 .linked-references li > .an-obj--wide { max-width: none; }
 .linked-references .snippet { padding-left: 4px; font: var(--type-caption); color: var(--text-tertiary); }
+.linked-references + .unlinked-mentions { margin-top: var(--space-3); border-top: 0; padding-top: 0; }
+.unlinked-mentions__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }
+.unlinked-mentions__toggle:hover { color: var(--text-secondary); }
+.unlinked-mentions__toggle:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.unlinked-mentions__toggle svg { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
+.unlinked-mentions__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .unlinked-mentions__toggle svg { transition: none; } }
+.unlinked-mentions ul.unlinked-mentions__rows { gap: 2px; margin: 0; padding-left: 4px; }
+.unlinked-mentions li.unlinked-mentions__row { flex-direction: row; align-items: center; gap: var(--space-3); }
+.unlinked-mentions__row .snippet { flex: 1; margin: 0; font: var(--type-ui); color: var(--text-secondary); }
+.unlinked-mentions__row mark { padding: 0 2px; border-radius: 3px; background: var(--highlight-bg); color: var(--text-primary); }
 .muted { color: var(--text-tertiary); }
 
 /* Type picker & Object Studio */
