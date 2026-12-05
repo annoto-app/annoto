@@ -77,6 +77,11 @@ All notable changes to Annoto are documented here. Format follows
 - **Empty and failed Settings sections say so.** No calendars yet, nothing to export yet, and AI
   settings that can't be read (with **Try again**) show a clear state instead of a bare button or a
   red line; a failed shortcut reset in Keyboard now reads as an error.
+- **Menus open from their button.** A menu or popover opened with a click (⋯ on a note or a Home row,
+  Filter, Sort and Group, a query's pickers, a block's Turn into and icon, a date pill) now grows out of
+  the corner nearest the button. Opened from the keyboard, by typing (`/`, `[[`, `@`, `!`, tags) or on
+  hover, a menu appears at once, and every menu closes at once.
+  They all sit the same small distance from what opened them and share one minimum width.
 
 ### Fixed
 

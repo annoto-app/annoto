@@ -278,8 +278,6 @@ export const createDateSuggestion = (): Extension =>
                 });
                 menu = document.createElement('div');
                 menu.className = 'doc-suggestion-floating';
-                menu.style.position = 'absolute';
-                menu.style.zIndex = '60';
                 menu.appendChild(renderer.element);
                 document.body.appendChild(menu);
                 if (props.clientRect) positionMenu(menu, props.clientRect);

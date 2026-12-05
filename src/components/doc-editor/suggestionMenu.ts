@@ -2,6 +2,8 @@ export type FloatingMenu = HTMLDivElement;
 
 /** Breathing room kept between a floating menu and the window edge. */
 const EDGE_GAP = 8;
+/** The gap between a menu and what opened it: --popover-offset, for menus placed by script. */
+export const POPOVER_OFFSET_PX = 6;
 
 /**
  * Position a floating suggestion menu under the caret rect — or above it when
@@ -16,9 +18,11 @@ export function positionMenu(menu: FloatingMenu, clientRect: () => DOMRect | nul
     // The container is 0×0 — the menu inside it is absolutely positioned.
     const content = menu.querySelector<HTMLElement>('.slash-menu, .wikilink-suggest') ?? menu;
     const { width, height } = content.getBoundingClientRect();
-    const below = rect.bottom + 4;
+    const below = rect.bottom + POPOVER_OFFSET_PX;
+    const above = rect.top - height - POPOVER_OFFSET_PX;
     const fitsBelow = below + height <= window.innerHeight - EDGE_GAP;
-    const top = fitsBelow || rect.top - height - 4 < EDGE_GAP ? below : rect.top - height - 4;
+    const top = fitsBelow || above < EDGE_GAP ? below : above;
+    menu.dataset.side = top === below ? 'bottom' : 'top'; // which way a click-opened one grows from
     const left = Math.max(EDGE_GAP, Math.min(rect.left, window.innerWidth - width - EDGE_GAP));
     menu.style.left = `${left}px`;
     menu.style.top = `${top + window.scrollY}px`;

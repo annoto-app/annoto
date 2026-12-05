@@ -14,9 +14,7 @@ let closeOpenMenu: (() => void) | null = null;
 export function openDatePillMenu(editor: Editor, pos: number, anchor: HTMLElement): void {
   closeOpenMenu?.();
   const menu = document.createElement('div');
-  menu.className = 'doc-suggestion-floating';
-  menu.style.position = 'absolute';
-  menu.style.zIndex = '60';
+  menu.className = 'doc-suggestion-floating doc-suggestion-floating--click'; // opened with a click: it enters (app.css)
 
   const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }): void => {
     if (transaction.docChanged) close();

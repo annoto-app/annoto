@@ -19,7 +19,7 @@
 .bk-ic__btn svg { width: 15px; height: 15px; }
 .bk-ic--sm .bk-ic__btn { width: 22px; height: 22px; border-radius: var(--radius-sm); }
 .bk-ic--sm .bk-ic__btn svg { width: 12px; height: 12px; }
-.bk-pop { position: absolute; top: 34px; left: 0; width: 236px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.bk-pop { position: absolute; top: calc(100% + var(--popover-offset)); left: 0; width: 236px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
 .bk-pop__colors { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .bk-sw { width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--_s); box-shadow: 0 0 0 2px var(--surface-raised); }
 .bk-sw.on { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--_s); }
@@ -118,7 +118,6 @@
 /* ---------- slash menu ----------
    The shared menu recipe (app.css); groups open a submenu to the right.
    Keyboard selection drives the highlight, so plain hover stays quiet. */
-.doc-slash-menu { min-width: 232px; }
 .doc-slash-menu__li { position: relative; }
 .slash-menu.doc-slash-menu button:hover:not([aria-selected="true"]) { background: none; }
 .doc-slash-menu button { color: var(--text-secondary); }
@@ -129,10 +128,8 @@
 .doc-slash-menu__crumb { flex: none; font: var(--text-2xs) var(--font-sans); color: var(--text-tertiary); }
 .doc-slash-menu__k { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
 .doc-slash-menu__chev { flex: none; color: var(--text-tertiary); }
-.doc-slash-menu--sub { position: absolute; left: calc(100% + 4px); top: calc(-1 * var(--space-1) - 1px); min-width: 212px; z-index: 1; animation: doc-slash-in var(--dur-fast) var(--ease-out); }
-.doc-slash-menu--sub.doc-slash-menu--left { left: auto; right: calc(100% + 4px); }
-@keyframes doc-slash-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .doc-slash-menu--sub { animation: none; } }
+.doc-slash-menu--sub { position: absolute; left: calc(100% + var(--popover-offset)); top: calc(-1 * var(--space-1) - 1px); z-index: 1; }
+.doc-slash-menu--sub.doc-slash-menu--left { left: auto; right: calc(100% + var(--popover-offset)); }
 
 /* ---------- selection bar (bencho icon bar / magnifying dock) ----------
    Icon-only pill over a text selection; hover dilates the glyph and shows its
@@ -207,8 +204,7 @@
 .block-bar__btn:hover { background: var(--surface-hover); color: var(--text-primary); }
 .block-bar__btn--danger:hover { color: var(--status-danger); }
 .block-bar__btn:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.block-menu { position: fixed; min-width: 212px; display: flex; flex-direction: column; transform: translateX(-50%);
-  animation: block-bar-in var(--dur-fast) var(--ease-out) both; }
+.block-menu { position: fixed; display: flex; flex-direction: column; transform: translateX(-50%); }
 .block-menu__item { color: var(--text-secondary); }
 .block-menu__item > svg { flex: none; color: var(--text-tertiary); }
 .block-menu__item > span { flex: 1; }
@@ -216,7 +212,7 @@
 .block-menu__item:is(:hover, :focus-visible) > svg { color: var(--text-primary); }
 .block-menu__item kbd { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
 @keyframes block-bar-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .block-bar, .block-bar__btn, .block-menu, .block-beam { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .block-bar, .block-bar__btn, .block-beam { animation: none; transition: none; } }
 
 /* ---------- media blocks: image + audio note ----------
    Same card vocabulary as the note blocks. The image sits bare (its own radius);

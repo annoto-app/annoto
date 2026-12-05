@@ -43,3 +43,35 @@ describe('keyboard-opened surfaces do not animate', () => {
     expect(app).not.toMatch(/@keyframes palette-in\b/);
   });
 });
+
+describe('menus and popovers: one placement, an entrance only for the pointer', () => {
+  const blocks = readFileSync(resolve(here, 'blocks.css'), 'utf8');
+  const home = readFileSync(resolve(here, 'home.css'), 'utf8');
+  const more = readFileSync(resolve(here, '../components/ui/MoreMenu.tsx'), 'utf8');
+  const suggestion = readFileSync(resolve(here, '../components/doc-editor/suggestionMenu.ts'), 'utf8');
+  const spacing = readFileSync(resolve(here, 'annoto/tokens/spacing.css'), 'utf8');
+  const all = [app, blocks, home, more].join('\n');
+
+  it('sets every menu apart from its trigger by --popover-offset, never a loose number', () => {
+    expect(all).not.toMatch(/calc\(100% \+ (\d+px|var\(--space-\d\))\)/);
+    // Menus placed by script use the same gap.
+    const gap = spacing.match(/--popover-offset:\s*(\d+)px/)?.[1];
+    expect(suggestion).toMatch(new RegExp(`POPOVER_OFFSET_PX = ${gap};`));
+  });
+
+  it('gives menus one minimum width, from the token', () => {
+    const widths = [...all.matchAll(/(\.[\w-]*(?:menu|pop|suggest)[\w-]*)[^{]*\{[^}]*min-width:\s*([^;]+);/g)].map((m) => m[2].trim());
+    expect(widths.length).toBeGreaterThan(0);
+    expect(widths.filter((w) => w !== 'var(--popover-min-width)' && w !== '0')).toEqual([]); // 0: a flex child that may shrink
+  });
+
+  it('enters only when the pointer opened it, from its corner, and never on hover or typing', () => {
+    const entrance = app.slice(app.indexOf('@starting-style {\n  :root:not([data-input="keyboard"])'));
+    expect(entrance).toMatch(/opacity: 0; scale: var\(--enter-scale\)/);
+    const listed = entrance.slice(entrance.indexOf(':is('), entrance.indexOf(')', entrance.indexOf(':is(')));
+    for (const typed of ['.slash-menu', '.wikilink-suggest', '.object-picker-results', '.doc-slash-menu--sub']) expect(listed).not.toContain(typed);
+    expect(app).toMatch(/\.home-menu, \.an-more__pop, \.qb-pop--end \{ transform-origin: top right; \}/);
+    expect(blocks).not.toMatch(/\.doc-slash-menu--sub[^{]*\{[^}]*animation/);
+    expect(blocks).not.toMatch(/\.block-menu \{[^}]*animation/);
+  });
+});
