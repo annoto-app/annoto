@@ -163,6 +163,20 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .ProseMirror [data-icon="moon"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203a6%206%200%200%200%209%209%209%209%200%201%201-9-9z'/%3E%3C/svg%3E"); }
 .ProseMirror [data-icon="history"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012a9%209%200%201%200%203-6.7L3%208'/%3E%3Cpath%20d='M3%203v5h5M12%207v5l4%202'/%3E%3C/svg%3E"); }
 .doc-editor .ProseMirror h3 { font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); margin: 18px 0 8px; }
+.doc-editor .ProseMirror :is(h1, h2, h3) { scroll-margin-top: 24px; }
+
+/* Outline (doc-editor/NoteOutline): a track as tall as the note in the space right of the text,
+   its list sticking to the top while you scroll. Left and width are measured in JS. */
+.doc-outline { position: absolute; top: 0; bottom: 0; }
+.doc-outline__panel { position: sticky; top: 24px; max-height: calc(100vh - 160px); overflow-y: auto; }
+.doc-outline__title { margin: 0 0 6px 10px; font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
+.doc-outline ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border-subtle); }
+.doc-outline__item { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; margin-left: -1px; padding: 3px 8px 3px 10px; border: 0; border-left: 2px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: none; font: var(--type-ui); color: var(--text-tertiary); text-align: left; cursor: pointer; transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
+.doc-outline__item:hover { background: var(--surface-hover); color: var(--text-secondary); }
+.doc-outline__item[aria-current] { border-left-color: var(--accent); color: var(--text-primary); font-weight: var(--weight-medium); }
+.doc-outline__item:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: -2px; }
+/* A meeting's rail already fills that space. */
+.meeting-grid.day-grid .doc-outline { display: none; }
 .doc-editor .ProseMirror ul, .doc-editor .ProseMirror ol { margin: 0 0 0.875em; padding-left: 22px; }
 .doc-editor .ProseMirror ul { list-style: disc; }
 .doc-editor .ProseMirror ol { list-style: decimal; }
