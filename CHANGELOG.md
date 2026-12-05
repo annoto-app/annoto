@@ -27,6 +27,9 @@ All notable changes to Annoto are documented here. Format follows
   recording's summary; the people met; and the notes made and the ones most edited. Open it from a
   Daily note's **Week 49**, the Calendar's week view, **Weekly review** in ⌘K, or the Home on
   Fridays and Mondays; ←/→ change the week ([Weekly review](docs/weekly-review.md)).
+- **Weekly review recap** (desktop app): **Write a recap** asks the writing model for a short
+  paragraph about the week, on this computer; nothing leaves it, and it is written only when you
+  click.
 
 ### Fixed
 

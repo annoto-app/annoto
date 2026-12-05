@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { useWeekReview, type WeekReview } from './useWeekReview';
 import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
+import { WeekRecap } from './WeekRecap';
 
 const WEEK = 7;
 
@@ -71,6 +72,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
         <header className="review-head">
           <h1 className="review-head__t">{week}<span> {range}</span></h1>
           <p className="review-head__sum">{sentence(review)}</p>
+          <WeekRecap start={start} range={range} review={review} />
         </header>
         <TasksSection review={review} today={today} open={open} />
         <MeetingsSection review={review} open={open} />
