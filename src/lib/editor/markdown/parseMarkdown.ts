@@ -6,7 +6,8 @@ import { isTime } from '../../tasks/time';
 /*
  * Markdown text → editor nodes, for pasting (markdownPaste.ts) and for importing notes (lib/import). Covers what chat
  * answers, READMEs, Obsidian and Annoto's own export (lib/export/markdown.ts) write: headings, paragraphs, bullet,
- * numbered and task lists (nested, with paragraphs and code inside an item), quotes, fenced code, rules, tables; inline
+ * numbered and task lists (nested, with paragraphs and code inside an item), quotes, fenced code, rules, tables,
+ * `<details>` (a toggle, its `<summary>` the first line); inline
  * bold, italic, strikethrough, highlight, underline, code, links, backslash escapes, 📅 due dates, their ⏰ times and 🔁 repeats. With a context it
  * also reads [[wikilinks]], ![[embeds]], images, relative links to other notes and #tags. Anything else (HTML,
  * footnotes) stays as the text it was.
@@ -34,6 +35,10 @@ const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s{0,3}>\s?(.*)$/;
+/** `<details>` or `<details open>` starting a line, maybe with its `<summary>` after it; `</details>` on a line of its own. */
+const DETAILS_OPEN = /^\s{0,3}<details(?:\s[^>]*)?>\s*(.*)$/i;
+const DETAILS_CLOSE = /^\s*<\/details>\s*$/i;
+const SUMMARY = /^\s*<summary>(.*?)<\/summary>\s*(.*)$/i;
 const LIST_ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*))?$/;
 /** `[ ]` open, `[x]` done, `[/]` doing (the Obsidian Tasks convention Annoto's export writes). */
 const TASK_BOX = /^\[([ xX/])\](?:\s+(.*))?$/;
@@ -339,6 +344,12 @@ export function parseMarkdown(text: string, ctx: MarkdownReadContext = {}): Node
       i = next;
       continue;
     }
+    if (DETAILS_OPEN.test(line)) {
+      const [node, next] = details(lines, i, ctx);
+      out.push(node);
+      i = next;
+      continue;
+    }
     if (QUOTE.test(line)) {
       const inner: string[] = [];
       for (; i < lines.length && QUOTE.test(lines[i]); i++) inner.push(QUOTE.exec(lines[i])![1]);
@@ -364,7 +375,27 @@ export function parseMarkdown(text: string, ctx: MarkdownReadContext = {}): Node
 }
 
 function startsBlock(line: string): boolean {
-  return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || itemHead(line) !== null;
+  return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || DETAILS_OPEN.test(line) || itemHead(line) !== null;
+}
+
+/** A toggle from the `<details>` at lines[i] to its `</details>` (a nested one counts), or to the end. Its `<summary>`
+ *  is the first line; without one, the first paragraph is. Returns the toggle and the line after it. */
+function details(lines: string[], i: number, ctx: MarkdownReadContext): [Node, number] {
+  const inner = [DETAILS_OPEN.exec(lines[i])![1]];
+  let depth = 1;
+  let j = i + 1;
+  for (; j < lines.length; j++) {
+    if (DETAILS_OPEN.test(lines[j])) depth++;
+    else if (DETAILS_CLOSE.test(lines[j]) && --depth === 0) break;
+    inner.push(lines[j]);
+  }
+  const at = inner.findIndex((l) => l.trim());
+  const summary = at < 0 ? null : SUMMARY.exec(inner[at]);
+  if (summary) inner.splice(at, 1, summary[2]);
+  const body = parseMarkdown(inner.join('\n'), ctx);
+  const first = summary ? textblocks('paragraph', summary[1], { ...ctx, lineBreaks: false })[0] : null;
+  const content = first?.type === 'paragraph' ? [first, ...body] : body[0]?.type === 'paragraph' ? body : [{ type: 'paragraph' }, ...body];
+  return [{ type: 'toggle', content }, j + 1];
 }
 
 /** A table row's cells: the outer pipes are optional, `\|` is a pipe inside a cell. */

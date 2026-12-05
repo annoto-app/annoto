@@ -15,6 +15,12 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Toggles**: **Toggle** in the `/` menu makes a line you click to show what is under it, such as
+  an answer under its question. A toggle starts closed; its arrow or ⌘. opens it, and as with folded
+  headings, which toggles are open is each device's own. Search, ⌘F and the outline find text in a
+  closed toggle. Toggles export as `<details>`, a `<details>` in imported or pasted Markdown or a web
+  page becomes one, and your AI can read and write them. An older Annoto keeps a toggle behind a
+  placeholder.
 - **Fold headings**: the arrow left of a heading, or ⌘. (Ctrl+.) anywhere in its section, hides
   everything up to the next heading of the same size or larger. Folds are this device's and
   remembered per note; they never change the note, so nothing syncs. Search, ⌘F and the outline

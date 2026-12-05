@@ -12,7 +12,7 @@ import { formatDueLabel } from '../tasks/format';
 import { isTime, TIME_RE } from '../tasks/time';
 import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
-import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toNodes } from './blocks';
+import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toggleBlocks, toNodes } from './blocks';
 import { WRITING_GUIDE } from './writingGuide';
 import { REFRESH_HOME_RULES } from './rules';
 import type { McpDeps, McpScope, McpSession } from './protocol';
@@ -233,7 +233,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_object',
-    description: 'One object: title, type, property values by name, and its body as plain text (a table row per line, cells split by |). When the body has tables, `tables` holds them as table blocks, the shape create_object and update_object take.',
+    description: 'One object: title, type, property values by name, and its body as plain text (a table row per line, cells split by |). When the body has tables, `tables` holds them as table blocks, and toggles are in `toggles` as toggle blocks: the shapes create_object and update_object take.',
     scope: 'full',
     inputSchema: obj({ id: str('Object id from search or list_tasks.') }, ['id']),
     async run(args, deps) {
@@ -245,7 +245,11 @@ export const TOOLS: ToolDef[] = [
       const properties = Object.fromEntries((type?.properties ?? []).map((d) => [d.name, o.properties?.[d.id] ?? null]));
       const doc = await st.getDoc(o.id);
       const tables = tableBlocks(doc);
-      return { id: o.id, title: o.title, type: type?.name ?? null, properties, text: docPlainText(doc), ...(tables.length ? { tables } : {}) };
+      const toggles = toggleBlocks(doc);
+      return {
+        id: o.id, title: o.title, type: type?.name ?? null, properties, text: docPlainText(doc),
+        ...(tables.length ? { tables } : {}), ...(toggles.length ? { toggles } : {}),
+      };
     },
   },
   {

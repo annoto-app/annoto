@@ -178,6 +178,15 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .is-folded > .fold-toggle .ds-icon { transform: rotate(-90deg); }
 .ProseMirror .fold-hidden { display: none !important; }
 @media (hover: none) { .fold-toggle { opacity: 1; } }
+/* Toggle (lib/editor/ToggleNode): its chevron always shows before the first line, and the lines under it are
+   indented under that line. Closed is the default; `is-open` comes from this device's folds. */
+.doc-editor .ProseMirror [data-toggle] { padding-left: 26px; }
+.doc-editor .ProseMirror [data-toggle] > p:first-child { position: relative; }
+.fold-toggle--block { opacity: 1; }
+.ProseMirror [data-toggle]:not(.is-open) > p:first-child > .fold-toggle .ds-icon { transform: rotate(-90deg); }
+.ProseMirror [data-toggle] > p.is-empty:first-child::before { content: attr(data-placeholder); color: var(--text-tertiary); float: left; height: 0; pointer-events: none; }
+.toggle-empty { display: block; margin: -6px 0 0.875em; padding: 0; border: 0; background: none; font: var(--type-ui); color: var(--text-tertiary); text-align: left; cursor: pointer; transition: var(--transition-colors); }
+.toggle-empty:hover { color: var(--text-secondary); }
 
 /* Outline (doc-editor/NoteOutline): a track as tall as the note in the space right of the text,
    its list sticking to the top while you scroll. Left and width are measured in JS. */

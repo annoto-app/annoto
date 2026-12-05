@@ -31,7 +31,7 @@ to find one, Esc closes.
 | Type | Does |
 | ---- | ---- |
 | ⌘F | Find and replace in the note |
-| ⌘. | Fold or unfold the section, from its heading or any line under it |
+| ⌘. | Fold or unfold the section, from its heading or any line under it; in a toggle, open or close it |
 | `/` | Insert a block |
 | `[[` or `@` | Link an object |
 | `!` | Add a date; in a to-do, also a repeat (`!every Monday`) |

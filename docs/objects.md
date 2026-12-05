@@ -73,6 +73,23 @@ from a chat's **Copy** button or a `.md` file: its header row, its rows and each
 
 Tables sync like the rest of the note and [export](export.md) as Markdown tables.
 
+## Toggles
+
+A toggle is a line you click to show what is under it: an answer under its question, the details
+under a summary. Choose **Toggle** in the `/` menu: the line at the cursor becomes its first line,
+with an arrow before it. ↵ at the end of that line writes inside the toggle, ↵ on an empty last line
+inside leaves it, and ⌫ at the start of the first line turns the toggle back into plain lines.
+**Turn into** in the block bar makes a toggle of a block, a list's lines too.
+
+The arrow, or ⌘. (Ctrl+.) with the cursor inside, opens and closes it. A toggle starts closed. As
+with folds, which toggles are open is this device's: opening one changes nothing in the note or on
+your other devices. Search, ⌘F and the outline find words in a closed toggle, and ⌘F and the outline
+open it.
+
+`>` stays a quote, as in Markdown. Toggles [export](export.md) as `<details>`, and a `<details>` in
+[imported](import.md) or pasted Markdown, or copied from a web page, becomes a toggle. An older
+Annoto keeps a toggle and shows its words in a placeholder ([Versions](sync.md#versions)).
+
 ## Templates
 
 A template is what a new object of a type starts with: its text and, if you set them, its title,

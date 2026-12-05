@@ -33,10 +33,10 @@ confined only as much as you make it.
 ## Notes your AI writes
 
 With the same connection your AI can search and read your notes and write pages: headings, lists,
-to-dos with due dates, checklists, decisions, trackers, link cards, embeds and tables. It reads a
-note's tables back in the shape it writes them, so it can change a table and write it again. Before
-it writes, it reads Annoto's writing guide (`get_writing_guide`): conclusion first, plain
-sentences, a native block only where it adds a function.
+to-dos with due dates, checklists, decisions, trackers, link cards, embeds, tables and toggles. It
+reads a note's tables and toggles back in the shape it writes them, so it can change one and write it
+again. Before it writes, it reads Annoto's writing guide (`get_writing_guide`): conclusion first,
+plain sentences, a native block only where it adds a function.
 
 It can add a to-do to today's daily note (`add_todo`) and change any to-do (`update_task`): done or
 not, its due date, and a time on that date, such as 09:30. The desktop app reminds you at that time

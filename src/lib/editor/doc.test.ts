@@ -54,6 +54,12 @@ describe('docPlainText', () => {
     expect(docPlainText(doc)).toBe('Shipped the page\nWebsite relaunch');
   });
 
+  it("reads a toggle's first line and the lines under it, so search and mentions find them while it is closed", () => {
+    const para = (t: string) => ({ type: 'paragraph', content: [{ type: 'text', text: t }] });
+    const doc = { type: 'doc', content: [{ type: 'toggle', content: [para('Why the move?'), para('Rent went up.')] }] };
+    expect(docPlainText(doc)).toBe('Why the move?\nRent went up.');
+  });
+
   it('joins text from paragraphs and includes wikilink labels', () => {
     const doc = {
       type: 'doc',
