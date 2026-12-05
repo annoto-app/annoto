@@ -190,6 +190,11 @@ name the object in plain text, without a link: its title as a whole word, in any
 and links. It starts folded with how many there are; open it to see each line, and **Link** turns
 that mention into a link to the object.
 
+**Related**, under them, lists up to five notes most like this one, by the words that set it apart
+from your other notes (a word in half your notes or more doesn't count). Notes it already links to,
+or that link to it, are left out. It starts folded, with a line of each note that shares the words.
+It is worked out on your device from the search index, with no model, when you open the note.
+
 ## Tags
 
 **Add tag** at the top of an object gives it a tag. Once you have tags, they show in the sidebar:

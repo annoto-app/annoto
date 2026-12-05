@@ -9,6 +9,7 @@ import { ConflictBanner } from '../sync/ConflictBanner';
 import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
 import { LinkedReferences } from './LinkedReferences';
 import { UnlinkedMentions } from './UnlinkedMentions';
+import { RelatedNotes } from './RelatedNotes';
 import { ContextualQuerySections } from './ContextualQuerySections';
 import { PropertyPanel } from './PropertyPanel';
 import { ConvertTypeDialog } from './ConvertTypeDialog';
@@ -231,6 +232,7 @@ export function ObjectView({ target }: ObjectViewProps) {
       {editor}
       <LinkedReferences />
       <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
+      <RelatedNotes key={`related:${active.id}`} objectId={active.id} />
       <ContextualQuerySections />
     </>
   );

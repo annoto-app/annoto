@@ -122,6 +122,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   searchHits(query: string): Promise<SearchHit[]>;
   /** Notes holding any of `words`, best first, with their text (Ask your notes). */
   searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
+  /** Other objects most like this one by its distinctive words, not already linked to or from it (Related under a note). */
+  relatedNotes(objectId: string, limit: number): Promise<SearchHit[]>;
   reindexAllSearch(): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
   /** Find-or-create the daily note for a date (idempotent). Lets the day view render an editor. */
@@ -1041,6 +1043,12 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       searchHits: (query) => repos.search.search(query),
       searchAny: (words, limit) => repos.search.searchAny(words, limit),
+      async relatedNotes(objectId, limit) {
+        // A deleted object can linger in the index: a few spare rows cover the ones dropped here.
+        const hits = await repos.search.related(objectId, limit + 3);
+        const ids = new Set(get().objects.map((o) => o.id));
+        return hits.filter((h) => ids.has(h.objectId)).slice(0, limit);
+      },
 
       captureToToday: (text) =>
         guard(async () => {

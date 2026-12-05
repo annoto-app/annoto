@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { createTestClient } from './testClient';
 import { runMigrations } from './migrations';
 import { createSearchRepo } from './SearchRepo';
+import { createObjectTypeRepo } from './ObjectTypeRepo';
+import { createObjectRepo } from './ObjectRepo';
+import { createLinkRepo } from './LinkRepo';
+import { createRelationRepo } from './RelationRepo';
 
 async function repo() {
   const db = createTestClient();
@@ -66,5 +70,55 @@ describe('SearchRepo', () => {
     await s.reindexAll([{ objectId: 'a', title: 'Alpha', body: '' }, { objectId: 'b', title: 'Beta', body: '' }]);
     expect(await s.count()).toBe(2);
     expect((await s.search('Beta')).map((h) => h.objectId)).toEqual(['b']);
+  });
+
+  describe('related', () => {
+    async function vault(notes: Record<string, [string, string]>) {
+      const db = createTestClient();
+      await runMigrations(db);
+      const typeId = (await createObjectTypeRepo(db).findAll()).find((t) => t.name === 'Page')!.id;
+      const s = createSearchRepo(db);
+      for (const [id, [title, body]] of Object.entries(notes)) {
+        await createObjectRepo(db).create({ id, typeId, title });
+        await s.indexObject({ objectId: id, title, body });
+      }
+      return { db, s };
+    }
+    const filler = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i): [string, [string, string]] => [`f${i}`, [`Day ${i}`, 'the team said that the work went well this week, and for the rest with us']]));
+
+    it('finds the notes sharing this one’s distinctive words, most alike first; words in every note count for nothing', async () => {
+      const { s } = await vault({
+        self: ['Offsite planning', 'The team picks the venue for the offsite in Lisbon and the catering budget this week'],
+        both: ['Lisbon venue', 'Venue options in Lisbon for the offsite, with catering quotes'],
+        two: ['Catering', 'The catering firm in Lisbon sent the quotes'],
+        lone: ['Year ahead', 'Notes from a long meeting with many people about many things, and the catering for the year ahead'],
+        common: ['Weekly', 'The team said the work went well this week'],
+        none: ['Garden', 'Tomatoes and basil'],
+        ...filler(6),
+      });
+      // `lone` shares one word, in a long note: far weaker than the best, so not listed.
+      expect((await s.related('self', 5)).map((h) => h.objectId)).toEqual(['both', 'two']);
+    });
+
+    it('leaves out the notes already linked to or from it, by a link or a relation', async () => {
+      const { db, s } = await vault({
+        self: ['Lisbon offsite', 'Venue and catering in Lisbon'],
+        linksTo: ['Venue A', 'A venue in Lisbon'],
+        linkedFrom: ['Venue B', 'Another venue in Lisbon'],
+        related: ['Venue C', 'A third venue in Lisbon'],
+        free: ['Venue D', 'A fourth venue in Lisbon'],
+        ...filler(8),
+      });
+      await createLinkRepo(db).syncForObject('self', ['linksTo']);
+      await createLinkRepo(db).syncForObject('linkedFrom', ['self']);
+      await createRelationRepo(db).syncForObject({ sourceObjectId: 'related', edges: [{ sourcePropertyId: 'p', targetId: 'self' }] });
+      expect((await s.related('self', 5)).map((h) => h.objectId)).toEqual(['free']);
+    });
+
+    it('is empty for a note not in the index, or sharing nothing distinctive', async () => {
+      const { s } = await vault({ self: ['Garden', 'Tomatoes and basil'], other: ['Offsite', 'Lisbon venue'] });
+      expect(await s.related('self', 5)).toEqual([]);
+      expect(await s.related('missing', 5)).toEqual([]);
+    });
   });
 });
