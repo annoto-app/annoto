@@ -18,6 +18,7 @@ import { waitingRows } from '../../lib/home/waiting';
 import { findProjectType, projectsInMotion } from '../../lib/home/projects';
 import { BriefingHeader } from './BriefingHeader';
 import { WaitingSection } from './WaitingSection';
+import { OthersSection } from './OthersSection';
 import { ProjectsSection } from './ProjectsSection';
 import { useNow } from './useNow';
 import { useHomeKeys } from './useHomeKeys';
@@ -25,7 +26,7 @@ import { useHomeKeys } from './useHomeKeys';
 const MINUTE = 60_000;
 const NO_OCCURRENCES: Occurrence[] = [];
 
-/** The LifeOS Home (spec 2026-10-18 LifeOS): the day, who is waiting on you, projects in motion. */
+/** The LifeOS Home (spec 2026-10-18 LifeOS): the day, who is waiting on you, who you wait on, projects in motion. */
 export function HomeView() {
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
@@ -90,6 +91,7 @@ export function HomeView() {
       <div className="home" ref={root}>
         <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} review={review} onOpen={openPart} />
         <WaitingSection openExternal={openExternal} openNote={openNote} onConnect={openConnect} />
+        <OthersSection {...openers} />
         <ProjectsSection rows={projects} openExternal={openExternal} />
       </div>
     </ViewShell>

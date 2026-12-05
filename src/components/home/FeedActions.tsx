@@ -34,7 +34,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
   const wrap = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const source = sourceLabel(item.source);
-  const reply = item.source === LOCAL_SOURCE ? 'Open the note' : `Reply in ${source}`;
+  const reply = item.source === LOCAL_SOURCE ? 'Open the note' : item.data.kind === 'owed' ? `Follow up in ${source}` : `Reply in ${source}`;
   const later: [string, string][] = [['Tomorrow', addDays(today, 1)], ['Next week', addDays(today, 7)]];
 
   const close = (refocus: boolean) => {

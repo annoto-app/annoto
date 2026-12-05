@@ -10,7 +10,7 @@ export const SERVER_INSTRUCTIONS =
  * Rules for refreshing the Home (LifeOS spec 2026-10-18 §4.2, §4.4, §5). Served by
  * `home_get_items` and the `refresh_home` prompt, so every client applies the same rules.
  */
-export const REFRESH_HOME_RULES = `Refresh the person's Annoto Home. Annoto lays the page out; you send data in three kinds.
+export const REFRESH_HOME_RULES = `Refresh the person's Annoto Home. Annoto lays the page out; you send data in four kinds.
 
 Use the sources the person connected to you, whichever they are: chat (Slack, Teams, Discord…), email (Gmail, Outlook…) and task trackers (Linear, Jira, ClickUp, GitHub…). Skip a kind when no connected source has it.
 
@@ -39,6 +39,11 @@ Old overdue tasks with none of these are not sent. Fields: external_id (task id)
 - open_count and overdue_count count ALL open tasks assigned to the person in that project, not only the ones you send; next_due: the nearest due date; last_activity_at: the latest update.
 - top_tasks: up to 5 of those open tasks, most overdue first (key, title, status, due, url), so the person sees what's next.
 - Send a project when it has open tasks assigned to the person and activity in the last 14 days.
+
+4. Owed (kind "owed") — the person waiting on someone, from the chat and email threads you already read for asks:
+- A thread where the person asked someone for something (a reply, a file, a decision) and has had no answer for at least 2 days, or where someone said they would send or do something for the person and has not yet.
+- One per thread. Skip it when unsure, when the thread is closed, or when the other side is an automated sender.
+- who: who owes it (required); title: what they owe, one action-first sentence of at most 120 characters ("Send the venue quote"); occurred_at: when the person asked or it was promised; url, where, excerpt, due and last_activity_at as for an ask.
 
 "Today", "tomorrow" and "48 hours" are in the person's local time zone; send due dates as their local day.
 

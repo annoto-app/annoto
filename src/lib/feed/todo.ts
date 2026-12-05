@@ -5,7 +5,7 @@ import { pillAttrs } from '../editor/repeatTodo';
 import { shortDate } from '../date/day';
 import { wikilinkNodeJSON } from '../editor/wikilink';
 import type { ProjectRef } from '../home/askProject';
-import type { FeedItem } from './types';
+import { isThread, type FeedItem } from './types';
 import { sourceLabel } from './syncLabel';
 
 /** A note a feed item can link to. */
@@ -69,7 +69,7 @@ export function feedTodoBlock(
   id: string,
   findNote: (name: string) => NoteLink | null,
 ): ProseMirrorJSON {
-  const ask = item.data.kind === 'ask' ? item.data : null;
+  const ask = isThread(item.data) ? item.data : null;
   const name = (n: string): ProseMirrorJSON => {
     const note = findNote(n);
     return note ? wikilinkNodeJSON(note.id, note.title) : { type: 'text', text: n };
@@ -90,7 +90,9 @@ export function feedTodoBlock(
   if (ask?.excerpt) notes.push({ type: 'paragraph', content: [{ type: 'text', text: `“${ask.excerpt}”`, marks: [{ type: 'italic' }] }] });
   if (ask?.related.length) notes.push({ type: 'paragraph', content: [text(`also ${ask.related.join(', ')}`)] });
 
-  const list = todoBlock({ text: item.title, url: null, date }, todayStr, id);
+  // Something owed to the person is theirs to chase: the to-do says so.
+  const title = item.data.kind === 'owed' && item.who ? `Follow up with ${item.who}: ${item.title}` : item.title;
+  const list = todoBlock({ text: title, url: null, date }, todayStr, id);
   const [taskItem] = list.content!;
   return { ...list, content: [{ ...taskItem, content: [...taskItem.content!, ...notes] }] };
 }

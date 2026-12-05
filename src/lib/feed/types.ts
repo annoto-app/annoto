@@ -2,27 +2,36 @@
 export type FeedUrgency = 'now' | 'today' | 'later';
 export type FeedStatus = 'open' | 'dismissed' | 'converted';
 
-/** What an item is (spec 2026-10-18 LifeOS §5): someone asking, a ClickUp task, a ClickUp project. */
-export type FeedKind = 'ask' | 'task' | 'project';
+/** What an item is (spec 2026-10-18 LifeOS §5): someone asking, someone owing the person, a ClickUp task, a ClickUp project. */
+export type FeedKind = ThreadKind | 'task' | 'project';
+/** A thread between the person and someone: `ask` = they wait on the person; `owed` = the person waits on them. */
+export type ThreadKind = 'ask' | 'owed';
 /** Why a ClickUp task is on Today: due soon, recently updated, or the person was @mentioned. */
 export type TaskReason = 'due' | 'updated' | 'mentioned';
 
 /** One of a ClickUp project's most urgent open tasks, so its row can say what's next. */
 export interface TopTask { key: string | null; title: string; status: string | null; due: string | null; url: string | null }
 
+/** An ask or something owed: the same fields either way. */
+export interface ThreadData {
+  kind: ThreadKind; whoOrg: string | null; related: string[];
+  /** When it was asked (ask) or asked for / promised (owed). */
+  askedAt: string | null;
+  /** The key sentence of the original message, verbatim: it travels with the ask into notes. */
+  excerpt: string | null;
+  /** The project it is about, as for a ClickUp task (slug and name). */
+  projectId: string | null; projectName: string | null;
+  /** The note it was found in, for a promise Annoto found in the person's notes (lib/home/promises); else null. */
+  noteId: string | null;
+}
+
 /** Kind-specific fields, stored as JSON next to the common columns. */
 export type FeedData =
-  | {
-      kind: 'ask'; whoOrg: string | null; related: string[]; askedAt: string | null;
-      /** The key sentence of the original message, verbatim: it travels with the ask into notes. */
-      excerpt: string | null;
-      /** The project it is about, as for a ClickUp task (slug and name). */
-      projectId: string | null; projectName: string | null;
-      /** The note it was found in, for a promise Annoto found in the person's notes (lib/home/promises); else null. */
-      noteId: string | null;
-    }
+  | ThreadData
   | { kind: 'task'; key: string | null; status: string | null; reason: TaskReason | null; projectId: string | null; projectName: string | null }
   | { kind: 'project'; openCount: number; overdueCount: number; nextDue: string | null; topTasks: TopTask[] };
+
+export const isThread = (d: FeedData): d is ThreadData => d.kind === 'ask' || d.kind === 'owed';
 
 /** One item as the AI describes it, after validation. */
 export interface FeedItemInput {

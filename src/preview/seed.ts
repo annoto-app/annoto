@@ -254,8 +254,11 @@ async function seedWeek(ws: Store, s: { make: (typeId: string, title: string) =>
     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Maya: Twelve people, two nights, that is the plan.' }] }],
   };
   await st().saveDoc(budget, { type: 'doc', content: [...toNodes([{ type: 'paragraph', text: 'Numbers for the offsite.' }], s.ctx).nodes, recording] });
-  // What the writing model finds in that summary (lib/home/promises): Waiting on you without an AI connected.
-  const found = [{ direction: 'mine' as const, who: 'Maya', what: 'Send the final headcount', due: day(0), quote: 'You send Maya the final headcount in two days' }];
+  // What the writing model finds in that summary (lib/home/promises): Waiting on you and on others without an AI.
+  const found = [
+    { direction: 'mine' as const, who: 'Maya', what: 'Send the final headcount', due: day(0), quote: 'You send Maya the final headcount in two days' },
+    { direction: 'theirs' as const, who: 'Sam', what: 'Book the train', due: null, quote: 'Sam books the train once the venue is set' },
+  ];
   const note = { id: budget, title: 'Budget review', day: day(-2), people: ['Maya Chen', 'Sam Lee'] };
   await s.feed.applySnapshot(LOCAL_SOURCE, promiseInputs(found, note, [], new Date(Date.now() - 2 * 864e5).toISOString(), newId), null);
   // A meeting no calendar holds.

@@ -1,4 +1,4 @@
-import type { FeedItem, FeedUrgency } from '../feed/types';
+import { isThread, type FeedItem, type FeedUrgency, type ThreadKind } from '../feed/types';
 import { sourceLabel } from '../feed/syncLabel';
 import { isSnoozed } from '../feed/snooze';
 import { isoDayOf } from '../date/day';
@@ -21,7 +21,7 @@ export function initials(name: string): string {
 
 const URGENCY_ORDER: Record<FeedUrgency, number> = { now: 0, today: 1, later: 2 };
 
-const askedAt = (i: FeedItem) => (i.data.kind === 'ask' ? i.data.askedAt : null);
+const askedAt = (i: FeedItem) => (isThread(i.data) ? i.data.askedAt : null);
 
 /** An ask due today or before is for today at least, whatever it was when it came. */
 const urgencyOn = (i: FeedItem, today: string): FeedUrgency => (i.urgency === 'later' && i.due !== null && i.due <= today ? 'today' : i.urgency);
@@ -31,12 +31,15 @@ function byUrgencyThenWaiting(today: string): (a: FeedItem, b: FeedItem) => numb
   return (a, b) => URGENCY_ORDER[urgencyOn(a, today)] - URGENCY_ORDER[urgencyOn(b, today)] || (askedAt(a) ?? '9999').localeCompare(askedAt(b) ?? '9999');
 }
 
-/** "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. A snoozed ask waits out of sight. */
-export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
+/**
+ * "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. A snoozed ask waits out of sight.
+ * With `kind` "owed", "Waiting on others": what people owe the person, in the same rows.
+ */
+export function waitingRows(feed: FeedItem[], now: Date, kind: ThreadKind = 'ask'): PersonRow[] {
   const order = byUrgencyThenWaiting(isoDayOf(now));
   const groups = new Map<string, FeedItem[]>();
   for (const item of feed) {
-    if (item.status !== 'open' || item.data.kind !== 'ask' || isSnoozed(item, now)) continue;
+    if (item.status !== 'open' || item.data.kind !== kind || isSnoozed(item, now)) continue;
     // A legacy ask without who stays on its own row rather than merging strangers.
     const key = item.who ? `who:${item.who.trim().replace(/\s+/g, ' ').toLowerCase()}` : `item:${item.id}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
@@ -48,7 +51,7 @@ export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
     return {
       key,
       who: items[0].who?.trim().replace(/\s+/g, ' ') ?? sourceLabel(first.source),
-      whoOrg: asks.map((a) => (a.data.kind === 'ask' ? a.data.whoOrg : null)).find((o) => o !== null) ?? null,
+      whoOrg: asks.map((a) => (isThread(a.data) ? a.data.whoOrg : null)).find((o) => o !== null) ?? null,
       asks,
       waitingMs: at ? now.getTime() - Date.parse(at) : null,
       urgent: asks.some((a) => a.urgency === 'now'),

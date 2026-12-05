@@ -31,6 +31,13 @@ describe('MCP tools', () => {
     expect(await tool('home_set_items', { source: 'Slack Channel!', items: [] })).toMatchObject({ isError: true });
   });
 
+  it('home_set_items takes what someone owes the person', async () => {
+    const { tool, feed } = await makeMcpDeps();
+    const res = await tool('home_set_items', { source: 'gmail', items: [{ kind: 'owed', external_id: 'o', who: 'Noor', title: 'Send the venue quote' }] }, 'feed');
+    expect(res).not.toMatchObject({ isError: true });
+    expect(feed.getState().items.map((i) => i.data.kind)).toEqual(['owed']);
+  });
+
   it("home_set_items refuses Annoto's own source, so no client can overwrite the promises found in the notes", async () => {
     const { tool } = await makeMcpDeps();
     const res = await tool('home_set_items', { source: 'annoto', items: [] }, 'feed');

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseFeedItems } from './parse';
+import type { ThreadData } from './types';
 
 const NOW = '2026-10-18T09:00:00.000Z';
 const ok = (extra: Record<string, unknown> = {}) => ({ external_id: 'e1', title: 'Check the OEM build', ...extra });
@@ -101,11 +102,22 @@ describe('parseFeedItems kinds', () => {
     expect(item.occurredAt).toBe(NOW);
   });
 
+  it('owed: who owes what, with the same thread fields as an ask; who and title are required', () => {
+    const { items, rejected } = parseFeedItems([
+      { kind: 'owed', external_id: 'o1', who: 'Noor', title: 'Send the venue quote', where: 'Email', occurred_at: '2026-10-15T08:00:00Z', excerpt: 'I will send it Monday.' },
+      { kind: 'owed', external_id: 'o2', title: 'Nobody' },
+      { kind: 'owed', external_id: 'o3', who: 'Noor' },
+    ], NOW);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ title: 'Send the venue quote', who: 'Noor', data: { kind: 'owed', askedAt: '2026-10-15T08:00:00.000Z', excerpt: 'I will send it Monday.', noteId: null } });
+    expect(rejected).toEqual([{ index: 1, reason: 'who is required for owed' }, { index: 2, reason: 'title is required' }]);
+  });
+
   it('an ask carries a verbatim excerpt (≤ 280 chars) and the project it is about', () => {
     const [item] = parseFeedItems([{
       kind: 'ask', external_id: 't1', who: 'Tom', ask: 'Confirm the knob', excerpt: `  ${'x'.repeat(400)} `, project_id: 'orion-pro', project_name: 'Orion Pro',
     }], NOW).items;
-    const data = item.data as Extract<typeof item.data, { kind: 'ask' }>;
+    const data = item.data as ThreadData;
     expect(data.excerpt).toHaveLength(280);
     expect(data.excerpt!.endsWith('…')).toBe(true);
     expect(data).toMatchObject({ projectId: 'orion-pro', projectName: 'Orion Pro' });
@@ -113,7 +125,7 @@ describe('parseFeedItems kinds', () => {
 
   it('refuses an unknown kind', () => {
     const r = parseFeedItems([{ kind: 'note', external_id: 'x', title: 'Old' }], NOW);
-    expect(r.rejected).toEqual([{ index: 0, reason: 'kind must be ask, task or project' }]);
+    expect(r.rejected).toEqual([{ index: 0, reason: 'kind must be ask, owed, task or project' }]);
   });
 
   it('parses a ClickUp task; an unknown reason becomes null', () => {

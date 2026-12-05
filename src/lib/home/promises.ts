@@ -2,7 +2,7 @@
 // in a note (src-tauri/src/listen/promises.rs) becomes rows of the Home's feed, under a source of Annoto's own.
 // A row is a proposal: it becomes a to-do only when the person says so (T or ⋯ on the row).
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import type { FeedItem, FeedItemInput } from '../feed/types';
+import { isThread, type FeedItem, type FeedItemInput } from '../feed/types';
 import { findMeetingType, peopleDefOf } from '../calendar/meetingNotes';
 import { nameKey } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
@@ -33,7 +33,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The note a promise row was found in; null for anything else. */
 export function noteOf(item: FeedItem): string | null {
-  return item.source === LOCAL_SOURCE && item.data.kind === 'ask' ? item.data.noteId : null;
+  return item.source === LOCAL_SOURCE && isThread(item.data) ? item.data.noteId : null;
 }
 /** Two wordings of one promise share at least this share of their words. */
 const SAME_WORDS = 0.5;
@@ -82,18 +82,20 @@ function sameWords(a: string, b: string): boolean {
   return all > 0 && shared / all >= SAME_WORDS;
 }
 
-const fromNote = (i: FeedItem, noteId: string): boolean => i.source === LOCAL_SOURCE && i.data.kind === 'ask' && i.data.noteId === noteId;
+const fromNote = (i: FeedItem, noteId: string): boolean => noteOf(i) === noteId;
 
 /**
- * Feed items for what the person promised in `note`. A promise found again, though worded otherwise (a second
- * summary of the meeting), keeps its stored id: one marked done stays done. `theirs` waits for a section of its own.
+ * Feed items for the promises found in `note`: what the person promised someone is an ask from them (Waiting on
+ * you), what someone promised the person is owed by them (Waiting on others). A promise found again, though worded
+ * otherwise (a second summary of the meeting), keeps its stored id: one marked done stays done.
  * ponytail: words in common, not meaning; a promise reworded beyond half its words comes back as new.
  */
 export function promiseInputs(found: FoundPromise[], note: PromiseNote, stored: FeedItem[], now: string, makeId: () => string): FeedItemInput[] {
   const left = stored.filter((i) => fromNote(i, note.id));
-  return found.filter((p) => p.direction === 'mine').map((p, rank): FeedItemInput => {
+  return found.map((p, rank): FeedItemInput => {
+    const kind = p.direction === 'mine' ? 'ask' : 'owed';
     const who = fullName(p.who, note.people);
-    const at = left.findIndex((i) => nameKey(i.who ?? '') === nameKey(who) && sameWords(i.title, p.what));
+    const at = left.findIndex((i) => i.data.kind === kind && nameKey(i.who ?? '') === nameKey(who) && sameWords(i.title, p.what));
     const [prev] = at >= 0 ? left.splice(at, 1) : [];
     const occurredAt = prev?.occurredAt ?? now;
     return {
@@ -108,7 +110,7 @@ export function promiseInputs(found: FoundPromise[], note: PromiseNote, stored: 
       occurredAt,
       lastActivityAt: occurredAt,
       due: p.due,
-      data: { kind: 'ask', whoOrg: null, related: [], askedAt: occurredAt, excerpt: p.quote, projectId: null, projectName: null, noteId: note.id },
+      data: { kind, whoOrg: null, related: [], askedAt: occurredAt, excerpt: p.quote, projectId: null, projectName: null, noteId: note.id },
     };
   });
 }

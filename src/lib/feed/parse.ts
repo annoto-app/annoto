@@ -1,4 +1,4 @@
-import type { FeedData, FeedItemInput, FeedKind, FeedRejection, FeedUrgency, TaskReason, TopTask } from './types';
+import type { FeedData, FeedItemInput, FeedKind, FeedRejection, FeedUrgency, TaskReason, ThreadData, ThreadKind, TopTask } from './types';
 
 const MAX_ITEMS = 100;
 const MAX_TITLE = 140;
@@ -9,7 +9,7 @@ const MAX_EXTERNAL_ID = 200;
 const MAX_RELATED = 3;
 const MAX_TOP_TASKS = 5;
 const URGENCIES: readonly FeedUrgency[] = ['now', 'today', 'later'];
-const KINDS: readonly FeedKind[] = ['ask', 'task', 'project'];
+const KINDS: readonly FeedKind[] = ['ask', 'owed', 'task', 'project'];
 const REASONS: readonly TaskReason[] = ['due', 'updated', 'mentioned'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -43,17 +43,24 @@ function kindFields(r: Record<string, unknown>, explicit: boolean, kind: FeedKin
     if (!title) return 'name is required';
     return { title, data: { kind, openCount: count(r.open_count), overdueCount: count(r.overdue_count), nextDue: day(r.next_due), topTasks: topTasks(r.top_tasks) } };
   }
+  if (kind === 'owed') {
+    if (!clip(r.who, MAX_LABEL)) return 'who is required for owed';
+    const title = clip(r.title ?? r.ask, MAX_ASK);
+    return title ? { title, data: threadData(r, kind) } : 'title is required';
+  }
   // An item without kind is an ask written by an older client: its title is the ask and `who` is optional.
   if (explicit && !clip(r.who, MAX_LABEL)) return 'who is required for an ask';
   const title = explicit ? clip(r.ask ?? r.title, MAX_ASK) : clip(r.title, MAX_TITLE);
   if (!title) return explicit ? 'ask is required' : 'title is required';
+  return { title, data: threadData(r, 'ask') };
+}
+
+/** An ask's or an owed item's fields. */
+function threadData(r: Record<string, unknown>, kind: ThreadKind): ThreadData {
   const related = Array.isArray(r.related) ? r.related.map((x) => clip(x, MAX_LABEL)).filter((x): x is string => x !== null).slice(0, MAX_RELATED) : [];
   return {
-    title,
-    data: {
-      kind, whoOrg: clip(r.who_org, MAX_LABEL), related, askedAt: iso(r.occurred_at), excerpt: clip(r.excerpt, MAX_EXCERPT),
-      projectId: clip(r.project_id, MAX_LABEL), projectName: clip(r.project_name, MAX_LABEL), noteId: null,
-    },
+    kind, whoOrg: clip(r.who_org, MAX_LABEL), related, askedAt: iso(r.occurred_at), excerpt: clip(r.excerpt, MAX_EXCERPT),
+    projectId: clip(r.project_id, MAX_LABEL), projectName: clip(r.project_name, MAX_LABEL), noteId: null,
   };
 }
 
@@ -105,7 +112,7 @@ export function parseFeedItems(
     if (index >= MAX_ITEMS) return refuse(`at most ${MAX_ITEMS} items per snapshot`);
     if (!validId) return refuse('external_id is required (≤ 200 chars)');
     const explicit = r.kind !== undefined;
-    if (explicit && !KINDS.includes(r.kind as FeedKind)) return refuse('kind must be ask, task or project');
+    if (explicit && !KINDS.includes(r.kind as FeedKind)) return refuse('kind must be ask, owed, task or project');
     const fields = kindFields(r, explicit, explicit ? (r.kind as FeedKind) : 'ask');
     if (typeof fields === 'string') return refuse(fields);
     // The column is NOT NULL; the real ask time, when sent, is data.askedAt.
