@@ -1,7 +1,11 @@
 import { create } from 'zustand';
+import { formatCombo, isMac } from '../../lib/keymap/keymap';
 
 /** How long a toast stays when the caller doesn't say. */
 export const TOAST_MS = 6000;
+
+/** The undo keys as this computer writes them (⌘Z on a Mac, Ctrl+Z elsewhere), for an Undo action's hint. */
+export const undoKeyHint = (): string => formatCombo('Mod+KeyZ', isMac());
 /** Toasts on screen at once; a new one past this pushes the oldest out. */
 export const MAX_TOASTS = 3;
 

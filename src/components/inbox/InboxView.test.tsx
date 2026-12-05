@@ -121,6 +121,21 @@ describe('InboxView', () => {
     expect(screen.getByLabelText('Notifications')).toBeEmptyDOMElement();
   }, 10000);
 
+  it("names this computer's undo keys in the hint row and the undo toast", async () => {
+    // jsdom is not a Mac: the hints read Ctrl, as on Windows and Linux.
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('Hint me'); });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Hint me')).toBeInTheDocument();
+    expect(screen.getByText('Ctrl+Z')).toBeInTheDocument();
+    expect(screen.queryByText('⌘Z')).toBeNull();
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'e' });
+      vi.advanceTimersByTime(200);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Notifications')).toHaveTextContent('Ctrl+Z'), { timeout: 3000 });
+  }, 10000);
+
   it('T opens the type picker and filing converts + clears from inbox', async () => {
     const s = await setup();
     await act(async () => {

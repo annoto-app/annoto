@@ -49,6 +49,7 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
   const [linking, setLinking] = useState<string | null>(null);
   const [rewriting, setRewriting] = useState(rewrite);
   const canRewrite = useWritingModel();
+  const mac = isMac();
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -89,16 +90,16 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
 
   return (
     <>
-      <Tool label="Bold" shortcut="⌘B" active={s.bold} onRun={() => chain().toggleBold().run()}><Bold size={15} /></Tool>
-      <Tool label="Italic" shortcut="⌘I" active={s.italic} onRun={() => chain().toggleItalic().run()}><Italic size={15} /></Tool>
-      <Tool label="Strikethrough" shortcut="⌘⇧S" active={s.strike} onRun={() => chain().toggleStrike().run()}><Strikethrough size={15} /></Tool>
-      <Tool label="Code" shortcut="⌘E" active={s.code} onRun={() => chain().toggleCode().run()}><Code size={15} /></Tool>
-      <Tool label="Highlight" shortcut="⌘⇧H" active={s.highlight} onRun={() => chain().toggleHighlight().run()}><Highlighter size={15} /></Tool>
+      <Tool label="Bold" shortcut={formatCombo('Mod+KeyB', mac)} active={s.bold} onRun={() => chain().toggleBold().run()}><Bold size={15} /></Tool>
+      <Tool label="Italic" shortcut={formatCombo('Mod+KeyI', mac)} active={s.italic} onRun={() => chain().toggleItalic().run()}><Italic size={15} /></Tool>
+      <Tool label="Strikethrough" shortcut={formatCombo('Mod+Shift+KeyS', mac)} active={s.strike} onRun={() => chain().toggleStrike().run()}><Strikethrough size={15} /></Tool>
+      <Tool label="Code" shortcut={formatCombo('Mod+KeyE', mac)} active={s.code} onRun={() => chain().toggleCode().run()}><Code size={15} /></Tool>
+      <Tool label="Highlight" shortcut={formatCombo('Mod+Shift+KeyH', mac)} active={s.highlight} onRun={() => chain().toggleHighlight().run()}><Highlighter size={15} /></Tool>
       <span className="sel-bar__sep" aria-hidden="true" />
       <Tool label="Link" active={s.link} onRun={() => setLinking(s.href)}><Link2 size={15} /></Tool>
       <Tool label="Link to object" shortcut="[[" onRun={() => linkSelectionToObject(editor)}><AtSign size={15} /></Tool>
       <span className="sel-bar__sep" aria-hidden="true" />
-      {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, isMac())} onRun={() => setRewriting(true)}><Sparkles size={15} /></Tool>}
+      {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, mac)} onRun={() => setRewriting(true)}><Sparkles size={15} /></Tool>}
       {/* Command mode: say how to change the selection ("make it shorter", "translate to English"). */}
       <Tool label="Edit by voice" shortcut={shortcutLabel('dictate')} onRun={() => editor.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true }))}><AudioLines size={15} /></Tool>
     </>

@@ -371,7 +371,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         <div className="app-palette__foot" aria-hidden="true">
           <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
           <span className="h"><Kbd size="sm">↵</Kbd> {view === 'ask' ? 'ask, or open a note' : creating ? 'create' : 'open'}</span>
-          <span className="h"><Kbd size="sm">⌘↵</Kbd> new tab</span>
+          <span className="h"><Kbd size="sm">{formatCombo('Mod+Enter', isMac())}</Kbd> new tab</span>
           <span className="h"><Kbd size="sm">esc</Kbd> {creating ? 'back' : 'close'}</span>
         </div>
         </div>

@@ -12,7 +12,7 @@ import { initials, waitingRows, type PersonRow } from '../../lib/home/waiting';
 import { askProject } from '../../lib/home/askProject';
 import { FeedActions } from './FeedActions';
 import { useNow } from './useNow';
-import { dismissToast, showToast } from '../toast/toastStore';
+import { dismissToast, showToast, undoKeyHint } from '../toast/toastStore';
 
 const PEOPLE_CAP = 6;
 const TICK_MS = 60_000;
@@ -255,7 +255,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
       tone: 'done',
       text: `${lastDone.who ? `${lastDone.who} · ` : ''}${lastDone.until ? 'snoozed until tomorrow' : 'done'}`,
       duration: UNDO_MS,
-      action: { label: 'Undo', run: () => void feed.getState().undoDone() },
+      action: { label: 'Undo', hint: undoKeyHint(), run: () => void feed.getState().undoDone() },
       onClose: () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); },
     });
     return () => dismissToast(id);

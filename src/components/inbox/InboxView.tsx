@@ -12,7 +12,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { objectLabel } from '../../lib/objectLabel';
 import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
-import { runToastAction, showToast } from '../toast/toastStore';
+import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
 import { Kbd } from '../ui/Kbd';
 
 // ── Picker palette (type / link) ─────────────────────────────────────────────
@@ -180,7 +180,7 @@ export function InboxView(): React.ReactElement {
             key: 'inbox',
             tone: 'done',
             text: msg,
-            action: { label: 'Undo', hint: '⌘Z', run: () => void inboxRestore(item, linkedTo) },
+            action: { label: 'Undo', hint: undoKeyHint(), run: () => void inboxRestore(item, linkedTo) },
           });
         });
         setLeaving(null);
@@ -419,7 +419,7 @@ export function InboxView(): React.ReactElement {
             <span className="h"><Kbd size="sm">T</Kbd> assign type</span>
             <span className="h"><Kbd size="sm">L</Kbd> link to object</span>
             <span className="h"><Kbd size="sm">E</Kbd> archive</span>
-            <span className="h"><Kbd size="sm">⌘Z</Kbd> undo</span>
+            <span className="h"><Kbd size="sm">{undoKeyHint()}</Kbd> undo</span>
           </div>
         )}
       </div>
