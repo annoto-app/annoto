@@ -186,6 +186,32 @@ describe('InboxView', () => {
     });
   }, 10000);
 
+  it('Undo after a link filing takes the link out of the other note', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().createObject(s.getState().pageTypeId, 'Reading list');
+      await s.getState().captureToInbox('Thinking in Systems');
+    });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Thinking in Systems')).toBeInTheDocument();
+    await act(async () => { fireEvent.keyDown(window, { key: 'l' }); });
+    const picker = await screen.findByRole('dialog', { name: /link to/i });
+    await act(async () => {
+      Array.from(picker.querySelectorAll('button')).find((b) => b.textContent?.includes('Reading list'))!.click();
+      vi.advanceTimersByTime(200);
+    });
+    await waitFor(() => expect(screen.getByText(/linked to reading list/i)).toBeInTheDocument(), { timeout: 3000 });
+
+    await act(async () => {
+      screen.getByRole('button', { name: /undo/i }).click();
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(await screen.findByText('Thinking in Systems')).toBeInTheDocument();
+    const captureId = s.getState().inboxObjects[0].id;
+    expect(await s.getState().getBacklinks(captureId)).toEqual([]);
+  }, 10000);
+
   it('celebrates inbox zero when the last capture was just filed', async () => {
     const s = await setup();
     await act(async () => {

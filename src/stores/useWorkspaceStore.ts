@@ -37,6 +37,7 @@ import { canonicalJson } from '../lib/sync/canonical';
 import { mergeDoc } from '../lib/sync/mergeDoc';
 import { objectQuickActions, type ObjectQuickActions } from './objectQuickActions';
 import { mentionActions, type MentionActions } from './mentionActions';
+import { inboxUndo, type InboxUndo } from './inboxUndo';
 import { importActions, type ImportActions } from './importActions';
 
 /** A dated line and the object it was written in. */
@@ -52,7 +53,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -103,7 +104,6 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   loadInbox(): Promise<void>;
   captureToInbox(text: string): Promise<void>;
   inboxArchive(objectId: string): Promise<void>;
-  inboxRestore(objectId: string): Promise<void>;
   inboxAssignType(objectId: string, toTypeId: string): Promise<void>;
   inboxLinkTo(captureId: string, targetId: string): Promise<void>;
   loadTasks(): Promise<void>;
@@ -376,12 +376,6 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       inboxArchive: (objectId) => guard(async () => {
         await repos.objects.update(objectId, { inbox: false });
-        set({ objects: await repos.objects.findAll() });
-        await get().loadInbox();
-      }),
-
-      inboxRestore: (objectId) => guard(async () => {
-        await repos.objects.update(objectId, { inbox: true });
         set({ objects: await repos.objects.findAll() });
         await get().loadInbox();
       }),
@@ -723,6 +717,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       ...objectQuickActions({ repos, get, set, guard, reindexObject }),
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
+      ...inboxUndo({ repos, get, set, guard, reindexObject, bumpDocReplaced }),
       ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),
 
       deleteObject: (id) =>

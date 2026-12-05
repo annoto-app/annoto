@@ -182,16 +182,16 @@ export function InboxView(): React.ReactElement {
   }, [toast]);
 
   // ── Leave animation → then call store action ─────────────────────────────
+  // Undo puts `item` back as it was; `linkedTo` is the note a link filing wrote into.
   const removeItem = useCallback(
-    (item: AnnotoObject, msg: string, storeAction: () => Promise<void>) => {
+    (item: AnnotoObject, msg: string, storeAction: () => Promise<void>, linkedTo?: string) => {
       setLeaving(item.id);
       const isLast = inboxObjects.length === 1;
       if (leaveTimer.current) clearTimeout(leaveTimer.current);
       leaveTimer.current = setTimeout(() => {
         if (isLast) setCleared(true);
         void storeAction().then(() => {
-          // v1 limit: undo only restores the inbox flag — does NOT revert type conversion or wikilinks
-          showToast(msg, () => void inboxRestore(item.id));
+          showToast(msg, () => void inboxRestore(item, linkedTo));
         });
         setLeaving(null);
         setFocus((f) => clamp(f, Math.max(0, inboxObjects.length - 1)));
@@ -290,7 +290,7 @@ export function InboxView(): React.ReactElement {
       if (mode === 'type') {
         removeItem(item, `Filed as ${o.label}`, () => inboxAssignType(item.id, o.id));
       } else {
-        removeItem(item, `Linked to ${o.label}`, () => inboxLinkTo(item.id, o.id));
+        removeItem(item, `Linked to ${o.label}`, () => inboxLinkTo(item.id, o.id), o.id);
       }
     },
     [picker, removeItem, inboxAssignType, inboxLinkTo],
