@@ -17,6 +17,9 @@ All notable changes to Annoto are documented here. Format follows
   Settings › Export into an Obsidian-ready folder: a folder per type, daily notes by date, files in
   `attachments/`. Each note keeps its type, tags, dates and properties as front matter, links as
   `[[Title]]` and to-dos as checkboxes.
+- **Home from the keyboard**: J and K move between the people waiting on you and the projects in
+  motion, ↵ opens one. On a person, E is Done, R replies in the app it came from and T puts the
+  ask in today's note; ⌘Z undoes Done.
 - **Favorites**: star an object from its top bar, its More menu or ⌘K. Starred objects sit at the
   top of the sidebar, in the order you drag them into (or Alt+↑/↓), and sync with the rest.
 - **Object More menu**: favorite, copy link, duplicate, convert type and delete, all from the

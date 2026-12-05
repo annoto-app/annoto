@@ -21,6 +21,9 @@ import type { CalendarClient } from '../../lib/calendar/client';
 import type { Repos } from '../../lib/db/index';
 import { HomeView } from './HomeView';
 
+const opened = vi.hoisted(() => [] as string[]);
+vi.mock('../../lib/openExternal', () => ({ openExternal: (url: string) => { opened.push(url); } }));
+
 
 /** A calendar store with one Work calendar whose cache already holds `meetings` (local times today). */
 async function calendarWith(repos: Repos, meetings: { title: string; from: [number, number]; to: [number, number] }[]): Promise<CalendarStore> {
@@ -50,11 +53,14 @@ async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith
   await s.getState().loadObjects();
   await s.getState().loadTasks();
   const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
-  if (withAsk) await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Sam', ask: 'Give me GitHub access' }], 'Claude Code');
+  if (withAsk) await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Sam', ask: 'Give me GitHub access', url: 'https://chat.example.com/t/1' }], 'Claude Code');
   const home = <NavProvider><NavProbe /><WorkspaceProvider store={s}><FeedProvider store={feed}><HomeView /></FeedProvider></WorkspaceProvider></NavProvider>;
   render(meetings ? <CalendarProvider store={await calendarWith(repos, meetings)}>{home}</CalendarProvider> : home);
-  return { s, feed };
+  return { s, feed, repos };
 }
+
+const key = (k: string, extra: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key: k, ...extra });
+const focused = () => (document.activeElement as HTMLElement | null)?.textContent ?? '';
 
 describe('HomeView', () => {
   it('renders the briefing in order: date, summary, Waiting on you, Projects in motion — no Today list for now', async () => {
@@ -135,5 +141,64 @@ describe('HomeView', () => {
       vi.useRealTimers();
     }
   });
-});
 
+  describe('keyboard', () => {
+    it('J and K move between people and projects; the arrows move once on a row', async () => {
+      await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      await screen.findByRole('button', { name: /apartment move next/i });
+      key('ArrowDown');
+      expect(document.activeElement).toBe(document.body);
+      key('j');
+      expect(focused()).toMatch(/^Sam/);
+      key('j');
+      expect(focused()).toMatch(/^Apartment move/);
+      key('j');
+      expect(focused()).toMatch(/^Apartment move/);
+      key('ArrowUp');
+      expect(focused()).toMatch(/^Sam/);
+      key('k');
+      expect(focused()).toMatch(/^Sam/);
+    });
+
+    it('E marks the ask done and focus moves to the next row; ⌘Z brings it back', async () => {
+      await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      key('j');
+      key('e');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
+      await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
+      expect(screen.getByRole('status')).toHaveTextContent('Sam · done');
+      key('z', { ctrlKey: true }); // ⌘ on a Mac; the test runs as another platform
+      expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+    });
+
+    it("T puts the ask in today's note; R opens the thread", async () => {
+      const { s } = await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      key('j');
+      key('r');
+      expect(opened).toEqual(['https://chat.example.com/t/1']);
+      key('t');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
+      const st = s.getState();
+      const daily = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === todayIso())!;
+      expect(JSON.stringify(await st.getDoc(daily.id))).toContain('Give me GitHub access');
+    });
+
+    it('does nothing while typing in a field, or on a project', async () => {
+      await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      const field = document.createElement('input');
+      document.body.appendChild(field);
+      field.focus();
+      key('j');
+      expect(document.activeElement).toBe(field);
+      field.remove();
+      key('j');
+      key('j');
+      key('e');
+      expect(screen.getByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+    });
+  });
+});

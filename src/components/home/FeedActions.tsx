@@ -49,15 +49,15 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onReply 
   return (
     <div ref={wrap} className="home-actions" onKeyDown={(e) => { if (open && e.key === 'Escape') close(true); }}>
       {onReply ? (
-        <IconButton size="sm" label={`Reply in ${source}`} onClick={onReply}><ArrowUpRight /></IconButton>
+        <IconButton size="sm" label={`Reply in ${source}`} title={`Reply in ${source} (R)`} onClick={onReply}><ArrowUpRight /></IconButton>
       ) : <span className="home-actions__gap" aria-hidden="true" />}
-      <IconButton size="sm" label="Done" onClick={onDone}><Check /></IconButton>
+      <IconButton size="sm" label="Done" title="Done (E)" onClick={onDone}><Check /></IconButton>
       <IconButton ref={more} size="sm" label="More actions" aria-expanded={open} onClick={() => (open ? close(false) : setOpen(true))}>
         <MoreHorizontal />
       </IconButton>
       {open ? (
         <div className="home-menu" role="group" aria-label={`Plan: ${item.title}`}>
-          <button type="button" className="home-menu__item" onClick={onToday}>Today<span className="home-menu__hint">in today's note</span></button>
+          <button type="button" className="home-menu__item" onClick={onToday}>Today<span className="home-menu__hint">in today's note · T</span></button>
           {later.map(([label, date]) => (
             <button key={label} type="button" className="home-menu__item" onClick={() => onSchedule(date)}>
               {label}<span className="home-menu__hint">{shortDate(date)}</span>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNav } from '../../stores/NavContext';
 import { openExternal } from '../../lib/openExternal';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -19,6 +19,7 @@ import { BriefingHeader } from './BriefingHeader';
 import { WaitingSection } from './WaitingSection';
 import { ProjectsSection } from './ProjectsSection';
 import { useNow } from './useNow';
+import { useHomeKeys } from './useHomeKeys';
 
 const MINUTE = 60_000;
 const NO_OCCURRENCES: Occurrence[] = [];
@@ -38,6 +39,8 @@ export function HomeView() {
   const noteLinks = useCalendarSelector((s) => s.noteLinks);
   const { openTarget } = useNav();
   const openConnect = () => openTarget({ kind: 'settings', section: 'ai' });
+  const root = useRef<HTMLDivElement>(null);
+  useHomeKeys(root, openExternal);
 
   // Doc edit times and links decide which projects are moving; fresh each time the Home shows.
   useEffect(() => { void loadActivity(); }, [loadActivity]);
@@ -77,7 +80,7 @@ export function HomeView() {
 
   return (
     <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
-      <div className="home">
+      <div className="home" ref={root}>
         <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} onOpen={openPart} />
         <WaitingSection openExternal={openExternal} onConnect={openConnect} />
         <ProjectsSection rows={projects} openExternal={openExternal} />

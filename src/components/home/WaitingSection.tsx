@@ -117,7 +117,7 @@ function Person({ row, items, today, now, openExternal }: PersonProps): ReactEle
           <span className="home-av__src"><SourceIcon item={first} size={9} /></span>
           {row.urgent ? <span className="home-av__urgent" /> : null}
         </span>
-        <button type="button" className={open ? 'home-person__main' : 'home-person__main home-trunc'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className={open ? 'home-person__main' : 'home-person__main home-trunc'} aria-expanded={open} data-home-row="" data-ask={first.id} onClick={() => setOpen((o) => !o)}>
           {row.urgent ? <span className="home-sr">urgent </span> : null}
           <span className="home-person__who">{row.who}</span>
           <span className="home-sr"> via {sourceLabel(first.source)}</span>
