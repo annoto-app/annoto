@@ -4,13 +4,18 @@ import { newId, nowIso } from './ids';
 /** The device named on a doc a save sets aside before this device syncs: shown as "here". */
 export const UNSYNCED_DEVICE = 'local';
 
-/** A version a sync merge could not combine and kept aside (sync_conflicts, written by lib/sync/resolve.ts). */
+export type SyncConflictKind = 'doc' | 'field' | 'kept';
+const KINDS: readonly string[] = ['doc', 'field', 'kept'] satisfies SyncConflictKind[];
+
+/** A version a sync merge could not combine and kept aside, or a notice about one (sync_conflicts, written by
+ *  lib/sync/resolve.ts). */
 export interface SyncConflict {
   id: string;
-  /** The object whose doc ('doc') or properties ('field') met another device's edit. */
+  /** The object whose doc ('doc') or properties ('field') met another device's edit, or that an edit kept after
+   *  another device deleted it ('kept', lib/sync/resolve.ts keptNoticeId). */
   objectId: string;
-  kind: 'doc' | 'field';
-  /** doc: the kept doc's JSON. field: JSON of the kept field values ({ column, key?, lost }[]). */
+  kind: SyncConflictKind;
+  /** doc: the kept doc's JSON. field: JSON of the kept field values ({ column, key?, lost }[]). kept: '{}'. */
   payload: string;
   /** The device the kept version was written on. */
   device: string;
@@ -18,7 +23,7 @@ export interface SyncConflict {
 }
 
 export interface ConflictRepo {
-  /** The kept versions of objects and their docs, oldest first. */
+  /** The kept versions of objects and their docs, and the notices over objects, oldest first. */
   forObjects(): Promise<SyncConflict[]>;
   /** Done with a kept version: the delete syncs, so it goes on every device. */
   remove(id: string): Promise<void>;
@@ -43,7 +48,8 @@ export function createConflictRepo(db: SqlClient): ConflictRepo {
       );
       return rows.flatMap((r) => {
         const objectId = firstKey(r.pk);
-        const kind = r.kind === 'doc' || r.kind === 'field' ? r.kind : null;
+        // A kind a newer Annoto writes is left out, never shown as one of these.
+        const kind = KINDS.includes(r.kind) ? (r.kind as SyncConflictKind) : null;
         return objectId && kind ? [{ id: r.id, objectId, kind, payload: r.payload, device: r.device, createdAt: r.created_at }] : [];
       });
     },

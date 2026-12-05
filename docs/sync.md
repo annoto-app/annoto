@@ -27,6 +27,8 @@ control.
 
 - When two devices change the same note at the same time and the edits overlap, Annoto keeps one version
   in the note and the other aside: a banner over the note shows it, and **Done** removes it everywhere.
+- A note edited on one device while another deleted it stays, with the edits: a banner over it says so on every
+  device, with **Move to Trash** to delete it again and **Done** to keep it.
 - Attachments up to 25 MB sync.
 - The [Trash](objects.md#trash) is the same on every device: restore or delete for good from any of them.
 - **Change passphrase** (Settings › Sync, any device) keeps every device syncing; the old passphrase stops

@@ -44,12 +44,17 @@ export interface Round {
   conflicts: number;
 }
 
-/** `row` holds the columns this device has; `unknown` the newer ones it carries (spec §8). */
-interface Remote { rev: number; row: Row | null; unknown: Row; cascadeOf: rows.RowKey | null }
+/** `row` holds the columns this device has; `unknown` the newer ones it carries (spec §8). `device`: the one that
+ *  wrote this version ('' for none). */
+interface Remote { rev: number; row: Row | null; unknown: Row; cascadeOf: rows.RowKey | null; device: string }
 interface Kept { kind: 'doc' | 'field'; payload: string }
 interface Merged { row: Row | null; conflicts: Kept[] }
 
 const CONFLICTS = syncedTable('sync_conflicts');
+
+/** The sync_conflicts id of the notice over an object an edit kept after another device deleted it (update wins,
+ *  §9.3). One per object: devices that keep it at the same time write the same row. */
+export const keptNoticeId = (objectId: string): string => `kept:${objectId}`;
 const isConstraint = (e: unknown): boolean => /constraint failed/i.test(String(e));
 
 function parseJson<T>(text: unknown): T | null {
@@ -99,12 +104,12 @@ export function createResolver(d: ResolverDeps): { round(): Round } {
    *  device does not know (spec §8). */
   async function fetchRemote(k: rows.RowKey): Promise<Remote | null> {
     const entry = await d.transport.row(await rowId(keys, k.t.name, encodePk(k.pk)));
-    if (!entry) return { rev: 0, row: null, unknown: {}, cascadeOf: null };
+    if (!entry) return { rev: 0, row: null, unknown: {}, cascadeOf: null, device: '' };
     if (entry.ciphertext === null) throw new DamagedRowError();
     const c = await openEntry(keys, entry, entry.ciphertext, d.columns);
     if (isHeld(c)) return null;
     if (c.t !== k.t || encodePk(c.pk) !== encodePk(k.pk)) throw new DamagedRowError();
-    return { rev: c.rev, row: c.row, unknown: c.unknown, cascadeOf: c.cascadeOf };
+    return { rev: c.rev, row: c.row, unknown: c.unknown, cascadeOf: c.cascadeOf, device: entry.device };
   }
 
   /** The agreed base with the columns it lacks at their default: added since, they held it then (spec §8). */
@@ -145,6 +150,22 @@ export function createResolver(d: ResolverDeps): { round(): Round } {
       const row = { id, tbl: k.t.name, pk: encodePk(k.pk), kind: c.kind, payload: c.payload, device: d.deviceId };
       await rows.addConflict(db, row, nowIso());
       return id;
+    }
+
+    /** An object kept by an edit after a delete leaves a notice over it on every device, so the one who deleted it
+     *  sees why it is back: kept here over another device's tombstone (a server that never had the row is rev 0), or
+     *  deleted here while another device edited it (absent here, though last agreed live). `deletedOn` names the device
+     *  that deleted it. */
+    async function noteIfKept(k: rows.RowKey, local: Row | null, remote: Remote, state: rows.SyncState | null): Promise<void> {
+      const deletedOn = local && !remote.row && remote.rev > 0 ? remote.device
+        : !local && remote.row && state && state.hash !== DELETED_HASH ? d.deviceId
+        : null;
+      if (deletedOn === null) return;
+      const id = keptNoticeId(String(k.pk[0]));
+      const payload = JSON.stringify({ deletedOn });
+      await rows.addConflict(db, { id, tbl: k.t.name, pk: encodePk(k.pk), kind: 'kept', payload, device: d.deviceId }, nowIso());
+      r.touched.push({ t: CONFLICTS, pk: [id] });
+      r.written.push({ tbl: CONFLICTS.name, pk: [id] });
     }
 
     async function resolve(k: rows.RowKey): Promise<Outcome> {
@@ -192,6 +213,7 @@ export function createResolver(d: ResolverDeps): { round(): Round } {
       // The family goes first: cut off halfway, this row is not rebased yet, so its next push goes stale again
       // and the family is retried, rather than the row landing alone and a pulled tombstone cascading it away.
       if (local && !remote.row) await keepFamily(k.t, local, remote.cascadeOf);
+      if (k.t.name === 'objects') await noteIfKept(k, local, remote, state);
       await rows.markDirty(db, k.t, k.pk); // a family member rebased without a write still has to be pushed
       // The base is the server's version, with the newer columns the merge kept (one it lacks stays as it was).
       const carried = rows.unknownKeys(merged.row ?? {}, d.columns.get(k.t) ?? []);
