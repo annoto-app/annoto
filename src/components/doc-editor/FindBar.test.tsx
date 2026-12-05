@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -97,5 +97,17 @@ describe('Find in note', () => {
     await renderEditor(false);
     pressFind();
     expect(screen.queryByRole('search')).toBeNull();
+  });
+  it('closing the note right after a search leaves nothing running', async () => {
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => errors.push(e.error);
+    window.addEventListener('error', onError);
+    await renderEditor(true);
+    pressFind();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in note' }), { target: { value: 'marina' } });
+    cleanup(); // the view goes away before the next frame scrolls to the match
+    await new Promise((r) => setTimeout(r, 50));
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
   });
 });

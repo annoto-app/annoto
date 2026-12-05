@@ -15,6 +15,7 @@ interface Props {
 /** Brings the highlighted match into view, after the decorations drew it. */
 function revealCurrent(editor: Editor) {
   requestAnimationFrame(() => {
+    if (editor.isDestroyed) return; // the note closed within the frame
     const el = editor.view.dom.querySelector('.find-match--current');
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     el?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
