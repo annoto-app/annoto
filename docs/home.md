@@ -88,8 +88,9 @@ A promise is only a suggestion until you act on it, with the same keys and butto
 
 ### In any note
 
-For a note you wrote yourself, a Daily note or a dictation, open it and choose **Find promises in
-"…"** in ⌘K (type `promises`). Annoto reads the note (of a recording, only its summary) and says
+For a note you wrote yourself, a Daily note or a dictation, open it and choose **Find promises** in
+the note's **⋯** menu, or **Find promises in "…"** in ⌘K (type `promises`).
+Annoto reads the note (of a recording, only its summary) and says
 what it found; the promises go to the Home the same way. A first name the note does not explain
 becomes the full name of the only Person note that has it ("Sara" is Sara Lindqvist), so the row
 joins hers. Reading the note again replaces its promises.
@@ -100,6 +101,10 @@ promises. A first name becomes the full name of the Person linked to the meeting
 Maya Chen), so the row joins hers. **Summarize again** reads the meeting again: a promise you
 closed stays closed, even worded a little differently, and the meeting's other open promises are
 replaced by what the new summary holds.
+
+To stop Annoto from reading meeting summaries by itself, turn off **Find promises after a
+meeting** in **Settings › Home**. **Find promises** on a note still works when you choose it. The
+setting is for this computer only.
 
 ## Morning nudge
 

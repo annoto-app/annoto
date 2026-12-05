@@ -49,6 +49,7 @@ import type { FeedRepo } from './lib/db/FeedRepo';
 import { noteTitled } from './lib/feed/todo';
 import { promiseNote } from './lib/home/promises';
 import { findPromises, promisesAfterSummary, type AfterSummaryDeps } from './lib/home/findPromises';
+import { promisesAfterMeetings } from './lib/home/prefs';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
@@ -206,7 +207,8 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
     setRecordingSummary: async (noteId, recordingId, summary) => {
       await updateRecording(s, (id) => repos.objectDocs.get(id), noteId, recordingId, { summary: summary.summary, moments: summary.key_moments });
       // What was promised in the meeting goes to the Home's Waiting on you, found by the same model (docs/home.md).
-      if (desktop) void promisesAfterSummary(promiseDeps, noteId, summary);
+      // Unless turned off in Settings › Home: then only "Find promises" on a note looks.
+      if (desktop && promisesAfterMeetings.get()) void promisesAfterSummary(promiseDeps, noteId, summary);
     },
     now: () => new Date(),
     storage: (() => { try { return window.localStorage; } catch { return null; } })(),

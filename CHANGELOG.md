@@ -8,6 +8,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Find promises** in a note's **⋯** menu, next to the ⌘K entry. **Settings › Home › Find
+  promises after a meeting** turns off reading meeting summaries by itself; asking on a note still
+  works ([The Home](docs/home.md#in-any-note)).
+
 - **Morning nudge** from the Home: once a day (9:00 by default), one notification when something
   needs you that day: what is due, and anyone you have waited on for 3 days (again a week later,
   not every day). Click it to open the Home; Snooze works as on a reminder. Change the time or turn
