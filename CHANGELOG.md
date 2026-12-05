@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Related** under a note: up to five notes most like it, by the words that set it apart, leaving
+  out the ones it already links to or from. Folded at first; a click opens one. Worked out from the
+  search index on your device, with no model.
+
 ### Fixed
 
 - **Edit by voice** keeps the links to notes and the dates in the selection: the writing model now

@@ -12,6 +12,9 @@ export interface SearchRepo {
   /** Objects holding any of `words` (prefixes), best first, title matches weighted up; with their whole text.
    *  For Ask your notes, which reads the best passages of each. */
   searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
+  /** Other objects most like this one by its distinctive words (BM25 over the index), best first,
+   *  leaving out those it links to or from (a link or a relation). Related notes under a note. */
+  related(objectId: string, limit: number): Promise<SearchHit[]>;
   reindexAll(rows: { objectId: string; title: string; body: string }[]): Promise<void>;
   count(): Promise<number>;
 }
@@ -24,6 +27,34 @@ function toMatch(query: string): string {
 }
 
 interface Row { object_id: string; title: string; body: string }
+
+/** The most frequent words of a note whose rarity is looked up: enough to find its distinctive ones. */
+const CANDIDATE_TERMS = 40;
+/** The distinctive words a related note is searched by. */
+const KEY_TERMS = 12;
+/** A related note scores at least this share of the best one: a lone shared word doesn't make the list.
+ *  ponytail: a fixed share, tuned on a small vault; a per-vault threshold if lists read thin or noisy. */
+const MIN_SHARE_OF_BEST = 0.25;
+
+/** A note's words by count, most frequent first: three letters or more, with a letter in them (no years, no "12"). */
+function termCounts(text: string): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const t of tokens(text)) if (t.length >= 3 && /\p{L}/u.test(t)) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]);
+}
+
+/**
+ * The words that set a note apart: count × rarity, the IDF BM25 uses, so a word in half the notes or
+ * more weighs nothing. A word in no other note (`df` 1, the note itself) finds nothing and is dropped.
+ */
+export function keyTerms(counts: [string, number][], df: number[], total: number, k = KEY_TERMS): string[] {
+  return counts
+    .map(([term, tf], i) => ({ term, score: df[i] > 1 ? tf * Math.log((total - df[i] + 0.5) / (df[i] + 0.5)) : 0 }))
+    .filter((t) => t.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, k)
+    .map((t) => t.term);
+}
 
 export function createSearchRepo(db: SqlClient): SearchRepo {
   return {
@@ -91,6 +122,39 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         const where = likes.map(() => 'title LIKE ? OR body LIKE ?').join(' OR ');
         const rows = await db.select<Row>(`SELECT object_id, title, body FROM search_index WHERE ${where} LIMIT ?`, [...likes.flatMap((l) => [l, l]), limit]);
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
+      }
+    },
+    async related(objectId, limit) {
+      try {
+        const [own] = await db.select<Row>('SELECT object_id, title, body FROM search_index WHERE object_id = ?', [objectId]);
+        if (!own) return [];
+        const counts = termCounts(`${own.title} ${own.body ?? ''}`).slice(0, CANDIDATE_TERMS);
+        if (!counts.length) return [];
+        // How many notes hold each word, and how many there are: one round trip. Tokens hold no quote.
+        const phrase = counts.map(([t]) => `"${t}"`);
+        const [row] = await db.select<Record<string, number>>(
+          `SELECT (SELECT COUNT(*) FROM search_index) AS n, ${phrase.map((_, i) => `(SELECT COUNT(*) FROM search_index WHERE search_index MATCH ?) AS d${i}`).join(', ')}`,
+          phrase,
+        );
+        const terms = keyTerms(counts, counts.map((_, i) => row?.[`d${i}`] ?? 0), row?.n ?? 0);
+        if (!terms.length) return [];
+        // Column weights: object_id (unindexed), title ×2, body ×1.
+        // bm25 is negative, lower is better.
+        const rows = await db.select<{ object_id: string; title: string; snippet: string; score: number }>(
+          `SELECT object_id, title, snippet(search_index, 2, '', '', '…', 12) AS snippet, bm25(search_index, 0.0, 2.0, 1.0) AS score FROM search_index
+           WHERE search_index MATCH ? AND object_id != ?
+             AND object_id NOT IN (SELECT target_object_id FROM links WHERE source_object_id = ?)
+             AND object_id NOT IN (SELECT source_object_id FROM links WHERE target_object_id = ?)
+             AND object_id NOT IN (SELECT target_object_id FROM relations WHERE source_object_id = ?)
+             AND object_id NOT IN (SELECT source_object_id FROM relations WHERE target_object_id = ?)
+           ORDER BY score LIMIT ?`,
+          [terms.map((t) => `"${t}"`).join(' OR '), objectId, objectId, objectId, objectId, objectId, limit],
+        );
+        const floor = (rows[0]?.score ?? 0) * MIN_SHARE_OF_BEST;
+        return rows.filter((r) => r.score <= floor).map((r) => ({ objectId: r.object_id, title: r.title, snippet: r.snippet }));
+      } catch {
+        // ponytail: no FTS5 (the plain-table fallback), no related notes; nothing to rank them by.
+        return [];
       }
     },
     // NOTE: not transactional — a throw mid-rebuild leaves the index partial; callers should treat a reindexAll error as "index empty, retry".
