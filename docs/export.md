@@ -77,6 +77,9 @@ Ship the new site before the spring campaign. [[Ada Lovelace]] owns design.
 - **Tables** are GitHub-flavoured Markdown tables, which Obsidian reads too: the first row is the
   header, a cell's lines are joined with `<br>`, and a merged cell from a pasted table spreads into
   empty ones.
+- **Toggles** are HTML's `<details>`, with the first line in `<summary>`: GitHub and Obsidian
+  show them closed, as a line you click to open. Which toggles are open is each device's own, so the
+  export never writes `open`.
 - **Note blocks** become readable Markdown: a checklist is its name over its to-dos; a decision
   lists each option with its pros and cons and marks the chosen one; a tracker is
   `**Water**: 3 / 8`; a link card is a link with its description. An embedded object is a link, an

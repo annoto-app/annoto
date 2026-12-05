@@ -368,6 +368,63 @@ describe('MCP tools', () => {
     });
   });
 
+  describe('toggles', () => {
+    const schema = getSchema(richDocExtensions(''));
+
+    it('create_object writes a toggle the editor accepts: its text the first line, its blocks inside, to-dos real tasks', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id, task_ids } = await tool('create_object', { type_name: 'Page', title: 'FAQ', blocks: [
+        { type: 'toggle', text: 'Why the **move**?', blocks: [{ type: 'paragraph', text: 'Rent went up.' }, { type: 'tasks', items: ['Tell the team'] }, { type: 'toggle', text: 'Inner' }] },
+      ] });
+      const doc = await workspace.getState().getDoc(id);
+      schema.nodeFromJSON(doc).check();
+      const [toggle] = doc.content!;
+      expect(toggle.type).toBe('toggle');
+      expect(toggle.content!.map((n) => n.type)).toEqual(['paragraph', 'paragraph', 'taskList', 'toggle']);
+      expect(JSON.stringify(toggle.content![0])).toContain('"text":"move","marks":[{"type":"bold"}]');
+      expect(task_ids).toHaveLength(1);
+    });
+
+    it('get_object returns toggles as toggle blocks that update_object takes back unchanged', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const written = { type: 'toggle', text: 'Venues we ruled out', blocks: [
+        { type: 'heading', level: 3, text: 'Too far' },
+        { type: 'bullets', items: ['The lake hotel', 'The **castle**'] },
+        { type: 'tasks', items: [{ text: 'Cancel the hold', state: 'open', due: '2026-12-10' }, { text: 'Ask Maya', state: 'done' }] },
+        { type: 'table', header: true, rows: [['Venue', 'Why'], ['Farm', 'No rooms']] },
+        { type: 'toggle', text: 'Inner', blocks: [{ type: 'paragraph', text: 'deep' }] },
+        { type: 'divider' },
+      ] };
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Offsite', blocks: [{ type: 'paragraph', text: 'Intro' }, written] });
+      const got = await tool('get_object', { id });
+      expect(got.toggles).toEqual([written]);
+      expect(got.text).toContain('Venues we ruled out');
+      expect(got.text).toContain('deep');
+
+      await tool('update_object', { id, mode: 'replace', blocks: got.toggles });
+      expect((await tool('get_object', { id })).toggles).toEqual([written]);
+      expect(workspace.getState().error).toBeNull();
+    });
+
+    it('rejects a toggle without text or nested too deep, and leaves toggles out when there are none', async () => {
+      const { tool } = await makeMcpDeps();
+      const deep = (n: number): object => ({ type: 'toggle', text: `level ${n}`, ...(n < 4 ? { blocks: [deep(n + 1)] } : {}) });
+      for (const bad of [{ type: 'toggle' }, { type: 'toggle', text: 'x', blocks: 'no' }, deep(0)])
+        expect(await tool('create_object', { type_name: 'Page', title: 'y', blocks: [bad] })).toMatchObject({ isError: true });
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Plain', text: 'no toggle' });
+      expect(await tool('get_object', { id })).not.toHaveProperty('toggles');
+    });
+
+    it('the blocks schema, get_object and the writing guide mention toggles', async () => {
+      const { rpc, tool } = await makeMcpDeps();
+      const { tools } = (await rpc('tools/list', {})).result;
+      const byName = (n: string) => tools.find((t: { name: string }) => t.name === n);
+      expect(byName('create_object').inputSchema.properties.blocks.description).toContain('toggle {text, blocks');
+      expect(byName('get_object').description).toContain('toggle blocks');
+      expect((await tool('get_writing_guide')).guide).toMatch(/- toggle: /);
+    });
+  });
+
   it('get_writing_guide serves the guide, and the server instructions point to it within the client limit', async () => {
     const { tool } = await makeMcpDeps();
     const { guide } = await tool('get_writing_guide');

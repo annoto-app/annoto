@@ -114,6 +114,13 @@ describe('docToMarkdown', () => {
     expect(md({ type: 'blockquote', content: [p(t('one')), p(t('two'))] })).toBe('> one\n>\n> two');
   });
 
+  it('writes a toggle as <details>, its first line the summary, never open', () => {
+    const toggle = { type: 'toggle', content: [p(t('Why '), t('now', 'bold'), t('?')), p(t('Rent went up.')), { type: 'bulletList', content: [li(p(t('a')))] }] };
+    expect(md(toggle)).toBe('<details>\n<summary>Why **now**?</summary>\n\nRent went up.\n\n- a\n\n</details>');
+    expect(md({ type: 'toggle', content: [p(t('Only a line'))] })).toBe('<details>\n<summary>Only a line</summary>\n</details>');
+    expect(md({ type: 'toggle', content: [p(t('</summary> stays text'))] })).toBe('<details>\n<summary>\\</summary> stays text</summary>\n</details>');
+  });
+
   it('fences code blocks with their language, longer when the code holds a fence', () => {
     expect(md({ type: 'codeBlock', attrs: { language: 'ts' }, content: [t('const a = 1;\n**not bold**')] })).toBe('```ts\nconst a = 1;\n**not bold**\n```');
     expect(md({ type: 'codeBlock', attrs: { language: null }, content: [t('```\nx')] })).toBe('````\n```\nx\n````');

@@ -252,3 +252,31 @@ describe('looksLikeMarkdown', () => {
     expect(looksLikeMarkdown('cat a.txt | grep b')).toBe(false);
   });
 });
+
+describe('parseMarkdown: <details>', () => {
+  const toggle = (...content: object[]) => ({ type: 'toggle', content });
+
+  it('reads a <details> as a toggle, its summary the first line, Markdown inside', () => {
+    expect(parse('<details>\n<summary>Why **now**?</summary>\n\nRent went up.\n\n- a\n\n</details>\n\nAfter')).toEqual([
+      toggle(p(t('Why '), t('now', 'bold'), t('?')), p(t('Rent went up.')), { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('a'))] }] }),
+      p(t('After')),
+    ]);
+  });
+
+  it('reads the summary on the same line, <details open>, nested ones and a missing end', () => {
+    expect(parse('<details open><summary>Q</summary>\nA\n</details>')).toEqual([toggle(p(t('Q')), p(t('A')))]);
+    expect(parse('<details>\n<summary>Outer</summary>\n<details>\n<summary>Inner</summary>\ndeep\n</details>\nafter inner\n</details>')).toEqual([
+      toggle(p(t('Outer')), toggle(p(t('Inner')), p(t('deep'))), p(t('after inner'))),
+    ]);
+    expect(parse('<details>\n<summary>Q</summary>\nA')).toEqual([toggle(p(t('Q')), p(t('A')))]);
+  });
+
+  it('without a summary takes the first paragraph as the first line, or an empty one', () => {
+    expect(parse('<details>\nA\n</details>')).toEqual([toggle(p(t('A')))]);
+    expect(parse('<details>\n- a\n</details>')).toEqual([toggle({ type: 'paragraph' }, { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('a'))] }] })]);
+  });
+
+  it('counts as Markdown when pasted as text', () => {
+    expect(looksLikeMarkdown('<details>\n<summary>Q</summary>\nA\n</details>')).toBe(true);
+  });
+});

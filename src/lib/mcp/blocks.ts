@@ -9,7 +9,7 @@ import { TASK_STATES, type TaskState } from '../tasks/types';
 /**
  * MCP `blocks`: a small, explicit JSON shape an agent can write, turned into the same
  * ProseMirror nodes the editor makes (headings with icons, todos with due pills,
- * checklists, decisions, tables, wikilinks). Inline text understands **bold**, *italic*,
+ * checklists, decisions, tables, toggles, wikilinks). Inline text understands **bold**, *italic*,
  * [label](https://…) and [[Note title]] (a link when a note has that title).
  */
 
@@ -27,6 +27,8 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT = 2000;
 const MAX_ITEMS = 100;
 const MAX_COLUMNS = 20;
+/** Toggles inside toggles, at most this deep. */
+const MAX_DEPTH = 3;
 const INLINE_RE = /\*\*(.+?)\*\*|\*(.+?)\*|\[\[(.+?)\]\]|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
 
 function str(v: unknown, what: string, required = true): string {
@@ -217,10 +219,55 @@ export function tableBlocks(doc: ProseMirrorJSON | null | undefined): TableBlock
   return (doc.content ?? []).flatMap(tableBlocks);
 }
 
+export interface ToggleBlock { type: 'toggle'; text: string; blocks: Raw[] }
+
+/** A to-do as a tasks item: its words without the date pill, the pill's day as `due`. */
+function taskBlock(item: ProseMirrorJSON): Raw {
+  const line = item.content?.[0]?.content ?? [];
+  const due = line.find((n) => n.type === 'dueDate')?.attrs?.date;
+  const state = item.attrs?.state ?? (item.attrs?.checked ? 'done' : 'open');
+  return { text: line.filter((n) => n.type !== 'dueDate').map(inlineText).join('').trim(), state, ...(typeof due === 'string' ? { due } : {}) };
+}
+
+/** A block in the shape toNodes reads; a kind it has no block for is a paragraph of its words, an empty one nothing.
+ *  ponytail: cards (checklist, decision, tracker, link, embed) read back as their words; add their shapes when an AI
+ *  needs to rewrite them inside a toggle. */
+function blockOf(n: ProseMirrorJSON): Raw | null {
+  const words = inlineText(n).trim();
+  const items = () => (n.content ?? []).map((i) => inlineText(i).trim());
+  switch (n.type) {
+    case 'heading': return words ? { type: 'heading', level: n.attrs?.level ?? 2, text: words } : null;
+    case 'blockquote': return words ? { type: 'quote', text: words } : null;
+    case 'bulletList': return { type: 'bullets', items: items() };
+    case 'orderedList': return { type: 'numbered', items: items() };
+    case 'taskList': return { type: 'tasks', items: (n.content ?? []).map(taskBlock) };
+    case 'table': return { ...tableBlock(n) };
+    case 'horizontalRule': return { type: 'divider' };
+    case 'toggle': return { ...toggleBlock(n) };
+    default: return words ? { type: 'paragraph', text: words } : null;
+  }
+}
+
+function toggleBlock(node: ProseMirrorJSON): ToggleBlock {
+  const [first, ...rest] = node.content ?? [];
+  return { type: 'toggle', text: first ? inlineText(first).trim() : '', blocks: rest.map(blockOf).filter((b): b is Raw => b !== null) };
+}
+
+/** The toggles in a note's body as MCP toggle blocks (one inside another stays in its blocks). */
+export function toggleBlocks(doc: ProseMirrorJSON | null | undefined): ToggleBlock[] {
+  if (!doc) return [];
+  if (doc.type === 'toggle') return [toggleBlock(doc)];
+  return (doc.content ?? []).flatMap(toggleBlocks);
+}
+
 /** Converts MCP blocks to editor nodes. Returns the nodes and the ids of the todos it created. */
 export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSON[]; taskIds: string[] } {
   const taskIds: string[] = [];
-  const nodes = list(blocks, 'blocks').map((b): ProseMirrorJSON => {
+  return { nodes: nodesOf(blocks, ctx, taskIds, 0), taskIds };
+}
+
+function nodesOf(blocks: unknown, ctx: BlockCtx, taskIds: string[], depth: number): ProseMirrorJSON[] {
+  return list(blocks, 'blocks').map((b): ProseMirrorJSON => {
     const r = (b ?? {}) as Raw;
     switch (r.type) {
       case 'heading': {
@@ -257,13 +304,17 @@ export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSO
       }
       case 'table':
         return table(r, ctx);
+      case 'toggle': {
+        if (depth >= MAX_DEPTH) throw new BlockInputError(`toggles nest at most ${MAX_DEPTH} deep`);
+        const inside = r.blocks === undefined || (Array.isArray(r.blocks) && r.blocks.length === 0) ? [] : nodesOf(r.blocks, ctx, taskIds, depth + 1);
+        return { type: 'toggle', content: [para(str(r.text, 'toggle text'), ctx), ...inside] };
+      }
       case 'divider':
         return { type: 'horizontalRule' };
       default:
-        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, table, divider`);
+        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, table, toggle, divider`);
     }
   });
-  return { nodes, taskIds };
 }
 
 /** JSON Schema for the `blocks` argument, shared by create_object and update_object. */
@@ -276,7 +327,8 @@ export const BLOCKS_SCHEMA = {
     'decision {name, options: [{title, pros: [text], cons: [text]}], chosen: option title, why} · ' +
     `tracker {name, value, goal 1-${TRACKER_MAX_GOAL}, icon, color} (step counter, whole numbers; not for amounts) · link {url https, title, desc} (preview card) · ` +
     'embed {title} (card of an existing note) · ' +
-    `table {rows: [[cell text]], header: true} (first row is the header; at most ${MAX_COLUMNS} columns; get_object returns tables in this shape) · divider. ` +
+    `table {rows: [[cell text]], header: true} (first row is the header; at most ${MAX_COLUMNS} columns; get_object returns tables in this shape) · ` +
+    'toggle {text, blocks: [blocks]} (text is its first line, always shown; blocks show when the reader opens it; get_object returns toggles in this shape) · divider. ' +
     `Inline text: **bold**, *italic*, [label](https://…), [[Note title]] links an existing note. Block icons: ${BLOCK_ICONS.join(', ')}; colors: ${BLOCK_COLORS.join(', ')}.`,
   items: { type: 'object' },
 };

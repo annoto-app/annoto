@@ -3,44 +3,59 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { AllSelection, NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { dsIconElement } from '../icons/dsIconDom';
+import { namesAt, readFolds, writeFolds } from './foldStore';
 
-// Folding a heading hides what follows it, up to the next heading of the same or a higher level. Which
-// headings are folded is this device's view of the note, never the note: it is kept per note in
-// localStorage, so folding makes no edit and syncs nothing. Find, the outline and a caret that lands in a
-// folded part open it again.
+// Folding a heading hides what follows it, up to the next heading of the same or a higher level; a closed toggle
+// hides the lines under its first. Which headings are folded and which toggles are open is this device's view of
+// the note, never the note: it is kept per note in localStorage (foldStore.ts), so opening and closing make no edit
+// and sync nothing. Find, the outline and a caret that lands in a hidden part open it.
 
 type Dispatch = ((tr: Transaction) => void) | undefined;
 type FoldMeta = { toggle: number } | { reveal: number };
 
+export interface Section {
+  /** Where the hidden part starts: right after the heading or the toggle's first line. */
+  from: number;
+  /** Where it ends; equal to `from` when there is nothing under it. */
+  to: number;
+}
+
 interface FoldState {
   /** Positions of the folded headings. */
   folded: readonly number[];
+  /** Positions of the open toggles (a toggle is closed until opened). */
+  open: readonly number[];
+  /** What is hidden now. */
+  hidden: readonly Section[];
   decorations: DecorationSet;
 }
 
 export const foldKey = new PluginKey<FoldState>('folding');
 
-export interface Section {
-  /** Right after the heading. */
-  from: number;
-  /** The end of the last block it folds; equal to `from` when nothing follows the heading. */
-  to: number;
-}
+const isHeading = (node: PMNode | null | undefined): boolean => node?.type.name === 'heading';
+const isToggle = (node: PMNode | null | undefined): boolean => node?.type.name === 'toggle';
 
 /** What a heading at `pos` folds: the blocks after it in its parent, up to the next heading of its level or higher. */
 export function sectionOf(doc: PMNode, pos: number): Section | null {
   const heading = doc.nodeAt(pos);
-  if (heading?.type.name !== 'heading') return null;
+  if (!heading || !isHeading(heading)) return null;
   const $pos = doc.resolve(pos);
   const level = heading.attrs.level as number;
   const from = pos + heading.nodeSize;
   let to = from;
   for (let i = $pos.index() + 1; i < $pos.parent.childCount; i++) {
     const next = $pos.parent.child(i);
-    if (next.type.name === 'heading' && (next.attrs.level as number) <= level) break;
+    if (isHeading(next) && (next.attrs.level as number) <= level) break;
     to += next.nodeSize;
   }
   return { from, to };
+}
+
+/** What the heading or toggle at `pos` hides when closed; null for any other block. */
+export function foldRange(doc: PMNode, pos: number): Section | null {
+  const node = doc.nodeAt(pos);
+  if (!node || !isToggle(node)) return sectionOf(doc, pos);
+  return { from: pos + 1 + node.firstChild!.nodeSize, to: pos + node.nodeSize - 1 };
 }
 
 /** A heading with words and something below it to fold. */
@@ -49,177 +64,182 @@ function canFold(doc: PMNode, pos: number): boolean {
   return section !== null && section.to > section.from && doc.nodeAt(pos)!.content.size > 0;
 }
 
-/** True when `pos` sits inside something the folds hide. */
+const inside = (pos: number, s: Section): boolean => pos >= s.from && pos < s.to;
+
+/** True when `pos` sits inside something folded or closed. */
 export function isHidden(state: EditorState, pos: number): boolean {
-  return (foldKey.getState(state)?.folded ?? []).some((h) => {
-    const s = sectionOf(state.doc, h);
-    return s !== null && pos >= s.from && pos < s.to;
-  });
+  return (foldKey.getState(state)?.hidden ?? []).some((s) => inside(pos, s));
 }
 
-function chevron(folded: boolean) {
+function chevron(closed: boolean, toggle: boolean) {
   return (view: EditorView, getPos: () => number | undefined): HTMLElement => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'fold-toggle';
+    button.className = toggle ? 'fold-toggle fold-toggle--block' : 'fold-toggle';
     button.contentEditable = 'false';
-    button.tabIndex = -1; // the keyboard folds with ⌘. from the heading
-    button.setAttribute('aria-label', folded ? 'Unfold section' : 'Fold section');
-    button.setAttribute('aria-expanded', String(!folded));
+    button.tabIndex = -1; // the keyboard opens and closes with ⌘.
+    const label = toggle ? (closed ? 'Open toggle' : 'Close toggle') : closed ? 'Unfold section' : 'Fold section';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-expanded', String(!closed));
     button.appendChild(dsIconElement('ChevDown', 16));
     button.addEventListener('mousedown', (e) => e.preventDefault()); // the caret stays where it is
     button.addEventListener('click', () => {
-      const at = getPos();
-      if (at !== undefined) toggleFold(view.state, at - 1, view.dispatch);
+      const at = getPos(); // inside the heading, or inside the toggle's first line
+      if (at !== undefined) toggleFold(view.state, at - (toggle ? 2 : 1), view.dispatch);
     });
     return button;
   };
 }
 
-function decorate(doc: PMNode, folded: readonly number[]): DecorationSet {
-  const decorations: Decoration[] = [];
-  doc.descendants((node, pos) => {
-    if (node.type.name !== 'heading') return !node.isTextblock;
-    if (canFold(doc, pos)) {
-      const isFolded = folded.includes(pos);
-      decorations.push(Decoration.widget(pos + 1, chevron(isFolded), { side: -1, key: `fold-${isFolded}`, ignoreSelection: true, stopEvent: () => true }));
-    }
-    return false;
+/** An open toggle with nothing under its first line says so; a click starts a line there. */
+function emptyToggle(view: EditorView, getPos: () => number | undefined): HTMLElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'toggle-empty';
+  button.contentEditable = 'false';
+  button.tabIndex = -1; // ↵ at the end of the first line does the same
+  button.textContent = 'Empty toggle. Click to write inside.';
+  button.addEventListener('mousedown', (e) => e.preventDefault());
+  button.addEventListener('click', () => {
+    const at = getPos();
+    if (at === undefined) return;
+    const tr = view.state.tr.insert(at, view.state.schema.nodes.paragraph.create());
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)));
+    view.focus();
   });
-  const hidden = new Set<number>();
-  for (const pos of folded) {
-    const { from, to } = sectionOf(doc, pos)!;
-    decorations.push(Decoration.node(pos, from, { class: 'is-folded' }));
+  return button;
+}
+
+const widget = (pos: number, toDOM: (view: EditorView, getPos: () => number | undefined) => HTMLElement, key: string, side: number) =>
+  Decoration.widget(pos, toDOM, { side, key, ignoreSelection: true, stopEvent: () => true });
+
+/** The chevrons, the classes and what is hidden, for `folded` headings and `open` toggles. */
+function build(doc: PMNode, folded: readonly number[], open: readonly number[]): Pick<FoldState, 'hidden' | 'decorations'> {
+  const decorations: Decoration[] = [];
+  const closed: number[] = [...folded];
+  doc.descendants((node, pos) => {
+    if (isHeading(node)) {
+      const isFolded = folded.includes(pos);
+      if (canFold(doc, pos)) decorations.push(widget(pos + 1, chevron(isFolded, false), `fold-${isFolded}`, -1));
+      if (isFolded) decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-folded' }));
+      return false;
+    }
+    if (isToggle(node)) {
+      const isOpen = open.includes(pos);
+      decorations.push(widget(pos + 2, chevron(!isOpen, true), `toggle-${isOpen}`, -1));
+      if (isOpen) decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-open' }));
+      if (isOpen && node.childCount === 1) decorations.push(widget(pos + 1 + node.firstChild!.nodeSize, emptyToggle, 'toggle-empty', 1));
+      if (!isOpen) closed.push(pos);
+    }
+    return !node.isTextblock;
+  });
+  const hidden = closed.map((pos) => foldRange(doc, pos)!).filter((s) => s.to > s.from);
+  const done = new Set<number>();
+  for (const { from, to } of hidden) {
     for (let at = from; at < to; ) {
       const node = doc.nodeAt(at)!;
-      if (!hidden.has(at)) decorations.push(Decoration.node(at, at + node.nodeSize, { class: 'fold-hidden' }));
-      hidden.add(at);
+      if (!done.has(at)) decorations.push(Decoration.node(at, at + node.nodeSize, { class: 'fold-hidden' }));
+      done.add(at);
       at += node.nodeSize;
     }
   }
-  return DecorationSet.create(doc, decorations);
+  return { hidden, decorations: DecorationSet.create(doc, decorations) };
 }
 
-/** The folds after `tr`: moved with the edit, without a heading that is gone or has nothing left to fold. */
-function mapFolds(folded: readonly number[], tr: Transaction): number[] {
+function stateOf(doc: PMNode, folded: readonly number[], open: readonly number[]): FoldState {
+  return { folded, open, ...build(doc, folded, open) };
+}
+
+/** `positions` after `tr`, moved with the edit; those whose block is gone or no longer `keep` drop out. */
+function mapped(positions: readonly number[], tr: Transaction, keep: (pos: number) => boolean): number[] {
   const out = new Set<number>();
-  for (const pos of folded) {
+  for (const pos of positions) {
     const { pos: at, deleted } = tr.mapping.mapResult(pos);
-    if (!deleted && canFold(tr.doc, at)) out.add(at);
+    if (!deleted && keep(at)) out.add(at);
   }
   return [...out];
+}
+
+/** The toggles around `pos` whose closed part holds it. */
+function togglesHiding(doc: PMNode, pos: number): number[] {
+  const $pos = doc.resolve(pos);
+  const out: number[] = [];
+  for (let d = $pos.depth; d > 0; d--) {
+    if (isToggle($pos.node(d)) && inside(pos, foldRange(doc, $pos.before(d))!)) out.push($pos.before(d));
+  }
+  return out;
 }
 
 function nextState(prev: FoldState, tr: Transaction): FoldState {
   const meta = tr.getMeta(foldKey) as FoldMeta | undefined;
   if (!meta && !tr.docChanged) return prev;
-  let folded = tr.docChanged ? mapFolds(prev.folded, tr) : prev.folded;
+  const { doc } = tr;
+  let folded = tr.docChanged ? mapped(prev.folded, tr, (p) => canFold(doc, p)) : prev.folded;
+  let open = tr.docChanged ? mapped(prev.open, tr, (p) => isToggle(doc.nodeAt(p))) : prev.open;
+  const flip = (list: readonly number[], pos: number) => (list.includes(pos) ? list.filter((p) => p !== pos) : [...list, pos]);
   if (meta && 'toggle' in meta) {
-    folded = folded.includes(meta.toggle) ? folded.filter((p) => p !== meta.toggle) : canFold(tr.doc, meta.toggle) ? [...folded, meta.toggle] : folded;
+    if (isToggle(doc.nodeAt(meta.toggle))) open = flip(open, meta.toggle);
+    else if (folded.includes(meta.toggle) || canFold(doc, meta.toggle)) folded = flip(folded, meta.toggle);
   } else if (meta) {
-    folded = folded.filter((p) => {
-      const s = sectionOf(tr.doc, p)!;
-      return meta.reveal < s.from || meta.reveal >= s.to;
-    });
+    folded = folded.filter((p) => !inside(meta.reveal, sectionOf(doc, p)!));
+    open = [...new Set([...open, ...togglesHiding(doc, meta.reveal)])];
   }
-  return { folded, decorations: decorate(tr.doc, folded) };
+  return stateOf(doc, folded, open);
 }
 
-/** Folds the heading at `pos`, or unfolds it. A caret inside what it folds moves to the end of the heading. */
+/** True when the heading or toggle at `pos` shows only its first line. */
+function isClosed(state: EditorState, pos: number): boolean {
+  const fold = foldKey.getState(state);
+  return isToggle(state.doc.nodeAt(pos)) ? !fold?.open.includes(pos) : fold?.folded.includes(pos) ?? false;
+}
+
+/** Folds the heading at `pos` or closes the toggle there, or opens it again. A caret in what it hides moves to the end
+ *  of its first line. */
 export function toggleFold(state: EditorState, pos: number, dispatch: Dispatch): boolean {
-  const isFolded = foldKey.getState(state)?.folded.includes(pos) ?? false;
-  if (!isFolded && !canFold(state.doc, pos)) return false;
+  const closing = !isClosed(state, pos);
+  if (closing && !isToggle(state.doc.nodeAt(pos)) && !canFold(state.doc, pos)) return false;
   if (dispatch) {
     const tr = state.tr.setMeta(foldKey, { toggle: pos });
-    const section = sectionOf(state.doc, pos)!;
-    const { from } = state.selection;
-    if (!isFolded && from >= section.from && from < section.to) tr.setSelection(TextSelection.create(state.doc, section.from - 1));
+    const range = foldRange(state.doc, pos)!;
+    if (closing && inside(state.selection.from, range)) tr.setSelection(TextSelection.create(state.doc, range.from - 1));
     dispatch(tr);
   }
   return true;
 }
 
-/** The heading the caret is in, else the nearest heading above it in the same parent (whose section holds the caret). */
-function headingAtCaret(state: EditorState): number | null {
+/** The innermost heading or toggle the caret is in, or whose section holds it (the nearest heading above it). */
+function foldAtCaret(state: EditorState): number | null {
   const { $head } = state.selection;
-  for (let d = $head.depth; d > 0; d--) if ($head.node(d).type.name === 'heading') return $head.before(d);
   for (let d = $head.depth; d > 0; d--) {
+    if (isHeading($head.node(d)) || isToggle($head.node(d))) return $head.before(d);
     const parent = $head.node(d - 1);
     let pos = $head.before(d);
     for (let i = $head.index(d - 1) - 1; i >= 0; i--) {
       pos -= parent.child(i).nodeSize;
-      if (parent.child(i).type.name === 'heading') return pos;
+      if (isHeading(parent.child(i))) return pos;
     }
   }
   return null;
 }
 
-/** ⌘. : fold or unfold the section the caret is in. */
+/** ⌘. : fold or unfold the section the caret is in, or open or close its toggle. */
 export function toggleFoldAtCaret(state: EditorState, dispatch: Dispatch): boolean {
-  const pos = headingAtCaret(state);
+  const pos = foldAtCaret(state);
   return pos !== null && toggleFold(state, pos, dispatch);
 }
 
-/** Opens whatever hides `pos` (a find match, a heading the outline jumps to). */
+/** Opens whatever hides `pos` (a find match). */
 export function revealPos(view: EditorView, pos: number): void {
   if (isHidden(view.state, pos)) view.dispatch(view.state.tr.setMeta(foldKey, { reveal: pos }));
 }
 
-// ── this device's folds, per note ───────────────────────────────────────────
-const STORE_KEY = 'annoto-folds';
-
-/** A short hash of a heading's words: the stored folds name headings without keeping their text. */
-function hashOf(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(36);
-}
-
-/** Every heading's position with a name that survives edits elsewhere in the note: level, words, and which of the same. */
-function headingNames(doc: PMNode): { pos: number; name: string }[] {
-  const seen = new Map<string, number>();
-  const out: { pos: number; name: string }[] = [];
-  doc.descendants((node, pos) => {
-    if (node.type.name !== 'heading') return !node.isTextblock;
-    const base = `${String(node.attrs.level)}:${hashOf(node.textContent)}`;
-    const n = seen.get(base) ?? 0;
-    seen.set(base, n + 1);
-    out.push({ pos, name: `${base}:${n}` });
-    return false;
-  });
-  return out;
-}
-
-function readStore(): Record<string, string[]> {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? '{}');
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    // The storage is not trusted: only lists of strings.
-    return Object.fromEntries(Object.entries(parsed).filter(([, v]) => Array.isArray(v) && v.every((s) => typeof s === 'string'))) as Record<string, string[]>;
-  } catch {
-    return {};
-  }
-}
-
-/** The folded headings this device remembers for `noteId`, as positions in `doc`. */
-export function loadFolds(noteId: string, doc: PMNode): number[] {
-  const names = new Set(readStore()[noteId] ?? []);
-  return headingNames(doc).filter((h) => names.has(h.name) && canFold(doc, h.pos)).map((h) => h.pos);
-}
-
-/** The names `folded` stores under: what loadFolds finds the headings by. */
-function namesOf(doc: PMNode, folded: readonly number[]): string[] {
-  return headingNames(doc).filter((h) => folded.includes(h.pos)).map((h) => h.name);
-}
-
-/** Remembers `names` for `noteId` on this device; a note with none leaves the store. */
-function writeFolds(noteId: string, names: string[]): void {
-  const { [noteId]: _old, ...rest } = readStore();
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(names.length ? { ...rest, [noteId]: names } : rest));
-  } catch {
-    /* storage blocked: the folds last until the note closes */
-  }
+/** This device's folds and open toggles in `doc` for `noteId`. */
+export function loadFolds(noteId: string, doc: PMNode): { folded: number[]; open: number[] } {
+  const remembered = readFolds(noteId, doc);
+  return {
+    folded: remembered.filter((p) => canFold(doc, p)),
+    open: remembered.filter((p) => isToggle(doc.nodeAt(p))),
+  };
 }
 
 export interface FoldingOptions {
@@ -227,7 +247,7 @@ export interface FoldingOptions {
   noteId: string | null;
 }
 
-/** Folding headings in the doc editor: the chevron beside a heading, ⌘. at the caret. */
+/** Folding in the doc editor: the chevron beside a heading or a toggle's first line, ⌘. at the caret. */
 export const Folding = Extension.create<FoldingOptions>({
   name: 'folding',
   addOptions: () => ({ noteId: null }),
@@ -238,18 +258,19 @@ export const Folding = Extension.create<FoldingOptions>({
   },
   addProseMirrorPlugins() {
     const { noteId } = this.options;
+    const flipped = (s: FoldState | undefined) => [...(s?.folded ?? []), ...(s?.open ?? [])];
     return [
       new Plugin<FoldState>({
         key: foldKey,
         state: {
           init: (_config, state) => {
-            const folded = noteId ? loadFolds(noteId, state.doc) : [];
-            return { folded, decorations: decorate(state.doc, folded) };
+            const { folded, open } = noteId ? loadFolds(noteId, state.doc) : { folded: [], open: [] };
+            return stateOf(state.doc, folded, open);
           },
           apply: (tr, prev) => nextState(prev, tr),
         },
         props: { decorations: (state) => foldKey.getState(state)?.decorations },
-        // A caret, or a selected block, that lands in a folded part opens it: nothing is ever typed out of sight.
+        // A caret, or a selected block, that lands in a hidden part opens it: nothing is ever typed out of sight.
         appendTransaction(trs, _old, state) {
           const { selection } = state;
           if (!trs.some((tr) => tr.selectionSet || tr.docChanged) || selection instanceof AllSelection) return null;
@@ -257,13 +278,13 @@ export const Folding = Extension.create<FoldingOptions>({
           return isHidden(state, at) ? state.tr.setMeta(foldKey, { reveal: at }) : null;
         },
         view: (view) => {
-          // What is stored, so typing in a note with folds writes only when a fold's name changes.
-          let saved = namesOf(view.state.doc, foldKey.getState(view.state)?.folded ?? []).join('\n');
+          // What is stored, so typing in a note with folds writes only when a name changes.
+          let saved = namesAt(view.state.doc, flipped(foldKey.getState(view.state))).join('\n');
           return {
             update(v, prev) {
-              const folded = foldKey.getState(v.state)?.folded ?? [];
-              if (!noteId || foldKey.getState(v.state) === foldKey.getState(prev) || (folded.length === 0 && saved === '')) return;
-              const names = namesOf(v.state.doc, folded);
+              const now = foldKey.getState(v.state);
+              if (!noteId || now === foldKey.getState(prev) || (flipped(now).length === 0 && saved === '')) return;
+              const names = namesAt(v.state.doc, flipped(now));
               if (names.join('\n') === saved) return;
               saved = names.join('\n');
               writeFolds(noteId, names);

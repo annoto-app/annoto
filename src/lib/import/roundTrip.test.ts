@@ -46,6 +46,7 @@ function richDoc(adaId: string, imageId: string): ProseMirrorJSON {
         todo('done', t('Pick')),
       ] },
       { type: 'blockquote', content: [p(t('Quoted'))] },
+      { type: 'toggle', content: [p(t('Why '), t('now', 'bold')), p(t('Rent went up.')), { type: 'toggle', content: [p(t('Inner')), p(t('deep'))] }] },
       { type: 'codeBlock', attrs: { language: 'ts' }, content: [t('const fence = "```";\n\nlet b = 1;')] },
       { type: 'horizontalRule' },
       { type: 'table', content: [

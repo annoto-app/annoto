@@ -28,6 +28,11 @@ describe('findMentions', () => {
     expect(matches(d, 'Garden plan')).toEqual(['garden plan', 'garden  plan']);
   });
 
+  it("finds mentions in a toggle's first line and in the lines under it, open or closed", () => {
+    const d = doc({ type: 'toggle', content: [para(text('Ask Maya Chen')), para(text('Maya Chen books the train'))] });
+    expect(matches(d, 'Maya Chen')).toEqual(['Maya Chen', 'Maya Chen']);
+  });
+
   it('counts the text of a link chip in the context but never matches it', () => {
     const d = doc(para(link('Sam Lee'), text(' and Maya Chen')));
     expect(findMentions(d, 'Maya Chen')[0]).toMatchObject({ before: 'Sam Lee and ', match: 'Maya Chen' });

@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, Trash2 } from '../../lib/icons/ui';
 import { SLASH_ITEMS } from '../../lib/editor/slashItems';
 import { activeBlock, deleteBlock, duplicateBlock, moveBlock, selectedBlock, type TopBlock } from '../../lib/editor/blockOps';
 
-const TURN_INTO = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock']
+const TURN_INTO = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'toggle', 'codeBlock']
   .map((k) => SLASH_ITEMS.find((i) => i.key === k)!);
 
 function Tool({ label, onRun, danger, children }: { label: string; onRun: (btn: HTMLElement) => void; danger?: boolean; children: ReactNode }): ReactElement {

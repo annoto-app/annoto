@@ -17,6 +17,7 @@ import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
 import { MEDIA_NODES } from './MediaNodes';
 import { TABLE_NODES } from './TableNodes';
+import { ToggleNode } from './ToggleNode';
 import { MarkdownPaste } from './markdown/markdownPaste';
 import { UNKNOWN_CONTENT } from './UnknownNodes';
 import { WikiLinkChip } from '../../components/doc-editor/WikiLinkChip';
@@ -57,8 +58,11 @@ export function richDocExtensions(placeholder: string): Extensions {
     Placeholder.configure({
       includeChildren: true,
       showOnlyCurrent: false,
-      placeholder: ({ editor, pos }) =>
-        editor.state.doc.resolve(pos).parent.type.name === 'taskItem' ? 'To-do' : placeholder,
+      placeholder: ({ editor, pos }) => {
+        const $pos = editor.state.doc.resolve(pos);
+        if ($pos.parent.type.name === 'toggle' && $pos.index() === 0) return 'Toggle';
+        return $pos.parent.type.name === 'taskItem' ? 'To-do' : placeholder;
+      },
     }),
     WikiLinkWithChip,
     QueryEmbedNode,
@@ -70,6 +74,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     ...BLOCK_NODES,
     ...MEDIA_NODES,
     ...TABLE_NODES,
+    ToggleNode,
     MarkdownPaste,
     // Last: what a newer Annoto wrote and this one does not know (unknownContent.ts).
     ...UNKNOWN_CONTENT,

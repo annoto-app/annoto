@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Pilcrow, Heading1, Heading2, Heading3, ListOrdered, ListChecks, ArrowUpRight, LayoutTemplate, ListChecks as ChecklistIcon, AtSign, Scale, Droplet, Mic, AudioLines,
-  BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart, BetweenVerticalEnd, PanelTop,
+  BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart, BetweenVerticalEnd, PanelTop, ListCollapse,
 } from 'lucide-react';
 import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Image as ImageIcon, Table as TableIcon, Trash2 } from '../icons/ui';
 import { formatCombo, isMac } from '../keymap/keymap';
@@ -99,6 +99,8 @@ export const SLASH_ITEMS: SlashItem[] = [
   kind('orderedList', 'Numbered list', <ListOrdered size={ICON} />, (c) => c.toggleOrderedList(), '1.', ['ol', 'number']),
   kind('taskList', 'To-do', <ListChecks size={ICON} />, (c) => c.toggleTaskList(), '[]', ['todo', 'task', 'checkbox']),
   kind('blockquote', 'Quote', <Quote size={ICON} />, (c) => c.setBlockquote(), '>', ['blockquote', 'citation']),
+  // No typed shortcut: `>` is the quote, as in Markdown. The line (or lines) at the caret become the toggle's.
+  kind('toggle', 'Toggle', <ListCollapse size={ICON} />, (c) => c.wrapIn('toggle'), undefined, ['details', 'collapse', 'expand', 'fold', 'accordion', 'spoiler']),
   kind('codeBlock', 'Code', <Code size={ICON} />, (c) => c.setCodeBlock(), '```', ['snippet']),
   item('horizontalRule', 'Divider', <Minus size={ICON} />, (e) => e.chain().focus().setHorizontalRule().run(), '---', ['hr', 'line', 'separator']),
   item('objectEmbed', 'Embed object', <Box size={ICON} />,
@@ -173,7 +175,7 @@ export function slashMenu(ctx: SlashContext): SlashEntry[] {
     { key: 'group:heading', label: 'Heading', icon: <Heading size={ICON} />, children: ['heading1', 'heading2', 'heading3'].map(byKey) },
     { key: 'group:list', label: 'List', icon: <List size={ICON} />, children: ['bulletList', 'orderedList', 'taskList'].map(byKey) },
     { key: 'group:block', label: 'Block', icon: <LayoutGrid size={ICON} />,
-      children: [...MEDIA_SLASH_ITEMS, ...(ctx.inTable ? [] : [TABLE]), ...BLOCK_SLASH_ITEMS, ...['blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
+      children: [...MEDIA_SLASH_ITEMS, ...(ctx.inTable ? [] : [TABLE]), ...BLOCK_SLASH_ITEMS, ...['toggle', 'blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
     LINK_OBJECT,
     { key: 'group:template', label: 'Template', icon: <LayoutTemplate size={ICON} />, children: ctx.templates },
     ...(ctx.inTodo ? [PROMOTE_TODO] : []),

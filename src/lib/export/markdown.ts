@@ -51,6 +51,7 @@ function block(node: Node, ctx: MarkdownContext): string | null {
     }
     case 'taskList': return items(node, (_, item) => `- [${TASK_MARK[asTaskState(item.attrs?.state, item.attrs?.checked)]}] `, ctx);
     case 'blockquote': return quote(blocks(node.content ?? [], ctx));
+    case 'toggle': return details(node, ctx);
     case 'codeBlock': return codeBlock(textOf(node), str(a.language));
     case 'horizontalRule': return '---';
     case 'table': return table(node, ctx);
@@ -94,6 +95,14 @@ function items(node: Node, marker: (i: number, item: Node) => string, ctx: Markd
 }
 
 const isList = (n: Node): boolean => n.type === 'bulletList' || n.type === 'orderedList' || n.type === 'taskList';
+
+/** A toggle as HTML's `<details>`: GitHub, Obsidian and most Markdown readers show it closed, with its first line.
+ *  Every device keeps its own open toggles, so `open` is never written. */
+function details(node: Node, ctx: MarkdownContext): string {
+  const [first, ...rest] = node.content ?? [];
+  const body = blocks(rest, ctx);
+  return ['<details>', `<summary>${inline(first?.content ?? [], ctx, true)}</summary>`, ...(body ? ['', body, ''] : []), '</details>'].join('\n');
+}
 
 const quote = (text: string): string => text.split('\n').map((l) => (l ? `> ${l}` : '>')).join('\n');
 

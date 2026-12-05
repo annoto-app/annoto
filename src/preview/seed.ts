@@ -139,6 +139,9 @@ export async function seedPreview(): Promise<void> {
     { type: 'heading', level: 2, text: 'Where' },
     { type: 'paragraph', text: 'Somewhere we can reach by train in under three hours, with one big room and a few small ones for breakouts.' },
     { type: 'bullets', items: ['A farmhouse in the hills', 'A lake hotel with a meeting room', 'A city venue with good food nearby'] },
+    { type: 'toggle', text: 'Places we ruled out', blocks: [
+      { type: 'bullets', items: ['The castle: no rooms for breakouts', 'The beach house: four hours by train'] },
+    ] },
     { type: 'heading', level: 2, text: 'Agenda' },
     { type: 'heading', level: 3, text: 'Day one' },
     { type: 'paragraph', text: 'Morning: where we are, what we shipped, what we learned. Afternoon: one long walk, then small groups on the hardest problem of the year.' },

@@ -158,8 +158,8 @@ describe('remembered folds', () => {
   it('ignore damaged storage', () => {
     localStorage.setItem('annoto-folds', '{"n1": 5, "n2": ["x"]}');
     const editor = editorWith('n1', h(2, 'Goals'), p('one'));
-    expect(loadFolds('n1', editor.state.doc)).toEqual([]);
+    expect(loadFolds('n1', editor.state.doc)).toEqual({ folded: [], open: [] });
     localStorage.setItem('annoto-folds', 'not json');
-    expect(loadFolds('n1', editor.state.doc)).toEqual([]);
+    expect(loadFolds('n1', editor.state.doc)).toEqual({ folded: [], open: [] });
   });
 });
