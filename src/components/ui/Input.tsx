@@ -22,7 +22,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-input-cs
 .an-input-wrap:focus-within { border-color: var(--border-focus); box-shadow: var(--focus-halo); }
 .an-input-wrap--error { border-color: var(--status-danger); }
 .an-input-wrap--error:focus-within { box-shadow: 0 0 0 3px var(--status-danger-soft); }
-.an-input-wrap--sm { height: var(--control-sm); padding: 0 10px; }
+.an-input-wrap--sm { height: var(--control-sm); padding: 0 10px; border-radius: var(--radius-md); } /* as Button sm: 12px on 28px reads as a pill */
 .an-input-wrap--lg { height: var(--control-lg); padding: 0 14px; }
 .an-input-wrap__icon { display: inline-flex; color: var(--text-tertiary); flex: none; }
 .an-input-wrap__icon svg { width: 16px; height: 16px; display: block; }

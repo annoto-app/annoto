@@ -118,4 +118,15 @@ describe('CalendarsSettings', () => {
     expect(screen.getByText(/Share calendar → Public calendar → copy link/)).toBeInTheDocument();
     expect(screen.getByText(/Settings → Calendar → Shared calendars → Publish → ICS/)).toBeInTheDocument();
   });
+
+  it('with no calendars, says so and offers Add calendar; Cancel brings the empty state back', async () => {
+    const { store } = await setup();
+    show(store);
+    expect(screen.getByText('No calendars yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add calendar' }));
+    expect(screen.queryByText('No calendars yet')).toBeNull();
+    expect(screen.getByLabelText('Calendar link')).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('No calendars yet')).toBeInTheDocument();
+  });
 });

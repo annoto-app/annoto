@@ -1,24 +1,23 @@
-/* Connect AI panel (spec 2026-10-18 AI Home §6.6). */
-
-/* Settings' AI section (it was a dialog; the frame went with it). */
-.connect-ai { display: block; }
-.connect-ai__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
-.connect-ai__title { margin: 0; font: var(--type-h3); letter-spacing: var(--tracking-snug); }
-.connect-ai__h { margin: var(--space-5) 0 var(--space-2); font: var(--weight-semibold) var(--text-sm) var(--font-sans); color: var(--text-primary); }
-.connect-ai__text { margin: 0 0 var(--space-3); max-width: 72ch; font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
-.connect-ai__status { margin: 0 0 var(--space-3); font: var(--text-sm) var(--font-sans); color: var(--type-green-solid); }
-.connect-ai__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; margin: 0 0 var(--space-4); font: var(--text-sm) var(--font-sans); }
+/* Settings › AI (spec 2026-10-18 AI Home §6.6): three numbered steps on settings rows, each opening its body. */
+.connect-ai__steps .setup-row { align-items: start; }
+/* The circle and the end control line up with the step's name, not the middle of a tall body. */
+.connect-ai__steps .setup-row__lead { padding-top: 1px; }
+.connect-ai__steps .setup-row__end { min-height: 20px; }
+.connect-ai__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; margin: 0; font: var(--text-sm) var(--font-sans); }
 .connect-ai__facts dt { color: var(--text-tertiary); }
 .connect-ai__facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .connect-ai__facts code, .connect-ai__snippet pre { font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); }
 .connect-ai__token { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.connect-ai__snippet { margin-bottom: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+.connect-ai__note { font: var(--type-caption); color: var(--status-success); }
+.connect-ai__snippet { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
 .connect-ai__snippet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); background: var(--surface-sunken); font: var(--text-xs) var(--font-sans); color: var(--text-secondary); }
 .connect-ai__snippet pre { margin: 0; padding: var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); }
-.connect-ai__label { font: var(--text-sm) var(--font-sans); color: var(--text-secondary); }
-.connect-ai__input { border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-primary); font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); }
-.connect-ai__input:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.connect-ai__command { display: block; width: 100%; margin: var(--space-1) 0 var(--space-3); padding: var(--space-2) var(--space-3); resize: vertical; }
-.connect-ai__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.connect-ai__interval { width: 4.5rem; height: 28px; padding: 0 var(--space-2); font-family: var(--font-sans); }
-.connect-ai__unit { font: var(--text-sm) var(--font-sans); color: var(--text-tertiary); margin-right: auto; }
+.connect-ai__label, .connect-ai__unit { font: var(--text-sm) var(--font-sans); color: var(--text-secondary); }
+/* No textarea primitive yet: the command field wears the Input's edge, hover and focus. */
+.connect-ai__command { display: block; width: 100%; padding: var(--space-2) var(--space-3); resize: vertical; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
+.connect-ai__command:hover { border-color: var(--border-strong); }
+.connect-ai__command:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-halo); }
+.connect-ai__command::placeholder { color: var(--text-tertiary); }
+.connect-ai__interval { width: 5ch; font-variant-numeric: tabular-nums; }
+.connect-ai__fine { margin: 0; max-width: 72ch; font: var(--text-xs)/var(--leading-relaxed) var(--font-sans); color: var(--text-tertiary); }
+.connect-ai__fine code { font: var(--text-xs) var(--font-mono); color: var(--text-secondary); }

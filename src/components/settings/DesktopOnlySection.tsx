@@ -6,7 +6,7 @@ export type DesktopOnly = 'ai' | 'calendars' | 'recording' | 'dictation' | 'impo
 /** The sections the web build cannot run: what each needs, and what of it still shows here. */
 const COPY: Record<DesktopOnly, { title: string; why: string; here: string }> = {
   ai: {
-    title: 'Connect an AI',
+    title: 'AI',
     why: "Your AI connects to Annoto's MCP server, which runs inside the desktop app. A browser can't run one.",
     here: 'Connect it in the desktop app: the Home list it fills there shows here too.',
   },

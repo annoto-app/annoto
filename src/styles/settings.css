@@ -8,12 +8,15 @@
 .settings__title { margin: 0 0 var(--space-2); font: var(--type-h3); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
 .settings__sub { margin: var(--space-5) 0 var(--space-2); }
 .settings__text { margin: 0 0 var(--space-3); max-width: 64ch; font: var(--text-sm)/var(--leading-relaxed) var(--font-sans); color: var(--text-secondary); }
-.settings__actions { margin-top: var(--space-3); }
+.settings__actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-3); }
+/* A section's own failure (it could not load, a reset failed): one quiet line in the danger colour. */
+.settings__error { margin: 0; font: var(--type-caption); color: var(--status-danger); }
+/* A section title with a control beside it (Calendars' refresh). */
+.settings__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 /* Back from a type's page to the list. */
 .settings__back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 var(--space-3) -8px; padding: 4px 10px 4px 4px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font: var(--weight-medium) var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
 .settings__back:hover { background: var(--surface-hover); color: var(--text-primary); }
 .settings__title--type { display: flex; align-items: center; gap: var(--space-3); }
-/* Segmented control (the theme): radios under the hood, one sunken track. */
 @media (max-width: 760px) {
   .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .settings__nav { position: static; }
@@ -40,11 +43,18 @@
 .setup-row__mark--todo { background: var(--status-warning-soft); color: var(--status-warning); }
 .setup-row__mark--busy { border: 2px solid var(--border-default); border-top-color: var(--text-secondary); animation: setup-spin .9s linear infinite; }
 .setup-row__mark--idle { border: 2px solid var(--border-subtle); }
+/* A numbered step not started yet: its number in a quiet ring. */
+.setup-row__mark--step.setup-row__mark--idle { border: 1px solid var(--border-default); color: var(--text-secondary); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); font-variant-numeric: tabular-nums; }
 @keyframes setup-spin { to { rotate: 360deg; } }
 .setup-row__about { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .setup-row__name { font: var(--weight-semibold) var(--text-sm) var(--font-sans); color: var(--text-primary); }
 .setup-row__line { font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--text-tertiary); }
 .setup-row__end { display: flex; align-items: center; gap: var(--space-1); }
+/* What a row opens under its about line: a form, a question before a destructive action, a step's body. */
+.setup-row__more { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); }
+.setup-row__more > .settings__text { margin: 0; }
+.setup-row__form { max-width: 420px; }
+.setup-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .setup-row__state { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
 .setup-row__bar { position: relative; display: block; width: 180px; height: 3px; margin-top: 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
 .setup-row__bar > span { position: absolute; inset: 0; border-radius: inherit; background: var(--text-secondary); transform-origin: left center; transition: transform var(--dur-slow) var(--ease-out); }
@@ -75,7 +85,7 @@
 
 /* Settings › Sync on the Mac: setting sync up (SyncConnect.tsx). */
 .sync-setup { display: flex; flex-direction: column; gap: var(--space-4); max-width: 420px; }
-.sync-setup__url { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--text-xs); word-break: break-all; }
+.sync-setup__url { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .sync-setup .unlock__title { font-size: var(--text-lg); }
 .sync-setup__actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
 .sync-setup__actions--start { justify-content: flex-start; }

@@ -167,7 +167,7 @@ describe('SettingsView', () => {
 
   it('on the web, the desktop-only sections say so and offer nothing that cannot work', async () => {
     for (const [section, title, gone] of [
-      ['ai', 'Connect an AI', 'Refresh command'],
+      ['ai', 'AI', 'Refresh command'],
       ['calendars', 'Calendars', 'Add calendar'],
       ['recording', 'Meeting recording', 'Test'],
     ] as const) {
@@ -175,7 +175,7 @@ describe('SettingsView', () => {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
       expect(screen.getByText('Desktop app only')).toBeInTheDocument();
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: `${title === 'Connect an AI' ? 'AI' : title}, desktop app only` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `${title}, desktop app only` })).toBeInTheDocument();
       document.body.innerHTML = '';
     }
   });

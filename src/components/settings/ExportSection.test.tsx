@@ -9,13 +9,17 @@ import { todayIso } from '../../lib/date/day';
 import type { ExportBridge } from '../../lib/export/desktop';
 import { ExportSection } from './ExportSection';
 
-async function renderSection(bridge: ExportBridge) {
+async function renderSection(bridge: ExportBridge, { empty = false } = {}) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
   const store = createWorkspaceStore(repos, pageTypeId);
   await store.getState().loadObjectTypes();
+  if (empty) {
+    render(<WorkspaceProvider store={store}><ExportSection bridge={bridge} /></WorkspaceProvider>);
+    return store;
+  }
   await store.getState().createObjectTitled('Ideas');
   await store.getState().createObjectTitled('Ideas');
   await store.getState().ensureDaily('2026-12-04');
@@ -76,5 +80,12 @@ describe('ExportSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Export…' }));
     expect(await screen.findByText("Couldn't write Page/Ideas.md: No space left on device")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('says there is nothing to export in an empty workspace, with no button and no folder tree', async () => {
+    await renderSection(fakeBridge().bridge, { empty: true });
+    expect(await screen.findByText('Nothing to export yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export…' })).toBeNull();
+    expect(screen.queryByLabelText('Folders the export makes')).toBeNull();
   });
 });

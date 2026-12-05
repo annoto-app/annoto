@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { Check } from '../../lib/icons/ui';
+import { FolderOutput } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { SettingRow } from './SettingRow';
+import { EmptyState } from '../ui/EmptyState';
+import { SettingBar, SettingRow, StatusMark } from './SettingRow';
 import { shortcutLabel } from './keys';
 import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { todayIso } from '../../lib/date/day';
@@ -32,10 +33,6 @@ function useFolders(): { name: string; notes: number }[] {
   }, [objects, types]);
 }
 
-function Mark({ tone }: { tone: 'ok' | 'busy' | 'todo' | 'idle' }): ReactElement {
-  return <span className={`setup-row__mark setup-row__mark--${tone}`} aria-hidden="true">{tone === 'ok' ? <Check /> : tone === 'todo' ? '!' : null}</span>;
-}
-
 /** Settings › Export (issue #32): everything as plain Markdown, in a folder the person chooses. */
 export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridge }): ReactElement {
   const store = useWorkspaceStoreApi();
@@ -62,16 +59,13 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
   let row: ReactNode;
   switch (run.kind) {
     case 'idle':
-      row = <SettingRow lead={<Mark tone="idle" />} name="Export everything" about={`${plural(total, 'object')}, one Markdown file each`}>{exportButton('Export…')}</SettingRow>;
+      row = total
+        ? <SettingRow lead={<StatusMark tone="idle" />} name="Export everything" about={`${plural(total, 'object')}, one Markdown file each`}>{exportButton('Export…')}</SettingRow>
+        : null;
       break;
     case 'running': {
-      const share = run.total ? run.done / run.total : 0;
-      const bar = (
-        <span className="setup-row__bar" role="progressbar" aria-label="Export" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(share * 100)}>
-          <span style={{ transform: `scaleX(${share})` }} />
-        </span>
-      );
-      row = <SettingRow lead={<Mark tone="busy" />} name="Exporting…" about={`${run.done} of ${plural(run.total, 'note')}`} extra={bar}>{exportButton('Exporting…')}</SettingRow>;
+      const bar = <SettingBar label="Export" progress={run.total ? run.done / run.total : 0} />;
+      row = <SettingRow lead={<StatusMark tone="busy" />} name="Exporting…" about={`${run.done} of ${plural(run.total, 'note')}`} extra={bar}>{exportButton('Exporting…')}</SettingRow>;
       break;
     }
     case 'done': {
@@ -83,7 +77,7 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
         </>
       );
       row = (
-        <SettingRow lead={<Mark tone="ok" />} name={`Exported ${plural(notes, 'note')}${files ? ` and ${plural(files, 'file')}` : ''}`} about={about}>
+        <SettingRow lead={<StatusMark tone="ok" />} name={`Exported ${plural(notes, 'note')}${files ? ` and ${plural(files, 'file')}` : ''}`} about={about}>
           <Button variant="secondary" size="sm" onClick={() => void bridge.reveal().catch((e: unknown) => setRun({ kind: 'error', message: exportErrorText(e) }))}>Show folder</Button>
           {exportButton('Export again')}
         </SettingRow>
@@ -91,7 +85,7 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
       break;
     }
     case 'error':
-      row = <SettingRow lead={<Mark tone="todo" />} name="Couldn't export" about={run.message}>{exportButton('Try again')}</SettingRow>;
+      row = <SettingRow lead={<StatusMark tone="todo" />} name="Couldn't export" about={run.message}>{exportButton('Try again')}</SettingRow>;
       break;
   }
 
@@ -99,15 +93,19 @@ export function ExportSection({ bridge = desktopExport }: { bridge?: ExportBridg
     <>
       <h2 className="settings__title">Export</h2>
       <p className="settings__text">Your notes as plain Markdown files. They open in Obsidian or any text editor, and stay yours wherever you take them.</p>
-      <ul className="setup-list">{row}</ul>
-      <h3 className="settings__sub">What you get</h3>
-      <div className="export-tree" aria-label="Folders the export makes">
-        <span className="export-tree__root">{folderName}/</span>
-        {folders.map((f) => (
-          <span key={f.name} className="export-tree__row"><span>{f.name}/</span><span className="export-tree__n">{plural(f.notes, 'note')}</span></span>
-        ))}
-        <span className="export-tree__row"><span>{ATTACHMENTS_FOLDER}/</span><span className="export-tree__n">images and audio</span></span>
-      </div>
+      {row ? <ul className="setup-list">{row}</ul> : <EmptyState framed icon={<FolderOutput />} title="Nothing to export yet" hint="Objects you make become one Markdown file each." />}
+      {total ? (
+        <>
+          <h3 className="settings__sub">What you get</h3>
+          <div className="export-tree" aria-label="Folders the export makes">
+            <span className="export-tree__root">{folderName}/</span>
+            {folders.map((f) => (
+              <span key={f.name} className="export-tree__row"><span>{f.name}/</span><span className="export-tree__n">{plural(f.notes, 'note')}</span></span>
+            ))}
+            <span className="export-tree__row"><span>{ATTACHMENTS_FOLDER}/</span><span className="export-tree__n">images and audio</span></span>
+          </div>
+        </>
+      ) : null}
       <p className="settings__text export-hint">
         Each note keeps its type, tags, dates and properties at the top, links as [[Title]] and to-dos as checkboxes.
         To export one object, choose Export as Markdown in its menu or find it with {shortcutLabel('search')}.

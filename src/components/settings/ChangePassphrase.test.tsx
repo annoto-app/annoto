@@ -17,7 +17,7 @@ function fill(current = 'the current passphrase') {
 describe('ChangePassphrase', () => {
   it('changes the passphrase and says the other devices keep syncing', async () => {
     const change = vi.fn(async () => {});
-    render(<ChangePassphrase change={change} />);
+    render(<ul><ChangePassphrase change={change} /></ul>);
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'Save passphrase' }));
     expect(await screen.findByText(/Passphrase changed/)).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('ChangePassphrase', () => {
     const change = vi.fn<(c: string, n: string) => Promise<void>>()
       .mockRejectedValueOnce(new WrongSecretError())
       .mockRejectedValueOnce(new PassphraseChangedElsewhereError());
-    render(<ChangePassphrase change={change} />);
+    render(<ul><ChangePassphrase change={change} /></ul>);
     fill('wrong one entirely');
     fireEvent.click(screen.getByRole('button', { name: 'Save passphrase' }));
     expect(await screen.findByText('The current passphrase is wrong.')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('ChangePassphrase', () => {
   });
 
   it('a short or mismatched new passphrase cannot be saved', () => {
-    render(<ChangePassphrase change={vi.fn()} />);
+    render(<ul><ChangePassphrase change={vi.fn()} /></ul>);
     fireEvent.click(screen.getByRole('button', { name: 'Change passphrase' }));
     type('Current passphrase', 'the current passphrase');
     type('New passphrase', 'short');

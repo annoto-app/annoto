@@ -1,7 +1,10 @@
 import { useState, type ReactElement } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { CalendarDays, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { Input } from '../ui/Input';
+import { EmptyState } from '../ui/EmptyState';
+import { SettingRow, StatusMark } from '../settings/SettingRow';
 import { useCalendarSelector, useCalendarStoreApi } from '../../stores/CalendarContext';
 import type { CalendarView } from '../../lib/calendar/client';
 import type { CalendarStatus } from '../../lib/db/CalendarRepo';
@@ -19,7 +22,7 @@ function statusText(s: CalendarStatus | undefined, now: Date): string {
 
 function Swatches({ value, onChange }: { value: string; onChange(color: string): void }): ReactElement {
   return (
-    <div className="calendars__swatches" role="group" aria-label="Colour">
+    <div className="calendars__swatches" role="group" aria-labelledby="calendars-colour">
       {TYPE_COLORS.map((c) => (
         <button key={c} type="button" className="calendars__swatch" aria-label={c} aria-pressed={c === value}
           style={{ background: `var(--type-${c}-solid)` }} onClick={() => onChange(c)} />
@@ -46,25 +49,23 @@ function CalendarItem({ cal, status, now }: { cal: CalendarView; status: Calenda
     }
   }
 
+  const dot = <span className="calendars__dot" style={{ background: `var(--type-${cal.color}-solid)` }} />;
+  const name = <>{cal.name} <span className="calendars__host">{cal.host}</span></>;
+  const about = <span className={status?.error ? 'calendars__status--error' : undefined}>{statusText(status, now)}</span>;
+  const change = changing ? (
+    <div className="setup-row__more">
+      <div className="calendars__row">
+        <Input size="sm" type="url" aria-label={`New link for ${cal.name}`} placeholder="https://… or webcal://…" value={link} onChange={(e) => setLink(e.target.value)} />
+        <Button variant="primary" size="sm" disabled={!link.trim()} onClick={() => void saveLink()}>Save link</Button>
+      </div>
+      {error ? <p className="settings__error" role="alert">{error}</p> : null}
+    </div>
+  ) : undefined;
   return (
-    <li className="calendars__item">
-      <span className="calendars__dot" style={{ background: `var(--type-${cal.color}-solid)` }} aria-hidden="true" />
-      <div className="calendars__about">
-        <p className="calendars__name">{cal.name} <span className="calendars__host">{cal.host}</span></p>
-        <p className={status?.error ? 'calendars__status calendars__status--error' : 'calendars__status'}>{statusText(status, now)}</p>
-      </div>
-      <div className="calendars__actions">
-        <Button variant="ghost" size="sm" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>Change link</Button>
-        <Button variant="ghost" size="sm" onClick={() => void store.getState().remove(cal.id)}>Remove</Button>
-      </div>
-      {changing ? (
-        <div className="calendars__change">
-          <input className="calendars__input" type="url" aria-label={`New link for ${cal.name}`} placeholder="https://… or webcal://…" value={link} onChange={(e) => setLink(e.target.value)} />
-          <Button variant="primary" size="sm" disabled={!link.trim()} onClick={() => void saveLink()}>Save link</Button>
-          {error ? <p className="calendars__error" role="alert">{error}</p> : null}
-        </div>
-      ) : null}
-    </li>
+    <SettingRow lead={dot} name={name} about={about} extra={change}>
+      <Button variant="ghost" size="sm" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>Change link</Button>
+      <Button variant="ghost" size="sm" onClick={() => void store.getState().remove(cal.id)}>Remove</Button>
+    </SettingRow>
   );
 }
 
@@ -109,11 +110,11 @@ function AddCalendar({ onDone }: { onDone(): void }): ReactElement {
 
   return (
     <div className="calendars__add">
-      <label className="calendars__label" htmlFor="calendars-link">Calendar link</label>
-      <div className="calendars__row">
-        <input id="calendars-link" className="calendars__input" type="url" placeholder="https://… or webcal://…" value={link}
+      <div className="calendars__row calendars__row--end">
+        <Input size="sm" label="Calendar link" type="url" placeholder="https://… or webcal://…" value={link} autoFocus
           onChange={(e) => { setLink(e.target.value); setFound(null); }} />
-        <Button variant="secondary" size="sm" disabled={!link.trim() || busy} onClick={() => void check()}>Check</Button>
+        <Button variant="secondary" size="sm" disabled={!link.trim() || busy} onClick={() => void check()}>{busy && !found ? 'Checking…' : 'Check'}</Button>
+        {found ? null : <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>}
       </div>
       <ul className="calendars__help">
         <li><b>Google</b> — Settings → your calendar → Integrate calendar → Secret address in iCal format</li>
@@ -122,19 +123,20 @@ function AddCalendar({ onDone }: { onDone(): void }): ReactElement {
       </ul>
       {found ? (
         <div className="calendars__found">
-          <p className="calendars__status">Found {found.count} {found.count === 1 ? 'event' : 'events'}</p>
-          <label className="calendars__label" htmlFor="calendars-name">Name</label>
-          <input id="calendars-name" className="calendars__input" value={name} onChange={(e) => setName(e.target.value)} />
-          <Swatches value={color} onChange={setColor} />
-          <label className="calendars__label" htmlFor="calendars-address">Your address on this calendar</label>
-          <input id="calendars-address" className="calendars__input" type="email" placeholder="Hides the meetings you declined" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <div className="calendars__row">
-            <Button variant="primary" size="sm" disabled={busy} onClick={() => void save()}>Save</Button>
+          <p className="calendars__found-count"><StatusMark tone="ok" />Found {found.count} {found.count === 1 ? 'event' : 'events'}</p>
+          <Input size="sm" label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="an-field">
+            <span className="an-field__label" id="calendars-colour">Colour</span>
+            <Swatches value={color} onChange={setColor} />
+          </div>
+          <Input size="sm" label="Your address on this calendar" type="email" hint="Hides the meetings you declined" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <div className="setup-row__actions">
+            <Button variant="primary" size="sm" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</Button>
             <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
           </div>
         </div>
       ) : null}
-      {error ? <p className="calendars__error" role="alert">{error}</p> : null}
+      {error ? <p className="settings__error" role="alert">{error}</p> : null}
     </div>
   );
 }
@@ -152,21 +154,26 @@ export function CalendarsSettings(): ReactElement {
 
   return (
     <div className="calendars">
-        <div className="calendars__head">
-          <h2 className="settings__title">Calendars</h2>
-          {calendars.length > 0 ? (
-            <IconButton size="sm" label="Refresh calendars" onClick={() => void store.getState().refreshAll()}><RefreshCw /></IconButton>
-          ) : null}
-        </div>
-        <p className="calendars__text">Annoto reads each calendar from its secret link every 15 minutes while it is open, and keeps a copy so your day shows offline. The links stay on this computer.</p>
+      <div className="settings__head">
+        <h2 className="settings__title">Calendars</h2>
         {calendars.length > 0 ? (
-          <ul className="calendars__list">
-            {calendars.map((c) => <CalendarItem key={c.id} cal={c} status={statuses[c.id]} now={now} />)}
-          </ul>
+          <IconButton size="sm" label="Refresh calendars" onClick={() => void store.getState().refreshAll()}><RefreshCw /></IconButton>
         ) : null}
-        {adding ? <AddCalendar onDone={() => setAdding(false)} /> : (
+      </div>
+      <p className="settings__text">Annoto reads each calendar from its secret link every 15 minutes while it is open, and keeps a copy so your day shows offline. The links stay on this computer.</p>
+      {calendars.length === 0 && !adding ? (
+        <EmptyState framed icon={<CalendarDays />} title="No calendars yet" hint="Add one to see your meetings in the Daily note and the Calendar."
+          action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>Add calendar</Button>} />
+      ) : (
+        <ul className="setup-list calendars__list">
+          {calendars.map((c) => <CalendarItem key={c.id} cal={c} status={statuses[c.id]} now={now} />)}
+        </ul>
+      )}
+      {adding ? <AddCalendar onDone={() => setAdding(false)} /> : calendars.length > 0 ? (
+        <div className="settings__actions">
           <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Add calendar</Button>
-        )}
+        </div>
+      ) : null}
     </div>
   );
 }

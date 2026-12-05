@@ -64,7 +64,7 @@ function answer(cmd: string, args: Args): unknown {
     case 'calendars_list': return CALENDARS;
     case 'calendar_fetch': return calendarIcs();
     case 'ai_settings_get': case 'ai_regenerate_tokens':
-      return { endpoint: null, fullToken: 'preview-full-token', feedToken: 'preview-feed-token', refreshCommand: '', intervalMin: 60 };
+      return { endpoint: 'http://127.0.0.1:47821/mcp', fullToken: 'preview-full-token', feedToken: 'preview-feed-token', refreshCommand: '', intervalMin: 60 };
     case 'ai_refresh_status': case 'ai_detect_claude': return null;
     case 'listen_check':
       return { supported: true, model: { state: 'ready' }, summaryModel: { state: 'ready', engine: { name: 'Qwen3.5-4B', bytes: 2_740_937_888, memory: 3_400_000_000, gpu: true, ram: 17_179_869_184, reason: 'gpu' } }, permissions: { mic: 'granted', call: 'askable' } };
