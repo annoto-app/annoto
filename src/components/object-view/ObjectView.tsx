@@ -16,10 +16,9 @@ import { DayStrip } from '../day/DayStrip';
 import { DailyTasks } from '../day/DailyTasks';
 import { TagBar } from './TagBar';
 import { Tabs } from '../ui/Tabs';
-import { MoreMenu } from '../ui/MoreMenu';
+import { ObjectActions } from './ObjectActions';
 import { ViewShell } from '../shell/ViewShell';
 import { TriCheckbox } from '../ui/TriCheckbox';
-import { FileDown, Repeat2 } from 'lucide-react';
 import { useIsWebBuild } from '../../stores/syncController';
 import { useExportObject } from '../export/useExportObject';
 import { CalendarDays, Plus } from '../../lib/icons/ui';
@@ -141,16 +140,10 @@ export function ObjectView({ target }: ObjectViewProps) {
     </span>
   );
   const actions = isDaily ? undefined : (
-    <MoreMenu
-      items={[
-        {
-          id: 'convert',
-          label: 'Convert type',
-          icon: <Repeat2 />,
-          onSelect: () => setConverting(true),
-        },
-        ...(canExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: () => void exportObject(active.id) }] : []),
-      ]}
+    <ObjectActions
+      object={active}
+      onConvert={() => setConverting(true)}
+      onExport={canExport ? () => void exportObject(active.id) : undefined}
     />
   );
 

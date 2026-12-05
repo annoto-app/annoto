@@ -17,7 +17,7 @@ interface Group { title: string; rows: Row[]; about?: Partial<Record<ActionId, s
 function groups(web: boolean): Group[] {
   const mod = isMac() ? '⌘' : 'Ctrl';
   const editor: Row[] = [{ what: 'Insert a block', keys: [['/']] }, { what: 'Link a note', keys: [['[['], ['@']] }, { what: 'Add a date', keys: [['!']] }];
-  const app: Row[] = ['search', 'newObject', 'newTab', 'closeTab', { what: 'Go to tab 1–9', keys: [[mod, '1–9']] }, { what: 'Open a result in a new tab', keys: [[mod, '↵']] }];
+  const app: Row[] = ['search', 'newObject', 'newTab', 'closeTab', 'copyLink', { what: 'Go to tab 1–9', keys: [[mod, '1–9']] }, { what: 'Open a result in a new tab', keys: [[mod, '↵']] }];
   return [
     {
       title: 'App',

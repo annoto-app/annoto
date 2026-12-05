@@ -8,7 +8,9 @@ import { SYNCED_TABLES } from './tables';
 
 /** Columns added to synced tables since the start of the epoch. An additive change (spec §8) lists its columns here;
  *  any other change raises SYNC_EPOCH and starts a new baseline. */
-const ADDED_SINCE_BASELINE: Record<string, string[]> = {};
+const ADDED_SINCE_BASELINE: Record<string, string[]> = {
+  objects: ['favorite_position'],
+};
 
 const TAGS_WITHOUT_COLOR = `CREATE TABLE tags (
   id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at TEXT NOT NULL)`;

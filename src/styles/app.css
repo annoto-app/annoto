@@ -242,6 +242,21 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .sidebar-row > .an-side { padding-right: 32px; }
 .sidebar-row .an-iconbtn { position: absolute; right: 4px; top: 50%; translate: 0 -50%; opacity: 0; }
 .sidebar-row:hover .an-iconbtn, .sidebar-row:focus-within .an-iconbtn { opacity: 1; }
+/* Favorites (#28): the head folds the list like a type row; a row drags to reorder, a line marks where it lands. */
+.app-section__toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }
+.app-section__toggle:hover { color: var(--text-secondary); }
+.app-section__toggle svg { flex: none; margin-right: 7px; transition: transform var(--dur-fast) var(--ease-out); }
+.app-section__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.fav-list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.fav-row.is-dragging { opacity: 0.5; }
+.fav-row.is-drop-before::before, .fav-row.is-drop-after::after { content: ''; position: absolute; left: 8px; right: 8px; height: 2px; border-radius: var(--radius-pill); background: var(--accent); pointer-events: none; }
+.fav-row.is-drop-before::before { top: -1px; }
+.fav-row.is-drop-after::after { bottom: -1px; }
+.fav-row .fav-row__unstar { color: var(--accent); }
+/* "Link copied" beside the actions; the live region stays in place so the next one is announced. */
+.obj-actions__status { display: inline-flex; align-items: center; gap: 4px; font: var(--type-caption); color: var(--text-tertiary); }
+.obj-actions__status[data-ok="false"] { color: var(--status-danger); }
+.obj-actions__msg { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; animation: zero-fade var(--dur-fast) var(--ease-out); }
 .type-picker { position: absolute; }
 .type-editor-color { display: flex; align-items: center; gap: var(--space-2); }
 .type-editor-color-label { font: var(--type-ui); color: var(--text-secondary); }

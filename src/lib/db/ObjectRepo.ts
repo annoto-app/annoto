@@ -10,6 +10,7 @@ export interface ObjectRow {
   inbox: number;
   created_at: string;
   updated_at: string;
+  favorite_position?: number | null;
 }
 
 function escapeLike(s: string): string {
@@ -25,6 +26,7 @@ export function mapRow(r: ObjectRow): AnnotoObject {
     inbox: !!r.inbox,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    favoritePosition: r.favorite_position ?? null,
   };
 }
 
@@ -35,6 +37,8 @@ export interface ObjectRepo {
   create(input: { id?: string; typeId: string; title?: string; inbox?: boolean }): Promise<AnnotoObject>;
   update(id: string, patch: { title?: string; properties?: Record<string, unknown>; typeId?: string; inbox?: boolean }): Promise<AnnotoObject>;
   delete(id: string): Promise<void>;
+  /** Stars (a position) or unstars (null) an object. Not an edit of the object: updated_at stays. */
+  setFavoritePosition(id: string, position: number | null): Promise<void>;
 }
 
 export function createObjectRepo(db: SqlClient): ObjectRepo {
@@ -99,6 +103,9 @@ export function createObjectRepo(db: SqlClient): ObjectRepo {
     },
     async delete(id) {
       await db.execute('DELETE FROM objects WHERE id = ?', [id]);
+    },
+    async setFavoritePosition(id, position) {
+      await db.execute('UPDATE objects SET favorite_position = ? WHERE id = ?', [position, id]);
     },
   };
 }

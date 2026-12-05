@@ -335,6 +335,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   await ensureColumn(db, 'queries', 'match_mode', "TEXT NOT NULL DEFAULT 'all'");
   await ensureColumn(db, 'tags', 'color', 'TEXT');
   await ensureColumn(db, 'objects', 'inbox', 'INTEGER NOT NULL DEFAULT 0');
+  // Favorites (#28): the starred object's place in the sidebar list; NULL = not starred. Nullable, so it syncs additively.
+  await ensureColumn(db, 'objects', 'favorite_position', 'REAL');
   // Earlier builds of the sync branch created sync_rows without it.
   await ensureColumn(db, 'sync_rows', 'ahead', 'INTEGER');
   await migrateFeedKinds(db);

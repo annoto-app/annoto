@@ -8,9 +8,10 @@ export const WikiLink = Node.create({
   selectable: true,
 
   addAttributes() {
+    // Read back from what renderHTML writes, so a pasted link (copy, ⌘L) keeps its target.
     return {
-      targetId: { default: null },
-      label: { default: '' },
+      targetId: { default: null, parseHTML: (el) => el.getAttribute('data-target-id') || null },
+      label: { default: '', parseHTML: (el) => el.textContent ?? '' },
     };
   },
 
