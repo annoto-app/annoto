@@ -28,6 +28,7 @@ import { useDictationSelector, useDictationStoreApi } from '../../stores/Dictati
 import { shortcutLabel } from '../settings/keys';
 import { Kbd } from '../ui/Kbd';
 import { EmptyState } from '../ui/EmptyState';
+import { Scrim } from '../ui/Dialog';
 
 /** ask: Ask your notes, the answer over the notes it came from. */
 export type PaletteView = 'search' | 'create' | 'template' | 'ask';
@@ -334,8 +335,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
 
   const creating = view !== 'search';
   return (
-    <div className="app-overlay" onClick={onClose}>
-      <div className="app-palette" role="dialog" aria-label="Command palette" ref={paletteRef} onClick={(e) => e.stopPropagation()}>
+    <Scrim instant onDismiss={onClose}>
+      <div className="app-palette" role="dialog" aria-label="Command palette" ref={paletteRef}>
         <div className="app-palette__input">
           {creating
             ? <button type="button" className="app-palette__back" aria-label={view === 'template' && picking?.back === 'create' ? 'Back to types' : 'Back to search'} onClick={goBack}><ChevronLeft size={18} /></button>
@@ -377,6 +378,6 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         </div>
         </div>
       </div>
-    </div>
+    </Scrim>
   );
 }

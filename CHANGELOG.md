@@ -56,9 +56,20 @@ All notable changes to Annoto are documented here. Format follows
   four empty sections.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
+- **Every dialog is built the same way.** Convert type, Version history, the shortcut sheet, the
+  Inbox's File as… and Link to…, and Lock this browser share one look: the same backdrop, a title
+  with Close on the right, the actions at the bottom right with the main one last, and three sizes.
+  They open near the top, so one that grows as you fill it in never jumps. Each opens on its first
+  field rather than on Close, and gives focus back to what opened it. Opened with a click, a dialog
+  fades in and settles, and it fades out faster when closed; opened or closed from the keyboard, it
+  appears and goes at once. Convert type shows Convert from the start, greyed out until you pick a
+  type.
 
 ### Fixed
 
+- **Selecting text in a dialog no longer closes it.** Dragging a selection out of the shortcut
+  sheet's search field, or Version history, onto the backdrop closed the dialog; only a click that
+  starts on the backdrop does now. Tab no longer leaves ⌘K past its last result.
 - **Key hints say Ctrl on Windows and Linux.** The Inbox's undo hint, ⌘K's "new tab" hint and the
   formatting buttons over a selection (Bold, Italic, Strikethrough, Code, Highlight) showed ⌘ on every
   computer; they now name this computer's keys. The undo toasts after moving an event in the

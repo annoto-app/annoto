@@ -126,7 +126,7 @@ describe('SyncSection', () => {
     expect(scheduler.syncNow).toHaveBeenCalledTimes(1);
   });
 
-  it('Lock asks for confirmation; Cancel leaves everything as it was', () => {
+  it('Lock asks for confirmation; Cancel leaves everything as it was', async () => {
     const order: string[] = [];
     const scheduler = fakeScheduler({});
     const controller = controllerFor(scheduler, order);
@@ -136,7 +136,7 @@ describe('SyncSection', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Lock this browser?' });
     expect(dialog).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()); // after its fade
     expect(scheduler.stop).not.toHaveBeenCalled();
     expect(order).toEqual([]);
   });

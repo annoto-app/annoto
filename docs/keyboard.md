@@ -4,6 +4,11 @@
 **Reset all shortcuts** puts them back. ⌘/ shows them all in Annoto, with the keys you chose: type
 to find one, Esc closes. ⌘K offers the same sheet: choose **Keyboard shortcuts**, or type `keys`.
 
+Every dialog (Convert type, Version history, the shortcut sheet, the Inbox's File as… and Link to…)
+closes with Esc or a click outside it, and Tab stays inside it until it does. A question that asks
+you to confirm, such as Lock this browser, closes only with Esc or its buttons. A dialog you open or
+close from the keyboard appears and goes at once.
+
 ## Anywhere in Annoto
 
 | Shortcut | Does | Can change |

@@ -1,13 +1,15 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
+// Tab stops only: a control taken out of the Tab order (tabindex="-1", as palette rows the arrows move through) is
+// neither focused on open nor counted as the first or last stop, or Tab would leave the trap past it.
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
   'input:not([disabled])',
   'select:not([disabled])',
   'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
+  '[tabindex]',
+].map((s) => `${s}:not([tabindex="-1"])`).join(',');
 
 interface FocusTrapOptions {
   /** Called when Escape is pressed while focus is inside the container. */
@@ -58,7 +60,8 @@ export function useFocusTrap(
     const focusables = (): HTMLElement[] =>
       Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
 
-    const initial = focusables()[0] ?? node;
+    // A control marked data-no-autofocus (a dialog's Close) is skipped: opening on it would ring it and show its tooltip.
+    const initial = focusables().find((el) => !el.hasAttribute('data-no-autofocus')) ?? node;
     initial.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {

@@ -57,8 +57,9 @@ describe('ConvertTypeDialog', () => {
         <ConvertTypeDialog object={active(store, id)} onClose={onClose} />
       </WorkspaceProvider>,
     );
+    fireEvent.pointerDown(window); // a click, not a key: it fades
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('dialog')).toHaveClass('is-closing');
+    expect(screen.getByRole('dialog').parentElement).toHaveAttribute('data-closing');
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Close' })); // a second request is ignored
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { Dialog, useDialog } from '../ui/Dialog';
 import { ChangePassphrase } from './ChangePassphrase';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { KeysNotClearedError, lockBrowser, type SyncController } from '../../lib/sync/lock';
 import { UPDATE_REQUIRED, VAULT_CHANGED, VAULT_MISSING, type SyncScheduler, type SyncStatus } from '../../lib/sync/scheduler';
 
@@ -175,11 +175,10 @@ function usePendingNow(controller: SyncController): number | null {
 }
 
 function LockDialog({ controller, onCancel }: { controller: SyncController; onCancel(): void }): ReactElement {
-  const card = useRef<HTMLDivElement>(null);
+  const dialog = useDialog(onCancel);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = usePendingNow(controller);
-  useFocusTrap(card, { onEscape: busy ? undefined : onCancel });
 
   const lock = async () => {
     setBusy(true);
@@ -198,19 +197,25 @@ function LockDialog({ controller, onCancel }: { controller: SyncController; onCa
   };
 
   return (
-    <div className="app-overlay sync-lock">
-      <div ref={card} className="sync-lock__card" role="alertdialog" aria-modal="true" aria-labelledby="sync-lock-title" aria-describedby="sync-lock-text">
-        <h2 id="sync-lock-title" className="sync-lock__title">Lock this browser?</h2>
-        <p id="sync-lock-text" className="sync-lock__text">
-          The notes and the vault keys leave this browser.
-          {pending !== null && pending > 0 && ` ${changes(pending)} not synced yet will be lost.`} To open the notes here again, unlock with the passphrase.
-        </p>
-        {error && <p className="sync-lock__error" role="alert">{error}</p>}
-        <div className="sync-lock__actions">
-          <Button variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
+    <Dialog
+      control={dialog}
+      size="sm"
+      role="alertdialog"
+      title="Lock this browser?"
+      aria-describedby="sync-lock-text"
+      dismissible={!busy}
+      footer={
+        <>
+          <Button variant="ghost" disabled={busy} onClick={dialog.close}>Cancel</Button>
           <Button variant="danger" disabled={busy || pending === null} onClick={() => void lock()}>{busy ? 'Locking…' : 'Lock'}</Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p id="sync-lock-text" className="sync-lock__text">
+        The notes and the vault keys leave this browser.
+        {pending !== null && pending > 0 && ` ${changes(pending)} not synced yet will be lost.`} To open the notes here again, unlock with the passphrase.
+      </p>
+      {error && <p className="sync-lock__error" role="alert">{error}</p>}
+    </Dialog>
   );
 }
