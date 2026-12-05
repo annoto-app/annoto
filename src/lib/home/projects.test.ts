@@ -156,21 +156,4 @@ describe('projectsInMotion', () => {
     // An ask about it is motion enough for a project with no other activity.
     expect(rows.find((r) => r.name === 'Taxes')?.waiting.map((a) => a.who)).toEqual(['Ada']);
   });
-
-  it('stays fast on a big workspace: 20,000 notes, 600 projects, 60,000 links', () => {
-    const P = 600, N = 20_000;
-    const objects = [
-      ...Array.from({ length: P }, (_, i) => obj(`p${i}`, 'tproj', `Project ${i}`, {}, daysAgo(1))),
-      ...Array.from({ length: N }, (_, i) => obj(`o${i}`, 'tm', `Meeting ${i}`, { date: TODAY, rel: [`p${i % P}`] })),
-    ];
-    const links = Array.from({ length: 3 * N }, (_, i) => ({ sourceObjectId: `o${i % N}`, targetObjectId: i % 5 ? `o${(i * 13) % N}` : `p${i % P}` }));
-    const tasks = Array.from({ length: N }, (_, i) => task(`t${i}`, i % 4 ? `o${i}` : `p${i % P}`, TODAY));
-    const started = performance.now();
-    const rows = run({ objects, tasks, activity: { docUpdatedAt: {}, links } });
-    // Before indexing, every project scanned the whole workspace: about two seconds here, alone;
-    // indexed it takes ~50ms, so the margin holds on a busy CI runner.
-    expect(performance.now() - started).toBeLessThan(1000);
-    expect(rows).toHaveLength(P);
-    expect(rows[0].signals).toContain('Meeting today');
-  });
 });

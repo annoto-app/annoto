@@ -21,6 +21,7 @@ apply to you.
 | Lint | `npm run lint` |
 | Type-check | `npx tsc -b` (not `tsc -p .`: the root tsconfig only references the others) |
 | Tests | `npm test`, or `npx vitest run <path>` for one file |
+| Timing checks (`*.perf.test.ts`, run alone) | `npm run test:perf` |
 | Rust | `cargo test --manifest-path src-tauri/Cargo.toml` |
 | The interface with sample data | `npx vite`, then `http://localhost:5173/?preview` |
 
@@ -29,6 +30,8 @@ Run lint, type-check and tests before you say a change is done.
 ## Rules
 
 - A fix comes with a test that fails without it.
+- No test depends on how fast the computer is: small fixtures, fake timers, and timing checks in `*.perf.test.ts`
+  (CONTRIBUTING.md has the details). `.ts` tests run without a DOM unless they start with `// @vitest-environment jsdom`.
 - Interface text names no operating system: "this computer", "the desktop app". Annoto runs on macOS, Windows
   and Linux.
 - Everything in the repository is English. Test data is fictional.

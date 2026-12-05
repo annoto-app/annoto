@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ACTIONS, comboOf, defaultKeys, FN, formatCombo, keysFor, matches, resetKeys, setKeys, toAccelerator, validate } from './keymap';
 

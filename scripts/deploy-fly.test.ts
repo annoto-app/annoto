@@ -57,7 +57,9 @@ function run(env: Record<string, string> = {}, args: string[] = ['my-annoto']) {
   return { ...out, calls: readFileSync(log, 'utf8').trim().split('\n') };
 }
 
-describe('deploy-fly.sh', () => {
+// Each case runs the real script: some 25 processes (bash, sed, awk, grep and the stubs), ~0.4 s alone. Starting
+// processes is what a busy computer slows down most, so these get more than the default 5 s.
+describe('deploy-fly.sh', { timeout: 20_000 }, () => {
   it('asks for an app name and touches nothing without one', () => {
     const { status, stderr, calls } = run({}, []);
     expect(status).not.toBe(0);

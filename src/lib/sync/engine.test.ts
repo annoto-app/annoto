@@ -8,10 +8,9 @@ import { OLDEST_EPOCH, SYNC_EPOCH } from './schemaVersion';
 import { encodePk } from './tables';
 import { createFetchTransport, type SyncTransport } from './transport';
 import { TEST_VAULTS, closeTestVaults, type TestVaultKind } from './testVaults';
-import { MAX_PUSH_BYTES, SchemaMismatchError, createSyncEngine, type SyncEngine } from './engine';
+import { SchemaMismatchError, createSyncEngine, type EngineDeps, type SyncEngine } from './engine';
 import { SYNCED_COLUMNS_KEY } from './absorb';
 import { createSyncVault } from './vault';
-import { MAX_BODY_BYTES } from './protocol';
 
 const CHEAP_KDF = { alg: 'argon2id', memoryKiB: 1024, iterations: 1, parallelism: 1 } as const;
 const DOC = JSON.stringify({
@@ -24,15 +23,23 @@ interface Device {
   engine: SyncEngine;
 }
 
-/** Two devices on one fresh vault of `kind`, each pushing and pulling through `wrap(transport)`. */
-const setupOn = (kind: TestVaultKind) => async (wrap: (t: SyncTransport) => SyncTransport = (t) => t) => {
+/** The server's request caps (8 MB a batch, 50 MB a body) scaled down 1024 times: the tests of pushes that need
+ *  several requests seal kilobytes, not megabytes. */
+const SMALL = { batchBytes: 8 * 1024, bodyBytes: 50 * 1024 };
+
+/** Two devices on one fresh vault of `kind`, each pushing and pulling through `wrap(transport)`, their engines made
+ *  with `options`. */
+const setupOn = (kind: TestVaultKind) => async (
+  wrap: (t: SyncTransport) => SyncTransport = (t) => t,
+  options: Pick<EngineDeps, 'pullLimit' | 'pushLimits'> = {},
+) => {
   const { keys, keyring } = await createVaultKeys('correct horse battery staple', CHEAP_KDF);
   const transport = await kind.open();
   await transport.putVault(keyring); // the server takes pushes for a vault only (P2-R24)
   const device = async (deviceId: string): Promise<Device> => {
     const db = createTestClient();
     await runMigrations(db);
-    return { db, engine: createSyncEngine({ db, transport: wrap(transport), keys, deviceId, blobs: true }) };
+    return { db, engine: createSyncEngine({ db, transport: wrap(transport), keys, deviceId, blobs: true, ...options }) };
   };
   return { keys, transport, a: await device('mac'), b: await device('phone') };
 };
@@ -931,17 +938,17 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
         bodies.push(byteLength(JSON.stringify({ device, changes })));
         return t.push(device, changes);
       },
-    }));
-    const data = 'x'.repeat(3 * 1024 * 1024);
+    }), { pushLimits: SMALL });
+    const data = 'x'.repeat((SMALL.batchBytes * 3) / 8);
     for (const id of ['at1', 'at2', 'at3']) await addAttachment(a.db, id, data);
 
     const report = await a.engine.push();
 
     expect(bodies.length).toBeGreaterThanOrEqual(2);
-    expect(Math.max(...bodies)).toBeLessThanOrEqual(MAX_PUSH_BYTES);
+    expect(Math.max(...bodies)).toBeLessThanOrEqual(SMALL.batchBytes);
     expect(report.rejected).toEqual([]);
     expect(transport.entries().filter((e) => e.blob)).toHaveLength(3);
-  }, 30_000);
+  });
 
   it('an attachment over the batch cap goes out in a request of its own', async () => {
     const requests: { rowIds: string[]; bytes: number }[] = [];
@@ -951,8 +958,8 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
         requests.push({ rowIds: changes.map((c) => c.rowId), bytes: byteLength(JSON.stringify({ device, changes })) });
         return t.push(device, changes);
       },
-    }));
-    await addAttachment(a.db, 'big', 'x'.repeat(MAX_PUSH_BYTES));
+    }), { pushLimits: SMALL });
+    await addAttachment(a.db, 'big', 'x'.repeat(SMALL.batchBytes));
     const bigId = await rowIdOf(keys, 'attachments', 'big');
 
     const report = await a.engine.push();
@@ -960,11 +967,11 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     const carrying = requests.filter((r) => r.rowIds.includes(bigId));
     expect(carrying).toHaveLength(1);
     expect(carrying[0].rowIds).toEqual([bigId]);
-    expect(carrying[0].bytes).toBeGreaterThan(MAX_PUSH_BYTES);
+    expect(carrying[0].bytes).toBeGreaterThan(SMALL.batchBytes);
     expect(report.rejected).toEqual([]);
     expect(transport.entries().map((e) => e.rowId)).toContain(bigId);
     expect(await a.db.select("SELECT * FROM sync_dirty WHERE tbl = 'attachments'")).toEqual([]);
-  }, 30_000);
+  });
 
   it('a long poll waiting on the vault answers when another device pushes', async () => {
     if (kind.name !== 'real server') return; // the in-memory transport answers at once, as a server without long polls
@@ -991,8 +998,8 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
   });
 
   it('an attachment over the server body cap is reported and stays dirty', async () => {
-    const { keys, transport, a } = await setup();
-    await addAttachment(a.db, 'huge', 'x'.repeat((MAX_BODY_BYTES * 3) / 4 + 1024));
+    const { keys, transport, a } = await setup(undefined, { pushLimits: SMALL });
+    await addAttachment(a.db, 'huge', 'x'.repeat((SMALL.bodyBytes * 3) / 4 + 1024));
     const hugeId = await rowIdOf(keys, 'attachments', 'huge');
 
     const report = await a.engine.push();
@@ -1000,18 +1007,24 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     expect(report.rejected).toEqual([hugeId]);
     expect(transport.entries().map((e) => e.rowId)).not.toContain(hugeId);
     expect(await a.db.select("SELECT * FROM sync_dirty WHERE tbl = 'attachments'")).toHaveLength(1);
-  }, 60_000);
+  });
 
-  it('many small rows go out in batches the server accepts and come back in pages', async () => {
+  it('many small rows go out in batches under the change cap and come back in pages', async () => {
     const batches: number[] = [];
+    let pages = 0;
+    const limits = { pushLimits: { changes: 5 }, pullLimit: 5 };
     const { a, b } = await setup((t) => ({
       ...t,
       push: (device, changes) => {
         batches.push(changes.length);
         return t.push(device, changes);
       },
-    }));
-    const days = 5001;
+      pull: (...args) => {
+        pages += 1;
+        return t.pull(...args);
+      },
+    }), limits);
+    const days = 4 * limits.pushLimits.changes + 1;
     for (let i = 0; i < days; i++) {
       await a.db.execute("INSERT INTO habit_checkins(day, habit_id, created_at) VALUES (?, 'h1', 't0')", [`d${i}`]);
     }
@@ -1019,11 +1032,12 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     await a.engine.push();
     const report = await b.engine.pull();
 
-    expect(batches.length).toBeGreaterThanOrEqual(2);
-    expect(Math.max(...batches)).toBeLessThanOrEqual(5000);
+    expect(batches.length).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...batches)).toBeLessThanOrEqual(limits.pushLimits.changes);
+    expect(pages).toBeGreaterThanOrEqual(5);
     expect(await b.db.select('SELECT count(*) AS n FROM habit_checkins')).toEqual([{ n: days }]);
     expect(report.unapplied).toEqual([]);
-  }, 30_000);
+  });
 
   it('reports applied rows to onApplied after the cursor moves', async () => {
     const { keys, transport, a } = await setup();

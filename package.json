@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:perf": "vitest run --mode perf",
     "test:watch": "vitest",
     "tauri": "tauri",
     "serve": "node dist-server/serve.js",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { configure, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -37,7 +37,11 @@ async function renderShell() {
   return store;
 }
 
-describe('tabs integration', () => {
+// The whole app shell on real SQLite, opening notes in the editor: ~1 s a test alone, several times that on a busy
+// computer. The waits and the tests get room for it; a hang still fails.
+configure({ asyncUtilTimeout: 5_000 });
+
+describe('tabs integration', { timeout: 15_000 }, () => {
   it('starts with one Home tab showing the Home view', async () => {
     await renderShell();
     expect(tabStrip().getAllByRole('tab')).toHaveLength(1);

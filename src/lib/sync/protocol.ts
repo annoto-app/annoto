@@ -2,6 +2,8 @@
 
 /** The server's request-body cap (413 above it). Attachments travel as base64 in /api/sql params and in pushes. */
 export const MAX_BODY_BYTES = 50 * 1024 * 1024
+/** The most changes one push may carry (400 above it). */
+export const MAX_PUSH_CHANGES = 5000
 /** A pull page holds at most this much base64 ciphertext, and always at least one entry (R16): a page of large
  *  entries must stay far below V8's string limit. */
 export const MAX_PULL_BYTES = 32 * 1024 * 1024

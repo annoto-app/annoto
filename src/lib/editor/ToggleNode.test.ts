@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Editor, getSchema } from '@tiptap/core';
 import { DOMParser as PMDOMParser } from '@tiptap/pm/model';

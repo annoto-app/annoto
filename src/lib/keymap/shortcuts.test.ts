@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ACTIONS, resetKeys, setKeys } from './keymap';
 import { filterSheet, shortcutSheet, type SheetGroup } from './shortcuts';

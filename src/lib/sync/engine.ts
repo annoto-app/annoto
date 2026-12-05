@@ -6,7 +6,7 @@ import { createApplier, type AppliedChange } from './apply';
 import { DELETED_HASH, rowHash, type Row } from './canonical';
 import { rowId, sealRow, toB64, type RowPayload, type VaultKeys } from './crypto';
 import { SchemaMismatchError, isHeld, openPage, type Held, type Incoming } from './incoming';
-import { MAX_BODY_BYTES, type PulledChange, type PushChange, type PushResult } from './protocol';
+import { MAX_BODY_BYTES, MAX_PUSH_CHANGES, type PulledChange, type PushChange, type PushResult } from './protocol';
 import { createResolver } from './resolve';
 import * as rows from './rows';
 import { SYNC_EPOCH } from './schemaVersion';
@@ -18,8 +18,6 @@ export type { AppliedChange };
 
 export const MAX_PUSH_BYTES = 8 * 1024 * 1024;
 export const MAX_STALE_RETRIES = 3;
-/** The server answers 400 to a push with more changes (server/vault.ts MAX_CHANGES). */
-const MAX_PUSH_CHANGES = 5000;
 const PULL_LIMIT = 500;
 /** sync_meta: rowIds a constraint kept out of a pull (R17), cascaded tombstones held for their parent (R18), and
  *  entries from an older epoch or for a table this device does not know (spec §8), fetched again by every pull
@@ -43,6 +41,17 @@ export interface PushReport { pushed: number; merged: number; conflicts: number;
  *  lower epoch, held until they update (spec §8). */
 export interface PullReport { applied: number; damaged: string[]; unapplied: string[]; outdated: string[]; lastRev: number }
 
+/** What one push request may carry. */
+export interface PushLimits {
+  /** Changes per request: the server answers 400 above it. */
+  changes: number;
+  /** Bytes a batch fills up to; one change bigger than this goes in a request of its own. */
+  batchBytes: number;
+  /** Bytes the server takes at all (413 above it): a change bigger than this is reported and stays dirty. */
+  bodyBytes: number;
+}
+export const PUSH_LIMITS: PushLimits = { changes: MAX_PUSH_CHANGES, batchBytes: MAX_PUSH_BYTES, bodyBytes: MAX_BODY_BYTES };
+
 export interface EngineDeps {
   db: SqlClient;
   transport: SyncTransport;
@@ -55,6 +64,9 @@ export interface EngineDeps {
   onApplied?: (changes: AppliedChange[]) => Promise<void>;
   /** Entries asked for per pull page (default PULL_LIMIT); tests use small pages. */
   pullLimit?: number;
+  /** Request caps (default PUSH_LIMITS, what the server takes); tests use small ones, so a push of several requests
+   *  needs kilobytes, not megabytes. */
+  pushLimits?: Partial<PushLimits>;
   /** The build that holds entries (default BUILD_SIGNATURE); tests pass another to act as an updated build. */
   heldSignature?: string;
 }
@@ -124,8 +136,10 @@ export function createSyncEngine({
   blobs,
   onApplied,
   pullLimit = PULL_LIMIT,
+  pushLimits,
   heldSignature = BUILD_SIGNATURE,
 }: EngineDeps): SyncEngine {
+  const limits: PushLimits = { ...PUSH_LIMITS, ...pushLimits };
   async function push({ signal }: RunOptions = {}): Promise<PushReport> {
     const report: PushReport = { pushed: 0, merged: 0, conflicts: 0, rejected: [] };
     const overhead = byteLength(JSON.stringify({ device: deviceId, changes: [] }));
@@ -199,12 +213,12 @@ export function createSyncEngine({
       const change: PushChange = { rowId: id, baseRev: state?.rev ?? 0, ciphertext, blob: t.kind === 'blob' && row !== null };
       const bytes = changeBytes(change);
       // Too big for any request the server takes: reported, and left dirty without one.
-      if (overhead + bytes > MAX_BODY_BYTES) return reject({ t, pk }, id);
-      if (batch.length >= MAX_PUSH_CHANGES || size + 1 + bytes > MAX_PUSH_BYTES) await send();
+      if (overhead + bytes > limits.bodyBytes) return reject({ t, pk }, id);
+      if (batch.length >= limits.changes || size + 1 + bytes > limits.batchBytes) await send();
       size += (batch.length ? 1 : 0) + bytes;
       const base = sent ? baseOf(t, sent) : parent ? (state?.base ?? null) : null;
       batch.push({ t, pk, hash, base, cascaded: !!parent, change });
-      if (size > MAX_PUSH_BYTES) await send(); // over the batch cap on its own: it goes alone
+      if (size > limits.batchBytes) await send(); // over the batch cap on its own: it goes alone
     }
 
     /** Merges the stale rows and sends them again, for at most MAX_STALE_RETRIES rounds (spec §11.2). What a merge

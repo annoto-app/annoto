@@ -1,7 +1,7 @@
 // The sync vault: opaque, end-to-end encrypted rows. It never decrypts anything and never logs request content.
 // One latest entry per row id, compare-and-swap on the row's revision, one keyring JSON.
 import { DatabaseSync, constants } from 'node:sqlite';
-import { MAX_PULL_BYTES, type Keyring, type PullPage, type PulledChange, type PushChange, type PushResult } from '../src/lib/sync/protocol';
+import { MAX_PULL_BYTES, MAX_PUSH_CHANGES, type Keyring, type PullPage, type PulledChange, type PushChange, type PushResult } from '../src/lib/sync/protocol';
 
 export interface VaultStore {
   keyring(): Keyring | null;
@@ -16,7 +16,6 @@ export interface VaultStore {
 }
 
 const MAX_ID = 256;
-const MAX_CHANGES = 5000;
 // Linear check: a grouped `(...)*` pattern recurses per group and overflows the stack on multi-MB strings.
 const BASE64_CHARS = /^[A-Za-z0-9+/]*={0,2}$/;
 const isBase64 = (s: string): boolean => s.length > 0 && s.length % 4 === 0 && BASE64_CHARS.test(s);
@@ -160,7 +159,7 @@ const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function parsePush(body: unknown): { device: string; changes: PushChange[] } | null {
-  if (!isRecord(body) || !isId(body.device) || !Array.isArray(body.changes) || body.changes.length > MAX_CHANGES) return null;
+  if (!isRecord(body) || !isId(body.device) || !Array.isArray(body.changes) || body.changes.length > MAX_PUSH_CHANGES) return null;
   const changes: PushChange[] = [];
   for (const c of body.changes) {
     if (!isRecord(c) || !isId(c.rowId) || !Number.isSafeInteger(c.baseRev) || (c.baseRev as number) < 0) return null;
