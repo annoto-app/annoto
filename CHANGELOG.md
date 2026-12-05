@@ -31,6 +31,9 @@ All notable changes to Annoto are documented here. Format follows
 - **Home, Projects in motion when empty** says why: without a Project type, **Add a Project type**
   makes one (with the Area label that groups Work and Personal); with the type and no project yet,
   **New project** starts one.
+- **Home**: each part of the day's sentence is a link. The meetings and the tasks open today's
+  Daily note, the people waiting move to the first row of Waiting on you, and the project that is
+  behind opens.
 
 ### Fixed
 

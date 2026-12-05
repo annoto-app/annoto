@@ -1,18 +1,23 @@
 import type { ReactElement } from 'react';
 import { isoWeek } from '../../lib/date/day';
+import { emptyDay, joiner, type SummaryPart } from '../../lib/home/summary';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); // same 'Nov 27' as the Day view and due chips
+const HINT: Record<SummaryPart['opens'], string> = { day: "Open today's note", waiting: 'Go to Waiting on you' };
 
 interface Props {
   today: string;
-  summary: string;
-  /** The project most behind, e.g. "Orion Pro 8 overdue"; null when none is. */
-  alert: string | null;
+  parts: SummaryPart[];
+  /** False where calendars are not read (the web app): an empty day then says nothing about meetings. */
+  calendars: boolean;
+  /** The project most behind, e.g. "Orion Pro 8 overdue"; `onOpen` null when it is not an Annoto object. */
+  alert: { text: string; onOpen: (() => void) | null } | null;
+  onOpen(to: SummaryPart['opens']): void;
 }
 
-/** Top of the Home: "Monday Oct 19 · week 43", then the day in one sentence. */
-export function BriefingHeader({ today, summary, alert }: Props): ReactElement {
+/** Top of the Home: "Monday Oct 19 · week 43", then the day in one sentence whose parts lead to where they are listed. */
+export function BriefingHeader({ today, parts, calendars, alert, onOpen }: Props): ReactElement {
   const date = new Date(`${today}T00:00:00Z`);
   return (
     <header className="home-head">
@@ -21,8 +26,25 @@ export function BriefingHeader({ today, summary, alert }: Props): ReactElement {
         <span className="home-eyebrow">week {isoWeek(today)}</span>
       </div>
       <p className="home-summary">
-        <span>{summary}</span>
-        {alert ? <> · <span className="home-summary__alert">{alert}</span></> : null}
+        {parts.length === 0 ? emptyDay(calendars) : (
+          <>
+            {parts.map((part, i) => (
+              <span key={part.text}>
+                {joiner(i, parts.length)}
+                <button type="button" className="home-textlink" title={HINT[part.opens]} onClick={() => onOpen(part.opens)}>{part.text}</button>
+              </span>
+            ))}
+            .
+          </>
+        )}
+        {alert ? (
+          <>
+            {' · '}
+            {alert.onOpen
+              ? <button type="button" className="home-textlink home-summary__alert" title="Open the project" onClick={alert.onOpen}>{alert.text}</button>
+              : <span className="home-summary__alert">{alert.text}</span>}
+          </>
+        ) : null}
       </p>
     </header>
   );

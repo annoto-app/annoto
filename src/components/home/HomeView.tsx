@@ -9,7 +9,7 @@ import { attachedNotes } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
 import { ViewShell } from '../shell/ViewShell';
 import { todayIso } from '../../lib/date/day';
-import { homeSummary } from '../../lib/home/summary';
+import { summaryParts, type SummaryPart } from '../../lib/home/summary';
 import { useIsWebBuild } from '../../stores/syncController';
 import { todayAgenda } from '../../lib/home/agenda';
 import { todayTasks } from '../../lib/home/todayTasks';
@@ -58,20 +58,27 @@ export function HomeView() {
   const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, dailyNoteTypeId, today, now });
   const behind = projects.reduce<(typeof projects)[number] | null>((top, p) => (p.overdue > (top?.overdue ?? 0) ? p : top), null);
   const web = useIsWebBuild();
-  const summary = homeSummary({
+  const parts = summaryParts({
     events: agenda.length,
     meetings: calendar.meetings.length,
     nextAt: next ? next.time.slice(0, 5) : null,
     tasks: todays.length,
     overdue: todays.filter((t) => t.overdue).length,
     people: waitingRows(items, now).length,
-    calendars: !web,
   });
+  // Meetings and tasks are listed in today's note; people in Waiting on you, where focus goes to the first row.
+  const openPart = (to: SummaryPart['opens']) => {
+    if (to === 'day') return openTarget({ kind: 'day', date: today });
+    const heading = document.getElementById('home-waiting');
+    (heading?.closest('section')?.querySelector<HTMLElement>('.home-person__main') ?? heading)?.focus();
+  };
+  const behindId = behind?.objectId ?? null;
+  const alert = behind ? { text: `${behind.name} ${behind.overdue} overdue`, onOpen: behindId ? () => openTarget({ kind: 'object', objectId: behindId }) : null } : null;
 
   return (
     <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
       <div className="home">
-        <BriefingHeader today={today} summary={summary} alert={behind ? `${behind.name} ${behind.overdue} overdue` : null} />
+        <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} onOpen={openPart} />
         <WaitingSection openExternal={openExternal} onConnect={openConnect} />
         <ProjectsSection rows={projects} openExternal={openExternal} />
       </div>

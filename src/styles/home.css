@@ -10,7 +10,8 @@
 .home-date { margin: 0; font: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
 .home-date__d { color: var(--text-tertiary); font-weight: var(--weight-medium); }
 .home-summary { margin: var(--space-1) 0 0; font: var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
-.home-summary__alert { color: var(--status-danger); font-weight: var(--weight-semibold); }
+/* Each part of the sentence leads to where it is listed (.home-textlink); the late project stays red. */
+.home-summary .home-summary__alert, .home-summary .home-summary__alert:hover { color: var(--status-danger); font-weight: var(--weight-semibold); }
 
 /* Sections */
 /* Rows keep their text on the title's edge; hover fills hang into the gutter */

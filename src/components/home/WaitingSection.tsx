@@ -242,7 +242,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   return (
     <section className="home-sec" aria-labelledby="home-waiting">
       <div className="home-sec__h">
-        <h2 id="home-waiting" className="home-sec__title">
+        <h2 id="home-waiting" className="home-sec__title" tabIndex={-1}>
           Waiting on you{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
         </h2>
         {/* Never synced: the empty card below carries the one call to action, so no second set up here. */}
