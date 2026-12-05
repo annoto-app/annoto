@@ -22,7 +22,25 @@ function taskIds(node: ProseMirrorJSON): string[] {
   return [...own, ...(node.content ?? []).flatMap(taskIds)];
 }
 
+const table = (...rows: string[][]): ProseMirrorJSON => ({
+  type: 'table',
+  content: rows.map((cells, r) => ({ type: 'tableRow', content: cells.map((t) => ({ type: r ? 'tableCell' : 'tableHeader', content: [p(t)] })) })),
+});
+
 describe('mergeDoc', () => {
+  it('keeps a table whole while the other device edits around it', () => {
+    const base = doc(h('Team'), table(['Name', 'Role'], ['Ada', 'Lead']));
+    const local = doc(h('Team'), table(['Name', 'Role'], ['Ada', 'Lead'], ['Grace', 'Engineer']));
+    const remote = doc(h('Team'), table(['Name', 'Role'], ['Ada', 'Lead']), p('phone'));
+    expect(mergeDoc(base, local, remote)).toEqual({ doc: doc(h('Team'), table(['Name', 'Role'], ['Ada', 'Lead'], ['Grace', 'Engineer']), p('phone')), conflict: false });
+  });
+
+  it('keeps the local table as a copy when both devices changed it', () => {
+    const base = doc(table(['Name'], ['Ada']));
+    const r = mergeDoc(base, doc(table(['Name'], ['Ada L.'])), doc(table(['Name'], ['Ada Lovelace'])));
+    expect(r.conflict).toBe(true);
+  });
+
   it("keeps both sides' additions to a daily", () => {
     const r = mergeDoc(doc(h('Notes')), doc(h('Notes'), p('mac')), doc(h('Notes'), p('phone')));
     expect(r).toEqual({ doc: doc(h('Notes'), p('mac'), p('phone')), conflict: false });

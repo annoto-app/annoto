@@ -299,3 +299,25 @@
   padding-inline: 4px; margin-inline-start: -4px; border-radius: var(--radius-sm); transition: background var(--dur-fast) var(--ease-standard); }
 :is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url):hover { background: var(--surface-hover); }
 :is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url):focus { outline: none; background: var(--surface-sunken); }
+
+/* ---------- tables ----------
+   Note text in a grid: hairlines inside, one rounded edge outside, a tinted header row.
+   Columns share the width until one is dragged (prosemirror-tables' resize handle). */
+.doc-editor .ProseMirror .tableWrapper { margin: 4px 0 18px; overflow-x: auto; }
+.doc-editor .ProseMirror table { width: 100%; table-layout: fixed; margin: 0; overflow: hidden;
+  border-collapse: separate; border-spacing: 0; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+.doc-editor .ProseMirror :is(td, th) { position: relative; box-sizing: border-box; min-width: 1em; padding: 6px 10px; vertical-align: top; text-align: left;
+  line-height: var(--leading-normal); border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.doc-editor .ProseMirror tr > :last-child { border-right: 0; }
+.doc-editor .ProseMirror tr:last-child > :is(td, th) { border-bottom: 0; }
+.doc-editor .ProseMirror th { font-weight: var(--weight-semibold); background: var(--surface-hover); }
+.doc-editor .ProseMirror :is(td, th) > p { margin: 0; }
+.doc-editor .ProseMirror :is(td, th) > p + p { margin-top: 4px; }
+.doc-editor .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--surface-selected); }
+.doc-editor .ProseMirror .column-resize-handle { position: absolute; top: 0; bottom: -1px; right: -2px; z-index: 3; width: 3px; pointer-events: none; background: var(--accent); }
+.doc-editor .ProseMirror.resize-cursor { cursor: col-resize; }
+/* the table's bar: the block bar's pill under the table's right end, with room for its menu to drop below */
+.table-bar { transform: translate(-100%, 6px); clip-path: none; animation: block-bar-in var(--dur-fast) var(--ease-out) both; }
+.table-bar svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.table-bar .an-iconbtn { --_s: 30px; border-radius: var(--radius-pill); }
+@media (prefers-reduced-motion: reduce) { .table-bar { animation: none; } }

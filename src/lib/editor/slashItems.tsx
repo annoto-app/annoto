@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pilcrow, Heading1, Heading2, Heading3, ListOrdered, ListChecks, ArrowUpRight, LayoutTemplate, ListChecks as ChecklistIcon, AtSign, Scale, Droplet, Mic, AudioLines } from 'lucide-react';
-import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Image as ImageIcon } from '../icons/ui';
+import {
+  Pilcrow, Heading1, Heading2, Heading3, ListOrdered, ListChecks, ArrowUpRight, LayoutTemplate, ListChecks as ChecklistIcon, AtSign, Scale, Droplet, Mic, AudioLines,
+  BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart, BetweenVerticalEnd, PanelTop,
+} from 'lucide-react';
+import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Image as ImageIcon, Table as TableIcon, Trash2 } from '../icons/ui';
+import { formatCombo, isMac } from '../keymap/keymap';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import type { Selection } from '@tiptap/pm/state';
 import type { ObjectTemplate } from '../../types/domain';
@@ -58,11 +62,12 @@ export type SlashEntry = SlashItem | SlashGroup;
 
 export const isSlashGroup = (e: SlashEntry): e is SlashGroup => 'children' in e;
 
-/** What the menu depends on besides the query: the doc type's templates and
- *  whether the caret sits in a to-do (for "Promote to object"). */
+/** What the menu depends on besides the query: the doc type's templates,
+ *  whether the caret sits in a to-do (for "Promote to object") and in a table (no table in a table). */
 export interface SlashContext {
   templates: SlashItem[];
   inTodo: boolean;
+  inTable?: boolean;
 }
 
 const insertBlock = (kind: keyof typeof NEW_BLOCK) => (editor: Editor) =>
@@ -99,6 +104,24 @@ export const SLASH_ITEMS: SlashItem[] = [
     (e) => e.chain().focus().insertContent({ type: 'objectEmbed', attrs: { objectId: null } }).run(), undefined, ['embed', 'card']),
   item('queryEmbed', 'Collection view', <Search size={ICON} />,
     (e) => e.chain().focus().insertContent({ type: 'queryEmbed', attrs: { queryId: null } }).run(), undefined, ['query', 'collection', 'view', 'list']),
+];
+
+/** A 3 × 3 table with a header row, the caret in its first cell. */
+const TABLE: SlashItem = item('table', 'Table', <TableIcon size={ICON} />,
+  (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), undefined, ['grid', 'spreadsheet', 'columns', 'rows', '|']);
+
+const combo = (keys: string) => formatCombo(keys, isMac());
+
+/** What can be done to the table at the caret: offered in the slash menu there and in the table's bar. */
+export const TABLE_SLASH_ITEMS: SlashItem[] = [
+  kind('table:rowAbove', 'Row above', <BetweenHorizontalStart size={ICON} />, (c) => c.addRowBefore(), combo('Mod+Alt+ArrowUp'), ['add row', 'insert row']),
+  kind('table:rowBelow', 'Row below', <BetweenHorizontalEnd size={ICON} />, (c) => c.addRowAfter(), combo('Mod+Alt+ArrowDown'), ['add row', 'insert row']),
+  kind('table:colLeft', 'Column left', <BetweenVerticalStart size={ICON} />, (c) => c.addColumnBefore(), combo('Mod+Alt+ArrowLeft'), ['add column', 'insert column']),
+  kind('table:colRight', 'Column right', <BetweenVerticalEnd size={ICON} />, (c) => c.addColumnAfter(), combo('Mod+Alt+ArrowRight'), ['add column', 'insert column']),
+  kind('table:header', 'Header row', <PanelTop size={ICON} />, (c) => c.toggleHeaderRow(), undefined, ['heading row', 'title row']),
+  kind('table:deleteRow', 'Delete row', <Trash2 size={ICON} />, (c) => c.deleteRow(), undefined, ['remove row']),
+  kind('table:deleteColumn', 'Delete column', <Trash2 size={ICON} />, (c) => c.deleteColumn(), undefined, ['remove column']),
+  kind('table:delete', 'Delete table', <Trash2 size={ICON} />, (c) => c.deleteTable(), undefined, ['remove table']),
 ];
 
 /** Media blocks: the view picks / records the file after insertion. */
@@ -148,10 +171,11 @@ export function slashMenu(ctx: SlashContext): SlashEntry[] {
     { key: 'group:heading', label: 'Heading', icon: <Heading size={ICON} />, children: ['heading1', 'heading2', 'heading3'].map(byKey) },
     { key: 'group:list', label: 'List', icon: <List size={ICON} />, children: ['bulletList', 'orderedList', 'taskList'].map(byKey) },
     { key: 'group:block', label: 'Block', icon: <LayoutGrid size={ICON} />,
-      children: [...MEDIA_SLASH_ITEMS, ...BLOCK_SLASH_ITEMS, ...['blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
+      children: [...MEDIA_SLASH_ITEMS, ...(ctx.inTable ? [] : [TABLE]), ...BLOCK_SLASH_ITEMS, ...['blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
     LINK_OBJECT,
     { key: 'group:template', label: 'Template', icon: <LayoutTemplate size={ICON} />, children: ctx.templates },
     ...(ctx.inTodo ? [PROMOTE_TODO] : []),
+    ...(ctx.inTable ? [{ key: 'group:table', label: 'Table', icon: <TableIcon size={ICON} />, children: TABLE_SLASH_ITEMS }] : []),
   ];
   return entries.filter((e) => !isSlashGroup(e) || e.children.length > 0);
 }

@@ -19,6 +19,11 @@ All notable changes to Annoto are documented here. Format follows
 - **Back and forward**: each tab remembers where it has been. The arrows left of the tabs, ⌘[ and
   ⌘] (Ctrl on Windows and Linux, changeable in Settings › Keyboard) or the mouse's side buttons go
   back and forward, so following a link no longer loses the note you came from.
+- **Tables** in every note: choose Table in the `/` menu or type `| Name | Role |` and press ↵.
+  Tab moves between cells and adds a row at the end; ⌘⌥ and an arrow adds a row or column; a bar
+  under the table and the `/` menu add and delete rows and columns and turn the header row on or
+  off. Columns can be dragged wider. Tables pasted from a web page or a document stay tables, sync
+  like the rest of the note, and export as Markdown tables.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,

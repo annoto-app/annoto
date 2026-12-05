@@ -10,6 +10,7 @@ import { createDateSuggestion } from './DateSuggestion';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
 import { BlockToolbar } from './BlockToolbar';
 import { NoteOutline } from './NoteOutline';
+import { TableBar } from './TableBar';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 
 const DEBOUNCE_MS = 300;
@@ -209,6 +210,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}
       {editor && outline && <NoteOutline editor={editor} container={wrapRef} />}
+      {editor && <TableBar editor={editor} container={wrapRef} />}
     </div>
   );
 }

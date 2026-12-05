@@ -61,6 +61,28 @@ describe('slashMenu (top level, empty query)', () => {
     expect(searchSlash('photo', ctx).map((i) => i.key)).toContain('image');
     expect(searchSlash('voice', ctx).map((i) => i.key)).toContain('audioNote');
   });
+
+  it('offers a table under Block, found as /table or /grid, never inside a table', () => {
+    const keys = (c: typeof ctx & { inTable?: boolean }) => {
+      const block = slashMenu(c).find((e) => e.key === 'group:block');
+      return block && isSlashGroup(block) ? block.children.map((i) => i.key) : [];
+    };
+    expect(keys(ctx)).toContain('table');
+    expect(searchSlash('table', ctx)[0].key).toBe('table');
+    expect(searchSlash('grid', ctx).map((i) => i.key)).toContain('table');
+    expect(keys({ ...ctx, inTable: true })).not.toContain('table');
+    expect(searchSlash('table', { ...ctx, inTable: true }).map((i) => i.key)).not.toContain('table');
+  });
+
+  it('offers row, column and header actions only inside a table', () => {
+    expect(slashMenu(ctx).map((e) => e.key)).not.toContain('group:table');
+    const group = slashMenu({ ...ctx, inTable: true }).find((e) => e.key === 'group:table');
+    expect(group && isSlashGroup(group) ? group.children.map((c) => c.key) : []).toEqual([
+      'table:rowAbove', 'table:rowBelow', 'table:colLeft', 'table:colRight', 'table:header', 'table:deleteRow', 'table:deleteColumn', 'table:delete',
+    ]);
+    expect(searchSlash('add row', { ...ctx, inTable: true }).map((i) => i.key)).toEqual(['table:rowAbove', 'table:rowBelow']);
+    expect(searchSlash('row below', ctx)).toHaveLength(0);
+  });
 });
 
 describe('searchSlash (typed query)', () => {

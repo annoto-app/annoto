@@ -36,9 +36,21 @@
 | `>` | Quote |
 | ```` ``` ```` | Code block |
 | `---` | Divider |
+| `\| a \| b \|` then ↵ | Table, with that header row |
 | ⌥↑ / ⌥↓ | Move the block up or down |
 | ⌘D | Duplicate the block |
 | Esc | Select the block |
+
+## Tables
+
+| Shortcut | Does |
+| -------- | ---- |
+| Tab / ⇧Tab | Next or previous cell; Tab in the last cell adds a row |
+| ⌘⌥↑ / ⌘⌥↓ | Add a row above or below |
+| ⌘⌥← / ⌘⌥→ | Add a column left or right |
+| ⇧ and an arrow | Select cells; ⌫ on whole rows or columns deletes them |
+
+See [Tables](objects.md#tables).
 
 ## Home
 

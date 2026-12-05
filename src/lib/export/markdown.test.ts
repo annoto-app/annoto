@@ -166,6 +166,66 @@ describe('docToMarkdown', () => {
       .toBe('[[Target o2]]\n\n*Collection: Reading list*');
   });
 
+  describe('tables', () => {
+    const cell = (type: string, attrs: Record<string, unknown> | undefined, ...content: ProseMirrorJSON[]): ProseMirrorJSON =>
+      ({ type, ...(attrs ? { attrs } : {}), content: content.length ? content : [p()] });
+    const th = (text: string, attrs?: Record<string, unknown>) => cell('tableHeader', attrs, p(t(text)));
+    const td = (text: string, attrs?: Record<string, unknown>) => cell('tableCell', attrs, p(t(text)));
+    const tr = (...cells: ProseMirrorJSON[]): ProseMirrorJSON => ({ type: 'tableRow', content: cells });
+    const table = (...rows: ProseMirrorJSON[]): ProseMirrorJSON => ({ type: 'table', content: rows });
+
+    it('writes a GitHub-flavoured table: header, delimiter row, body', () => {
+      expect(md(p(t('Team')), table(tr(th('Name'), th('Role')), tr(td('Ada'), td('Engineer')), tr(td('Grace'), td(''))), p(t('End'))))
+        .toBe('Team\n\n| Name | Role |\n| --- | --- |\n| Ada | Engineer |\n| Grace |  |\n\nEnd');
+    });
+
+    it('keeps marks and links in cells, escapes pipes, and joins a cell\'s lines with <br>', () => {
+      const linked = cell('tableCell', undefined, p({ type: 'wikilink', attrs: { targetId: 'o1', label: 'x' } }, t(' a|b', 'bold')));
+      const lines = cell('tableCell', undefined, p(t('one'), { type: 'hardBreak' }, t('two')), p(t('three')));
+      expect(md(table(tr(th('A'), th('B')), tr(linked, lines))))
+        .toBe('| A | B |\n| --- | --- |\n| [[Target o1]] **a\\|b** | one<br>two<br>three |');
+    });
+
+    it('escapes every pipe so it never splits the row, backslashes before it included', () => {
+      const cells = [td('a\\|b'), cell('tableCell', undefined, p(t('x|y', 'code'))), cell('tableCell', undefined, p(t('x\\|y', 'code')))];
+      // GFM splits a row at a pipe after an even run of backslashes: text has its backslashes doubled, so one more;
+      // code is raw, and a pipe after one backslash there is already escaped.
+      expect(md(table(tr(th('A'), th('B'), th('C')), tr(...cells))).split('\n')[2]).toBe('| a\\\\\\|b | `x\\|y` | `x\\|y` |');
+    });
+
+    it('writes a list in a cell as its lines', () => {
+      const listed = cell('tableCell', undefined, { type: 'bulletList', content: [li(p(t('Ada'))), li(p(t('Grace')))] });
+      expect(md(table(tr(th('Who')), tr(listed)))).toBe('| Who |\n| --- |\n| - Ada<br>- Grace |');
+    });
+
+    it('keeps a backslash that ends a line in a cell', () => {
+      const broken = cell('tableCell', undefined, p(t('C:\\'), { type: 'hardBreak' }, t('x')));
+      const listed = cell('tableCell', undefined, { type: 'bulletList', content: [li(p(t('D:\\'))), li(p(t('y')))] });
+      expect(md(table(tr(th('A'), th('B')), tr(broken, listed))).split('\n')[2]).toBe('| C:\\\\<br>x | - D:\\\\<br>- y |');
+    });
+
+    it('writes column alignment in the delimiter row', () => {
+      expect(md(table(tr(th('L', { align: 'left' }), th('C', { align: 'center' }), th('R', { align: 'right' }), th('N')), tr(td('1'), td('2'), td('3'), td('4')))))
+        .toBe('| L | C | R | N |\n| :--- | :---: | ---: | --- |\n| 1 | 2 | 3 | 4 |');
+    });
+
+    it('uses the first row as the header when the table has none', () => {
+      expect(md(table(tr(td('a'), td('b')), tr(td('c'), td('d'))))).toBe('| a | b |\n| --- | --- |\n| c | d |');
+    });
+
+    it('spreads merged cells into empty ones and pads short rows', () => {
+      expect(md(table(
+        tr(th('Wide', { colspan: 2 }), th('C')),
+        tr(td('Tall', { rowspan: 2 }), td('b'), td('c')),
+        tr(td('e')),
+      ))).toBe('| Wide |  | C |\n| --- | --- | --- |\n| Tall | b | c |\n|  | e |  |');
+    });
+
+    it('skips a table without rows', () => {
+      expect(md(table(), p(t('after')))).toBe('after');
+    });
+  });
+
   it('keeps the words of unknown nodes and drops unknown atoms', () => {
     expect(md({ type: 'callout', content: [p(t('inside'))] }, { type: 'mystery' }, p(t('a'), { type: 'sparkle' }, t('b')))).toBe('inside\n\nab');
   });
