@@ -165,6 +165,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Fixed
 
+- **Digits type in the Inbox's Link to… filter.** A digit picked the note on that row instead of
+  going into the filter, so a note with a number in its title couldn't be found by it. ⌘1 to ⌘9
+  (Ctrl on Windows and Linux) pick a row now, as the rows' hints say, and no longer switch tabs
+  behind the dialog. In File as…, which has no filter, 1 to 9 still pick.
 - **Selecting text in a dialog no longer closes it.** Dragging a selection out of the shortcut
   sheet's search field, or Version history, onto the backdrop closed the dialog; only a click that
   starts on the backdrop does now. Tab no longer leaves ⌘K past its last result.

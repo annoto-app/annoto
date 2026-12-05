@@ -10,7 +10,8 @@ import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { Dialog, useDialog } from '../ui/Dialog';
 import { objectLabel } from '../../lib/objectLabel';
-import { comboOf, keysFor } from '../../lib/keymap/keymap';
+import { comboOf, formatCombo, isMac, keysFor } from '../../lib/keymap/keymap';
+import { isTyping } from '../../lib/keymap/isTyping';
 import { shortcutLabel } from '../settings/keys';
 import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
 import { Kbd } from '../ui/Kbd';
@@ -33,7 +34,12 @@ interface IbxPickerProps {
   filterInput?: React.ReactNode;
 }
 
+/** ⌘ on a Mac, Ctrl elsewhere: the modifier that picks a row by number while the filter has the cursor. */
+const withMod = (e: KeyboardEvent): boolean => (isMac() ? e.metaKey : e.ctrlKey);
+
 function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerProps): React.ReactElement {
+  // With a filter field, digits type there, so a row's number is picked with ⌘ (Ctrl): its hint says so.
+  const numberHint = (n: number) => (filterInput ? formatCombo(`Mod+Digit${n}`, isMac()) : String(n));
   const [active, setActive] = useState(0);
   const dialog = useDialog(onClose);
   const { closing, close } = dialog;
@@ -42,6 +48,7 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
   useEffect(() => {
     if (closing) return;
     const h = (e: KeyboardEvent) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
       // Enter on Close (reached with Tab) presses Close, not the chosen row.
       if (e.key === 'Enter' && (e.target as Element | null)?.closest?.('.an-dialog__head button')) return;
       if (e.key === 'ArrowDown') {
@@ -56,8 +63,12 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
       } else if (e.key === 'Escape') {
         e.stopPropagation();
         close();
-      } else if (/^[1-9]$/.test(e.key)) {
-        const i = Number(e.key) - 1;
+      } else if (digit && !e.altKey && !e.shiftKey && (withMod(e) || !isTyping(e.target))) {
+        // A plain digit picks only outside a text field: in the link filter it types. ⌘1–9 picks anywhere,
+        // and stops here so the tabs behind the dialog don't switch.
+        e.preventDefault();
+        e.stopPropagation();
+        const i = Number(digit) - 1;
         if (options[i]) pick(options[i]);
       }
     };
@@ -103,7 +114,7 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
               {o.icon}
             </span>
             <span className="app-palette__t">{o.label}</span>
-            {i < 9 && <Kbd size="sm">{i + 1}</Kbd>}
+            {i < 9 && <Kbd size="sm">{numberHint(i + 1)}</Kbd>}
           </button>
         ))}
         {options.length === 0 && (
