@@ -79,4 +79,11 @@ describe('RelationRepo', () => {
     await db.execute('DELETE FROM objects WHERE id = ?', [src.id]);
     expect(await relations.findIncoming(a.id)).toHaveLength(0);
   });
+  it('an edge to a deleted object is skipped, not a foreign key error', async () => {
+    const { db, relations, src, a, b } = await setup();
+    await db.execute('DELETE FROM objects WHERE id = ?', [a.id]); // its id stays in the property that named it
+    await relations.syncForObject({ sourceObjectId: src.id, edges: [{ sourcePropertyId: 'p1', targetId: a.id }, { sourcePropertyId: 'p1', targetId: b.id }] });
+    expect((await relations.findIncoming(b.id)).map((r) => r.sourceObjectId)).toEqual([src.id]);
+    expect(await db.select('SELECT * FROM relations WHERE target_object_id = ?', [a.id])).toEqual([]);
+  });
 });
