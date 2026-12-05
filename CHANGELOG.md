@@ -15,6 +15,9 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Shortcut sheet**: ⌘/ (Ctrl+/ on Windows and Linux) shows every shortcut, grouped as in the
+  keyboard guide, with the keys you chose in Settings › Keyboard. Type to find one; Esc closes.
+  Its own key can be changed in Settings › Keyboard too.
 - **Repeating to-dos**: in a to-do, `!` offers every day, weekday, week or month, or reads a rule
   you type, such as `!every Monday`, `!every 2 weeks` or `!every month on the 15th`. Checking it
   adds the next one below, due on the next date, and keeps the done one; unchecking or ⌘Z takes it
