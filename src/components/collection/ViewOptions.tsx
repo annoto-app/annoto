@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Trash2 } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 
 export interface ViewOptionsProps {
   name: string;
@@ -18,8 +19,8 @@ export interface ViewOptionsProps {
 export function ViewOptions({ name, index, total, onRename, onMove, onDelete, close }: ViewOptionsProps): React.ReactElement {
   return (
     <div className="cv-vopts">
-      <input
-        className="cv-settings__in"
+      <Input
+        size="sm"
         aria-label="View name"
         defaultValue={name}
         // Commit live, not on blur — closing the popover would otherwise drop the edit.

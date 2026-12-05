@@ -4,6 +4,8 @@ import { useNav } from '../../stores/NavContext';
 import { useViewData } from '../../stores/useViewData';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
 import { EmptyState } from '../ui/EmptyState';
 import { MoreMenu } from '../ui/MoreMenu';
 import { asTypeColor } from '../../lib/typeColor';
@@ -101,8 +103,8 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
             <div className="cv-settings">
               <label className="cv-settings__row">
                 <span className="cv-settings__k">Name</span>
-                <input
-                  className="cv-settings__in"
+                <Input
+                  size="sm"
                   aria-label="Tag name"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -169,8 +171,8 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
           <div className="tag-merge-row">
             <label>
               Merge into
-              <select
-                className="an-field"
+              <Select
+                size="sm"
                 value={mergeTarget}
                 onChange={(e) => setMergeTarget(e.target.value)}
               >
@@ -180,7 +182,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <Button
               size="sm"

@@ -1,6 +1,8 @@
 import type { PropertyDef, PropertyKind, ObjectType } from '../../types/domain';
 import { PROPERTY_KINDS, parseChoices, serializeChoices } from '../../lib/types/propertyKinds';
 import { IconButton } from '../ui/IconButton';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
 import { X } from '../../lib/icons/ui';
 
 interface Props {
@@ -13,14 +15,14 @@ interface Props {
 export function PropertyDefRow({ def, onChange, onRemove, objectTypes }: Props) {
   return (
     <div className="property-def-row">
-      <input
-        className="an-field"
+      <Input
+        size="sm"
         aria-label="Property name"
         value={def.name}
         onChange={(e) => onChange({ ...def, name: e.target.value })}
       />
-      <select
-        className="an-field"
+      <Select
+        size="sm"
         aria-label="Property kind"
         value={def.kind}
         onChange={(e) => onChange({ ...def, kind: e.target.value as PropertyKind })}
@@ -28,10 +30,10 @@ export function PropertyDefRow({ def, onChange, onRemove, objectTypes }: Props) 
         {PROPERTY_KINDS.map((k) => (
           <option key={k.kind} value={k.kind}>{k.label}</option>
         ))}
-      </select>
+      </Select>
       {def.kind === 'label' && (
-        <input
-          className="an-field"
+        <Input
+          size="sm"
           aria-label="Choices"
           placeholder="Comma-separated"
           value={serializeChoices(def.choices)}
@@ -39,8 +41,8 @@ export function PropertyDefRow({ def, onChange, onRemove, objectTypes }: Props) 
         />
       )}
       {def.kind === 'object' && (
-        <select
-          className="an-field"
+        <Select
+          size="sm"
           aria-label="Target type"
           value={def.targetTypeId ?? ''}
           onChange={(e) => onChange({ ...def, targetTypeId: e.target.value || undefined })}
@@ -49,7 +51,7 @@ export function PropertyDefRow({ def, onChange, onRemove, objectTypes }: Props) 
           {objectTypes.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
-        </select>
+        </Select>
       )}
       <IconButton label="Remove property" size="sm" onClick={onRemove}><X size={16} /></IconButton>
     </div>

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { DateItem } from './DateSuggestion';
 import { DocDateMenu } from './DocDateMenu';
+import { Input } from '../ui/Input';
 
 export interface DatePillPickerProps {
   /** The menu's rows for what is typed (the `!` menu's, at the pill). */
@@ -38,8 +39,8 @@ export function DatePillPicker({ items, onPick, onCancel, onClose, onResults }: 
   };
 
   const field = (
-    <input
-      className="doc-date-menu__field"
+    <Input
+      size="sm"
       autoFocus
       value={query}
       placeholder="Date or repeat…"

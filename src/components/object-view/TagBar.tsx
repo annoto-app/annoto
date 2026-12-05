@@ -3,6 +3,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useObjectViewData } from '../../stores/ViewDataContext';
 import { useNav } from '../../stores/NavContext';
 import { Tag } from '../ui/Tag';
+import { Input } from '../ui/Input';
 import { asTypeColor } from '../../lib/typeColor';
 import { Plus } from '../../lib/icons/ui';
 import { TagSuggestMenu } from '../tag/TagSuggestMenu';
@@ -61,15 +62,15 @@ export function TagBar() {
       ))}
       {adding ? (
         <span className="tag-bar__field">
-          <input
-            className="tag-bar__input"
+          <Input
+            size="sm"
             role="combobox"
             aria-label="Add tag"
             aria-expanded={rows.length > 0}
             aria-controls={LIST_ID}
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 && rows[active] ? tagOptionId(LIST_ID, active) : undefined}
-            placeholder="tag…"
+            placeholder="Tag name"
             autoFocus
             value={draft}
             onChange={(e) => {

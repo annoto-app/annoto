@@ -43,6 +43,12 @@ All notable changes to Annoto are documented here. Format follows
 - **Buttons, fields and menus agree.** Small buttons are rounded like the icon buttons next to them
   instead of pill-shaped, a text field is as tall as its button, every key hint is drawn the same
   way, and the row the keyboard is on in any menu is tinted like in the slash menu and ⌘K.
+- **Text fields look alike.** The fields in the template editor, the tag bar, a type's name and
+  properties, a collection's view name and a tag's name, the date menu, Find and replace, the Weekly
+  review's week picker, a Tracker's goal and the Home's "Pick a date" are now the same field: one
+  height beside their buttons, one padding, focus ring, placeholder and error style. The lists beside
+  them (a property's kind and target type, a template's day, Merge into, the collection to embed) are
+  the shared list control too. Adding a tag no longer nudges the note down.
 - **Icon buttons name themselves quickly.** Hovering an icon-only button shows its name after half a
   second, with its shortcut when it has one (Back ⌘[, Next month →, Done E), and the next one along
   a toolbar opens at once. Moving to a button with the keyboard shows it too. It replaces the

@@ -30,7 +30,7 @@
 .bk-ico.on { background: var(--_b); color: var(--_s); }
 .bk-ico svg { width: 15px; height: 15px; }
 .bk-pop__field { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bk-pop__field input { width: 64px; height: 28px; padding: 0 8px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); font: var(--text-sm) var(--font-mono); }
+.bk-pop__field .an-input-wrap { width: 76px; }
 
 /* mini progress */
 .bk-prog { width: 48px; height: 4px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
@@ -314,11 +314,7 @@
   box-shadow: var(--shadow-popover); }
 .doc-find__row { display: flex; align-items: center; gap: 2px; }
 .doc-find__row--replace { gap: 6px; padding-left: 30px; }
-.doc-find__field { display: flex; align-items: center; gap: 6px; width: 200px; height: 28px; padding: 0 8px;
-  border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-app); color: var(--text-tertiary); }
-.doc-find__field:focus-within { border-color: var(--border-focus); }
-.doc-find__field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: var(--type-ui); color: var(--text-primary); }
-.doc-find__field input::placeholder { color: var(--text-tertiary); }
+.doc-find__row .an-input-wrap { width: 200px; }
 .doc-find__count { min-width: 64px; padding: 0 6px; text-align: right; font: var(--text-xs) var(--font-mono);
   font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
 

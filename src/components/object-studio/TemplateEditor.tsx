@@ -6,6 +6,8 @@ import { emptyDoc } from '../../lib/editor/content';
 import { newId } from '../../lib/db/ids';
 import { todayIso } from '../../lib/date/day';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Select } from '../ui/Select';
 
 interface Props {
   type: ObjectType;
@@ -125,23 +127,24 @@ export function TemplateEditor({ type, isDaily, onSave, initialTemplateId, rende
       {selected && (
         <>
           <div className="template-editor__bar">
-            <input
+            <Input
+              size="sm"
               aria-label="Template name"
-              className="template-editor__name"
               value={draftName?.id === selected.id ? draftName.name : selected.name}
               onChange={(e) => setDraftName({ id: selected.id, name: e.target.value })}
               onBlur={commitName}
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
             />
             {isDaily && (
-              <select
+              <Select
+                size="sm"
                 aria-label="Use on"
                 value={selected.weekday ?? ''}
                 onChange={(e) => update(selected.id, { weekday: e.target.value === '' ? null : Number(e.target.value) })}
               >
                 <option value="">Any day</option>
                 {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-              </select>
+              </Select>
             )}
             {selected.id !== defaultId && (
               <Button variant="ghost" size="sm" onClick={() => save(templates, selected.id)}>Set as default</Button>
@@ -151,9 +154,9 @@ export function TemplateEditor({ type, isDaily, onSave, initialTemplateId, rende
           {!isDaily && (
             <label className="template-editor__field">
               <span className="template-editor__lbl">Title</span>
-              <input
+              <Input
+                size="sm"
                 aria-label="Title of new objects"
-                className="template-editor__title"
                 placeholder="The title you type — e.g. {{date}} {{title}}"
                 value={draftTitle?.id === selected.id ? draftTitle.title : selected.title ?? ''}
                 onChange={(e) => setDraftTitle({ id: selected.id, title: e.target.value })}
@@ -179,10 +182,10 @@ export function TemplateEditor({ type, isDaily, onSave, initialTemplateId, rende
                   <button type="button" className="template-habit__rm" aria-label={`Remove habit ${h.name}`} onClick={() => removeHabit(h.id)}>×</button>
                 </span>
               ))}
-              <input
+              <Input
+                size="sm"
                 aria-label="New habit"
-                className="template-habits__new"
-                placeholder="+ Add habit"
+                placeholder="New habit"
                 value={newHabit}
                 onChange={(e) => setNewHabit(e.target.value)}
                 onBlur={() => addHabit(selected)}

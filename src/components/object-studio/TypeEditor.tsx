@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ObjectType, PropertyDef } from '../../types/domain';
 import { PropertyDefRow } from './PropertyDefRow';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { IconButton } from '../ui/IconButton';
 import { ChevronUp, ChevronDown, Plus } from '../../lib/icons/ui';
 import { IconPicks, ColorSwatches } from '../ui/AppearancePickers';
@@ -65,7 +66,7 @@ export function TypeEditor({ type, objectTypes, onSave, onDelete }: Props) {
     <div className="type-editor">
       <div className="type-editor__grid">
         <label className="type-editor__lbl" htmlFor="type-editor-name">Name</label>
-        <input id="type-editor-name" className="an-field" aria-label="Type name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input size="sm" id="type-editor-name" aria-label="Type name" value={name} onChange={(e) => setName(e.target.value)} />
 
         <span className="type-editor__lbl">Icon</span>
         <IconPicks value={icon} onChange={setIcon} />
