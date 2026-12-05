@@ -160,6 +160,10 @@ describe('runImport', () => {
     expect((await repos.objects.findAll()).filter((o) => o.title === 'Atlas')).toHaveLength(2);
     const day = await repos.objectDocs.get('daily-2026-12-04');
     expect(textOf(day).match(/Ship/g)).toHaveLength(2);
+    // The day as it was before the copy went in stays in its version history.
+    const [before] = await repos.versions.list('daily-2026-12-04');
+    expect(before.reason).toBe('import');
+    expect((await repos.versions.text(before.id))!.match(/Ship/g)).toHaveLength(1);
   });
 
   it('cancelling keeps what was imported; its links to notes never written become text', async () => {

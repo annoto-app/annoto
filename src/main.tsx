@@ -11,6 +11,7 @@ import './styles/onboarding.css'
 import './styles/export.css'
 import './styles/trash.css'
 import './styles/toast.css'
+import './styles/history.css'
 import './styles/import.css'
 import App from './App.tsx'
 

@@ -8,6 +8,7 @@ import { WorkspaceProvider, useWorkspaceSelector } from '../../stores/WorkspaceC
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { ObjectActions } from './ObjectActions';
+import { closeVersionHistory, useVersionHistory } from '../history/historyStore';
 
 let captured: ViewTarget | null = null;
 function NavProbe() {
@@ -67,7 +68,7 @@ describe('ObjectActions', () => {
     await setup();
     openMenu();
     expect(screen.getAllByRole('menuitem').map((el) => el.getAttribute('aria-label') ?? el.textContent?.replace(/⌘L|Ctrl\+L/, '')))
-      .toEqual(['Add to favorites', 'Copy link', 'Duplicate', 'Convert type…', 'Delete']);
+      .toEqual(['Add to favorites', 'Copy link', 'Duplicate', 'Convert type…', 'Version history…', 'Delete']);
   });
 
   it('Duplicate makes a copy and opens it', async () => {
@@ -118,5 +119,13 @@ describe('ObjectActions', () => {
     await setup();
     await act(async () => { fireEvent.keyDown(window, { key: 'l', code: 'KeyL', ctrlKey: true }); });
     expect(await screen.findByRole('status')).toHaveTextContent('Could not copy the link');
+  });
+
+  it('Version history… opens the history of this object', async () => {
+    const { id } = await setup();
+    openMenu();
+    fireEvent.click(menuItem('Version history…'));
+    expect(useVersionHistory.getState().objectId).toBe(id);
+    closeVersionHistory();
   });
 });

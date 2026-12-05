@@ -15,6 +15,14 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Version history**: **Version history…** in a note's ⋯ menu, or in ⌘K, lists the versions of the
+  note this device kept, by day and time, with the device that saved each one. Pick one to see
+  what changed since (lines and words added or removed) or the version as it was; **Restore this
+  version** puts it back, with Undo, and **Copy text** copies it as Markdown. A version is kept
+  when you come back to a note after a pause, about once an hour while you keep typing, and
+  always before a sync merge, an import or a restore changes the note. Old versions thin out
+  (every one for a day, one an hour for a week, one a day for a month, one a week after) and stay
+  under 32 MB together. They stay on this device and don't sync.
 - **Import Markdown**: Settings › Import brings in a folder of Markdown notes, an Obsidian vault or
   an Annoto export, or one note. A preview first says what comes in (notes, daily notes, images,
   new types and properties) and what doesn't come over as it was. Front matter becomes properties,

@@ -26,6 +26,8 @@ export interface Incoming {
   row: Row | null;
   unknown: Row;
   cascadeOf: RowKey | null;
+  /** The device that pushed it. */
+  device: string;
 }
 
 /** An authentic entry this device cannot apply yet, so it waits on the retry list, never counted damaged (spec §8):
@@ -97,6 +99,7 @@ export async function openEntry(
     row: row && pickColumns(row, cols),
     unknown: row ? unknownKeys(row, cols) : {},
     cascadeOf: row ? null : cascadeOf,
+    device: c.device,
   };
 }
 

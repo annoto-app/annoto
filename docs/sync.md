@@ -27,6 +27,8 @@ control.
 
 - When two devices change the same note at the same time and the edits overlap, Annoto keeps one version
   in the note and the other aside: a banner over the note shows it, and **Done** removes it everywhere.
+- Before a merge changes a note, the device keeps the note as it was in its
+  [version history](objects.md#version-history). The history stays on each device and doesn't sync.
 - A note edited on one device while another deleted it stays, with the edits: a banner over it says so on every
   device, with **Move to Trash** to delete it again and **Done** to keep it.
 - Attachments up to 25 MB sync.

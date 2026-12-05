@@ -8,7 +8,7 @@
 
 - [The Home](home.md): one page with your day, who is waiting on you and the projects in motion.
 - [Daily notes and tasks](daily-and-tasks.md): one note per day, and to-dos that don't get lost.
-- [Objects, links and collections](objects.md): types, properties, `[[` links and saved views.
+- [Objects, links and collections](objects.md): types, properties, `[[` links, saved views and version history.
 - [Quick-actions launcher](launcher.md): capture from any app with a shortcut.
 - [Meeting recording](recording.md): record, transcribe and summarize a call on your computer.
 - [Dictation](dictation.md): speak, and the words are typed where the cursor is.

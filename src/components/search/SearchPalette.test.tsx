@@ -8,6 +8,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useLayout, useNav } from '../../stores/NavContext';
 import { todayIso } from '../../lib/date/day';
 import { SearchPalette } from './SearchPalette';
+import { closeVersionHistory, useVersionHistory } from '../history/historyStore';
 
 function TabCount() {
   const { tabs } = useLayout();
@@ -197,5 +198,17 @@ describe('SearchPalette', () => {
       fireEvent.change(screen.getByLabelText(/search/i), { target: { value: q } });
       expect(screen.getByRole('option', { name: /Add “Roadmap” to favorites/ })).toBeInTheDocument();
     }
+  });
+
+  it('opens the version history of the note on screen, also when "history" is typed', async () => {
+    const s = await setup();
+    const id = s.getState().objects.find((o) => o.title === 'Roadmap')!.id;
+    const onClose = vi.fn();
+    render(<NavProvider initial={{ kind: 'object', objectId: id }}><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'history' } });
+    fireEvent.click(screen.getByRole('option', { name: /Version history of “Roadmap”/ }));
+    expect(onClose).toHaveBeenCalled();
+    expect(useVersionHistory.getState().objectId).toBe(id);
+    closeVersionHistory();
   });
 });

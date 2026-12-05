@@ -76,6 +76,23 @@ export async function seedPreview(): Promise<void> {
   const ctx = { today: todayIso(), findNote: (t: string) => titles.get(t.toLowerCase()) ?? null };
   const write = (id: string, blocks: unknown[]) => st().saveDoc(id, { type: 'doc', content: toNodes(blocks, ctx).nodes });
 
+  // Two earlier drafts, so the version history has something to show: each stood still, then the next replaced it.
+  const backdate = (id: string, hours: number) =>
+    client.execute('UPDATE object_docs SET updated_at = ? WHERE object_id = ?', [new Date(Date.now() - hours * 3_600_000).toISOString(), id]);
+  await write(web, [
+    { type: 'paragraph', text: 'Ship the new marketing site before the summer campaign. [[Ada Lovelace]] owns design.' },
+    { type: 'heading', level: 2, text: 'Goals', icon: 'target' },
+    { type: 'bullets', items: ['Cut the homepage load time', 'Move the blog off the old CMS'] },
+  ]);
+  await backdate(web, 50);
+  await write(web, [
+    { type: 'paragraph', text: 'Ship the new marketing site before the spring campaign. [[Ada Lovelace]] owns design, [[Sam Lee]] the build.' },
+    { type: 'heading', level: 2, text: 'Goals', icon: 'target' },
+    { type: 'bullets', items: ['Cut the homepage load time in half', 'Move the blog off the old CMS', 'A new pricing page'] },
+  ]);
+  await backdate(web, 3);
+  const [pulled] = await client.select<{ updated_at: string }>('SELECT updated_at FROM object_docs WHERE object_id = ?', [web]);
+  await repos.versions.noteWriter(web, 'b7c41e9f-phone', pulled.updated_at); // as if it came from another device
   await write(web, [
     { type: 'paragraph', text: 'Ship the new marketing site before the spring campaign. [[Ada Lovelace]] owns design, [[Sam Lee]] the build.' },
     { type: 'heading', level: 2, text: 'Goals', icon: 'target' },

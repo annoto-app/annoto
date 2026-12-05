@@ -14,6 +14,7 @@ import { createFeedRepo, type FeedRepo } from './FeedRepo';
 import { createCalendarRepo, type CalendarRepo } from './CalendarRepo';
 import { createConflictRepo, type ConflictRepo } from './ConflictRepo';
 import { createTrashRepo, type TrashRepo } from './TrashRepo';
+import { createVersionRepo, type VersionRepo } from './VersionRepo';
 
 export interface Repos {
   objectTypes: ObjectTypeRepo;
@@ -31,6 +32,7 @@ export interface Repos {
   calendar: CalendarRepo;
   conflicts: ConflictRepo;
   trash: TrashRepo;
+  versions: VersionRepo;
 }
 
 export function createRepos(db: SqlClient): Repos {
@@ -50,5 +52,6 @@ export function createRepos(db: SqlClient): Repos {
     calendar: createCalendarRepo(db),
     conflicts: createConflictRepo(db),
     trash: createTrashRepo(db),
+    versions: createVersionRepo(db),
   };
 }
