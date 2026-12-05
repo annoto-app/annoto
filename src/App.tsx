@@ -32,6 +32,7 @@ import { dictionaryWords, workspaceNames } from './lib/dictation/vocabulary';
 import { DictationProvider } from './stores/DictationContext';
 import { Dictation } from './components/dictation/Dictation';
 import { TrashToast } from './components/trash/TrashToast';
+import { VersionHistory } from './components/history/VersionHistory';
 import { Reminders } from './components/reminders/Reminders';
 import { appendToNote, updateRecording } from './lib/listen/appendToNote';
 import { tauriCalendarClient, webCalendarClient } from './lib/calendar/client';
@@ -288,6 +289,7 @@ export function WorkspaceShell() {
       </div>
       <Dictation />
       <TrashToast />
+      <VersionHistory />
       <Reminders />
       <Toaster />
       <SearchPalette

@@ -1,5 +1,6 @@
 import type { PropertyDef, ProseMirrorJSON } from '../../types/domain';
 import type { Repos } from '../db/index';
+import type { VersionReason } from '../db/VersionRepo';
 import { newId } from '../db/ids';
 import { dedupeTodoIds, docPlainText } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
@@ -114,7 +115,8 @@ async function writeNote(repos: Repos, note: PlannedNote, action: Exclude<Action
   if (action.kind === 'append') {
     const day = await repos.objectDocs.get(action.id);
     const merged: ProseMirrorJSON = { type: 'doc', content: [...(day?.content ?? []), ...(doc?.content ?? [])] };
-    return { id: action.id, doc: await saveDoc(repos, action.id, note.title, merged), properties: {}, typeId };
+    // The day as it was goes to its version history: an import that went wrong can be taken back.
+    return { id: action.id, doc: await saveDoc(repos, action.id, note.title, merged, 'import'), properties: {}, typeId };
   }
   const properties = mapValues(note.properties, refId(deps.idOf));
   await repos.objects.create({ id: action.id, typeId, title: note.title, inbox: note.inbox, ...(note.createdAt ? { createdAt: note.createdAt } : {}) });
@@ -126,9 +128,9 @@ async function writeNote(repos: Repos, note: PlannedNote, action: Exclude<Action
 }
 
 /** Saves a body, each to-do with its own id as the editor gives one (Tasks lists it), and indexes it for search. */
-async function saveDoc(repos: Repos, id: string, title: string, doc: ProseMirrorJSON): Promise<ProseMirrorJSON> {
+async function saveDoc(repos: Repos, id: string, title: string, doc: ProseMirrorJSON, keep?: VersionReason): Promise<ProseMirrorJSON> {
   const withTodoIds = dedupeTodoIds(doc, new Set()) ?? doc;
-  await repos.objectDocs.save(id, withTodoIds);
+  await repos.objectDocs.save(id, withTodoIds, keep);
   await repos.search.indexObject({ objectId: id, title, body: docPlainText(withTodoIds) });
   return withTodoIds;
 }

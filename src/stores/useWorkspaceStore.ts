@@ -39,6 +39,8 @@ import { objectQuickActions, type ObjectQuickActions } from './objectQuickAction
 import { mentionActions, type MentionActions } from './mentionActions';
 import { inboxUndo, type InboxUndo } from './inboxUndo';
 import { importActions, type ImportActions } from './importActions';
+import { versionActions, type VersionActions } from './versionActions';
+import type { VersionReason } from '../lib/db/VersionRepo';
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {
@@ -53,7 +55,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -169,8 +171,9 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   /** Deletes these Trash entries for good; all of them when left out. */
   deleteForGood(ids?: string[]): Promise<void>;
   /** `base`: the doc the editor loaded or last saved. When a sync wrote the doc since, the save is the three-way merge
-   *  (mergeDoc); an overlap keeps the stored doc and sets the editor's aside in sync_conflicts. */
-  saveDoc(objectId: string, doc: ProseMirrorJSON, base?: ProseMirrorJSON): Promise<void>;
+   *  (mergeDoc); an overlap keeps the stored doc and sets the editor's aside in sync_conflicts. The stored doc goes to the
+   *  version history first, then. `keep`: what replaces the doc, so it is kept as a version whatever its age. */
+  saveDoc(objectId: string, doc: ProseMirrorJSON, base?: ProseMirrorJSON, keep?: VersionReason): Promise<void>;
   /** saveDoc from outside the editor (MCP): an open editor of the note reloads instead of saving over it. */
   replaceDoc(objectId: string, doc: ProseMirrorJSON): Promise<void>;
   /** Save the day's note: created on the first real write, deleted when it goes
@@ -270,13 +273,13 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       objectId: string,
       doc: ProseMirrorJSON,
       base?: ProseMirrorJSON,
-    ): Promise<{ doc: ProseMirrorJSON; reload: boolean }> {
-      if (!base) return { doc, reload: false };
+    ): Promise<{ doc: ProseMirrorJSON; merged: boolean; reload: boolean }> {
+      if (!base) return { doc, merged: false, reload: false };
       const stored = await repos.objectDocs.get(objectId);
-      if (!stored || canonicalJson(stored) === canonicalJson(base)) return { doc, reload: false };
+      if (!stored || canonicalJson(stored) === canonicalJson(base)) return { doc, merged: false, reload: false };
       const merged = mergeDoc(base, doc, stored);
       if (merged.conflict) await repos.conflicts.keepDoc(objectId, JSON.stringify(doc), options.deviceId?.() ?? UNSYNCED_DEVICE);
-      return { doc: merged.doc, reload: canonicalJson(merged.doc) !== canonicalJson(doc) };
+      return { doc: merged.doc, merged: true, reload: canonicalJson(merged.doc) !== canonicalJson(doc) };
     }
     async function reindexObject(objectId: string) {
       const obj = get().objects.find((o) => o.id === objectId)
@@ -724,6 +727,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       ...objectQuickActions({ repos, get, set, guard, reindexObject }),
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
       ...inboxUndo({ repos, get, set, guard, reindexObject, bumpDocReplaced }),
+      ...versionActions({ repos, get, bumpDocReplaced }),
       ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),
 
       deleteObject: (id) =>
@@ -769,13 +773,13 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       // save / unmount-flush can land after the user navigated away (e.g. clicking a
       // [[wikilink]]), which would otherwise write one object's body into another
       // object's doc.
-      saveDoc: (objectId, typed, base) =>
+      saveDoc: (objectId, typed, base, keep) =>
         guard(async () => {
           if (!objectId) return;
           // Deleting the open object unmounts its editor, which flushes one last save: drop it.
           if (!(await repos.objects.findById(objectId))) return;
-          const { doc, reload } = await mergedForSave(objectId, typed, base);
-          await repos.objectDocs.save(objectId, doc);
+          const { doc, merged, reload } = await mergedForSave(objectId, typed, base);
+          await repos.objectDocs.save(objectId, doc, keep ?? (merged ? 'merge' : undefined));
           await repos.links.syncForObject(objectId, extractLinkEdges(doc));
           await reindexObject(objectId);
           await get().loadTasks();

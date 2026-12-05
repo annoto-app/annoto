@@ -5,7 +5,8 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, FileDown, LayoutTemplate } from 'lucide-react';
+import { CalendarPlus, FileDown, History, LayoutTemplate } from 'lucide-react';
+import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { objectLabel } from '../../lib/objectLabel';
@@ -30,6 +31,8 @@ type Entry =
   | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType }
   | { key: string; kind: 'create' | 'today' | 'inbox' }
   | { key: string; kind: 'export'; objectId: string; title: string }
+  /** Opens the version history of the object on screen. */
+  | { key: string; kind: 'history'; objectId: string; title: string }
   /** Stars or unstars the open object (#28). */
   | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
   | { key: string; kind: 'type'; type: ObjectType }
@@ -43,7 +46,7 @@ const RECENT_COUNT = 6;
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', favorite: 'Star', fromTemplate: 'Choose', template: 'Create',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -58,6 +61,13 @@ const EXPORT_WORDS = ['export', 'as', 'markdown', 'md'];
 const matchesExport = (q: string): boolean => {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return words.length > 0 && words.every((w) => EXPORT_WORDS.some((e) => e.startsWith(w)));
+};
+
+/** Words that find "Version history": each typed word must start one of them. */
+const HISTORY_WORDS = ['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous'];
+const matchesHistory = (q: string): boolean => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => HISTORY_WORDS.some((e) => e.startsWith(w)));
 };
 
 function Kbd({ children }: { children: string }) {
@@ -146,13 +156,13 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   }, [objects, objectTypes]);
 
   const title = q.trim();
-  // The object on screen (a day's note when it exists): what "Export as Markdown" exports.
-  const shown = useMemo(() => {
-    if (!canExport) return null;
+  // The object on screen (a day's note when it exists): what "Export as Markdown" exports and "Version history" shows.
+  const onScreen = useMemo(() => {
     if (currentTarget.kind === 'object') return objects.find((o) => o.id === currentTarget.objectId) ?? null;
     if (currentTarget.kind === 'day') return objects.find((o) => o.typeId === dailyNoteTypeId && o.title === currentTarget.date) ?? null;
     return null;
-  }, [canExport, currentTarget, objects, dailyNoteTypeId]);
+  }, [currentTarget, objects, dailyNoteTypeId]);
+  const shown = canExport ? onScreen : null;
   // The open object (daily notes aside: they have no star), for its favorite action.
   const openObject = currentTarget.kind === 'object'
     ? objects.find((o) => o.id === currentTarget.objectId && o.typeId !== dailyNoteTypeId)
@@ -170,6 +180,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     }
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
+    const historyEntry: Entry[] = onScreen && (!title || matchesHistory(title)) ? [{ key: 'history', kind: 'history', objectId: onScreen.id, title: onScreen.title }] : [];
     const favorite: Entry[] = openObject
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
@@ -179,7 +190,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     const fromTemplate = types
@@ -188,9 +199,9 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     return [
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...exportEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      { label: 'Actions', entries: [...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown, openObject, picking]);
+  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -225,6 +236,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'today': leave(); void captureToToday(title).then(() => go({ kind: 'day', date: todayIso() }, newTab)); return;
       case 'inbox': onClose(); void captureToInbox(title); return;
       case 'export': leave(); void exportObject(entry.objectId); return;
+      case 'history': leave(); openVersionHistory(entry.objectId); return;
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
     }
   }
@@ -255,6 +267,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'today': return <><span className="app-palette__ic"><CalendarPlus size={15} /></span><span className="app-palette__t">Capture to today: &ldquo;{title}&rdquo;</span></>;
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
+      case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
       case 'favorite': {
         const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;
         return <><span className="app-palette__ic"><DsIcon name="Star" size={15} /></span><span className="app-palette__t">{entry.starred ? <>Remove {name} from favorites</> : <>Add {name} to favorites</>}</span></>;

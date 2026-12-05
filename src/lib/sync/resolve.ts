@@ -16,6 +16,7 @@ import { mergeTrash } from './mergeTrash';
 import * as rows from './rows';
 import { encodePk, syncedTable, type SyncedTable } from './tables';
 import type { SyncTransport } from './transport';
+import { createVersionRepo } from '../db/VersionRepo';
 
 /** rebased: merged, written here and agreed with the server's version. changed: edited here meanwhile, so left
  *  for the next round. failed: cannot be merged (a damaged entry, one held as incoming.ts says, or the merge breaks a
@@ -195,6 +196,9 @@ export function createResolver(d: ResolverDeps): { round(): Round } {
       const theirs = remote.row && { ...remote.unknown, ...remote.row };
       const merged = mergeVersions(k.t, await withDefaults(k.t, parseJson<Row>(state?.base)), mine, theirs);
       if (!local && merged.row) for (const p of parentKeys(k.t, merged.row)) await bringBack(p);
+      if (k.t.name === 'object_docs' && local && merged.row && merged.row.doc !== local.doc) {
+        await createVersionRepo(db).beforeWrite(String(k.pk[0]), String(merged.row.doc), 'merge'); // the note as it stands here
+      }
       // The losing version is kept before the merge overwrites it here; it goes again if the write does not land.
       const ids: string[] = [];
       try {

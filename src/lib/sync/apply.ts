@@ -5,6 +5,7 @@ import { rowHash, type Row } from './canonical';
 import type { Incoming } from './incoming';
 import * as rows from './rows';
 import type { SyncedTable } from './tables';
+import { createVersionRepo } from '../db/VersionRepo';
 
 export interface AppliedChange { tbl: string; pk: unknown[] }
 
@@ -21,6 +22,7 @@ export function createApplier(
 ) {
   const applied: AppliedChange[] = [];
   const held: string[] = [];
+  const versions = createVersionRepo(db);
 
   /** True when the row holds a change the server has not taken (see rows.isLocalChange). */
   async function hasLocalChange(t: SyncedTable, pk: unknown[], row: Row | null): Promise<boolean> {
@@ -59,6 +61,8 @@ export function createApplier(
         await clearCascadeMarks(t, pk);
         await rows.deleteIfClean(db, t, pk, edges);
       } else {
+        // Another device's doc replaces this one's: its version history keeps this one when due, as a save here does.
+        if (t.name === 'object_docs') await versions.beforeWrite(String(pk[0]), String(row.doc));
         await rows.upsertIfClean(db, t, cols, pk, row);
       }
     } catch (e) {
@@ -84,6 +88,7 @@ export function createApplier(
       hash: await rowHash(after),
       base: rows.baseOf(t, after && { ...rows.carriedKeys(state, cols), ...c.unknown, ...after }),
     });
+    if (t.name === 'object_docs' && row) await versions.noteWriter(String(pk[0]), c.device, String(row.updated_at));
     applied.push({ tbl: t.name, pk });
     report.applied += 1;
   }

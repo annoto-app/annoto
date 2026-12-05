@@ -10,6 +10,7 @@ import { createLinkRepo } from './LinkRepo';
 import { sweepAttachments } from './attachmentSweep';
 import { moveBackTrashedAttachments, purgeExpiredTrash } from './TrashRepo';
 import { pruneClosedFeedItems } from './FeedRepo';
+import { VERSION_TABLES, pruneVersions } from './VersionRepo';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -352,7 +353,7 @@ const OBJECT_HEALS_VERSION = '1';
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
   // First: a database a newer Annoto wrote stops here, before this version writes anything (dataFormat.ts).
   await stampDataFormat(db);
-  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017]) {
+  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017, ...VERSION_TABLES]) {
     await db.execute(stmt);
   }
   await ensureColumn(db, 'object_types', 'properties', 'TEXT');
@@ -407,6 +408,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   await moveBackTrashedAttachments(db);
   await purgeExpiredTrash(db);
   await pruneClosedFeedItems(db);
+  // After the purge, so the versions of what it deleted go too.
+  await pruneVersions(db);
   // After the heals and the prune, so it judges the docs as they stay; at most once a day.
   await sweepAttachments(db);
   // After the sweep: the first switch's VACUUM then rewrites the file without what it deleted, to the last byte.

@@ -122,6 +122,38 @@ delete it everywhere. An object edited on one device while another deleted it, b
 synced, stays on every device with the edit, and leaves the Trash: an edit is never lost. A banner
 over it says so, with **Move to Trash** to delete it again.
 
+## Version history
+
+**Version history…** in a note's **⋯** menu, or in ⌘K (type `history`), shows the versions of the
+note this device kept, newest first, grouped by day. Each says when it was saved and on which
+device: **This device**, or **Another device** with the start of its id, as the sync banners name
+it. Up and Down move through them.
+
+- **Changes since** compares the version with the note as it is now: lines added since show in
+  green, lines removed in red and struck through, and in a line edited in place, the words.
+  **This version** shows it as it was.
+- **Restore this version** makes it the note again. The note as it was goes to the history first,
+  and **Undo** right after the restore brings it back.
+- **Copy text** copies the version as Markdown, to paste a part of it into the note.
+
+Annoto keeps a version on its own:
+
+- when you change a note that has stood still for 5 minutes (when you come back to it, or another
+  device's edit arrives after a pause), so each stretch of editing leaves one;
+- about once an hour while you keep editing without a pause;
+- always before a [sync](sync.md) merge, an [import](import.md) that adds text to a day, or a
+  restore changes the note.
+
+Old versions thin out: every one from the last day stays, then one an hour for a week, one a day
+for a month, and one a week after; a note keeps at most 50. All versions together stay under 32 MB,
+oldest first, each note keeping its newest. A version is kept compressed, so a long note's takes a
+fifth of its size.
+
+Versions stay on this device: they don't sync, so each device has its own history. A note in the
+Trash keeps its history and has it back after **Restore**; deleted for good, its history goes too.
+A version keeps the text, blocks and settings of the note, also the blocks a newer Annoto wrote, but
+not its recordings and images: one you deleted shows as missing in a restored version.
+
 ## Links
 
 Type `[[` or `@` and start typing a name: pick an object to link it, or create a new one on the

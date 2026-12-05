@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { Copy, FileDown, LayoutTemplate, Repeat2 } from 'lucide-react';
+import { Copy, FileDown, History, LayoutTemplate, Repeat2 } from 'lucide-react';
+import { openVersionHistory } from '../history/historyStore';
 import type { AnnotoObject } from '../../types/domain';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
@@ -74,6 +75,7 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
     { id: 'convert', label: 'Convert type…', icon: <Repeat2 />, onSelect: onConvert },
     ...(onSaveAsTemplate ? [{ id: 'template', label: 'Save as template', icon: <LayoutTemplate />, onSelect: onSaveAsTemplate }] : []),
     ...(onExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: onExport }] : []),
+    { id: 'history', label: 'Version history…', icon: <History />, onSelect: () => openVersionHistory(object.id) },
     {
       id: 'delete',
       label: 'Delete',

@@ -1,6 +1,7 @@
 import type { SqlClient } from './SqlClient';
 import type { ObjectRow } from './ObjectRepo';
 import { createAttachmentRepo } from './AttachmentRepo';
+import { createVersionRepo } from './VersionRepo';
 import { nowIso } from './ids';
 
 /** How long a deleted object stays in the Trash before it goes for good. */
@@ -62,6 +63,8 @@ export function createTrashRepo(db: SqlClient): TrashRepo {
     const kept = await db.select<{ snapshot: string }>(`SELECT snapshot FROM trash WHERE object_id IN (${list})`, [...ids]);
     const media = await attachments.mentionedIn(kept.map((r) => r.snapshot).join('\n'));
     await db.execute(`DELETE FROM trash WHERE object_id IN (${list})`, [...ids]);
+    // Deleted for good: its version history goes with it (until now the Trash kept it, for a restore).
+    await createVersionRepo(db).removeFor(ids);
     // The entries first: their recordings and images then count as unused, unless a note or another entry shows them.
     // A crash in between leaves them to the start-up sweep (attachmentSweep.ts), never deletes one still in use.
     await attachments.deleteUnused(media);
