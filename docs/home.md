@@ -89,8 +89,9 @@ A promise is only a suggestion until you act on it, with the same keys and butto
 
 For a note you wrote yourself, a Daily note or a dictation, open it and choose **Find promises in
 "…"** in ⌘K (type `promises`). Annoto reads the note (of a recording, only its summary) and says
-what it found; the promises go to the Home the same way. Reading the note again replaces its
-promises.
+what it found; the promises go to the Home the same way. A first name the note does not explain
+becomes the full name of the only Person note that has it ("Sara" is Sara Lindqvist), so the row
+joins hers. Reading the note again replaces its promises.
 
 Annoto reads only the summary or the note, never sends it anywhere, and needs no AI client: it is
 the summary model you already have for [recording meetings](recording.md). Without that model there are no
