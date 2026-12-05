@@ -351,3 +351,17 @@
 .doc-editor .ProseMirror .unknown-block .unknown-block__words { margin-top: 6px; font: var(--text-sm)/1.5 var(--font-sans); color: var(--text-secondary); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .doc-editor .ProseMirror .unknown-inline { padding: 0 4px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); font-size: 0.9em; cursor: default; }
 .doc-editor .ProseMirror .unknown-inline.ProseMirror-selectednode { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+/* Rewrite: the pill grows into a small panel (a field, the ready-made rewrites, a line of status). */
+.sel-bar:has(.sel-bar__rewrite) { border-radius: var(--radius-lg); padding: 6px; animation: none; } /* the wipe's pill clip would cut its corners */
+.sel-bar__rewrite { display: flex; flex-direction: column; width: 280px; }
+.sel-bar__rewrite input { height: 32px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--border-subtle); background: none;
+  font: var(--type-ui); color: var(--text-primary); outline: none; }
+.sel-bar__rewrite input::placeholder { color: var(--text-tertiary); }
+.sel-bar__rewrite-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.sel-bar__rewrite-option { height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: var(--radius-sm);
+  font: var(--type-ui); color: var(--text-secondary); cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
+.sel-bar__rewrite-option[aria-selected="true"] { background: var(--surface-selected); color: var(--text-primary); }
+.sel-bar__rewrite-option[aria-disabled="true"] { cursor: default; color: var(--text-tertiary); }
+.sel-bar__rewrite-note { margin: 4px 0 0; padding: 6px 10px 2px; border-top: 1px solid var(--border-subtle);
+  font: var(--type-caption); color: var(--text-tertiary); }
+.sel-bar__rewrite-note--error { color: var(--status-danger); }

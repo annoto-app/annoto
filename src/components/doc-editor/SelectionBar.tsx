@@ -4,9 +4,13 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { linkSelectionToObject } from '../../lib/editor/linkSelection';
-import { Strikethrough, Highlighter, AtSign, Type, AudioLines } from 'lucide-react';
+import { Strikethrough, Highlighter, AtSign, Type, AudioLines, Sparkles } from 'lucide-react';
+import { RewritePanel } from './RewritePanel';
+import { useCanRewrite } from '../../hooks/useCanRewrite';
+import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { DICTATE_EVENT } from '../../lib/dictation/targets';
-import { shortcutLabel } from '../settings/keys';
+import { isMac, shortcutLabel } from '../settings/keys';
+import { formatCombo } from '../../lib/keymap/keymap';
 import { Bold, Italic, Code, Link2, Check, X } from '../../lib/icons/ui';
 
 interface ToolProps {
@@ -39,8 +43,10 @@ function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactEle
  * link-to-object. Split from {@link SelectionBar} so it can be tested without
  * the floating positioning.
  */
-export function SelectionBarTools({ editor }: { editor: Editor }): ReactElement {
+export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor; rewrite?: boolean }): ReactElement {
   const [linking, setLinking] = useState<string | null>(null);
+  const [rewriting, setRewriting] = useState(rewrite);
+  const canRewrite = useCanRewrite();
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -50,6 +56,8 @@ export function SelectionBarTools({ editor }: { editor: Editor }): ReactElement 
     }),
   });
   const chain = () => editor.chain().focus();
+
+  if (rewriting && canRewrite) return <RewritePanel editor={editor} onClose={() => setRewriting(false)} />;
 
   if (linking != null) {
     const apply = () => {
@@ -88,6 +96,7 @@ export function SelectionBarTools({ editor }: { editor: Editor }): ReactElement 
       <Tool label="Link" active={s.link} onRun={() => setLinking(s.href)}><Link2 size={15} /></Tool>
       <Tool label="Link to object" shortcut="[[" onRun={() => linkSelectionToObject(editor)}><AtSign size={15} /></Tool>
       <span className="sel-bar__sep" aria-hidden="true" />
+      {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, isMac())} onRun={() => setRewriting(true)}><Sparkles size={15} /></Tool>}
       {/* Command mode: say how to change the selection ("make it shorter", "translate to English"). */}
       <Tool label="Edit by voice" shortcut={shortcutLabel('dictate')} onRun={() => editor.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true }))}><AudioLines size={15} /></Tool>
     </>
@@ -99,6 +108,8 @@ const BAR_KEY = 'selectionBar';
 export interface SelectionRange {
   from: number;
   to: number;
+  /** Opened with ⌘J: straight to Rewrite. */
+  rewrite?: boolean;
 }
 
 /**
@@ -142,7 +153,7 @@ export function SelectionBar({ editor, openFor, onOpen }: {
     <BubbleMenu editor={editor} pluginKey={BAR_KEY} shouldShow={shouldShow} getReferencedVirtualElement={selectionEnd}
       options={open ? { placement: 'top', offset: 8, flip: true, shift: { padding: 8 } } : { placement: 'top-start', offset: { mainAxis: -8, crossAxis: 3 }, flip: true, shift: { padding: 8 } }}
       className={open ? 'sel-bar sel-bar--open' : 'sel-bar'} role="toolbar" aria-label="Format selection">
-      {open ? <SelectionBarTools editor={editor} /> : (
+      {open ? <SelectionBarTools key={openFor.rewrite ? 'rewrite' : 'tools'} editor={editor} rewrite={openFor.rewrite} /> : (
         <button
           type="button"
           className="sel-bar__chip"

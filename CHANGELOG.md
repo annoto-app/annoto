@@ -15,6 +15,11 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Rewrite** (desktop app): select text and press ⌘J (Ctrl+J on Windows and Linux), or click
+  **Rewrite** in the selection's bar. Pick Fix spelling and grammar, Make it shorter, Make it
+  clearer, Translate into English, Turn into a list or Turn into to-dos, or type what you want. The
+  writing model does it on this computer, nothing leaves it; the answer takes the selection's place,
+  stays selected, and ⌘Z takes it back. Until the model is downloaded, the bar says so.
 - **Toggles**: **Toggle** in the `/` menu makes a line you click to show what is under it, such as
   an answer under its question. A toggle starts closed; its arrow or ⌘. opens it, and as with folded
   headings, which toggles are open is each device's own. Search, ⌘F and the outline find text in a

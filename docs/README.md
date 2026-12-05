@@ -12,6 +12,7 @@
 - [Quick-actions launcher](launcher.md): capture from any app with a shortcut.
 - [Meeting recording](recording.md): record, transcribe and summarize a call on your computer.
 - [Dictation](dictation.md): speak, and the words are typed where the cursor is.
+- [Rewrite](rewrite.md): shorten, fix, translate or turn into to-dos a selection, on your computer.
 - [Calendars](calendars.md): your meetings in the Daily note, from any calendar's ICS link.
 - [Connect an AI](ai.md): let the AI you already use fill the Home, through MCP.
 - [Sync between devices](sync.md): the vault, the passphrase, browsers and the phone.

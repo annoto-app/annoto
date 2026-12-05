@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactElement } from 'react';
+import { TextSelection } from '@tiptap/pm/state';
 import { useEditor, EditorContent } from '@tiptap/react';
 import type { AnnotoObject, ObjectTemplate, ObjectType, ProseMirrorJSON } from '../../types/domain';
 import { templateSlashItems } from '../../lib/editor/slashItems';
@@ -12,6 +13,8 @@ import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
+import { useCanRewrite } from '../../hooks/useCanRewrite';
+import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
 import { NoteOutline } from './NoteOutline';
 import { TableBar } from './TableBar';
@@ -178,6 +181,15 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     e.preventDefault();
     setBarFor({ from, to });
   };
+  // ⌘J on a text selection opens the bar on Rewrite.
+  const canRewrite = useCanRewrite();
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (!editor || !canRewrite || comboOf(e.nativeEvent) !== REWRITE_COMBO || !(e.target as Element).closest('.ProseMirror')) return;
+    const { from, to, empty } = editor.state.selection;
+    if (empty || !(editor.state.selection instanceof TextSelection)) return;
+    e.preventDefault();
+    setBarFor({ from, to, rewrite: true });
+  };
   // The bar belongs to the range it was opened for — drop it once the selection moves.
   useEffect(() => {
     if (!editor || !barFor) return;
@@ -273,7 +285,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
   );
 
   return (
-    <div ref={wrapRef} className="doc-editor" data-testid="doc-editor" onContextMenu={onContextMenu}>
+    <div ref={wrapRef} className="doc-editor" data-testid="doc-editor" onContextMenu={onContextMenu} onKeyDown={onKeyDown}>
       {editor && find !== null && <FindBar editor={editor} focusSignal={find} onClose={() => setFindOpen(null)} />}
       <EditorContent editor={editor} />
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
