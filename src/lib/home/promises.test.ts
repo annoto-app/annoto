@@ -10,6 +10,7 @@ const objects = [
   obj('p1', 'person', 'Sara Lindqvist'),
   obj('p2', 'person', 'Marco Bellini'),
   obj('n1', 'page', 'Thoughts'),
+  obj('d1', 'daily', '2026-12-04'),
 ];
 const NOTE: PromiseNote = { id: 'm1', title: 'Budget call', day: '2026-12-03', people: ['Sara Lindqvist', 'Marco Bellini'] };
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -21,22 +22,24 @@ const local = (id: string, noteId: string, who: string, title: string, extra: Pa
 
 describe('promiseNote', () => {
   it('a Meeting note: its Date and the people it links, by title', () => {
-    expect(promiseNote(objects, types, 'm1')).toEqual(NOTE);
+    expect(promiseNote(objects, types, 'm1')).toEqual({ ...NOTE, persons: ['Sara Lindqvist', 'Marco Bellini'] });
   });
 
   it('another note: the day it was made and nobody; a missing note is null', () => {
-    expect(promiseNote(objects, types, 'n1')).toEqual({ id: 'n1', title: 'Thoughts', day: '2026-01-01', people: [] });
+    expect(promiseNote(objects, types, 'n1')).toEqual({ id: 'n1', title: 'Thoughts', day: '2026-01-01', people: [], persons: ['Sara Lindqvist', 'Marco Bellini'] });
     expect(promiseNote(objects, types, 'nope')).toBeNull();
+    // A Daily note's title is its day.
+    expect(promiseNote(objects, types, 'd1')?.day).toBe('2026-12-04');
   });
 });
 
 describe('fullName', () => {
-  it('a linked person by full name or by a first name only they have; anyone else as written', () => {
+  it('a linked person by full name or by a first name only they have; nobody when none or several fit', () => {
     expect(fullName('sara lindqvist', NOTE.people)).toBe('Sara Lindqvist');
     expect(fullName('Sara', NOTE.people)).toBe('Sara Lindqvist');
-    expect(fullName(' Ines ', NOTE.people)).toBe('Ines');
-    expect(fullName('Sara Rossi', NOTE.people)).toBe('Sara Rossi');
-    expect(fullName('Sara', [...NOTE.people, 'Sara Rossi'])).toBe('Sara');
+    expect(fullName(' Ines ', NOTE.people)).toBeNull();
+    expect(fullName('Sara Rossi', NOTE.people)).toBeNull();
+    expect(fullName('Sara', [...NOTE.people, 'Sara Rossi'])).toBeNull();
   });
 });
 
@@ -50,6 +53,13 @@ describe('promiseInputs', () => {
       occurredAt: NOW, lastActivityAt: NOW, due: '2026-12-05',
       data: { kind: 'ask', whoOrg: null, related: [], askedAt: NOW, excerpt: 'send Sara the budget draft', projectId: null, projectName: null, noteId: 'm1' },
     });
+  });
+
+  it('a name the note’s people don’t explain is looked up among every Person note, else kept as written', () => {
+    const daily: PromiseNote = { id: 'd1', title: '2026-12-04', day: '2026-12-04', people: [], persons: ['Sara Lindqvist', 'Ines Moreau', 'Ines Park'] };
+    const [sara, ines] = promiseInputs([mine('Sara', 'Send the draft'), mine('Ines', 'Call back')], daily, [], NOW, ids());
+    expect(sara.who).toBe('Sara Lindqvist');
+    expect(ines.who).toBe('Ines');
   });
 
   it('found again in other words, a promise keeps its id and when it was first found, done or not; each stored one once', () => {

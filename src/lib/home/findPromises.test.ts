@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { promisesAfterSummary, summaryText, type AfterSummaryDeps } from './findPromises';
+import { notePromiseText, promisesAfterSummary, summaryText, type AfterSummaryDeps } from './findPromises';
 import type { PromiseNote } from './promises';
 
 const NOTE: PromiseNote = { id: 'm1', title: 'Budget call', day: '2026-12-03', people: ['Sara Lindqvist'] };
@@ -14,6 +14,15 @@ describe('promises after a meeting summary', () => {
 
   it('the summary and its key moments are what the model reads', () => {
     expect(summaryText(SUMMARY)).toBe('You send Sara the draft by Friday.\nDraft: Sara needs the draft.');
+  });
+
+  it('a note reads as its text, and a recording in it as its summary and moments, never its transcript', () => {
+    const doc = { type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Waiting for Marco’s answer on the quote.' }] },
+      { type: 'meetingRecording', attrs: { summary: 'You send Sara the draft.', moments: [{ at: '00:10', title: 'Draft' }] }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Others: hello hello' }] }] },
+      { type: 'meetingRecording', attrs: { summary: null, moments: null } },
+    ] };
+    expect(notePromiseText(doc)).toBe('Waiting for Marco’s answer on the quote.\nYou send Sara the draft.\nDraft');
   });
 
   it('what the model finds in the note goes to the Home', async () => {

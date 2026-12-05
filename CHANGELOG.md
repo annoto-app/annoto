@@ -8,6 +8,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Find promises in any note**: in ⌘K, **Find promises in "…"** reads the note on screen (a
+  Daily note, a dictation, your own notes) with the writing model on this computer and puts what
+  you promised, and what was promised to you, on the Home ([The Home](docs/home.md#in-any-note)).
+
 - **Waiting on others** on the Home: what people owe you, one row per person, the longest waiting
   first. It lists what others promised in your recorded meetings ("Sam books the train") and,
   from your AI, threads where you asked someone and have heard nothing for two days. **Follow up**
