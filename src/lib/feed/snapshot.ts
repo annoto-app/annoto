@@ -14,6 +14,7 @@ const CLOSED_KEEP_MS = CLOSED_KEEP_DAYS * 24 * 60 * 60 * 1000;
  *   were closed — then they reopen with the new content. Unknown activity time never
  *   reopens anything; times are compared as instants. A closed item still takes a new
  *   kind and kind-specific fields, so it stays hidden as what it now is.
+ * - a snoozed open item stays snoozed with its new content, unless its thread has activity newer than the stored one;
  * - open items in `keep` (their new version was refused) are left alone;
  * - closed items the snapshot no longer lists are deleted once closed for CLOSED_KEEP_DAYS.
  */
@@ -29,15 +30,19 @@ export function planSnapshot(
   const mine = existing.filter((e) => e.source === source);
   const byExternal = new Map(mine.map((e) => [e.externalId, e]));
   const upsert: FeedItem[] = [];
+  // Activity known and after `than`; unknown activity never counts as new.
+  const later = (activity: string | null, than: string | null) => activity !== null && than !== null && Date.parse(activity) > Date.parse(than);
 
   for (const item of latest.values()) {
     const prev = byExternal.get(item.externalId);
-    const row = { ...item, lastActivityAt: item.lastActivityAt ?? item.occurredAt, source, status: 'open' as const, convertedRef: null, closedAt: null, updatedAt: now };
-    const newerActivity = item.lastActivityAt !== null && prev?.closedAt != null
-      && Date.parse(item.lastActivityAt) > Date.parse(prev.closedAt);
+    const row = { ...item, lastActivityAt: item.lastActivityAt ?? item.occurredAt, source, status: 'open' as const, convertedRef: null, closedAt: null, snoozedUntil: null, updatedAt: now };
+    const newerActivity = later(item.lastActivityAt, prev?.closedAt ?? null);
     if (!prev) upsert.push({ ...row, id: makeId() });
-    // A run that sent the item without its link keeps the one it had (the reply link).
-    else if (prev.status === 'open' || newerActivity) upsert.push({ ...row, url: row.url ?? prev.url, id: prev.id });
+    // A run that sent the item without its link keeps the one it had (the reply link); a new message wakes a snoozed one.
+    else if (prev.status === 'open' || newerActivity) {
+      const snoozedUntil = later(item.lastActivityAt, prev.lastActivityAt) ? null : prev.snoozedUntil;
+      upsert.push({ ...row, url: row.url ?? prev.url, snoozedUntil, id: prev.id });
+    }
     // Still closed, but the kind or its fields changed (e.g. a legacy row now sent as a task).
     else if (JSON.stringify(prev.data) !== JSON.stringify(item.data)) upsert.push({ ...prev, data: item.data, updatedAt: now });
   }

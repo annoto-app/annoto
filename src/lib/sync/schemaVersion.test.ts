@@ -10,6 +10,7 @@ import { SYNCED_TABLES } from './tables';
  *  any other change raises SYNC_EPOCH and starts a new baseline. */
 const ADDED_SINCE_BASELINE: Record<string, string[]> = {
   objects: ['favorite_position'],
+  feed_items: ['snoozed_until'],
 };
 
 const TAGS_WITHOUT_COLOR = `CREATE TABLE tags (

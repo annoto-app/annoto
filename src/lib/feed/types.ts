@@ -46,6 +46,8 @@ export interface FeedItem extends Omit<FeedItemInput, 'lastActivityAt'> {
   status: FeedStatus;
   convertedRef: string | null;
   closedAt: string | null;
+  /** Snoozed: out of sight until this instant (ISO), though still open; null when not snoozed. */
+  snoozedUntil: string | null;
   updatedAt: string;
 }
 

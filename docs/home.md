@@ -32,12 +32,15 @@ On each row:
 - **Done** closes it. **Undo** brings it back for 5 seconds. A closed ask stays closed while your
   AI keeps sending it, unless the thread has new activity. Thirty days after you close it, once your
   AI no longer sends it, Annoto forgets it.
+- **Snooze** (the clock) hides it until 8:00 tomorrow morning, without making it a to-do. **Undo**
+  brings it back for 5 seconds. It stays snoozed while your AI keeps sending it, and comes back early
+  if the thread has a new message. If your AI stops sending it, the ask was answered and it goes.
 - **More actions** turns it into a to-do in today's Daily note, for today, tomorrow, next week
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.
 
-From the keyboard, J and K move between people and projects. On a person, E is Done, R replies
-and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
+From the keyboard, J and K move between people and projects. On a person, E is Done, S snoozes
+it until tomorrow, R replies and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
 
 These rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
 your AI reads them with its own connectors and writes the rows into Annoto. Until an AI is

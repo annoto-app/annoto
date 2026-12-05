@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { AlarmClock, ArrowUpRight } from 'lucide-react';
 import { Check, MoreHorizontal } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -15,15 +15,17 @@ interface Props {
   /** The same todo, dated. */
   onSchedule(dateIso: string): void;
   onDone(): void;
+  /** Out of sight until tomorrow morning; no to-do. */
+  onSnooze(): void;
   /** Opens the thread in its app; null when the AI gave no link. */
   onReply: (() => void) | null;
 }
 
 /**
- * What the person can do with an ask (LifeOS actions, B): Reply and Done always at the end of
+ * What the person can do with an ask (LifeOS actions, B): Reply, Snooze and Done always at the end of
  * the row, in their own slot so they cover nothing; ⋯ plans it for today or a later day.
  */
-export function FeedActions({ item, today, onToday, onSchedule, onDone, onReply }: Props): ReactElement {
+export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze, onReply }: Props): ReactElement {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState(item.due ?? addDays(today, 1));
@@ -51,6 +53,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onReply 
       {onReply ? (
         <IconButton size="sm" label={`Reply in ${source}`} title={`Reply in ${source} (R)`} onClick={onReply}><ArrowUpRight /></IconButton>
       ) : <span className="home-actions__gap" aria-hidden="true" />}
+      <IconButton size="sm" label="Snooze until tomorrow" title="Snooze until tomorrow (S)" onClick={onSnooze}><AlarmClock /></IconButton>
       <IconButton size="sm" label="Done" title="Done (E)" onClick={onDone}><Check /></IconButton>
       <IconButton ref={more} size="sm" label="More actions" aria-expanded={open} onClick={() => (open ? close(false) : setOpen(true))}>
         <MoreHorizontal />
@@ -72,6 +75,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onReply 
           ) : null}
           <hr className="home-menu__sep" />
           {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>Reply in {source} ↗</button> : null}
+          <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow · S</span></button>
           <button type="button" className="home-menu__item" onClick={onDone}>Done</button>
         </div>
       ) : null}

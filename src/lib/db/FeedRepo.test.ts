@@ -77,6 +77,19 @@ describe('FeedRepo', () => {
     expect((await repo.all())[0]).toMatchObject({ status: 'dismissed', closedAt: '2026-10-18T10:00:00.000Z', convertedRef: null });
   });
 
+  it('snooze keeps the item open with its wake time, across a refresh that still lists it; null takes it back', async () => {
+    const repo = await setup();
+    await repo.applySnapshot('slack', [input('a')], null);
+    const id = (await repo.all())[0].id;
+    const until = '2026-10-19T06:00:00.000Z';
+    await repo.snooze(id, until, '2026-10-18T10:00:00.000Z');
+    expect((await repo.all())[0]).toMatchObject({ status: 'open', snoozedUntil: until, updatedAt: '2026-10-18T10:00:00.000Z' });
+    await repo.applySnapshot('slack', [input('a', { title: 'changed' })], null);
+    expect((await repo.all())[0]).toMatchObject({ title: 'changed', snoozedUntil: until });
+    await repo.snooze(id, null);
+    expect((await repo.all())[0].snoozedUntil).toBeNull();
+  });
+
   it('close(converted) stores the reference', async () => {
     const repo = await setup();
     await repo.applySnapshot('slack', [input('a')], null);

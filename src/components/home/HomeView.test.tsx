@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -173,6 +173,29 @@ describe('HomeView', () => {
       await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
       expect(screen.getByLabelText('Notifications')).toHaveTextContent('Sam · done');
       key('z', { ctrlKey: true }); // ⌘ on a Mac; the test runs as another platform
+      expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+    });
+
+    it('S snoozes the ask until tomorrow, with no to-do; focus moves on; ⌘Z brings it back', async () => {
+      const { s } = await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      key('j');
+      key('s');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
+      await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('Sam · snoozed until tomorrow');
+      const st = s.getState();
+      expect(st.objects.some((o) => o.typeId === st.dailyNoteTypeId && o.title === todayIso())).toBe(false);
+      key('z', { ctrlKey: true });
+      expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+    });
+
+    it('the Snooze button snoozes the ask; Undo in the toast brings it back', async () => {
+      await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      fireEvent.click(screen.getByRole('button', { name: 'Snooze until tomorrow' }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
+      fireEvent.click(within(screen.getByLabelText('Notifications')).getByRole('button', { name: 'Undo' }));
       expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
     });
 

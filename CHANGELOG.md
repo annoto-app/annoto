@@ -54,6 +54,9 @@ the phone run the version your server serves, so update the server image too
   occurrence; done or deleted ones never do. What came due while Annoto was closed comes as one
   notification at the next start. The first time, Annoto explains and lets your computer ask for
   permission; Settings › General › Reminders turns them off.
+- **Snooze an ask until tomorrow**: on the Home, the clock on a person's row, or S, hides the ask
+  until 8:00 the next morning without making it a to-do; **Undo** (or ⌘Z) takes it back. It stays
+  snoozed while your AI keeps sending it, and comes back early when the thread has a new message.
 - **A time on a to-do's date**: type it after the date, such as `!tomorrow 9am` or
   `!every Monday 9:30`; `!9:30` alone keeps the date. The pill and the task lists show it, a
   repeating to-do's next one keeps it, and **No time** takes it off. Older versions keep it too,

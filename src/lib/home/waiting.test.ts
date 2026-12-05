@@ -47,6 +47,13 @@ describe('waitingRows', () => {
     expect(rows).toEqual([]);
   });
 
+  it('leaves out a snoozed ask until its time comes', () => {
+    const until = new Date(NOW.getTime() + 3_600_000).toISOString();
+    const asks = [feed('s', askData(), { who: 'Kim', snoozedUntil: until })];
+    expect(waitingRows(asks, NOW)).toEqual([]);
+    expect(waitingRows(asks, new Date(Date.parse(until))).map((r) => r.who)).toEqual(['Kim']);
+  });
+
   it('is urgent when any ask in the row is now, and carries the org', () => {
     const rows = waitingRows([
       feed('a', askData({ whoOrg: 'Northwind' }), { who: 'Jordan', urgency: 'later' }),

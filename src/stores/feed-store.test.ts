@@ -83,6 +83,21 @@ describe('feed store', () => {
     expect(todo?.date).toBe(tomorrow);
   });
 
+  it('snooze hides the ask until tomorrow morning without a to-do; undoDone wakes it', async () => {
+    const { ws, feed, repos } = await setup();
+    const id = feed.getState().items[0].id;
+    await feed.getState().snooze(id);
+    const until = (await repos.feed.all()).find((i) => i.id === id)!.snoozedUntil!;
+    expect(new Date(until).getDate()).toBe(new Date(Date.now() + 86_400_000).getDate());
+    expect(new Date(until).getHours()).toBe(8);
+    expect(feed.getState().lastDone).toEqual({ id, title: 'Check the OEM build', who: null, until });
+    expect(await todaysTodos(ws).catch(() => [])).toEqual([]);
+
+    await feed.getState().undoDone();
+    expect((await repos.feed.all()).find((i) => i.id === id)).toMatchObject({ status: 'open', snoozedUntil: null });
+    expect(feed.getState().lastDone).toBeNull();
+  });
+
   it('dismiss remembers the item so undoDone puts it back open; clearDone forgets it', async () => {
     const { feed, repos } = await setup();
     const id = feed.getState().items[0].id;

@@ -64,6 +64,7 @@ function Actions({ item, today, openExternal }: { item: FeedItem; today: string;
       onToday={() => void feed.getState().toDaily(item.id)}
       onSchedule={(date) => void feed.getState().toTask(item.id, date)}
       onDone={() => void feed.getState().dismiss(item.id)}
+      onSnooze={() => void feed.getState().snooze(item.id)}
       onReply={item.url ? () => openExternal(item.url!) : null}
     />
   );
@@ -246,13 +247,13 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   const lastDone = useFeedSelector((s) => s.lastDone);
   const feed = useFeedStoreApi();
   const web = useIsWebBuild();
-  // Undo stays for a few seconds, then the ask is done for good (also when the Home closes before).
+  // Undo stays for a few seconds, then the ask is done (or snoozed) for good (also when the Home closes before).
   useEffect(() => {
     if (!lastDone) return;
     const id = showToast({
       key: 'home-done',
       tone: 'done',
-      text: `${lastDone.who ? `${lastDone.who} · ` : ''}done`,
+      text: `${lastDone.who ? `${lastDone.who} · ` : ''}${lastDone.until ? 'snoozed until tomorrow' : 'done'}`,
       duration: UNDO_MS,
       action: { label: 'Undo', run: () => void feed.getState().undoDone() },
       onClose: () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); },
