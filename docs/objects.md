@@ -31,7 +31,8 @@ or deleted, but you can change their templates. A type that still has objects ca
 ⌘N (Ctrl+N on Windows and Linux), or **+** next to **Objects** in the sidebar, makes a new object:
 type a title if you like, pick its type, then its template when the type has more than one. It all
 works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists your
-objects by type, with how many each type has.
+objects by type, with how many each type has. Point at one, or reach it with Tab, and its **⋯**
+button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**.
 
 An object page has three tabs:
 
@@ -124,8 +125,8 @@ keep the title they were given and start from the default template's text.
 
 ## Trash
 
-**Delete** in an object's **⋯** menu, or the **✕** beside it in the sidebar, moves it to the
-**Trash**, and **Undo** brings it right back. While the Trash holds something, it shows at the
+**Move to Trash** in an object's **⋯** menu, at the top of the object or beside it in the sidebar,
+moves it to the **Trash**, and **Undo** brings it right back. While the Trash holds something, it shows at the
 bottom of the sidebar:
 
 - **Restore** puts an object back as it was: its text, properties, tags, recordings and images, and
@@ -206,7 +207,7 @@ tag or delete it.
 ## Collections
 
 A collection is a saved filter over your objects. **+** next to **Collections** in the sidebar
-makes one. Show it in any of six views:
+makes one; its **⋯** there opens it in a new tab or deletes it. Show it in any of six views:
 
 - **List**, **Table** and **Board**, which can also be grouped
 - **Agenda**, by date

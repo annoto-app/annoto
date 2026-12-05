@@ -54,6 +54,12 @@ All notable changes to Annoto are documented here. Format follows
   the Weekly review. The Backlinks tab of a note nothing links to was blank; it now says "No
   backlinks yet". A Weekly review of a week with nothing in it shows one "A quiet week" instead of
   four empty sections.
+- **No more one-click delete in the sidebar.** The ✕ that trashed an object (or deleted a
+  collection, for good) on a single click is now a **⋯** button with **Open in new tab**, **Add to
+  favorites**, **Copy link** and **Move to Trash** (Undo stays in the toast). It shows when you point
+  at the row or reach it with Tab, ↓ opens it, and the row keeps its width either way. ⌘-click or
+  middle-click on an object in the sidebar now opens it in a new tab, as on every other sidebar row.
+  The object's own menu says **Move to Trash** too, instead of **Delete**.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 - **Every dialog is built the same way.** Convert type, Version history, the shortcut sheet, the

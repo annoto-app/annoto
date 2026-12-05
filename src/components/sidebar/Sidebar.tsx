@@ -12,6 +12,8 @@ import { todayIso } from '../../lib/date/day';
 import { ObjectListItem } from './ObjectListItem';
 import { FavoritesSection, FAVORITES_SECTION } from './FavoritesSection';
 import { IconButton } from '../ui/IconButton';
+import { MoreMenu } from '../ui/MoreMenu';
+import { SquareArrowOutUpRight } from 'lucide-react';
 import { SidebarItem } from '../ui/SidebarItem';
 import { AppLogo } from '../ui/AppLogo';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -47,7 +49,6 @@ function RecordingRow({ title, since, onOpen }: { title: string | null; since: s
 export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
-  const deleteObject = useWorkspaceSelector((s) => s.deleteObject);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const tags = useWorkspaceSelector((s) => s.tags);
   const collectionDefs = useWorkspaceSelector((s) => s.collectionDefs);
@@ -158,7 +159,6 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
                       active={currentTarget.kind === 'object' && currentTarget.objectId === o.id}
                       level={1}
                       onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
-                      onDelete={deleteObject}
                     />
                   ))}
                 </Collapse>
@@ -190,9 +190,10 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
                 active={currentTarget.kind === 'collection' && currentTarget.collectionId === d.id}
                 {...nav({ kind: 'collection', collectionId: d.id })}
               />
-              <IconButton label={`Delete ${d.name}`} size="sm" onClick={() => removeCollection(d.id)}>
-                <DsIcon name="X" />
-              </IconButton>
+              <MoreMenu size="sm" label={`More for ${d.name}`} items={[
+                { id: 'new-tab', label: 'Open in new tab', icon: <SquareArrowOutUpRight />, onSelect: () => openInNewTab({ kind: 'collection', collectionId: d.id }) },
+                { id: 'delete', label: 'Delete collection', icon: <DsIcon name="Trash" />, danger: true, separated: true, onSelect: () => removeCollection(d.id) },
+              ]} />
             </div>
           ))}
         </div>

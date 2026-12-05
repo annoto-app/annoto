@@ -64,11 +64,11 @@ describe('ObjectActions', () => {
     expect(await screen.findByRole('button', { name: 'Add to favorites' })).toBeInTheDocument();
   });
 
-  it('the More menu offers the object actions, Delete last', async () => {
+  it('the More menu offers the object actions, Move to Trash last', async () => {
     await setup();
     openMenu();
     expect(screen.getAllByRole('menuitem').map((el) => el.getAttribute('aria-label') ?? el.textContent?.replace(/⌘L|Ctrl\+L/, '')))
-      .toEqual(['Add to favorites', 'Copy link', 'Duplicate', 'Convert type…', 'Version history…', 'Delete']);
+      .toEqual(['Add to favorites', 'Copy link', 'Duplicate', 'Convert type…', 'Version history…', 'Move to Trash']);
   });
 
   it('Duplicate makes a copy and opens it', async () => {
@@ -88,10 +88,10 @@ describe('ObjectActions', () => {
     expect(onConvert).toHaveBeenCalledTimes(1);
   });
 
-  it('Delete removes the object and goes Home', async () => {
+  it('Move to Trash removes the object and goes Home', async () => {
     const { store } = await setup();
     openMenu();
-    fireEvent.click(menuItem('Delete'));
+    fireEvent.click(menuItem('Move to Trash'));
     await waitFor(() => expect(store.getState().objects).toHaveLength(0));
     await waitFor(() => expect(captured).toEqual({ kind: 'home' }));
   });

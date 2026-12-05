@@ -230,7 +230,8 @@ describe('Sidebar', () => {
   it('deletes a collection from the sidebar list', async () => {
     const store = await renderSidebar();
     await store.getState().createCollectionDef('Trash Me');
-    fireEvent.click(await screen.findByRole('button', { name: /delete trash me/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Trash Me' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete collection' }));
     await waitFor(() =>
       expect(store.getState().collectionDefs.some((d) => d.name === 'Trash Me')).toBe(false),
     );
@@ -242,7 +243,8 @@ describe('Sidebar', () => {
     const id = await store.getState().createCollectionDef('Open Then Kill');
     fireEvent.click(await screen.findByRole('button', { name: 'Open Then Kill' }));
     await waitFor(() => expect(captured?.kind).toBe('collection'));
-    fireEvent.click(screen.getByRole('button', { name: /delete open then kill/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'More for Open Then Kill' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete collection' }));
     await waitFor(() => expect(captured?.kind).toBe('home'));
     expect(id).toBeTruthy();
   });
@@ -284,11 +286,39 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: /inbox/i }), { metaKey: true });
     expect(screen.getByTestId('tabcount').textContent).toBe('2'); // new tab
   });
-  it('the ✕ on an object moves it to the Trash, and a Trash row shows while it holds something', async () => {
+  it('an object row has no one-click delete: its More menu lists the actions, Move to Trash last', async () => {
+    const store = await renderSidebar();
+    await act(() => store.getState().createObjectTitled('Harbor'));
+    expect(screen.queryByRole('button', { name: /delete harbor/i })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Harbor' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent))
+      .toEqual(['Open in new tab', 'Add to favorites', 'Copy link', 'Move to Trash']);
+  });
+
+  it('the row menu opens an object in a new tab and favorites it', async () => {
+    const store = await renderSidebar();
+    const id = await act(() => store.getState().createObjectTitled('Harbor'));
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Harbor' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open in new tab' }));
+    expect(captured).toEqual({ kind: 'object', objectId: id });
+    fireEvent.click(screen.getByRole('button', { name: 'More for Harbor' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add to favorites' }));
+    await waitFor(() => expect(store.getState().objects.find((o) => o.id === id)?.favoritePosition).not.toBeNull());
+  });
+
+  it('Cmd-click on an object row opens it in a new tab', async () => {
+    const store = await renderSidebar();
+    const id = await act(() => store.getState().createObjectTitled('Harbor'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Harbor' }), { metaKey: true });
+    expect(captured).toEqual({ kind: 'object', objectId: id });
+  });
+
+  it('Move to Trash in the row menu moves it to the Trash, and a Trash row shows while it holds something', async () => {
     const store = await renderSidebar();
     const id = await act(() => store.getState().createObjectTitled('Harbor'));
     expect(screen.queryByRole('button', { name: /^trash/i })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete Harbor' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Harbor' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to Trash' }));
     await waitFor(() => expect(store.getState().trash.map((e) => e.id)).toEqual([id]));
     fireEvent.click(await screen.findByRole('button', { name: /^trash/i }));
     expect(captured).toEqual({ kind: 'trash' });
