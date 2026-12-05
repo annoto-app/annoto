@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { AtSign, Mail, MessageSquare, Plug, RefreshCw } from 'lucide-react';
 import { Hash } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
@@ -20,6 +20,16 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 const UNDO_MS = 5_000;
+/** Set on this device when the person said "Not now" to connecting an AI: the card becomes one quiet line. */
+const NOT_NOW_KEY = 'annoto-home-ai-not-now';
+
+function readNotNow(): boolean {
+  try {
+    return localStorage.getItem(NOT_NOW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 const WHEN = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -162,18 +172,28 @@ interface EmptyProps {
   claudePath: string | null;
   /** The web build: the AI connects only to the desktop app, and only that runs the refresh command. */
   web: boolean;
+  /** The person said "Not now": one quiet line instead of the card, until an AI is set up. */
+  notNow: boolean;
+  onNotNow(): void;
   onRefresh(): void;
   onUseClaude(): void;
   onConnect(): void;
 }
 
 /** Nothing has come back yet: say who Annoto will ask, or the quickest way to set that up. */
-function Empty({ web, refreshCommand, intervalMin, claudePath, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, onNotNow, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+  const later = <Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button>;
+  if (notNow && !refreshCommand) {
+    return web
+      ? <p className="home-quiet">Connect an AI in the desktop app to see who is waiting on you.</p>
+      : <p className="home-quiet"><button type="button" className="home-textlink" onClick={onConnect}>Connect an AI</button> to see who is waiting on you.</p>;
+  }
   if (web) {
     return (
       <div className="home-empty">
         <p className="home-empty__title">Connect an AI in the desktop app to see who is waiting on you</p>
         <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and writes this list through the desktop app. What it lists there shows here too.</p>
+        <div className="home-empty__cta">{later}</div>
       </div>
     );
   }
@@ -194,6 +214,7 @@ function Empty({ web, refreshCommand, intervalMin, claudePath, onRefresh, onUseC
         <div className="home-empty__cta">
           <Button variant="primary" size="sm" onClick={onUseClaude}>Use Claude Code</Button>
           <Button variant="secondary" size="sm" onClick={onConnect}>Other AI…</Button>
+          {later}
         </div>
       </div>
     );
@@ -202,7 +223,7 @@ function Empty({ web, refreshCommand, intervalMin, claudePath, onRefresh, onUseC
     <div className="home-empty">
       <p className="home-empty__title">Connect an AI to see who is waiting on you</p>
       <p className="home-empty__text">Your AI reads the chat, email and task tracker you connect to it and lists the people waiting on you, your active tasks and projects.</p>
-      <div className="home-empty__cta"><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button></div>
+      <div className="home-empty__cta"><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button>{later}</div>
     </div>
   );
 }
@@ -231,6 +252,15 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
     return () => clearTimeout(t);
   }, [lastDone, feed]);
   const [allPeople, setAllPeople] = useState(false);
+  const [notNow, setNotNow] = useState(readNotNow);
+  const section = useRef<HTMLElement>(null);
+  const sayNotNow = () => {
+    // From the keyboard, focus goes on to the quiet line's link rather than off the page.
+    const fromCard = section.current?.querySelector('.home-empty')?.contains(document.activeElement) ?? false;
+    setNotNow(true);
+    try { localStorage.setItem(NOT_NOW_KEY, '1'); } catch { /* storage blocked: the line holds until the app closes */ }
+    if (fromCard) requestAnimationFrame(() => section.current?.querySelector<HTMLElement>('.home-quiet .home-textlink')?.focus());
+  };
   // Seconds while a run is going, so its elapsed time visibly moves.
   const now = useNow(refresh.state === 'running' ? RUNNING_TICK_MS : TICK_MS);
   const today = todayIso();
@@ -240,7 +270,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   const refreshNow = () => void feed.getState().refreshNow();
 
   return (
-    <section className="home-sec" aria-labelledby="home-waiting">
+    <section ref={section} className="home-sec" aria-labelledby="home-waiting">
       <div className="home-sec__h">
         <h2 id="home-waiting" className="home-sec__title" tabIndex={-1}>
           Waiting on you{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
@@ -275,6 +305,8 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
           refreshCommand={refreshCommand}
           intervalMin={intervalMin}
           claudePath={claudePath}
+          notNow={notNow}
+          onNotNow={sayNotNow}
           onRefresh={refreshNow}
           onUseClaude={() => void feed.getState().enableClaudeCode()}
           onConnect={onConnect}
