@@ -11,6 +11,7 @@ import { SidebarItem } from './SidebarItem';
 import { PropertyRow } from './PropertyRow';
 import { Tabs } from './Tabs';
 import { ObjectChip } from './ObjectChip';
+import { splitTitlePrefix } from '../../lib/titlePrefix';
 import { Badge } from './Badge';
 import { DueBadge } from './DueBadge';
 
@@ -96,6 +97,24 @@ describe('objectchip + badge', () => {
   it('ObjectChip is a disabled button when disabled (missing ref)', () => {
     render(<ObjectChip title="Missing" disabled />);
     expect(screen.getByRole('button', { name: 'Missing' })).toBeDisabled();
+  });
+  it('ObjectChip row: the shared lead of a title goes quiet, the meta and snippet show, actions sit outside the button', () => {
+    const fn = vi.fn();
+    render(<ObjectChip variant="row" title="Finance · Budgeting" meta="Jul 20" snippet="Monthly limits" actions={<button type="button">Act</button>} onClick={fn} />);
+    const main = screen.getByRole('button', { name: /Budgeting/ });
+    expect(main.querySelector('.an-obj__prefix')?.textContent).toBe('Finance · ');
+    expect(main).toHaveTextContent('Jul 20');
+    expect(main).toHaveTextContent('Monthly limits');
+    expect(main).not.toContainElement(screen.getByRole('button', { name: 'Act' }));
+    fireEvent.click(main);
+    expect(fn).toHaveBeenCalled();
+  });
+  it('splitTitlePrefix splits at the last spaced separator only', () => {
+    expect(splitTitlePrefix('Finance · Budgeting')).toEqual(['Finance · ', 'Budgeting']);
+    expect(splitTitlePrefix('Work / Hiring / Q3')).toEqual(['Work / Hiring / ', 'Q3']);
+    expect(splitTitlePrefix('Volumio4 - Community plugins')).toBeNull();
+    expect(splitTitlePrefix('and/or')).toBeNull();
+    expect(splitTitlePrefix('Plugins')).toBeNull();
   });
   it('Badge renders variant class + children', () => {
     render(<Badge variant="accent">3</Badge>);

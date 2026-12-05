@@ -2,6 +2,7 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { TaskRow } from '../task-row/TaskRow';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { ObjectRefList } from '../object-chip/ObjectRefList';
 import { EmptyState } from '../ui/EmptyState';
 import { CalendarDays, CheckSquare, FileText } from '../../lib/icons/ui';
 import { Users } from 'lucide-react';
@@ -126,27 +127,32 @@ export function NotesSection({ review, open }: { review: WeekReview; open: Open 
       {created.length > 0 && (
         <div className="day-railsec review-group" role="group" aria-label="New">
           <GroupHead label="New" n={created.length} />
-          <ul className="review-list">
+          <ObjectRefList>
             <Capped items={created} render={(o) => (
-              <li key={o.id} className="review-note">
-                <ObjectRefChip objectId={o.id} object={o} onSelect={open.object} />
-                <span className="review-note__meta">{weekday(isoDayOf(new Date(o.createdAt)))}</span>
+              <li key={o.id}>
+                <ObjectRefChip objectId={o.id} object={o} variant="row" menu meta={weekday(isoDayOf(new Date(o.createdAt)))} onSelect={open.object} />
               </li>
             )} />
-          </ul>
+          </ObjectRefList>
         </div>
       )}
       {edited.length > 0 && (
         <div className="day-railsec review-group" role="group" aria-label="Most edited">
           <GroupHead label="Most edited" n={edited.length} />
-          <ul className="review-list">
+          <ObjectRefList>
             <Capped items={edited} render={(n) => (
-              <li key={n.object.id} className="review-note">
-                <ObjectRefChip objectId={n.object.id} object={n.object} onSelect={open.object} />
-                <span className="review-note__meta" data-tooltip="Days it was edited on">{plural(n.days, 'day', 'days')}</span>
+              <li key={n.object.id}>
+                <ObjectRefChip
+                  objectId={n.object.id}
+                  object={n.object}
+                  variant="row"
+                  menu
+                  meta={<span data-tooltip="Days it was edited on">{plural(n.days, 'day', 'days')}</span>}
+                  onSelect={open.object}
+                />
               </li>
             )} />
-          </ul>
+          </ObjectRefList>
         </div>
       )}
     </Section>

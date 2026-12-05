@@ -1,11 +1,12 @@
 import { useObjectViewData } from '../../stores/ViewDataContext';
 import { useNav } from '../../stores/NavContext';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { ObjectRefList } from '../object-chip/ObjectRefList';
 import { EmptyState } from '../ui/EmptyState';
 import { Search } from '../../lib/icons/ui';
 
 /** Per-type contextual collections, run against the current object ($self-bound),
- *  shown as compact titled lists of the matched objects. */
+ *  shown as titled lists of object rows. */
 export function ContextualQuerySections(): React.ReactElement | null {
   const { contextualSections: sections } = useObjectViewData();
   const { openTarget } = useNav();
@@ -19,16 +20,13 @@ export function ContextualQuerySections(): React.ReactElement | null {
           {results.length === 0 ? (
             <EmptyState icon={<Search />} title="Nothing matches yet" />
           ) : (
-            <div className="contextual-section__items">
+            <ObjectRefList>
               {results.map((o) => (
-                <ObjectRefChip
-                  key={o.id}
-                  objectId={o.id}
-                  object={o}
-                  onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
-                />
+                <li key={o.id}>
+                  <ObjectRefChip objectId={o.id} object={o} variant="row" menu onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
+                </li>
               ))}
-            </div>
+            </ObjectRefList>
           )}
         </section>
       ))}

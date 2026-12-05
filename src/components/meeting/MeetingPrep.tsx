@@ -3,6 +3,7 @@ import type { MeetingPrep } from '../../lib/calendar/meetingPrep';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { dateLabel, todayIso } from '../../lib/date/day';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { ObjectRefList } from '../object-chip/ObjectRefList';
 import { TaskRow } from '../task-row/TaskRow';
 
 interface PanelProps {
@@ -23,7 +24,7 @@ function Section({ label, children }: { label: string; children: ReactNode }): R
 /**
  * A meeting's prep (meeting prep, round 2 #3): what the last meeting with these people decided,
  * the open to-dos that name them or came out of their meetings (the rows of Overdue and Due), and
- * the earlier meetings and notes as chips. The caller shows nothing when nothing was found.
+ * the earlier meetings and notes as object rows. The caller shows nothing when nothing was found.
  */
 export function MeetingPrepPanel({ prep, onOpen, id }: PanelProps): ReactElement {
   const cycleTodo = useWorkspaceSelector((s) => s.cycleTodo);
@@ -34,10 +35,7 @@ export function MeetingPrepPanel({ prep, onOpen, id }: PanelProps): ReactElement
     <div className="mprep" id={id}>
       {lastTime ? (
         <Section label="Last time">
-          <div className="mprep__last">
-            <ObjectRefChip objectId={lastTime.noteId} variant="inline" onSelect={onOpen} />
-            <span className="mprep__date">{dateLabel(lastTime.date, today)}</span>
-          </div>
+          <ObjectRefChip objectId={lastTime.noteId} variant="row" meta={dateLabel(lastTime.date, today)} onSelect={onOpen} />
           {lastTime.summary ? <p className="mprep__summary">{lastTime.summary}</p> : null}
           {lastTime.decisions.length ? (
             <ul className="mprep__decisions">{lastTime.decisions.map((d) => <li key={d}>{d}</li>)}</ul>
@@ -51,7 +49,9 @@ export function MeetingPrepPanel({ prep, onOpen, id }: PanelProps): ReactElement
       ) : null}
       {earlier.length ? (
         <Section label="Earlier">
-          <div className="mprep__chips">{earlier.map((l) => <ObjectRefChip key={l.id} objectId={l.id} variant="inline" onSelect={onOpen} />)}</div>
+          <ObjectRefList>
+            {earlier.map((l) => <li key={l.id}><ObjectRefChip objectId={l.id} variant="row" onSelect={onOpen} /></li>)}
+          </ObjectRefList>
         </Section>
       ) : null}
     </div>

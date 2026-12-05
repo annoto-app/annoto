@@ -43,6 +43,15 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Changed
 
+- **Objects in a list take one line.** An embedded object in a note, Linked references, Unlinked
+  mentions, Related, Meeting prep, contextual collections and the Weekly review's notes now show each
+  object as one row the width of the text: its type icon, its title, and at the end its date when it
+  is a meeting (so two meetings with the same title read apart), or its type when that says
+  something; never "Page". The shared start of a title ("Finance · " in "Finance · Budgeting") goes
+  quiet. A row lights up on hover; ↑ and ↓ move between rows, ↵ opens one, and **…** at its end, or a
+  right-click, opens the same menu as its sidebar row: Open in new tab, Add to favorites, Copy link,
+  Move to Trash. What a note
+  stores is unchanged.
 - **One design scale everywhere.** Focus rings, text sizes and weights, and the speed and curve of
   every transition now come from the same tokens in every screen. A few places that had their own
   values (the filter and Convert type popups, key caps in Settings › Keyboard, the toolbar over a

@@ -4,6 +4,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import type { SearchHit } from '../../lib/db/SearchRepo';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { ObjectRefList } from '../object-chip/ObjectRefList';
 import { Collapse } from '../ui/Collapse';
 
 /** How many related notes are listed. */
@@ -44,13 +45,13 @@ export function RelatedNotes({ objectId }: Props): ReactElement | null {
         </button>
       </h2>
       <Collapse open={open}>
-        <ul>
+        <ObjectRefList>
           {hits.map((h) => (
             <li key={h.objectId}>
-              <ObjectRefChip objectId={h.objectId} variant="wide" snippet={h.snippet || undefined} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
+              <ObjectRefChip objectId={h.objectId} variant="row" menu snippet={h.snippet || undefined} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
             </li>
           ))}
-        </ul>
+        </ObjectRefList>
       </Collapse>
     </section>
   );

@@ -4,6 +4,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useObjectViewData } from '../../stores/ViewDataContext';
 import { useNav } from '../../stores/NavContext';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { ObjectRefList } from '../object-chip/ObjectRefList';
 
 interface MergedReference {
   sourceObjectId: string;
@@ -62,23 +63,24 @@ export function LinkedReferences({ empty = null }: { empty?: ReactNode }) {
         Linked references
         <span className="app-count">{merged.length}</span>
       </h2>
-      <ul>
-        {merged.map((m) => (
-          <li key={m.sourceObjectId}>
-            <ObjectRefChip
-              objectId={m.sourceObjectId}
-              variant="wide"
-              snippet={m.snippet ?? undefined}
-              onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
-            />
-            {m.relationPropertyIds.length > 0 && (
-              <span className="snippet">
-                Linked as {m.relationPropertyIds.map((pid) => propertyName(m.sourceObjectId, pid)).join(', ')}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <ObjectRefList>
+        {merged.map((m) => {
+          const linkedAs = m.relationPropertyIds.length > 0
+            ? `Linked as ${m.relationPropertyIds.map((pid) => propertyName(m.sourceObjectId, pid)).join(', ')}`
+            : null;
+          return (
+            <li key={m.sourceObjectId}>
+              <ObjectRefChip
+                objectId={m.sourceObjectId}
+                variant="row"
+                menu
+                snippet={[m.snippet, linkedAs].filter(Boolean).join(' · ') || undefined}
+                onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
+              />
+            </li>
+          );
+        })}
+      </ObjectRefList>
     </section>
   );
 }

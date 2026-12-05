@@ -291,10 +291,10 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .linked-references { margin-top: 28px; border-top: 1px solid var(--border-default); padding-top: var(--space-4); }
 .linked-references h2 { display: flex; align-items: center; gap: 6px; }
 .linked-references h2 svg { color: var(--accent); }
-.linked-references ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.linked-references li { display: flex; flex-direction: column; align-items: stretch; gap: 4px; max-width: 560px; }
-.linked-references li > .an-obj--wide { max-width: none; }
-.linked-references .snippet { padding-left: 4px; font: var(--type-caption); color: var(--text-tertiary); }
+.linked-references ul { list-style: none; padding: 0; }
+/* A list of object rows (ObjectRefList): edge to edge with the text around, the hover fill reaching past it. */
+.obj-rows { list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.obj-rows > :not(li) { margin-inline: var(--space-2); } /* a Show all under the rows keeps the text edge */
 .linked-references + .unlinked-mentions { margin-top: var(--space-3); border-top: 0; padding-top: 0; }
 .unlinked-mentions__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }
 .unlinked-mentions__toggle:hover { color: var(--text-secondary); }
@@ -302,8 +302,10 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .unlinked-mentions__toggle svg { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
 .unlinked-mentions__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .unlinked-mentions__toggle svg { transition: none; } }
-.unlinked-mentions ul.unlinked-mentions__rows { gap: 2px; margin: 0; padding-left: 4px; }
-.unlinked-mentions li.unlinked-mentions__row { flex-direction: row; align-items: center; gap: var(--space-3); }
+.unlinked-mentions__sources { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.unlinked-mentions__sources > li > .an-obj--row { margin-inline: calc(var(--space-2) * -1); width: calc(100% + var(--space-2) * 2); }
+.unlinked-mentions ul.unlinked-mentions__rows { display: flex; flex-direction: column; gap: 2px; margin: 0; padding-left: 26px; } /* under the title, past the type icon */
+.unlinked-mentions li.unlinked-mentions__row { display: flex; align-items: center; gap: var(--space-3); }
 .unlinked-mentions__row .snippet { flex: 1; margin: 0; font: var(--type-ui); color: var(--text-secondary); }
 .unlinked-mentions__row mark { padding: 0 2px; border-radius: 3px; background: var(--highlight-bg); color: var(--text-primary); }
 .muted { color: var(--text-tertiary); }
@@ -562,6 +564,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 
 /* Object embed block */
 .object-embed { margin: var(--space-2) 0; }
+.object-embed--ref { margin: 1px calc(var(--space-2) * -1); } /* embedded objects stack as one list, icons on the text edge */
 .object-embed--missing { color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); padding: 8px 0; }
 .object-embed--picker { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-2); }
 .query-embed-header { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
@@ -632,8 +635,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 
 .app-daily-sub { color: var(--text-secondary); font: var(--text-md) var(--font-sans); margin: -6px 0 18px; }
 .app-h2 { font: var(--type-h3); letter-spacing: var(--tracking-snug); margin: 26px 0 12px; }
-.app-recents { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
-.app-recents .an-obj--wide { flex: 1 1 300px; }
 /* Tasks page — view switcher + table/board/gallery (ported from kit QueryView) */
 .app-count { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 1px 7px; }
 .app-query-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; }
@@ -1157,8 +1158,6 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .meeting-rail .mprep { margin-top: 0; padding-top: 0; border-top: 0; }
 .mprep__sec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .mprep__h { margin: 0; }
-.mprep__last, .mprep__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
-.mprep__date { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .mprep__summary { margin: 0; font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); text-wrap: pretty;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 /* The note's column has the room: the whole summary. */

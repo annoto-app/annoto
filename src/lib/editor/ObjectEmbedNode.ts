@@ -4,7 +4,7 @@ import { ObjectEmbedNodeView } from '../../components/doc-editor/ObjectEmbedNode
 
 /**
  * Block-level atom node embedding a saved object (task object → task row;
- * other → wide ObjectRefChip; dangling → "Missing object").
+ * other → an object row; dangling → "Missing object").
  * `attrs.objectId` (default null) picks the object; null shows a picker.
  * Serializes to `div[data-object-embed]` with `data-object-id`. Rendered
  * in the editor via {@link ObjectEmbedNodeView} (Task 2) (task row / ref chip /

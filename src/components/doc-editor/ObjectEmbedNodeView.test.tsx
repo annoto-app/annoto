@@ -221,7 +221,7 @@ describe('ObjectEmbedNodeView', () => {
     });
   });
 
-  it('non-task object renders a wide ObjectRefChip and click navigates', async () => {
+  it('non-task object renders an object row, with its menu, and click navigates', async () => {
     captured = null;
     const { store, pageId } = await setupWithPage();
     render(
@@ -232,9 +232,9 @@ describe('ObjectEmbedNodeView', () => {
         </WorkspaceProvider>
       </NavProvider>,
     );
-    // ObjectRefChip wide renders as a button with the object title
-    const chip = await screen.findByRole('button', { name: /My Page/i });
-    expect(chip).toBeInTheDocument();
+    // The row is a button named by the object's title; its menu is a button of its own
+    const chip = await screen.findByRole('button', { name: /^My Page/i });
+    expect(screen.getByRole('button', { name: 'More for My Page' })).toBeInTheDocument();
     fireEvent.click(chip);
     await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: pageId }));
   });
