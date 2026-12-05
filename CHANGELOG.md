@@ -49,6 +49,8 @@ All notable changes to Annoto are documented here. Format follows
 - **The Home opens fast in large workspaces.** Projects in motion read every note again for each
   project: with 20,000 notes and 300 projects that took about a second each time the Home showed.
   It now reads them once, in about 40 ms.
+- Editing a property of an object no longer fails with "FOREIGN KEY constraint failed" after an
+  object it points to (through a property of kind Object) was deleted.
 
 ## [0.2.2] — 2026-12-01
 

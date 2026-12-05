@@ -531,3 +531,21 @@ describe('workspace store', () => {
     });
   });
 });
+
+describe('an object property naming a deleted object', () => {
+  it('editing another property still saves, with no foreign key error', async () => {
+    const { store } = await freshStore();
+    await store.getState().loadObjectTypes();
+    const projectType = await store.getState().createType({ name: 'Project' });
+    await store.getState().updateType(projectType, { properties: [{ id: 'owner', name: 'Owner', kind: 'object' }, { id: 'note', name: 'Note', kind: 'text' }] });
+    const person = await store.getState().createObjectTitled('Ines');
+    const project = await store.getState().createObject(projectType);
+    await store.getState().setPropertyValue(project, 'owner', [person]);
+    await store.getState().deleteObject(person);
+
+    await store.getState().setPropertyValue(project, 'note', 'Kickoff on Monday');
+
+    expect(store.getState().error).toBeNull();
+    expect(store.getState().objects.find((o) => o.id === project)?.properties?.note).toBe('Kickoff on Monday');
+  });
+});

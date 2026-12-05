@@ -29,10 +29,13 @@ export function createRelationRepo(db: SqlClient): RelationRepo {
         await db.execute('DELETE FROM relations WHERE source_object_id = ?', [sourceObjectId]);
         const ts = nowIso();
         for (const edge of edges) {
+          // Skip targets that no longer exist, as LinkRepo does: deleting an object cascades its relation rows away
+          // but leaves its id in the properties that named it, and the next edit of any property would trip the
+          // target foreign key.
           await db.execute(
             `INSERT OR IGNORE INTO relations (id, source_object_id, source_property_id, target_object_id, created_at)
-             VALUES (?, ?, ?, ?, ?)`,
-            [newId(), sourceObjectId, edge.sourcePropertyId, edge.targetId, ts],
+             SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM objects WHERE id = ?)`,
+            [newId(), sourceObjectId, edge.sourcePropertyId, edge.targetId, ts, edge.targetId],
           );
         }
       });
