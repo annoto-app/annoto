@@ -9,6 +9,7 @@ import { setTodoState } from '../editor/doc';
 import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
 import { describeRule, parseRule } from '../tasks/repeat';
 import { formatDueLabel } from '../tasks/format';
+import { isTime, TIME_RE } from '../tasks/time';
 import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
 import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toNodes } from './blocks';
@@ -50,6 +51,14 @@ function optDay(args: Args, key: string): string | null {
   const v = args[key];
   if (v === undefined || v === null || v === '') return null;
   if (typeof v !== 'string' || !DAY_RE.test(v)) throw new ToolInputError(`${key} must be YYYY-MM-DD`);
+  return v;
+}
+
+/** A time of day 'HH:MM' (24-hour, this computer's clock), or null when absent. */
+function optTime(args: Args, key: string): string | null {
+  const v = args[key];
+  if (v === undefined || v === null || v === '') return null;
+  if (!isTime(v)) throw new ToolInputError(`${key} must be HH:MM, 24-hour (e.g. 09:30)`);
   return v;
 }
 
@@ -118,14 +127,16 @@ function describeStoredRule(raw: string | null | undefined): string | null {
   return rule ? describeRule(rule) : null;
 }
 
-/** The todo's due pill set to `date` (it keeps its rule and time), or removed when null. Other todos untouched. */
-function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, today: string): ProseMirrorJSON {
+/** The todo's due pill set to `date` and `time` (undefined keeps its time; it keeps its rule), or removed when `date`
+ *  is null. Other todos untouched. */
+function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, time: string | null | undefined, today: string): ProseMirrorJSON {
   const map = (n: ProseMirrorJSON): ProseMirrorJSON => {
     if (n.type === 'taskItem' && n.attrs?.id === taskId) {
       const [first, ...rest] = n.content ?? [];
       const kept = (first?.content ?? []).filter((c) => c.type !== 'dueDate');
       const old = todoPill(n)?.attrs;
-      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), pillRule(old), pillTime(old)) }] : [];
+      const keptTime = time === undefined ? pillTime(old) : time;
+      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), pillRule(old), keptTime) }] : [];
       return { ...n, content: [{ ...(first ?? { type: 'paragraph' }), content: [...kept, ...pill] }, ...rest] };
     }
     return n.content ? { ...n, content: n.content.map(map) } : n;
@@ -136,6 +147,7 @@ function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, t
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const str = (description: string) => ({ type: 'string', description });
 const day = (description: string) => ({ type: 'string', pattern: DAY_RE.source, description });
+const has = (args: Args, key: string): boolean => Object.prototype.hasOwnProperty.call(args, key);
 
 export const TOOLS: ToolDef[] = [
   {
@@ -268,16 +280,22 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'add_todo',
-    description: 'Append a todo to today\'s daily note, optionally due on a day and linking to a URL.',
+    description: 'Append a todo to today\'s daily note, optionally due on a day, at a time (the desktop app reminds then), and linking to a URL.',
     scope: 'full',
-    inputSchema: obj({ text: str('The todo.'), date: day('Due day.'), url: str('https link.') }, ['text']),
+    inputSchema: obj({
+      text: str('The todo.'),
+      date: day('Due day.'),
+      time: { type: 'string', pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock: the desktop app reminds then. Without date, today.' },
+      url: str('https link.'),
+    }, ['text']),
     async run(args, deps) {
       const value = text(args, 'text', 500);
-      const date = optDay(args, 'date');
+      const time = optTime(args, 'time');
+      const date = optDay(args, 'date') ?? (time ? deps.today() : null); // a time needs a day: the daily note's
       const url = optHttps(args, 'url');
       const id = newId();
       const st = deps.workspace.getState();
-      await st.captureBlock('today', value, todoBlock({ text: value, url, date }, deps.today(), id));
+      await st.captureBlock('today', value, todoBlock({ text: value, url, date, time }, deps.today(), id));
       await st.loadTasks();
       return { id };
     },
@@ -353,12 +371,13 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'update_task',
-    description: 'Change a todo (from list_tasks): its state and/or its due day (null removes the due day).',
+    description: 'Change a todo (from list_tasks): its state, its due day (null removes the day and its time) and/or its time (null removes the time).',
     scope: 'full',
     inputSchema: obj({
       id: str('Task id from list_tasks.'),
       state: { type: 'string', enum: [...TASK_STATES] },
       due: { type: ['string', 'null'], pattern: DAY_RE.source, description: 'Due day YYYY-MM-DD, or null to remove it.' },
+      time: { type: ['string', 'null'], pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock (the desktop app reminds then), or null to remove it. Goes on the due day: a todo without one needs due too.' },
     }, ['id']),
     async run(args, deps) {
       const st = deps.workspace.getState();
@@ -369,14 +388,17 @@ export const TOOLS: ToolDef[] = [
       if (task.kind === 'object') throw new ToolInputError('This task is an object: change it with update_object properties');
       const state = args.state ?? null;
       if (state !== null && !TASK_STATES.includes(state as (typeof TASK_STATES)[number])) throw new ToolInputError(`state must be one of ${TASK_STATES.join(', ')}`);
-      const hasDue = Object.prototype.hasOwnProperty.call(args, 'due');
-      const due = hasDue && args.due !== null ? optDay(args, 'due') : null;
-      if (state === null && !hasDue) throw new ToolInputError('Give state and/or due');
+      const hasDue = has(args, 'due');
+      const hasTime = has(args, 'time');
+      const due = hasDue ? optDay(args, 'due') : task.date;
+      const time = hasTime ? optTime(args, 'time') : undefined;
+      if (state === null && !hasDue && !hasTime) throw new ToolInputError('Give state, due and/or time');
+      if (time && !due) throw new ToolInputError('A time goes on the due day, and this todo has none: give due too');
       let doc = await st.getDoc(task.objectId);
       if (state !== null) doc = setTodoState(doc, id, state as (typeof TASK_STATES)[number], deps.today());
-      if (hasDue) doc = setTodoDue(doc, id, due, deps.today());
+      if (hasDue || hasTime) doc = setTodoDue(doc, id, due, time, deps.today());
       await must(deps, st.replaceDoc(task.objectId, doc));
-      return { id, state: state ?? task.state, due: hasDue ? due : task.date };
+      return { id, state: state ?? task.state, due, time: due ? (time === undefined ? task.time ?? null : time) : null };
     },
   },
   {

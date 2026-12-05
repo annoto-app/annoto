@@ -50,6 +50,23 @@ describe('MCP tools', () => {
     expect((await tool('get_daily')).text).toContain('Reply to Marco');
   });
 
+  it('add_todo sets a time on the due day, today without one, and list_tasks says it', async () => {
+    const { tool } = await makeMcpDeps();
+    const tomorrow = addDays(todayIso(), 1);
+    const dated = await tool('add_todo', { text: 'Call the bank', date: tomorrow, time: '09:30' });
+    const today = await tool('add_todo', { text: 'Stand-up', time: '15:00' });
+    const { tasks } = await tool('list_tasks', {});
+    expect(tasks.find((t: { id: string }) => t.id === dated.id)).toMatchObject({ date: tomorrow, time: '09:30' });
+    expect(tasks.find((t: { id: string }) => t.id === today.id)).toMatchObject({ date: todayIso(), time: '15:00' });
+  });
+
+  it('add_todo refuses a time that is not HH:MM, 24-hour', async () => {
+    const { tool } = await makeMcpDeps();
+    for (const time of ['9am', '9:30', '24:00', '12:60']) {
+      expect(await tool('add_todo', { text: 'x', time })).toMatchObject({ isError: true, text: expect.stringContaining('HH:MM') });
+    }
+  });
+
   it('add_todo rejects a malformed date or a non-https url', async () => {
     const { tool } = await makeMcpDeps();
     expect(await tool('add_todo', { text: 'x', date: 'Friday' })).toMatchObject({ isError: true });
@@ -219,6 +236,31 @@ describe('MCP tools', () => {
       await tool('update_task', { id: 'dentist', due: '2030-01-08' });
       const mine = (await tool('list_tasks', {})).tasks.filter((t: { object_id: string }) => t.object_id === id);
       expect(mine).toEqual([expect.objectContaining({ id: 'dentist', date: '2030-01-08', time: '09:30' })]);
+    });
+
+    it('update_task sets and clears a time, keeping the due day and the rule', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Calls' });
+      const rule = 'FREQ=WEEKLY;BYDAY=MO';
+      await workspace.getState().replaceDoc(id, { type: 'doc', content: [{ type: 'taskList', content: [{
+        type: 'taskItem', attrs: { id: 'bins', state: 'open', checked: false },
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bins out ' }, { type: 'dueDate', attrs: { date: '2030-01-07', label: rule, repeat: rule } }] }],
+      }] }] });
+      const listed = async () => (await tool('list_tasks', {})).tasks.find((t: { id: string }) => t.id === 'bins');
+      expect(await tool('update_task', { id: 'bins', time: '07:15' })).toMatchObject({ due: '2030-01-07', time: '07:15' });
+      expect(await listed()).toMatchObject({ date: '2030-01-07', time: '07:15', repeat: 'Every Monday' });
+      expect(await tool('update_task', { id: 'bins', due: '2030-01-14', time: '08:00' })).toMatchObject({ due: '2030-01-14', time: '08:00' });
+      expect(await tool('update_task', { id: 'bins', time: null })).toMatchObject({ due: '2030-01-14', time: null });
+      expect(await listed()).toMatchObject({ date: '2030-01-14', time: null, repeat: 'Every Monday' });
+    });
+
+    it('update_task refuses a time on a todo with no due day, or with the due day removed', async () => {
+      const { tool } = await makeMcpDeps();
+      const { task_ids } = await tool('create_object', { type_name: 'Page', title: 'T', blocks: [{ type: 'tasks', items: ['undated', { text: 'dated', due: '2030-01-07' }] }] });
+      expect(await tool('update_task', { id: task_ids[0], time: '09:00' })).toMatchObject({ isError: true, text: expect.stringContaining('due day') });
+      expect(await tool('update_task', { id: task_ids[1], due: null, time: '09:00' })).toMatchObject({ isError: true });
+      expect(await tool('update_task', { id: task_ids[1], time: '9am' })).toMatchObject({ isError: true, text: expect.stringContaining('HH:MM') });
+      expect(await tool('update_task', { id: task_ids[0], due: '2030-01-07', time: '09:00' })).toMatchObject({ due: '2030-01-07', time: '09:00' });
     });
 
     it('create_object builds numbered lists, trackers, link previews and embeds', async () => {

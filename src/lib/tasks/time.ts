@@ -1,13 +1,14 @@
 // A to-do's time of day: 'HH:MM', 24-hour, the device's local time (a 9:00 to-do reminds at 9:00 wherever you are).
 // Typed as '9am', '9:30', '21:00', '9.30pm', 'at 9' or 'noon' after a date: '!tomorrow 9am'.
 
-const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+/** 'HH:MM', 24-hour. */
+export const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const TYPED = /^(?:(at)\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a|p)?$/;
 const MAX_TIME_TOKENS = 3; // 'at 9 pm'
 const NOON = '12:00';
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-export const isTime = (value: unknown): value is string => typeof value === 'string' && TIME.test(value);
+export const isTime = (value: unknown): value is string => typeof value === 'string' && TIME_RE.test(value);
 
 /**
  * The time in `text`, or null. A bare number is not a time ('Dec 3' is a date): it needs am/pm, minutes or 'at'.

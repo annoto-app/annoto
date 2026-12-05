@@ -39,6 +39,9 @@ the phone run the version your server serves, so update the server image too
   `!every Monday 9:30`; `!9:30` alone keeps the date. The pill and the task lists show it, a
   repeating to-do's next one keeps it, and **No time** takes it off. Older versions keep it too,
   and Markdown export and import carry it as `⏰ 09:00` before the date.
+- **Your AI can set a to-do's time**: over the AI connection, `add_todo` and `update_task` take a
+  time such as `09:30` on the to-do's date, and `update_task` takes it off with `null`; the
+  desktop app reminds you then. `list_tasks` gives each to-do's time.
 - **Click a date pill to change it**: the `!` menu opens under the pill, with a field to type a
   date or a rule such as `every Monday`. Arrows and ↵ pick, Esc closes.
 - **Unlinked mentions**: under Linked references, the notes that name an object in plain text,
