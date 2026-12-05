@@ -87,14 +87,31 @@ export const UnknownMark = Mark.create({
     ['span', mergeAttributes(HTMLAttributes, { 'data-unknown-mark': '', 'data-raw': JSON.stringify(mark.attrs.raw) }), 0],
 });
 
+/** The attributes a pasted node brought from a newer Annoto, when they are an object (a paste is never trusted to be). */
+function unknownAttrsFrom(el: HTMLElement): Record<string, unknown> | null {
+  try {
+    const attrs: unknown = JSON.parse(el.getAttribute('data-unknown-attrs') ?? '');
+    return typeof attrs === 'object' && attrs !== null && !Array.isArray(attrs) ? (attrs as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `unknownAttrs` on every node and mark: the attributes a newer Annoto gave it that this one does not define.
- *  A split leaves them on the first half only, as an id among them must stay unique.
- *  ponytail: not rendered, so a cut and paste of the node drops them; render them when that matters. */
+ *  They ride along in `data-unknown-attrs`, so a cut, copy or paste inside Annoto keeps them.
+ *  A split leaves them on the first half only, as an id among them must stay unique. */
 export const UnknownAttrs = Extension.create({
   name: UNKNOWN_ATTRS,
   addGlobalAttributes() {
     const types = this.extensions.map((e) => e.name).filter((name) => name !== 'text');
-    return [{ types, attributes: { [UNKNOWN_ATTRS]: { default: null, rendered: false, keepOnSplit: false } } }];
+    const attribute = {
+      default: null,
+      keepOnSplit: false,
+      parseHTML: unknownAttrsFrom,
+      renderHTML: (attrs: Record<string, unknown>) =>
+        attrs[UNKNOWN_ATTRS] ? { 'data-unknown-attrs': JSON.stringify(attrs[UNKNOWN_ATTRS]) } : {},
+    };
+    return [{ types, attributes: { [UNKNOWN_ATTRS]: attribute } }];
   },
 });
 
