@@ -9,6 +9,9 @@ Read the release notes before you upgrade: a release that changes the server or 
 so there. To upgrade on your own schedule, pin a version in `.env` (`ANNOTO_VERSION=0.2.0`) instead of
 `latest`.
 
+The browser app is the one the server serves, so upgrade the server with the desktop apps. A device on an
+older version than the vault needs stops syncing and asks to be updated ([Versions](../sync.md#versions)).
+
 ## Upgrade
 
 - **Docker Compose:** set the new `ANNOTO_VERSION` in `.env` if you pinned one, then

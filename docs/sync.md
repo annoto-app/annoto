@@ -31,6 +31,14 @@ control.
 - **Change passphrase** (Settings › Sync, any device) keeps every device syncing; the old passphrase stops
   opening the vault.
 
+## Versions
+
+Keep every device on the latest Annoto, and the server too: the browser and the phone run the version the
+server serves. When a device runs an older version than the vault needs, it stops syncing and says **Update
+Annoto on this device**. Its notes and the changes it has not synced yet stay on it, and sync once it is
+updated. Annoto 0.2.2 and older stop syncing as soon as one device runs a newer version: they open a note
+with a table as empty, so syncing on would lose the table.
+
 ## Stop
 
 - **Lock this browser** (Settings › Sync) deletes that browser's copy of the notes, any changes it has

@@ -1,12 +1,19 @@
 // Schema versions (spec §8). Synced tables change additively only: a new column always has a default, and columns
 // are never renamed, retyped or dropped, so devices on different app versions keep syncing. Every payload carries
-// SYNC_EPOCH, raised only for a non-additive change, which then starts a new baseline here.
+// SYNC_EPOCH; a device refuses entries from a higher epoch (sync stops: "Update Annoto on this device").
 import type { SqlClient } from '../db/SqlClient';
 import { SYNCED_TABLES } from './tables';
 
-export const SYNC_EPOCH = 1;
+/** Epoch 2 fences off Annoto 0.2.0–0.2.2. They open a note holding content they don't know (a table) as empty, and
+ *  an edit there would sync the emptied note to every device. They refuse epoch 2 entries, so once a device runs a
+ *  newer version, they stop syncing and ask to be updated instead. */
+export const SYNC_EPOCH = 2;
+/** The oldest epoch whose entries still apply here: epoch 2 changed nothing in what an entry holds. An entry from
+ *  before it is held. */
+export const OLDEST_EPOCH = 1;
 
-/** Columns of every synced table at the start of epoch 1 (sorted). Additive changes need no edit here. */
+/** Columns of every synced table at the start of epoch 1 (sorted), unchanged in epoch 2. Additive changes need no
+ *  edit here. */
 export const EPOCH_BASELINE: Readonly<Record<string, readonly string[]>> = {
   object_types: ['color', 'created_at', 'icon', 'id', 'is_builtin', 'name', 'properties', 'template', 'updated_at'],
   objects: ['created_at', 'id', 'inbox', 'properties', 'title', 'type_id', 'updated_at'],

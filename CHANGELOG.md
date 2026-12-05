@@ -6,6 +6,13 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+**Update every device, and your sync server, to this version.** Annoto 0.2.2 and older open a note
+that holds a table as empty, and an edit there would sync the emptied note to your other devices. So
+once one device runs this version, devices on 0.2.2 or older stop syncing and say "Update Annoto on
+this device"; their notes and unsynced changes wait on them until they are updated. The browser and
+the phone run the version your server serves, so update the server image too
+([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
 - **Repeating to-dos**: in a to-do, `!` offers every day, weekday, week or month, or reads a rule

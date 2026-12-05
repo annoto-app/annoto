@@ -3,7 +3,7 @@ import type { Row } from './canonical';
 import { DamagedRowError, fromB64, openRow, type RowPayload, type VaultKeys } from './crypto';
 import type { PulledChange } from './protocol';
 import { pickColumns, unknownKeys, type Columns, type RowKey } from './rows';
-import { SYNC_EPOCH } from './schemaVersion';
+import { OLDEST_EPOCH, SYNC_EPOCH } from './schemaVersion';
 import { SYNCED_TABLES, type SyncedTable } from './tables';
 import { parseDoc } from '../editor/docShape';
 
@@ -15,7 +15,7 @@ export class SchemaMismatchError extends Error {
   }
 }
 
-/** A decrypted server entry from this epoch; `row` is null for a delete, and holds only the columns this device
+/** A decrypted server entry from an epoch this device reads; `row` is null for a delete, and holds only the columns this device
  *  has. `unknown` holds the rest of the payload (a newer version's columns), which this device carries (spec §8).
  *  `cascadeOf` names the parent a cascaded delete came with (R18). */
 export interface Incoming {
@@ -29,7 +29,7 @@ export interface Incoming {
 }
 
 /** An authentic entry this device cannot apply yet, so it waits on the retry list, never counted damaged (spec §8):
- *  one from a lower epoch (`device` is told to update), or one naming a table this device does not know (it
+ *  one from an epoch older than OLDEST_EPOCH (`device` is told to update), or one naming a table this device does not know (it
  *  applies once an update brings the table). */
 export interface Held { held: 'outdated' | 'unknown table'; rowId: string; device: string }
 
@@ -59,7 +59,7 @@ function parseCascade(v: unknown): RowKey | null | undefined {
 }
 
 /** Decrypts one entry. The epoch decides first, as another epoch's payload may have any shape: a higher one throws
- *  SchemaMismatchError, a lower one is held. Then an entry naming a table this device does not know is held, and
+ *  SchemaMismatchError, one older than OLDEST_EPOCH is held. Then an entry naming a table this device does not know is held, and
  *  anything else that fails authentication or is not a well-formed row is damaged. `columns`: the local schema's,
  *  the only ones `row` keeps. */
 export async function openEntry(
@@ -78,7 +78,7 @@ export async function openEntry(
   if (!isRecord(p) || !isEpoch(p.epoch)) throw new DamagedRowError();
   if (p.epoch > SYNC_EPOCH) throw new SchemaMismatchError();
   const waiting = (held: Held['held']): Held => ({ held, rowId: c.rowId, device: c.device });
-  if (p.epoch < SYNC_EPOCH) return waiting('outdated');
+  if (p.epoch < OLDEST_EPOCH) return waiting('outdated');
   if (isUnknownTable(p.tbl) || (isRecord(p.cascadeOf) && isUnknownTable(p.cascadeOf.tbl))) return waiting('unknown table');
   const t = SYNCED_TABLES.find((s) => s.name === p.tbl);
   const pk = t ? parsePk(p.pk, t) : null;
