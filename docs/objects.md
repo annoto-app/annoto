@@ -173,6 +173,11 @@ When the Inbox is empty, it says "Inbox zero".
 typed it shows your recent objects. From the same box you can create an object, or capture the
 text to today's note or to the Inbox.
 
+⌘F (Ctrl+F) finds text in the open note, a daily note too. Every match is highlighted, with how
+many there are; Enter and ⇧Enter go to the next and the previous one, and Esc puts the cursor on
+the match you stopped at. The arrow at its left opens **Replace**: one match at a time, or
+**Replace all**, which one ⌘Z undoes.
+
 ## Tabs
 
 Objects open in tabs. ⌘T opens a new one, ⌘W closes it, and ⌘1 to ⌘9 jump to a tab (Ctrl on
