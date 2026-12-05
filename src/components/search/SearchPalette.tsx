@@ -5,7 +5,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { CalendarPlus, FileDown, History, Keyboard, LayoutTemplate } from 'lucide-react';
+import { CalendarPlus, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -16,8 +16,14 @@ import { useCreateObject, type OpenMode } from './useCreateObject';
 import { useExportObject } from '../export/useExportObject';
 import { useIsWebBuild } from '../../stores/syncController';
 import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
+import { useWritingModel } from '../../hooks/useWritingModel';
+import { useListenSelector } from '../../stores/ListenContext';
+import { looksLikeQuestion, questionWords } from '../../lib/ai/ask';
+import { useAskNotes } from './useAskNotes';
+import { AskAnswer } from './AskAnswer';
 
-export type PaletteView = 'search' | 'create' | 'template';
+/** ask: Ask your notes, the answer over the notes it came from. */
+export type PaletteView = 'search' | 'create' | 'template' | 'ask';
 
 interface Props {
   open: boolean;
@@ -40,7 +46,9 @@ type Entry =
   | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
   | { key: string; kind: 'type'; type: ObjectType }
   | { key: string; kind: 'fromTemplate'; type: ObjectType }
-  | { key: string; kind: 'template'; type: ObjectType; option: TemplateOption };
+  | { key: string; kind: 'template'; type: ObjectType; option: TemplateOption }
+  /** Ask your notes: the query as a question to the writing model. */
+  | { key: string; kind: 'ask' };
 
 interface Section { label: string; entries: Entry[]; empty?: string }
 
@@ -49,7 +57,7 @@ const RECENT_COUNT = 6;
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -100,11 +108,21 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const paletteRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const canAsk = useWritingModel();
+  const writingModel = useListenSelector((s) => s.summaryModel);
+  const asking = useAskNotes();
+  const resetAsk = asking.reset;
+  const askState = asking.state;
+  const askedQuestion = askState.status === 'idle' ? '' : askState.question;
+  const askBlocked = writingModel.state === 'ready' ? null : writingModel.state === 'downloading'
+    ? `The writing model is downloading (${Math.floor(writingModel.progress * 100)}%). Ask works once it is there.`
+    : 'Ask needs the writing model. It comes with meeting recording: Settings › Meeting recording.';
 
   /** One step back (template → where it came from, types → search); undefined when already on the search. */
   function goBack(): true | undefined {
     if (view === 'template') { setView(picking?.back ?? 'create'); return true; }
     if (view === 'create') { setView('search'); return true; }
+    if (view === 'ask') { asking.reset(); setView('search'); return true; }
     return undefined;
   }
 
@@ -136,8 +154,9 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const sole = initialView === 'create' ? soleRef.current : null;
     setPicking(sole ? { type: sole, back: 'search' } : null);
     setView(sole ? 'template' : initialView);
+    resetAsk();
     void runSearch('');
-  }, [open, initialView, runSearch]);
+  }, [open, initialView, runSearch, resetAsk]);
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(() => void runSearch(q), 120);
@@ -177,6 +196,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     if (view === 'create') {
       return [{ label: title ? `Create “${title}” as` : 'New object', entries: types.map((type) => ({ key: type.id, kind: 'type', type })) }];
     }
+    if (view === 'ask') {
+      if (askState.status !== 'answered') return [];
+      const cites = askState.cited.length > 0;
+      const notes = cites ? askState.cited : askState.read;
+      return [{ label: cites ? 'From your notes' : 'Notes it read', entries: notes.map((n): Entry => ({ key: n.objectId, kind: 'object', objectId: n.objectId, title: n.title, type: typeOf(n.objectId) })) }];
+    }
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
     const historyEntry: Entry[] = onScreen && (!title || matchesHistory(title)) ? [{ key: 'history', kind: 'history', objectId: onScreen.id, title: onScreen.title }] : [];
@@ -193,15 +218,19 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
+    const askEntry: Entry[] = canAsk && questionWords(title).length > 0 ? [{ key: 'ask', kind: 'ask' }] : [];
+    // Typed as a question, Ask leads: ↵ asks. Otherwise it waits under the other actions.
+    const askFirst = askEntry.length > 0 && looksLikeQuestion(title);
     const fromTemplate = types
       .filter((type) => type.templates?.templates.length && matchesCommand(fromTemplateLabel(type), title))
       .map((type): Entry => ({ key: `from:${type.id}`, kind: 'fromTemplate', type }));
     return [
+      ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
+      { label: 'Actions', entries: [...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts]);
+  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -240,6 +269,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
       // Plain close: focus goes back where it was, and the sheet returns it there when it closes.
       case 'shortcuts': onClose(); onShowShortcuts?.(); return;
+      case 'ask': setView('ask'); if (!askBlocked) asking.ask(title); return;
     }
   }
 
@@ -247,6 +277,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const n = Math.max(flat.length, 1);
     if (e.key === 'ArrowDown') setActive((a) => (a + 1) % n);
     else if (e.key === 'ArrowUp') setActive((a) => (a + n - 1) % n);
+    // In Ask, ↵ on a changed question asks it; on the one answered, it opens the chosen note.
+    else if (e.key === 'Enter' && view === 'ask' && (title !== askedQuestion || flat.length === 0)) { if (!askBlocked && title) asking.ask(title); }
     else if (e.key === 'Enter') run(flat[active], e.metaKey || e.ctrlKey);
     else return;
     e.preventDefault();
@@ -271,6 +303,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
       case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
       case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
+      case 'ask': return <><span className="app-palette__ic"><Sparkles size={15} /></span><span className="app-palette__t">Ask your notes: &ldquo;{title}&rdquo;</span></>;
       case 'favorite': {
         const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;
         return <><span className="app-palette__ic"><DsIcon name="Star" size={15} /></span><span className="app-palette__t">{entry.starred ? <>Remove {name} from favorites</> : <>Add {name} to favorites</>}</span></>;
@@ -287,11 +320,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
             ? <button type="button" className="app-palette__back" aria-label={view === 'template' && picking?.back === 'create' ? 'Back to types' : 'Back to search'} onClick={goBack}><ChevronLeft size={18} /></button>
             : <Search size={18} aria-hidden="true" />}
           {/* In the type step the field is the new object's title. */}
-          <input ref={inputRef} aria-label={creating ? 'Title' : 'Search everything'} placeholder={creating ? 'Untitled' : 'Search or create…'}
+          <input ref={inputRef} aria-label={view === 'ask' ? 'Question' : creating ? 'Title' : 'Search everything'} placeholder={view === 'ask' ? 'Ask your notes…' : creating ? 'Untitled' : 'Search or create…'}
             value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
         </div>
         <div className="app-palette__card">
-        <div className="app-palette__list" role="listbox" aria-label={view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>
+        {view === 'ask' && <AskAnswer state={askState} blocked={askBlocked} />}
+        <div className="app-palette__list" role="listbox" aria-label={view === 'ask' ? 'Notes' : view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>
           {sections.map((sec) => (
             <div key={sec.label} role="group" aria-label={sec.label}>
               <div className="app-palette__sec">{sec.label}</div>
@@ -311,7 +345,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         </div>
         <div className="app-palette__foot" aria-hidden="true">
           <span className="h"><Kbd>↑</Kbd><Kbd>↓</Kbd> choose</span>
-          <span className="h"><Kbd>↵</Kbd> {creating ? 'create' : 'open'}</span>
+          <span className="h"><Kbd>↵</Kbd> {view === 'ask' ? 'ask, or open a note' : creating ? 'create' : 'open'}</span>
           <span className="h"><Kbd>⌘↵</Kbd> new tab</span>
           <span className="h"><Kbd>esc</Kbd> {creating ? 'back' : 'close'}</span>
         </div>

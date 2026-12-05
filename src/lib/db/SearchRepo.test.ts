@@ -19,6 +19,17 @@ describe('SearchRepo', () => {
     expect(await s.mentioning('Ada Lovelace', 'self', 10)).toEqual(['a']);
     expect(await s.mentioning('"*', 'self', 10)).toEqual([]); // no words: no query, nothing an FTS operator could break
   });
+  it('searchAny finds notes holding any of the words, a title match first, with their whole text', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'body', title: 'Offsite', body: 'Ines keeps the budget for the offsite' });
+    await s.indexObject({ objectId: 'title', title: 'Budget 2027', body: 'numbers' });
+    await s.indexObject({ objectId: 'none', title: 'Garden', body: 'tomatoes' });
+    const hits = await s.searchAny(['budget'], 10);
+    expect(hits.map((h) => h.objectId)).toEqual(['title', 'body']);
+    expect(hits[1].body).toBe('Ines keeps the budget for the offsite');
+    expect((await s.searchAny(['Ines', 'tomato'], 10)).map((h) => h.objectId).sort()).toEqual(['body', 'none']);
+    expect(await s.searchAny(['"*', ' '], 10)).toEqual([]); // no words: no query an FTS operator could break
+  });
   it('indexes and finds by title and body', async () => {
     const s = await repo();
     await s.indexObject({ objectId: 'a', title: 'Q3 Launch', body: 'pricing and marketing' });

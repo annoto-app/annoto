@@ -14,6 +14,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod ask;
 mod audio;
 mod capture;
 mod dictate;
@@ -439,6 +440,15 @@ pub async fn dictation_edit(app: AppHandle, lock: State<'_, SummaryLock>, text: 
   let _one = lock.0.try_lock().map_err(|_| "The summary engine is busy with a meeting summary. Try again when it is done.".to_string())?;
   let engine = tidy::engine(&model::dictation_engine_dir(&app)?).await?;
   tidy::edit(&engine, &text, &instruction).await
+}
+
+/// Ask your notes (ask.rs): `question` answered from the `notes` the window found, by the summary
+/// model this computer runs, kept loaded for a follow-up like dictation's.
+#[tauri::command]
+pub async fn notes_ask(app: AppHandle, lock: State<'_, SummaryLock>, question: String, notes: Vec<ask::Source>, today: String) -> Result<ask::Answer, String> {
+  let _one = lock.0.try_lock().map_err(|_| "The writing model is busy with a meeting summary. Try again when it is done.".to_string())?;
+  let engine = tidy::engine(&model::summary_engine_dir(&app)?).await?;
+  ask::ask(&engine, &question, &notes, &today).await
 }
 
 #[cfg(test)]

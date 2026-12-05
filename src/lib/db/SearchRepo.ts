@@ -9,6 +9,9 @@ export interface SearchRepo {
   /** Objects (other than `excludeId`) whose text holds every word of `phrase` in a row, any case: candidates
    *  for a mention, to be checked against their doc. */
   mentioning(phrase: string, excludeId: string, limit: number): Promise<string[]>;
+  /** Objects holding any of `words` (prefixes), best first, title matches weighted up; with their whole text.
+   *  For Ask your notes, which reads the best passages of each. */
+  searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
   reindexAll(rows: { objectId: string; title: string; body: string }[]): Promise<void>;
   count(): Promise<number>;
 }
@@ -70,6 +73,24 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
           [like, excludeId, limit],
         );
         return rows.map((r) => r.object_id);
+      }
+    },
+    async searchAny(words, limit) {
+      const terms = [...new Set(words.flatMap(tokens))];
+      if (!terms.length) return [];
+      try {
+        // Column weights: object_id (unindexed), title ×4, body ×1.
+        const rows = await db.select<Row>(
+          `SELECT object_id, title, body FROM search_index WHERE search_index MATCH ? ORDER BY bm25(search_index, 0.0, 4.0, 1.0) LIMIT ?`,
+          [terms.map((t) => `${t}*`).join(' OR '), limit],
+        );
+        return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
+      } catch {
+        // No FTS5: the plain table, any word in the title or the text, in no order. Tokens hold no % or _.
+        const likes = terms.map((t) => `%${t}%`);
+        const where = likes.map(() => 'title LIKE ? OR body LIKE ?').join(' OR ');
+        const rows = await db.select<Row>(`SELECT object_id, title, body FROM search_index WHERE ${where} LIMIT ?`, [...likes.flatMap((l) => [l, l]), limit]);
+        return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
       }
     },
     // NOTE: not transactional — a throw mid-rebuild leaves the index partial; callers should treat a reindexAll error as "index empty, retry".

@@ -120,6 +120,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   captureBlock(dest: 'inbox' | 'today', title: string, block: ProseMirrorJSON | null): Promise<void>;
   /** Search without touching the palette's `searchResults`. */
   searchHits(query: string): Promise<SearchHit[]>;
+  /** Notes holding any of `words`, best first, with their text (Ask your notes). */
+  searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
   reindexAllSearch(): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
   /** Find-or-create the daily note for a date (idempotent). Lets the day view render an editor. */
@@ -1038,6 +1040,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       },
 
       searchHits: (query) => repos.search.search(query),
+      searchAny: (words, limit) => repos.search.searchAny(words, limit),
 
       captureToToday: (text) =>
         guard(async () => {

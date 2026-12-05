@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { createStore } from 'zustand/vanilla';
+import { createTestClient } from '../../lib/db/testClient';
+import { runMigrations } from '../../lib/db/migrations';
+import { createRepos } from '../../lib/db/index';
+import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../stores/WorkspaceContext';
+import { NavProvider, useNav } from '../../stores/NavContext';
+import { ListenProvider } from '../../stores/ListenContext';
+import type { ListenState } from '../../stores/useListenStore';
+import type { ModelState } from '../../lib/listen/types';
+import { SearchPalette } from './SearchPalette';
+
+type Asked = { question: string; notes: { title: string; text: string }[]; today: string };
+
+function Target() {
+  const { currentTarget } = useNav();
+  return <span data-testid="obj">{currentTarget.kind === 'object' ? currentTarget.objectId : currentTarget.kind}</span>;
+}
+
+async function setup(model: ModelState = { state: 'ready' }, answer: (a: Asked) => unknown = () => ({ text: 'Ines owns the budget.', sources: [0] })) {
+  (globalThis as { isTauri?: boolean }).isTauri = true;
+  const asked: Asked[] = [];
+  mockIPC((cmd, args) => {
+    if (cmd !== 'notes_ask') return null;
+    asked.push(args as Asked);
+    return answer(args as Asked);
+  });
+  const db = createTestClient();
+  await runMigrations(db);
+  const repos = createRepos(db);
+  const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+  const s = createWorkspaceStore(repos, pageTypeId);
+  const budget = await s.getState().createObject(pageTypeId);
+  await s.getState().renameObject(budget, 'Budget call');
+  await s.getState().saveDoc(budget, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Ines owns the budget for the offsite.' }] }] });
+  const garden = await s.getState().createObject(pageTypeId);
+  await s.getState().renameObject(garden, 'Garden');
+  await s.getState().loadObjects();
+  await s.getState().loadObjectTypes();
+  const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
+  render(<NavProvider><WorkspaceProvider store={s}><ListenProvider store={listen}><Target /><SearchPalette open onClose={() => {}} /></ListenProvider></WorkspaceProvider></NavProvider>);
+  return { asked, budget };
+}
+
+afterEach(() => { clearMocks(); delete (globalThis as { isTauri?: boolean }).isTauri; });
+
+const type = (text: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value: text } });
+const enter = () => fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+describe('SearchPalette › Ask your notes', () => {
+  it('asks a typed question with ↵, from the notes holding its words, and lists the notes the answer comes from', async () => {
+    const { asked, budget } = await setup();
+    type('Who owns the budget?');
+    const ask = await screen.findByRole('option', { name: /Ask your notes: “Who owns the budget\?”/ });
+    expect(ask).toHaveAttribute('aria-selected', 'true'); // a question: Ask leads
+    await act(async () => { enter(); });
+    expect(await screen.findByText('Ines owns the budget.')).toBeInTheDocument();
+    expect(asked).toHaveLength(1);
+    expect(asked[0].question).toBe('Who owns the budget?');
+    expect(asked[0].notes).toEqual([{ title: expect.stringMatching(/^Budget call \(Page, updated \d{4}-\d{2}-\d{2}\)$/), text: 'Ines owns the budget for the offsite.' }]);
+    expect(screen.getByRole('group', { name: 'From your notes' })).toBeInTheDocument();
+    enter(); // the question answered: ↵ opens the note it names
+    expect(screen.getByTestId('obj').textContent).toBe(budget);
+  });
+
+  it('keeps ↵ on the first object for a title, with Ask under the actions', async () => {
+    await setup();
+    type('budget call');
+    await screen.findByRole('option', { name: /Budget call/ });
+    expect(screen.getAllByRole('option')[0]).toHaveTextContent('Budget call');
+    expect(screen.getByRole('option', { name: /Ask your notes/ })).toBeInTheDocument();
+  });
+
+  it('asks nothing when no note holds the words, and says so', async () => {
+    const { asked } = await setup();
+    type('when is the dentist?');
+    await act(async () => { enter(); });
+    expect(await screen.findByText(/No note holds the words/)).toBeInTheDocument();
+    expect(asked).toHaveLength(0);
+  });
+
+  it('asks the edited question again with ↵, and Esc goes back to the search', async () => {
+    const { asked } = await setup();
+    type('Who owns the budget?');
+    await act(async () => { enter(); });
+    await screen.findByText('Ines owns the budget.');
+    type('Who owns the offsite budget?');
+    await act(async () => { enter(); });
+    await waitFor(() => expect(asked).toHaveLength(2));
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+    expect(screen.getByRole('textbox', { name: 'Search everything' })).toBeInTheDocument();
+  });
+
+  it('says why it was not answered', async () => {
+    await setup({ state: 'ready' }, () => { throw new Error('The writing model is busy with a meeting summary.'); });
+    type('Who owns the budget?');
+    await act(async () => { enter(); });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not answered: The writing model is busy');
+  });
+
+  it('points to the writing model until it is there, and asks nothing', async () => {
+    const { asked } = await setup({ state: 'missing' });
+    type('Who owns the budget?');
+    await act(async () => { enter(); });
+    expect(screen.getByRole('status')).toHaveTextContent('Ask needs the writing model');
+    expect(asked).toHaveLength(0);
+  });
+
+  it('is not offered where the writing model cannot run', async () => {
+    await setup({ state: 'unavailable' });
+    type('Who owns the budget?');
+    await screen.findByText(/Capture to Inbox/);
+    expect(screen.queryByRole('option', { name: /Ask your notes/ })).toBeNull();
+  });
+});

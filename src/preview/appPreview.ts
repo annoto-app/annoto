@@ -71,6 +71,14 @@ function answer(cmd: string, args: Args): unknown {
     case 'dictation_tidy': return { text: String(args?.text ?? ''), note: null };
     case 'dictation_edit': return String(args?.text ?? '');
     case 'dictation_can_type': return true;
+    // Ask your notes: no model in the preview; the sentence holding most of the question's words stands in.
+    case 'notes_ask': {
+      const notes = (args?.notes ?? []) as { text: string }[];
+      const words = String(args?.question ?? '').toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3);
+      const best = notes.flatMap((n, i) => n.text.split(/(?<=[.!?])\s+|\n/).map((text) => ({ i, text, hits: words.filter((w) => text.toLowerCase().includes(w)).length })))
+        .sort((a, b) => b.hits - a.hits)[0];
+      return best ? { text: best.text, sources: [best.i] } : { text: '', sources: [] };
+    }
     case 'plugin:app|version': return '0.0.0-preview';
     // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
     case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
