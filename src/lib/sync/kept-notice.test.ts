@@ -68,6 +68,20 @@ describe('the notice over an object an edit kept after a delete', () => {
     }
   });
 
+  it('a move to the Trash that an edit undoes leaves the notice, and no entry in the Trash list', async () => {
+    const [a, b] = await setup('mac', 'phone');
+    const id = await harbor(a, b);
+
+    await a.repos.trash.moveToTrash(id);
+    await b.repos.objectDocs.save(id, doc('Moved to pier 6'));
+    await converge(a, b);
+
+    for (const d of [a, b]) {
+      expect(await d.repos.trash.list()).toEqual([]);
+      expect(await notices(d)).toEqual([{ id: keptNoticeId(id), kind: 'kept', deletedOn: 'mac' }]);
+    }
+  });
+
   it('a property edit keeps it too, with the notice', async () => {
     const [a, b] = await setup('mac', 'phone');
     const id = await harbor(a, b);
