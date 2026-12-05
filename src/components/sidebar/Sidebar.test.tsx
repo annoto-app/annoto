@@ -284,4 +284,15 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: /inbox/i }), { metaKey: true });
     expect(screen.getByTestId('tabcount').textContent).toBe('2'); // new tab
   });
+  it('the ✕ on an object moves it to the Trash, and a Trash row shows while it holds something', async () => {
+    const store = await renderSidebar();
+    const id = await act(() => store.getState().createObjectTitled('Harbor'));
+    expect(screen.queryByRole('button', { name: /^trash/i })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Harbor' }));
+    await waitFor(() => expect(store.getState().trash.map((e) => e.id)).toEqual([id]));
+    fireEvent.click(await screen.findByRole('button', { name: /^trash/i }));
+    expect(captured).toEqual({ kind: 'trash' });
+    await act(() => store.getState().deleteForGood());
+    expect(screen.queryByRole('button', { name: /^trash/i })).toBeNull();
+  });
 });

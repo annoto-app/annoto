@@ -10,6 +10,8 @@ export interface ObjectDocRepo {
   all(): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
   /** The docs of these objects, in one query; a missing or malformed one is left out. */
   getMany(objectIds: string[]): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
+  /** The docs whose text holds `text` (an object id: the notes that link to it). */
+  mentioning(text: string): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
   /** objectId → when its document was last saved. */
   updatedAtAll(): Promise<Record<string, string>>;
 }
@@ -51,6 +53,9 @@ export function createObjectDocRepo(db: SqlClient): ObjectDocRepo {
       if (!objectIds.length) return [];
       const marks = objectIds.map(() => '?').join(', ');
       return parsed(await db.select<{ object_id: string; doc: string }>(`SELECT object_id, doc FROM object_docs WHERE object_id IN (${marks})`, objectIds));
+    },
+    async mentioning(text) {
+      return parsed(await db.select<{ object_id: string; doc: string }>('SELECT object_id, doc FROM object_docs WHERE instr(doc, ?) > 0', [text]));
     },
   };
 }

@@ -76,6 +76,22 @@ without `{{title}}` is used only when you type none.
 Objects made another way, such as with `[[` in a note, from a calendar meeting or by your AI,
 keep the title they were given and start from the default template's text.
 
+## Trash
+
+**Delete** in an object's **⋯** menu, or the **✕** beside it in the sidebar, moves it to the
+**Trash**, and **Undo** brings it right back. While the Trash holds something, it shows at the
+bottom of the sidebar:
+
+- **Restore** puts an object back as it was: its text, properties, tags, recordings and images, and
+  the links from other notes.
+- **Delete for good…** and **Empty trash** delete at once, after asking.
+
+An object stays in the Trash for 30 days, then goes for good. A type you delete in the meantime
+leaves its objects to come back as Pages.
+
+The Trash is kept on the computer or in the browser where you deleted. With [sync](sync.md) on, the
+delete still reaches your other devices, and a restore brings the object back on all of them.
+
 ## Links
 
 Type `[[` or `@` and start typing a name: pick an object to link it, or create a new one on the

@@ -9,6 +9,7 @@ import './styles/recording.css'
 import './styles/settings.css'
 import './styles/onboarding.css'
 import './styles/export.css'
+import './styles/trash.css'
 import App from './App.tsx'
 
 // macOS draws the window with an overlay title bar (tauri.conf titleBarStyle): CSS keeps room for the traffic lights.

@@ -29,6 +29,7 @@ import { createDictationStore, type DictationStore } from './stores/useDictation
 import { dictionaryWords, workspaceNames } from './lib/dictation/vocabulary';
 import { DictationProvider } from './stores/DictationContext';
 import { Dictation } from './components/dictation/Dictation';
+import { TrashToast } from './components/trash/TrashToast';
 import { appendToNote, updateRecording } from './lib/listen/appendToNote';
 import { tauriCalendarClient, webCalendarClient } from './lib/calendar/client';
 import { adoptCalendarEventProperty } from './lib/calendar/meetingNotes';
@@ -161,6 +162,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   if (desktop || (await repos.search.count()) === 0) await s.getState().reindexAllSearch();
   await s.getState().loadTasks();
   await s.getState().loadInbox();
+  await s.getState().loadTrash();
   const feed = createFeedStore(repos.feed, {
     captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: refreshNow, enableClaudeCode,
     findNote: (name) => noteTitled(s.getState().objects, s.getState().dailyNoteTypeId, name),
@@ -259,6 +261,7 @@ export function WorkspaceShell() {
         </div>
       </div>
       <Dictation />
+      <TrashToast />
       <ExportNotice />
       <SearchPalette
         open={search !== null}

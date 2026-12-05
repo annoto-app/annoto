@@ -21,7 +21,7 @@ export interface ObjectViewData {
   contextualSections: ContextualSection[];
 }
 export interface TagViewData { kind: 'tag'; tagObjects: AnnotoObject[] }
-export interface PlainViewData { kind: 'calendar' | 'home' | 'tasks' | 'inbox' }
+export interface PlainViewData { kind: 'calendar' | 'home' | 'tasks' | 'inbox' | 'trash' }
 export type ViewData =
   | ObjectViewData
   | TagViewData

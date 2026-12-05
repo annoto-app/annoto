@@ -11,6 +11,8 @@ import { todayIso } from '../lib/date/day';
 import { dailyObjectId, newId } from '../lib/db/ids';
 import type { SearchHit } from '../lib/db/SearchRepo';
 import type { Attachment } from '../lib/db/AttachmentRepo';
+import type { RestoreResult, TrashEntry } from '../lib/db/TrashRepo';
+import { relinkRestored } from '../lib/db/relinkRestored';
 import { blobToBase64 } from '../lib/media/media';
 import { emptyDoc } from '../lib/editor/content';
 import {
@@ -69,6 +71,10 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions {
   /** Doc edit times and links for the Home; null until the Home loads it. */
   activity: Activity | null;
   inboxObjects: AnnotoObject[];
+  /** Deleted objects kept on this device (lib/db/TrashRepo), newest first. */
+  trash: TrashEntry[];
+  /** The last delete, for its Undo; null once undone or when nothing was deleted. */
+  lastTrashed: TrashEntry | null;
   /** Incremented on every successful guarded write — consumers can use it as a stable invalidation signal. */
   catalogVersion: number;
   /**
@@ -154,7 +160,13 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions {
   setTypeTemplates(id: string, templates: TemplateSet | null): Promise<void>;
   setPropertyValue(objectId: string, defId: string, value: PropertyValue): Promise<void>;
   convertObject(objectId: string, toTypeId: string, mapping: ConversionMapping): Promise<void>;
+  /** Moves the object to the Trash (restore with restoreObject). */
   deleteObject(id: string): Promise<void>;
+  loadTrash(): Promise<void>;
+  /** Brings an object back from the Trash, with its links, tags and attachments. */
+  restoreObject(id: string): Promise<RestoreResult>;
+  /** Deletes these Trash entries for good; all of them when left out. */
+  deleteForGood(ids?: string[]): Promise<void>;
   /** `base`: the doc the editor loaded or last saved. When a sync wrote the doc since, the save is the three-way merge
    *  (mergeDoc); an overlap keeps the stored doc and sets the editor's aside in sync_conflicts. */
   saveDoc(objectId: string, doc: ProseMirrorJSON, base?: ProseMirrorJSON): Promise<void>;
@@ -269,6 +281,21 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       const doc = await repos.objectDocs.get(objectId);
       await repos.search.indexObject({ objectId, title: obj?.title ?? '', body: doc ? docPlainText(doc) : '' });
     }
+    /** What a delete leaves to tidy: search, the lists, to-dos, and the attachments no note uses any more. */
+    async function afterRemoval(id: string, media: string[]) {
+      await repos.search.removeObject(id);
+      set({ objects: await repos.objects.findAll() });
+      void get().loadInbox();
+      await get().loadTasks();
+      // After the list: reading the notes and freeing the file's pages takes a moment on a large vault.
+      await repos.attachments.deleteUnused(media);
+    }
+    /** A day's note gone back to blank: nothing to keep, so it skips the Trash. */
+    async function removeForGood(id: string) {
+      const media = await repos.attachments.usedBy(id);
+      await repos.objects.delete(id);
+      await afterRemoval(id, media);
+    }
     async function isReferenced(objectId: string): Promise<boolean> {
       const [links, relations, tags] = await Promise.all([
         repos.links.findBacklinks(objectId),
@@ -320,6 +347,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       tasks: [],
       datedLines: [],
       inboxObjects: [],
+      trash: [],
+      lastTrashed: null,
       catalogVersion: 0,
       docReplacedVersion: 0,
       docReplacedIds: null,
@@ -694,15 +723,42 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       deleteObject: (id) =>
         guard(async () => {
-          // Its recordings and images go with it, unless another note still shows them.
+          // Its recordings and images go to the Trash with it, and leave the notes unless another note still shows them.
           const media = await repos.attachments.usedBy(id);
-          await repos.objects.delete(id);
-          await repos.search.removeObject(id);
+          const entry = await repos.trash.moveToTrash(id, media);
+          if (!entry) return;
+          set({ trash: await repos.trash.list(), lastTrashed: entry });
+          await afterRemoval(id, media);
+        }),
+
+      loadTrash: () => guard(async () => { set({ trash: await repos.trash.list() }); }),
+
+      restoreObject: async (id) => {
+        let result: RestoreResult = 'missing';
+        await guard(async () => {
+          result = await repos.trash.restore(id, get().pageTypeId);
+          set((s) => ({ lastTrashed: s.lastTrashed?.id === id ? null : s.lastTrashed }));
+          if (result !== 'restored') {
+            set({ trash: await repos.trash.list() });
+            return;
+          }
           const objects = await repos.objects.findAll();
-          set({ objects });
-          void get().loadInbox();
-          // After the list: reading the notes and freeing the file's pages takes a moment on a large vault.
-          await repos.attachments.deleteUnused(media);
+          set({ objects, trash: await repos.trash.list() });
+          await relinkRestored(repos, id, objects, get().objectTypes);
+          await reindexObject(id);
+          await get().loadTags();
+          await get().loadTasks();
+          await get().loadInbox();
+          bumpDocReplaced([id]);
+        });
+        return result;
+      },
+
+      deleteForGood: (ids) =>
+        guard(async () => {
+          await repos.trash.purge(ids ?? get().trash.map((e) => e.id));
+          const trash = await repos.trash.list();
+          set((s) => ({ trash, lastTrashed: trash.some((e) => e.id === s.lastTrashed?.id) ? s.lastTrashed : null }));
         }),
 
       // Save to an EXPLICIT object id (the editor binds this at mount) — a debounced
@@ -742,7 +798,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           // Something still points at the day (a [[link]], a tag, a relation) → keep
           // the object so those don't dangle; only an unreferenced blank note goes.
           if (blank && !(await isReferenced(existing.id))) {
-            await get().deleteObject(existing.id);
+            await removeForGood(existing.id);
             await get().loadTasks();
             return;
           }

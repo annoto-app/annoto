@@ -1,5 +1,5 @@
 import type React from 'react';
-import { X, Plus, Home, CheckSquare, Inbox, Calendar, Hash, Layers, FileText, Settings } from '../../lib/icons/ui';
+import { X, Plus, Home, CheckSquare, Inbox, Calendar, Hash, Layers, FileText, Settings, Trash2 } from '../../lib/icons/ui';
 import { useLayout } from '../../stores/NavContext';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { tabLabel } from '../../lib/nav/tabLabel';
@@ -22,6 +22,7 @@ function useTabIcon(target: ViewTarget): { icon: React.ReactNode; color?: string
     case 'tag': return { icon: <Hash size={14} /> };
     case 'collection': return { icon: <Layers size={14} /> };
     case 'settings': return { icon: <Settings size={14} /> };
+    case 'trash': return { icon: <Trash2 size={14} /> };
     case 'object': {
       const obj = objects.find((o) => o.id === target.objectId);
       const type = obj ? objectTypes.find((t) => t.id === obj.typeId) : undefined;

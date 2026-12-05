@@ -13,6 +13,7 @@ import { createAttachmentRepo, type AttachmentRepo } from './AttachmentRepo';
 import { createFeedRepo, type FeedRepo } from './FeedRepo';
 import { createCalendarRepo, type CalendarRepo } from './CalendarRepo';
 import { createConflictRepo, type ConflictRepo } from './ConflictRepo';
+import { createTrashRepo, type TrashRepo } from './TrashRepo';
 
 export interface Repos {
   objectTypes: ObjectTypeRepo;
@@ -29,6 +30,7 @@ export interface Repos {
   feed: FeedRepo;
   calendar: CalendarRepo;
   conflicts: ConflictRepo;
+  trash: TrashRepo;
 }
 
 export function createRepos(db: SqlClient): Repos {
@@ -47,5 +49,6 @@ export function createRepos(db: SqlClient): Repos {
     feed: createFeedRepo(db),
     calendar: createCalendarRepo(db),
     conflicts: createConflictRepo(db),
+    trash: createTrashRepo(db),
   };
 }

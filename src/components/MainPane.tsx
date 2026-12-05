@@ -6,6 +6,7 @@ import { DayView } from './day/DayView';
 import { TagView } from './tag/TagView';
 import { CollectionRoute } from './collection/CollectionRoute';
 import { InboxView } from './inbox/InboxView';
+import { TrashView } from './trash/TrashView';
 import { HomeView } from './home/HomeView';
 import { SettingsView } from './settings/SettingsView';
 
@@ -33,6 +34,7 @@ export function MainPane() {
     // Inbox is a dedicated triage surface, NOT the generic query view (spec §3.6.1) —
     // the seeded `inbox` collection_def stays as the system query underneath.
     case 'inbox': return <InboxView />;
+    case 'trash': return <TrashView />;
     case 'tasks': return <CollectionRoute defId="tasks" />;
     case 'calendar': return <CalendarView />;
     case 'settings': return <SettingsView target={currentTarget} />;

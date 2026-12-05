@@ -12,6 +12,10 @@ All notable changes to Annoto are documented here. Format follows
   folded with their count. Link turns a mention into a link to the object in one click.
 - **Outline**: a note with three headings or more lists them to the right of the text when the
   window has room. Click one to jump there; the part you are reading is marked as you scroll.
+- **Trash**: deleting an object moves it to the Trash, with **Undo** right after. **Restore** brings
+  it back with its text, tags, recordings, images and the links from other notes; after 30 days it
+  goes for good, or sooner with **Delete for good** or **Empty trash**. Before, a delete was at once
+  and for good, on every synced device.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,
