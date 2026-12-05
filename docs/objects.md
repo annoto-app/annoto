@@ -111,6 +111,10 @@ bottom of the sidebar:
 An object stays in the Trash for 30 days, then goes for good. A type you delete in the meantime
 leaves its objects to come back as Pages.
 
+A property of kind Object that names a deleted object says so. While the object is in the Trash,
+it keeps its title, marked **In Trash**, with **Restore** beside it. Once it is gone for good, it
+shows as **Deleted**. Either way, **✕** takes it off the property.
+
 The Trash is kept on the computer or in the browser where you deleted. With [sync](sync.md) on, the
 delete still reaches your other devices, and a restore brings the object back on all of them.
 

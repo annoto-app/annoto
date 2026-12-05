@@ -106,6 +106,9 @@ the phone run the version your server serves, so update the server image too
 
 ### Fixed
 
+- A property of kind Object that names a deleted object no longer shows a bare "Missing". While
+  the object is in the Trash, it keeps its title, marked "In Trash", with **Restore**; once it is
+  gone for good it reads "Deleted". The ✕ that clears it stays in view.
 - Search finds the first and last word of a list item. Items were indexed run together
   ("pageWebsite"), so a word at an item's edge was missed.
 - A link pasted into a note keeps pointing at its object.

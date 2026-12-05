@@ -404,6 +404,9 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 /* Remove is a second thought: it shows on the chip you point at, not on every chip. */
 .object-ref-chip .an-iconbtn { opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
 .object-ref-chip:is(:hover, :focus-within) .an-iconbtn { opacity: 1; }
+/* A chip naming a deleted object keeps Remove in view: clearing it is the likely next step. */
+.object-ref-chip--missing .an-iconbtn { opacity: 1; }
+.object-ref-note { margin: 0 2px 0 4px; font: var(--type-caption); color: var(--text-tertiary); }
 .object-add { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; }
 .object-add:is(:hover, :focus-visible) { background: var(--surface-hover); color: var(--text-secondary); outline: none; }
 .object-add:only-child { margin-left: -8px; }

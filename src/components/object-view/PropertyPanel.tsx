@@ -14,6 +14,8 @@ export function PropertyPanel({ object }: Props) {
   const objects = useWorkspaceSelector((s) => s.objects);
   const setPropertyValue = useWorkspaceSelector((s) => s.setPropertyValue);
   const searchObjects = useWorkspaceSelector((s) => s.searchObjects);
+  const trash = useWorkspaceSelector((s) => s.trash);
+  const restoreObject = useWorkspaceSelector((s) => s.restoreObject);
   const { openTarget } = useNav();
   const meetingPeople = useMeetingPeople(object);
 
@@ -34,6 +36,8 @@ export function PropertyPanel({ object }: Props) {
           onNavigate={(id) => openTarget({ kind: 'object', objectId: id })}
           extra={meetingPeople?.defId === def.id ? meetingPeople.extra : undefined}
           onRemove={meetingPeople?.defId === def.id ? meetingPeople.onRemove : undefined}
+          trash={trash}
+          onRestore={(id) => void restoreObject(id)}
         />
       ))}
     </section>
