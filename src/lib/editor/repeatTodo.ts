@@ -8,6 +8,7 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 import { formatRule, nextOccurrence, parseRule, type RepeatRule } from '../tasks/repeat';
 import type { TaskState } from '../tasks/types';
+import { isTime } from '../tasks/time';
 
 type PMNode = ProseMirrorJSON;
 type Attrs = Record<string, unknown>;
@@ -15,29 +16,63 @@ type Attrs = Record<string, unknown>;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Date pill attributes. A repeating pill also writes its rule into `label`: a version of Annoto before repeats
- * drops the unknown `repeat` attribute when its editor saves the note, but keeps `label`, so the rule survives.
+ * Date pill attributes. A repeating or timed pill also writes its rule and time into `label`, as RRULE parts
+ * ('FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30'): a version of Annoto before them drops the unknown `repeat` and
+ * `time` attributes when its editor saves the note, but keeps `label`, so neither is lost.
  */
-export function pillAttrs(date: string, label: string, rule: RepeatRule | null): Attrs {
-  if (!rule) return { date, label, repeat: null };
-  const text = formatRule(rule);
-  return { date, label: text, repeat: text };
+export function pillAttrs(date: string, label: string, rule: RepeatRule | null, time: string | null = null): Attrs {
+  const repeat = rule ? formatRule(rule) : null;
+  const copy = [repeat, isTime(time) ? timeParts(time) : null].filter(Boolean).join(';');
+  return { date, label: copy || label, repeat, time: isTime(time) ? time : null };
+}
+
+const timeParts = (time: string): string => {
+  const [h, m] = time.split(':').map(Number);
+  return `BYHOUR=${h};BYMINUTE=${m}`;
+};
+const TIME_PART = /^BY(HOUR|MINUTE)=/;
+
+/** The label's RRULE parts without the time ones, so the rule reads as before times. */
+function labelRule(label: unknown): unknown {
+  return typeof label === 'string' ? label.split(';').filter((p) => !TIME_PART.test(p)).join(';') : label;
+}
+
+/** The time a label copy holds ('BYHOUR=9;BYMINUTE=30' → '09:30'), or null. */
+function labelTime(label: unknown): string | null {
+  if (typeof label !== 'string') return null;
+  const h = /(?:^|;)BYHOUR=(\d{1,2})(?:;|$)/.exec(label)?.[1];
+  const m = /(?:^|;)BYMINUTE=(\d{1,2})(?:;|$)/.exec(label)?.[1];
+  if (h === undefined || m === undefined) return null;
+  const time = `${h.padStart(2, '0')}:${m.padStart(2, '0')}`;
+  return isTime(time) ? time : null;
 }
 
 /** The rule a date pill carries: its `repeat`, else the copy in `label` an older version kept. */
 export function pillRule(attrs: Attrs | undefined): RepeatRule | null {
-  return parseRule(attrs?.repeat) ?? parseRule(attrs?.label);
+  return parseRule(attrs?.repeat) ?? parseRule(labelRule(attrs?.label));
 }
 
-/** The pill's attributes with its rule taken off (the date stays). */
+/** The time a date pill carries ('HH:MM'): its `time`, else the copy in `label` an older version kept; or null. */
+export function pillTime(attrs: Attrs | undefined): string | null {
+  const time = attrs?.time;
+  return isTime(time) ? time : labelTime(attrs?.label);
+}
+
+const pillDate = (attrs: Attrs | undefined): string => (typeof attrs?.date === 'string' ? attrs.date : '');
+
+/** The pill's attributes with its rule taken off (the date and time stay). */
 export function withoutRuleAttrs(attrs: Attrs | undefined): Attrs {
-  const date = typeof attrs?.date === 'string' ? attrs.date : '';
-  return { ...attrs, label: date, repeat: null };
+  return { ...attrs, ...pillAttrs(pillDate(attrs), pillDate(attrs), null, pillTime(attrs)) };
 }
 
-/** The pill's attributes repeating by `rule`. */
+/** The pill's attributes repeating by `rule` (the time stays). */
 export function withRuleAttrs(attrs: Attrs | undefined, rule: RepeatRule): Attrs {
-  return { ...attrs, ...pillAttrs(typeof attrs?.date === 'string' ? attrs.date : '', '', rule) };
+  return { ...attrs, ...pillAttrs(pillDate(attrs), '', rule, pillTime(attrs)) };
+}
+
+/** The pill's attributes with `time` ('HH:MM') set, or taken off when null (the date and rule stay). */
+export function withTimeAttrs(attrs: Attrs | undefined, time: string | null): Attrs {
+  return { ...attrs, ...pillAttrs(pillDate(attrs), pillDate(attrs), pillRule(attrs), time) };
 }
 
 /** The to-do's own date pill: the first in it, not counting nested to-dos (their dates are theirs). */
@@ -96,7 +131,7 @@ export function todoSuccessor(item: PMNode, today: string): PMNode | null {
   const due = pill?.attrs?.date;
   const id = item.attrs?.id;
   if (!rule || typeof due !== 'string' || !DAY.test(due) || typeof id !== 'string' || !id) return null;
-  const nextPill: PMNode = { type: 'dueDate', attrs: pillAttrs(nextOccurrence(rule, due, today), '', rule) };
+  const nextPill: PMNode = { type: 'dueDate', attrs: pillAttrs(nextOccurrence(rule, due, today), '', rule, pillTime(pill?.attrs)) };
   // Its first line only: notes and nested to-dos under it stay with the done one. A pill outside that line
   // moves to its end.
   const line = item.content?.[0] ?? { type: 'paragraph' };

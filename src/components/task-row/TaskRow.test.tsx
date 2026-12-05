@@ -44,6 +44,12 @@ describe('TaskRow — todo kind', () => {
     expect(screen.getByRole('img', { name: 'Every Monday' })).toBeTruthy();
   });
 
+  it('says a to-do\'s time after its day', async () => {
+    const { s } = await setupStore();
+    renderRow(s, { task: todoTask({ date: '2026-07-06', time: '18:30' }) });
+    expect(screen.getByText(/^Jul 6 (6|18).30/)).toBeTruthy();
+  });
+
   it('a plain to-do has no repeat glyph', async () => {
     const { s } = await setupStore();
     renderRow(s, { task: todoTask() });

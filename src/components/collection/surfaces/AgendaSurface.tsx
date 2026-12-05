@@ -71,8 +71,8 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
                 >
                   <SurfaceCheck row={row} d={d} ctx={ctx} />
                   <SurfaceTitle row={row} d={d} ctx={ctx} />
-                  {/* the Today heading already says when; a "Today" chip on every row is noise */}
-                  {g.key !== 'today' && <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} />}
+                  {/* the Today heading already says when; a "Today" chip on every row is noise, unless it has a time */}
+                  {(g.key !== 'today' || d.time) && <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />}
                   <TypeChip label={d.typeLabel} color={d.color} />
                 </li>
               );

@@ -11,7 +11,7 @@ export function toDisplayRow(row: Row, lookups: RowLookups): DisplayRow {
   if (isBlockRow(row)) {
     return {
       id: row.id, isBlock: true, title: row.title,
-      done: row.state === 'done', state: row.state, due: row.due, repeat: row.repeat ?? null,
+      done: row.state === 'done', state: row.state, due: row.due, repeat: row.repeat ?? null, time: row.time ?? null,
       // Daily-note sources stay neutral: their red type tint beside the red
       // overdue badge read as a second due date. ponytail: ISO-title check, as objectLabel.
       color: ISO_DAY.test(row.parent) ? undefined : lookups.typeColor(row.parentTypeId),

@@ -49,6 +49,8 @@ export interface DisplayRow {
   due: string | null;
   /** Repeat rule as stored, for a repeating todo. */
   repeat?: string | null;
+  /** Time of day ('HH:MM'), for a todo that has one. */
+  time?: string | null;
   color: TypeColor | undefined;
   icon: ReactNode;
   typeLabel: string;                     // block: parent title; object: type name

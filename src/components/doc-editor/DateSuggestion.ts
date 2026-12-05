@@ -5,7 +5,9 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { ReactRenderer } from '@tiptap/react';
 import { parseNaturalDate, type ParsedDate } from '../../lib/tasks/dates';
 import { describeRule, firstOccurrence, formatRule, parseRepeatText, parseRule } from '../../lib/tasks/repeat';
-import { pillAttrs, pillRule, withoutRuleAttrs } from '../../lib/editor/repeatTodo';
+import { pillAttrs, pillRule, pillTime, withTimeAttrs, withoutRuleAttrs } from '../../lib/editor/repeatTodo';
+import { splitTime } from '../../lib/tasks/time';
+import { formatDueLabel } from '../../lib/tasks/format';
 import { pillPos } from '../../lib/editor/TodoRepeat';
 import { todayIso } from '../../lib/date/day';
 import { DocDateMenu } from './DocDateMenu';
@@ -21,6 +23,10 @@ export interface DateItem {
   repeat?: string;
   /** "Don't repeat": the to-do keeps its date, without the rule. */
   stop?: boolean;
+  /** The time typed with it ('HH:MM'). A pick without one keeps the pill's time. */
+  time?: string;
+  /** "No time": the pill keeps its date and rule, without the time. */
+  noTime?: boolean;
 }
 
 // ── Static quick-picks ────────────────────────────────────────────────────────
@@ -40,6 +46,7 @@ const STATIC_LABELS = [
 
 const REPEAT_PICKS = ['Every day', 'Every weekday', 'Every week', 'Every month'];
 const STOP_WORDS = ["don't repeat", 'stop repeating', 'never', 'no repeat'];
+const NO_TIME_WORDS = ['no time', 'remove time', 'all day'];
 const MAX_DATES = 8;
 const MAX_REPEATS = 5;
 
@@ -109,22 +116,37 @@ function todoAt(doc: PMNode, pos: number): { item: PMNode; pos: number } | null 
 }
 
 /**
- * Everything the menu offers at `pos` (the cursor by default). Inside a to-do it adds repeat picks, anchored on the
- * to-do's date when that is still ahead; a to-do that repeats already gets "Don't repeat" too, and its repeat picks
- * come first.
+ * Everything the menu offers at `pos` (the cursor by default). A time at the end of the query ('tomorrow 9am') goes
+ * on every pick; a time alone keeps a to-do's date. Inside a to-do it adds repeat picks, anchored on the to-do's date
+ * when that is still ahead; a to-do that repeats already gets "Don't repeat" too, and its repeat picks come first.
+ * A to-do with a time gets "No time".
  */
 export function suggestionItems(query: string, state: EditorState, today: string, pos = state.selection.from): DateItem[] {
-  const dates = dateSuggestionItems(query, today);
+  const { rest, time } = splitTime(query);
+  const timed = (items: DateItem[]): DateItem[] => (time ? items.map((item) => ({ ...item, time })) : items);
   const todo = todoAt(state.doc, pos);
-  if (!todo) return dates;
-  const at = pillPos(todo.item, todo.pos);
+  const at = todo ? pillPos(todo.item, todo.pos) : null;
   const pill = at === null ? null : state.doc.nodeAt(at);
   const due = typeof pill?.attrs.date === 'string' ? pill.attrs.date : null;
+  // '!9am' in a to-do with a date: the same day, at that time.
+  const sameDay: DateItem[] = time && !rest.trim() && due ? [{ date: due, label: formatDueLabel(due, today), time }] : [];
+  const dates = [...sameDay, ...timed(dateSuggestionItems(rest, today)).filter((d) => !sameDay.some((s) => s.date === d.date))];
+  if (!todo) return dates;
   const rule = pill ? pillRule(pill.attrs) : null;
   const q = query.trim().toLowerCase();
   const stop: DateItem[] = rule && due && STOP_WORDS.some((w) => w.startsWith(q)) ? [{ date: due, label: "Don't repeat", stop: true }] : [];
-  const repeats = [...stop, ...repeatSuggestionItems(query, due && due > today ? due : today)];
-  return rule ? [...repeats, ...dates] : [...dates, ...repeats];
+  const noTime: DateItem[] = pill && due && pillTime(pill.attrs) && NO_TIME_WORDS.some((w) => w.startsWith(q))
+    ? [{ date: due, label: 'No time', noTime: true }]
+    : [];
+  const repeats = [...stop, ...timed(repeatSuggestionItems(rest, due && due > today ? due : today))];
+  return rule ? [...repeats, ...dates, ...noTime] : [...dates, ...noTime, ...repeats];
+}
+
+/** The attributes a pick gives the pill that had `old`: a new date and rule keep its time unless the pick has one. */
+export function pickedPillAttrs(item: DateItem, old: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (item.stop) return withoutRuleAttrs(old);
+  if (item.noTime) return withTimeAttrs(old, null);
+  return pillAttrs(item.date, item.label, parseRule(item.repeat), item.time ?? pillTime(old));
 }
 
 // ── Insertion helper ──────────────────────────────────────────────────────────
@@ -132,7 +154,8 @@ export function suggestionItems(query: string, state: EditorState, today: string
 /**
  * Replace the suggestion `range` (the typed `!query`) with a `dueDate` inline
  * node followed by a space. Inside a to-do the pick replaces the to-do's own
- * date pill, so a to-do keeps one date; "Don't repeat" only takes the rule off it.
+ * date pill, so a to-do keeps one date (and its time, unless the pick has one); "Don't repeat" and "No time" only
+ * take the rule or the time off it.
  * Exported for direct unit testing of the insertion.
  */
 export function insertDueDate(editor: Editor, range: { from: number; to: number }, item: DateItem): void {
@@ -142,15 +165,15 @@ export function insertDueDate(editor: Editor, range: { from: number; to: number 
     .command(({ tr, state }) => {
       const todo = todoAt(tr.doc, range.from);
       const old = todo ? pillPos(todo.item, todo.pos) : null;
-      if (item.stop) {
+      if (item.stop || item.noTime) {
         tr.delete(range.from, range.to);
         if (old !== null) {
           const at = tr.mapping.map(old);
-          tr.setNodeMarkup(at, undefined, withoutRuleAttrs(tr.doc.nodeAt(at)?.attrs));
+          tr.setNodeMarkup(at, undefined, pickedPillAttrs(item, tr.doc.nodeAt(at)?.attrs));
         }
         return true;
       }
-      const pill = state.schema.nodes.dueDate.create(pillAttrs(item.date, item.label, parseRule(item.repeat)));
+      const pill = state.schema.nodes.dueDate.create(pickedPillAttrs(item, old === null ? undefined : tr.doc.nodeAt(old)?.attrs));
       tr.replaceWith(range.from, range.to, [pill, state.schema.text(' ')]);
       if (old !== null) {
         const at = tr.mapping.map(old);
@@ -171,7 +194,7 @@ export function caretAfterPill(editor: Editor, pos: number): void {
   }).run();
 }
 
-/** Change the date pill at `pos` to the pick: a new date or rule, or "Don't repeat" (keeps the date, drops the rule). */
+/** Change the date pill at `pos` to the pick (see {@link pickedPillAttrs}). */
 export function setPillDate(editor: Editor, pos: number, item: DateItem): void {
   editor
     .chain()
@@ -179,7 +202,7 @@ export function setPillDate(editor: Editor, pos: number, item: DateItem): void {
     .command(({ tr }) => {
       const pill = tr.doc.nodeAt(pos);
       if (pill?.type.name !== 'dueDate') return false;
-      tr.setNodeMarkup(pos, undefined, item.stop ? withoutRuleAttrs(pill.attrs) : pillAttrs(item.date, item.label, parseRule(item.repeat)));
+      tr.setNodeMarkup(pos, undefined, pickedPillAttrs(item, pill.attrs));
       tr.setSelection(TextSelection.create(tr.doc, pos + 1));
       return true;
     })

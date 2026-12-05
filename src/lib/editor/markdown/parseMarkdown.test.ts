@@ -145,11 +145,20 @@ describe('parseMarkdown: what notes and Annoto\'s export write', () => {
   });
 
   it('reads a repeat after the date (Annoto\'s export) or before it (Obsidian Tasks)', () => {
-    const pill = (date: string, rule: string) => ({ type: 'dueDate', attrs: { date, label: rule, repeat: rule } });
+    const pill = (date: string, rule: string) => ({ type: 'dueDate', attrs: { date, label: rule, repeat: rule, time: null } });
     expect(parseInline('Water 📅 2026-12-10 🔁 every Monday and Thursday')).toEqual([t('Water '), pill('2026-12-10', 'FREQ=WEEKLY;BYDAY=MO,TH')]);
     // `every week` takes the date's weekday (2026-12-10 is a Thursday).
     expect(parseInline('Bins 🔁 every week 📅 2026-12-10')).toEqual([t('Bins '), pill('2026-12-10', 'FREQ=WEEKLY;BYDAY=TH')]);
     expect(parseInline('X 📅 2026-12-10 🔁 when it rains')).toEqual([t('X '), { type: 'dueDate', attrs: { date: '2026-12-10', label: '' } }, t(' 🔁 when it rains')]);
+  });
+
+  it('reads the time Annoto\'s export writes before a date; a ⏰ elsewhere stays text', () => {
+    expect(parseInline('Call ⏰ 09:30 📅 2026-12-10 🔁 every Monday')).toEqual([t('Call '), { type: 'dueDate', attrs: {
+      date: '2026-12-10', label: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: '09:30' } }]);
+    expect(parseInline('Call ⏰ 21:00 📅 2026-12-10')).toEqual([t('Call '), { type: 'dueDate', attrs: {
+      date: '2026-12-10', label: 'BYHOUR=21;BYMINUTE=0', repeat: null, time: '21:00' } }]);
+    expect(parseInline('Wake ⏰ 07:00 then 📅 2026-12-10')).toEqual([t('Wake ⏰ 07:00 then '), { type: 'dueDate', attrs: { date: '2026-12-10', label: '' } }]);
+    expect(parseInline('Odd ⏰ 25:00 📅 2026-12-10')).toEqual([t('Odd ⏰ 25:00 '), { type: 'dueDate', attrs: { date: '2026-12-10', label: '' } }]);
   });
 
   it('keeps spaced delimiters as text: a == b, 2 ** 3', () => {

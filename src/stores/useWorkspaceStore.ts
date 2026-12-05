@@ -452,6 +452,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
             state: t.state,
             date: effectiveTaskDate(t.date, sourceObj, dailyTypeId),
             repeat: t.repeat,
+            time: t.time,
             kind: 'todo',
             sourceTitle: sourceObj.title || 'Untitled',
             sourceTypeId: sourceObj.typeId,

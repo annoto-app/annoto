@@ -69,7 +69,8 @@ Ship the new site before the spring campaign. [[Ada Lovelace]] owns design.
   `[[Q3 - Q4 plan|Q3 / Q4 plan]]`. When two types hold the same name, the link names the folder:
   `[[Project/Atlas|Atlas]]`. A link to a deleted object keeps its text.
 - **To-dos** are `- [ ]` open, `- [/]` doing (the Obsidian Tasks convention) and `- [x]` done. A due
-  date is written as `📅 YYYY-MM-DD`, which the Obsidian Tasks plugin reads.
+  date is written as `📅 YYYY-MM-DD`, which the Obsidian Tasks plugin reads. A time comes right
+  before it, as `⏰ 09:30`, so the date and repeat stay at the end of the line where Tasks looks.
 - **Text**: headings, bullet and numbered lists, quotes, code blocks with their language, dividers,
   bold, italic, strikethrough, `code`, `==highlight==`, underline (`<u>`), links and line breaks.
   Characters Markdown or Obsidian would read as syntax (`*`, `#tag`, `$`, `[`…) are escaped.
