@@ -148,6 +148,8 @@ describe('projectsInMotion', () => {
         feed('a2', askData({ projectName: 'taxes' }), { who: 'Ada' }),
         feed('a3', askData({ projectName: 'Orion Pro' }), { who: 'Sam', status: 'dismissed' }),
         feed('a4', askData(), { who: 'Robin' }),
+        // Snoozed until tomorrow: out of sight here too.
+        feed('a5', askData({ projectName: 'Orion Pro' }), { who: 'Kim', snoozedUntil: new Date(NOW.getTime() + 3_600_000).toISOString() }),
       ],
     });
     expect(rows.find((r) => r.name === 'Orion Pro')?.waiting.map((a) => a.who)).toEqual(['Tom']);

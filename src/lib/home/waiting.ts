@@ -1,5 +1,6 @@
 import type { FeedItem, FeedUrgency } from '../feed/types';
 import { sourceLabel } from '../feed/syncLabel';
+import { isSnoozed } from '../feed/snooze';
 
 export interface PersonRow {
   key: string;
@@ -26,11 +27,11 @@ function byUrgencyThenWaiting(a: FeedItem, b: FeedItem): number {
   return URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (askedAt(a) ?? '9999').localeCompare(askedAt(b) ?? '9999');
 }
 
-/** "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. */
+/** "Waiting on you" (LifeOS spec §4.3): open asks, one row per person. A snoozed ask waits out of sight. */
 export function waitingRows(feed: FeedItem[], now: Date): PersonRow[] {
   const groups = new Map<string, FeedItem[]>();
   for (const item of feed) {
-    if (item.status !== 'open' || item.data.kind !== 'ask') continue;
+    if (item.status !== 'open' || item.data.kind !== 'ask' || isSnoozed(item, now)) continue;
     // A legacy ask without who stays on its own row rather than merging strangers.
     const key = item.who ? `who:${item.who.trim().replace(/\s+/g, ' ').toLowerCase()}` : `item:${item.id}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);

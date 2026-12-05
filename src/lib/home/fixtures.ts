@@ -22,7 +22,7 @@ export function feed(id: string, data: FeedData, extra: Partial<FeedItem> = {}):
   return {
     id, source: data.kind === 'ask' ? 'slack' : 'clickup', externalId: id, title: `title ${id}`, who: null, where: null, url: null,
     urgency: 'today', rank: 0, occurredAt: '2026-10-19T08:00:00.000Z', lastActivityAt: '2026-10-19T08:00:00.000Z', due: null,
-    status: 'open', convertedRef: null, closedAt: null, updatedAt: '2026-10-19T09:00:00.000Z', data, ...extra,
+    status: 'open', convertedRef: null, closedAt: null, snoozedUntil: null, updatedAt: '2026-10-19T09:00:00.000Z', data, ...extra,
   };
 }
 

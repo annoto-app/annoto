@@ -81,9 +81,10 @@ const GROUPS: readonly Group[] = [
       { what: 'Previous row', combos: ['KeyK'], about: '↑ too, once a row is selected' },
       { what: 'Open the row', combos: ['Enter'] },
       { what: 'Done: close the ask', combos: ['KeyE'] },
+      { what: 'Snooze the ask until tomorrow', combos: ['KeyS'] },
       { what: 'Reply in the app it came from', combos: ['KeyR'] },
       { what: "Put the ask in today's daily note", combos: ['KeyT'] },
-      { what: 'Undo Done', combos: ['Mod+KeyZ'], about: 'While Undo shows' },
+      { what: 'Undo Done or Snooze', combos: ['Mod+KeyZ'], about: 'While Undo shows' },
     ],
   },
   {

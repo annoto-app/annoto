@@ -17,13 +17,15 @@ export interface FeedRepo {
   close(id: string, status: 'dismissed' | 'converted', convertedRef: string | null, now?: string): Promise<void>;
   /** Undo a close: the item is open again. */
   reopen(id: string, now?: string): Promise<void>;
+  /** Snooze an open item until `until` (ISO), or wake it with null. It stays open. */
+  snooze(id: string, until: string | null, now?: string): Promise<void>;
 }
 
 interface Row {
   id: string; source: string; external_id: string; title: string; who: string | null; where_label: string | null;
   url: string | null; urgency: string; rank: number; occurred_at: string; last_activity_at: string; due: string | null;
   status: string; converted_ref: string | null; closed_at: string | null; updated_at: string;
-  kind: string; data: string | null;
+  kind: string; data: string | null; snoozed_until: string | null;
 }
 
 /** Empty kind-specific fields, for rows written before kinds existed or with unreadable JSON. */
@@ -49,7 +51,8 @@ function fromRow(r: Row): FeedItem {
   return {
     id: r.id, source: r.source, externalId: r.external_id, title: r.title, who: r.who, where: r.where_label, url: r.url,
     urgency: r.urgency as FeedUrgency, rank: r.rank, occurredAt: r.occurred_at, lastActivityAt: r.last_activity_at,
-    due: r.due, status: r.status as FeedStatus, convertedRef: r.converted_ref, closedAt: r.closed_at, updatedAt: r.updated_at,
+    due: r.due, status: r.status as FeedStatus, convertedRef: r.converted_ref, closedAt: r.closed_at,
+    snoozedUntil: r.snoozed_until ?? null, updatedAt: r.updated_at,
     data: readData(r.kind, r.data),
   };
 }
@@ -72,9 +75,9 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
       for (const i of upsert) {
         await db.execute(
           `INSERT OR REPLACE INTO feed_items
-             (id, source, external_id, title, who, where_label, url, urgency, rank, occurred_at, last_activity_at, due, status, converted_ref, closed_at, updated_at, kind, data)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [i.id, i.source, i.externalId, i.title, i.who, i.where, i.url, i.urgency, i.rank, i.occurredAt, i.lastActivityAt, i.due, i.status, i.convertedRef, i.closedAt, i.updatedAt, i.data.kind, JSON.stringify(i.data)],
+             (id, source, external_id, title, who, where_label, url, urgency, rank, occurred_at, last_activity_at, due, status, converted_ref, closed_at, updated_at, kind, data, snoozed_until)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [i.id, i.source, i.externalId, i.title, i.who, i.where, i.url, i.urgency, i.rank, i.occurredAt, i.lastActivityAt, i.due, i.status, i.convertedRef, i.closedAt, i.updatedAt, i.data.kind, JSON.stringify(i.data), i.snoozedUntil],
         );
       }
       for (const id of deleteIds) await db.execute('DELETE FROM feed_items WHERE id = ?', [id]);
@@ -83,6 +86,9 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
     },
     async reopen(id, now = nowIso()) {
       await db.execute("UPDATE feed_items SET status = 'open', converted_ref = NULL, closed_at = NULL, updated_at = ? WHERE id = ?", [now, id]);
+    },
+    async snooze(id, until, now = nowIso()) {
+      await db.execute('UPDATE feed_items SET snoozed_until = ?, updated_at = ? WHERE id = ?', [until, now, id]);
     },
     async close(id, status, convertedRef, now = nowIso()) {
       await db.execute('UPDATE feed_items SET status = ?, converted_ref = ?, closed_at = ?, updated_at = ? WHERE id = ?', [status, convertedRef, now, now, id]);

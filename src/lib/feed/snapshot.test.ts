@@ -15,7 +15,7 @@ function input(externalId: string, extra: Partial<FeedItemInput> = {}): FeedItem
 function stored(externalId: string, extra: Partial<FeedItem> = {}): FeedItem {
   return {
     ...input(externalId), lastActivityAt: '2026-10-18T08:00:00.000Z', id: `id-${externalId}`, source: 'slack', status: 'open', convertedRef: null,
-    closedAt: null, updatedAt: '2026-10-18T08:00:00.000Z', ...extra,
+    closedAt: null, snoozedUntil: null, updatedAt: '2026-10-18T08:00:00.000Z', ...extra,
   };
 }
 
@@ -27,7 +27,7 @@ describe('planSnapshot', () => {
     n = 0;
     const plan = planSnapshot([], [input('a')], 'slack', NOW, makeId);
     expect(plan.deleteIds).toEqual([]);
-    expect(plan.upsert).toEqual([{ ...input('a'), id: 'new-1', source: 'slack', status: 'open', convertedRef: null, closedAt: null, updatedAt: NOW }]);
+    expect(plan.upsert).toEqual([{ ...input('a'), id: 'new-1', source: 'slack', status: 'open', convertedRef: null, closedAt: null, snoozedUntil: null, updatedAt: NOW }]);
   });
 
   it('keeps the link it had when a refresh sends the item without one', () => {
@@ -40,6 +40,32 @@ describe('planSnapshot', () => {
     const plan = planSnapshot([stored('a')], [input('a', { title: 'changed' })], 'slack', NOW, makeId);
     expect(plan.upsert).toHaveLength(1);
     expect(plan.upsert[0]).toMatchObject({ id: 'id-a', title: 'changed', status: 'open', updatedAt: NOW });
+  });
+
+  it('keeps a snoozed item snoozed while a refresh still lists it, with its new content', () => {
+    const until = '2026-10-19T06:00:00.000Z';
+    const plan = planSnapshot([stored('a', { snoozedUntil: until })], [input('a', { title: 'changed' })], 'slack', NOW, makeId);
+    expect(plan.upsert[0]).toMatchObject({ id: 'id-a', title: 'changed', status: 'open', snoozedUntil: until });
+  });
+
+  it('wakes a snoozed item when its thread has newer activity', () => {
+    const plan = planSnapshot(
+      [stored('a', { snoozedUntil: '2026-10-19T06:00:00.000Z' })],
+      [input('a', { lastActivityAt: '2026-10-18T08:30:00.000Z' })],
+      'slack', NOW, makeId,
+    );
+    expect(plan.upsert[0].snoozedUntil).toBeNull();
+  });
+
+  it('keeps it snoozed when the activity time is unknown', () => {
+    const until = '2026-10-19T06:00:00.000Z';
+    const plan = planSnapshot([stored('a', { snoozedUntil: until })], [input('a', { lastActivityAt: null })], 'slack', NOW, makeId);
+    expect(plan.upsert[0].snoozedUntil).toBe(until);
+  });
+
+  it('deletes a snoozed item the snapshot no longer lists (the ask was resolved)', () => {
+    const plan = planSnapshot([stored('a', { snoozedUntil: '2026-10-19T06:00:00.000Z' })], [], 'slack', NOW, makeId);
+    expect(plan.deleteIds).toEqual(['id-a']);
   });
 
   it('deletes open items of the source missing from the snapshot', () => {

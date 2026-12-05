@@ -5,6 +5,7 @@ import { extractRelations } from '../types/objectRelations';
 import type { TaskItem } from '../tasks/types';
 import type { Activity } from './types';
 import { askProject, type ProjectRef } from './askProject';
+import { isSnoozed } from '../feed/snooze';
 
 /** Name of the text property that ties an Annoto Project to a ClickUp project slug. */
 export const CLICKUP_PROJECT_PROP = 'ClickUp project';
@@ -148,7 +149,7 @@ export function projectsInMotion(input: Input): ProjectRow[] {
 
   const clickups = feed.filter((i) => i.status === 'open' && i.data.kind === 'project');
   const asks = feed
-    .filter((i) => i.status === 'open' && i.data.kind === 'ask')
+    .filter((i) => i.status === 'open' && i.data.kind === 'ask' && !isSnoozed(i, now))
     .map((item) => ({ item, ref: askProject(item, feed) }))
     .filter((a): a is { item: FeedItem; ref: ProjectRef } => a.ref !== null);
   const waitingOn = (name: string, ...slugs: (string | null | undefined)[]) =>

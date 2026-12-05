@@ -6,7 +6,7 @@ function item(id: string, extra: Partial<FeedItem>): FeedItem {
   return {
     id, source: 'slack', externalId: id, title: id, who: null, where: null, url: null, urgency: 'today', rank: 0,
     occurredAt: '2026-10-18T08:00:00.000Z', lastActivityAt: '2026-10-18T08:00:00.000Z', due: null, status: 'open',
-    convertedRef: null, closedAt: null, updatedAt: '2026-10-18T08:00:00.000Z',
+    convertedRef: null, closedAt: null, snoozedUntil: null, updatedAt: '2026-10-18T08:00:00.000Z',
     data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null }, ...extra,
   };
 }

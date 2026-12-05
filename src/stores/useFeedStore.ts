@@ -5,6 +5,7 @@ import { parseFeedItems } from '../lib/feed/parse';
 import { sortFeed } from '../lib/feed/sort';
 import { feedTodoBlock, type NoteLink } from '../lib/feed/todo';
 import { askProject } from '../lib/home/askProject';
+import { nextMorning } from '../lib/feed/snooze';
 import { newId, nowIso } from '../lib/db/ids';
 import { DEFAULT_REFRESH_INTERVAL_MIN } from '../lib/ai/snippets';
 import type { WorkspaceState } from './useWorkspaceStore';
@@ -34,8 +35,8 @@ export interface FeedState {
   syncs: FeedSync[];
   /** Last failed row action, shown to the user; cleared by the next action. */
   error: string | null;
-  /** The ask just marked done, so it can be undone for a few seconds; null when there is none. */
-  lastDone: { id: string; title: string; who: string | null } | null;
+  /** The ask just marked done, or snoozed `until` an instant, so it can be undone for a few seconds; null when there is none. */
+  lastDone: { id: string; title: string; who: string | null; until?: string } | null;
   refresh: RefreshStatus;
   /** The user's refresh command ('' = none): when set, Annoto asks that AI itself. */
   refreshCommand: string;
@@ -45,6 +46,8 @@ export interface FeedState {
   load(): Promise<void>;
   setItems(source: string, raw: unknown, clientName: string | null): Promise<SetItemsResult>;
   dismiss(id: string): Promise<void>;
+  /** Out of sight until tomorrow morning, still open and not a to-do (Linear's snooze). */
+  snooze(id: string): Promise<void>;
   undoDone(): Promise<void>;
   clearDone(): void;
   toDaily(id: string): Promise<void>;
@@ -115,10 +118,18 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         set({ lastDone: item ? { id, title: item.title, who: item.who } : null });
         await get().load();
       }),
+      snooze: (id) => guard(async () => {
+        const item = get().items.find((i) => i.id === id);
+        const until = nextMorning(new Date());
+        await repo.snooze(id, until);
+        set({ lastDone: item ? { id, title: item.title, who: item.who, until } : null });
+        await get().load();
+      }),
       undoDone: () => guard(async () => {
         const done = get().lastDone;
         if (!done) return;
-        await repo.reopen(done.id);
+        if (done.until) await repo.snooze(done.id, null);
+        else await repo.reopen(done.id);
         set({ lastDone: null });
         await get().load();
       }),

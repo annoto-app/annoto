@@ -370,6 +370,8 @@ export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean 
   // Earlier builds of the sync branch created sync_rows without it.
   await ensureColumn(db, 'sync_rows', 'ahead', 'INTEGER');
   await migrateFeedKinds(db);
+  // A Home ask snoozed until tomorrow: when it comes back; NULL = not snoozed. Nullable, so it syncs additively.
+  await ensureColumn(db, 'feed_items', 'snoozed_until', 'TEXT');
   await ensureSearchIndex(db);
   await installSyncTriggers(db);
   // A device joining an existing vault creates the schema only; rows arrive by sync. It still records the columns

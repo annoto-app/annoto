@@ -7,15 +7,15 @@ const ROW = '[data-home-row]';
 
 /**
  * Single keys on the Home, like the Inbox's: J and K (and the arrows, once on a row) move between
- * rows, Enter opens one. On a person, E is Done, R replies and T puts the ask in today's note;
- * ⌘Z undoes Done while its Undo shows. Fixed keys, as the calendar's are.
+ * rows, Enter opens one. On a person, E is Done, S snoozes the ask until tomorrow, R replies and T puts the ask in
+ * today's note; ⌘Z undoes Done or Snooze while its Undo shows. Fixed keys, as the calendar's are.
  * Listens on window: in the desktop app (WebKit) a clicked button takes no focus.
  */
 export function useHomeKeys(root: RefObject<HTMLElement | null>, openExternal: (url: string) => void): void {
   const feed = useFeedStoreApi();
   useEffect(() => {
     const rows = () => [...(root.current?.querySelectorAll<HTMLElement>(ROW) ?? [])];
-    // After Done or Today the row is gone: focus the one that took its place.
+    // After Done, Snooze or Today the row is gone: focus the one that took its place.
     const refocus = (at: number) => requestAnimationFrame(() => {
       const left = rows();
       left[Math.min(at, left.length - 1)]?.focus();
@@ -43,6 +43,9 @@ export function useHomeKeys(root: RefObject<HTMLElement | null>, openExternal: (
       if (combo === 'KeyE') {
         e.preventDefault();
         void st.dismiss(item.id).then(() => refocus(at));
+      } else if (combo === 'KeyS') {
+        e.preventDefault();
+        void st.snooze(item.id).then(() => refocus(at));
       } else if (combo === 'KeyT') {
         e.preventDefault();
         void st.toDaily(item.id).then(() => refocus(at));
