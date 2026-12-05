@@ -12,6 +12,7 @@ export function taskItemsToRows(items: TaskItem[]): BlockRow[] {
     state: t.state,
     checked: t.state === 'done',
     due: t.date,
+    repeat: t.repeat ?? null,
     parent: t.sourceTitle,
     parentTypeId: t.sourceTypeId,
     tags: [],

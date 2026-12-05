@@ -64,6 +64,26 @@ async function setup() {
 }
 
 describe('tasks store', () => {
+  it('checking a repeating to-do from a task list adds the next one, unchecking takes it back', async () => {
+    const { s, repos, objectId } = await setup();
+    const rule = 'FREQ=DAILY;INTERVAL=2';
+    const doc = todoDocWithDueDate('task-1', 'Stretch ', '2030-01-01');
+    const pill = doc.content![0].content![0].content![0].content![1];
+    pill.attrs = { date: '2030-01-01', label: rule, repeat: rule };
+    await repos.objectDocs.save(objectId, doc);
+    await s.getState().loadTasks();
+    expect(s.getState().tasks[0].repeat).toBe(rule);
+
+    await s.getState().setTaskState('task-1', 'done');
+    expect(s.getState().tasks.map((t) => [t.state, t.date, t.repeat ?? null])).toEqual([
+      ['done', '2030-01-01', null],
+      ['open', '2030-01-03', rule],
+    ]);
+
+    await s.getState().setTaskState('task-1', 'open');
+    expect(s.getState().tasks.map((t) => [t.state, t.date, t.repeat ?? null])).toEqual([['open', '2030-01-01', rule]]);
+  });
+
   it('loadTasks aggregates todos as {taskId,text,state}', async () => {
     const { s } = await setup();
     await s.getState().loadTasks();

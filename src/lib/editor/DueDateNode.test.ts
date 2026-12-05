@@ -33,6 +33,30 @@ describe('DueDate pill', () => {
     expect(pillFor('2026-06-12', '').classList).toContain('due-pill--upcoming');
   });
 
+  it('wears the repeat glyph and says the rule when it repeats', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 10, 9));
+    const editor = new Editor({
+      extensions: [StarterKit, DueDate],
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [
+        { type: 'dueDate', attrs: { date: '2026-06-15', label: 'FREQ=WEEKLY;BYDAY=MO', repeat: 'FREQ=WEEKLY;BYDAY=MO' } },
+      ] }] },
+    });
+    const pill = editor.view.dom.querySelector<HTMLElement>('[data-due-date]')!;
+    expect(pill.querySelector('svg')).not.toBeNull();
+    expect(pill.textContent).toBe('Jun 15');
+    expect(pill.querySelector('svg')!.getAttribute('aria-label')).toBe('Every Monday');
+    expect(pill.title).toMatch(/^Every Monday/);
+    // Copied out, it reads as the date, not the stored rule.
+    expect(editor.getHTML()).toContain('>2026-06-15</span>');
+    expect(editor.getHTML()).toContain('data-repeat="FREQ=WEEKLY;BYDAY=MO"');
+    editor.destroy();
+  });
+
+  it('a plain pill has no glyph', () => {
+    expect(pillFor('2026-06-12', 'Friday').querySelector('svg')).toBeNull();
+  });
+
   it('falls back to the stored label when the date is malformed', () => {
     const pill = pillFor('soon', 'Someday');
     expect(pill.textContent).toBe('Someday');

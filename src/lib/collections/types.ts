@@ -62,6 +62,8 @@ export type BlockRow = {
   state: TaskState;
   checked: boolean;
   due: string | null;
+  /** Repeat rule as stored, when the todo repeats. */
+  repeat?: string | null;
   parent: string;
   parentTypeId: string;
   tags: string[];

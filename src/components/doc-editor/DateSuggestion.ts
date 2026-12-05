@@ -1,8 +1,12 @@
 import { Extension, type Editor, type Range } from '@tiptap/core';
-import { PluginKey } from '@tiptap/pm/state';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { PluginKey, type EditorState } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@tiptap/suggestion';
 import { ReactRenderer } from '@tiptap/react';
 import { parseNaturalDate, type ParsedDate } from '../../lib/tasks/dates';
+import { describeRule, firstOccurrence, formatRule, parseRepeatText, parseRule } from '../../lib/tasks/repeat';
+import { pillAttrs, pillRule, withoutRuleAttrs } from '../../lib/editor/repeatTodo';
+import { pillPos } from '../../lib/editor/TodoRepeat';
 import { todayIso } from '../../lib/date/day';
 import { DocDateMenu } from './DocDateMenu';
 import { positionMenu, type FloatingMenu } from './suggestionMenu';
@@ -13,6 +17,10 @@ export const dateSuggestionPluginKey = new PluginKey('docDueDate');
 export interface DateItem {
   date: string;  // ISO yyyy-mm-dd
   label: string; // Human-readable label shown in the menu
+  /** A repeat pick: the rule's stored text. */
+  repeat?: string;
+  /** "Don't repeat": the to-do keeps its date, without the rule. */
+  stop?: boolean;
 }
 
 // ── Static quick-picks ────────────────────────────────────────────────────────
@@ -29,6 +37,11 @@ const STATIC_LABELS = [
   'Saturday',
   'Sunday',
 ];
+
+const REPEAT_PICKS = ['Every day', 'Every weekday', 'Every week', 'Every month'];
+const STOP_WORDS = ["don't repeat", 'stop repeating', 'never', 'no repeat'];
+const MAX_DATES = 8;
+const MAX_REPEATS = 5;
 
 /**
  * Build suggestion candidates for a given query, relative to `todayIso`.
@@ -65,28 +78,87 @@ export function dateSuggestionItems(query: string, today: string): DateItem[] {
     seenDates.add(result.date);
   }
 
-  return candidates.slice(0, 8);
+  return candidates.slice(0, MAX_DATES);
+}
+
+/**
+ * Repeat candidates: the query read as a rule ('every 2 weeks on mon'), then the quick picks it prefixes. A week or
+ * month without a day takes `anchor`'s, and the first date is the first fitting day on or after it.
+ */
+export function repeatSuggestionItems(query: string, anchor: string): DateItem[] {
+  const q = query.trim().toLowerCase();
+  const seen = new Set<string>();
+  const out: DateItem[] = [];
+  for (const text of [query, ...REPEAT_PICKS.filter((p) => p.toLowerCase().startsWith(q))]) {
+    const rule = parseRepeatText(text, anchor);
+    const repeat = rule ? formatRule(rule) : null;
+    if (!rule || !repeat || seen.has(repeat)) continue;
+    seen.add(repeat);
+    out.push({ date: firstOccurrence(rule, anchor), label: describeRule(rule), repeat });
+  }
+  return out.slice(0, MAX_REPEATS);
+}
+
+/** The innermost to-do around `pos`, with its position; null outside a to-do. */
+function todoAt(doc: PMNode, pos: number): { item: PMNode; pos: number } | null {
+  const $pos = doc.resolve(pos);
+  for (let d = $pos.depth; d > 0; d--) {
+    if ($pos.node(d).type.name === 'taskItem') return { item: $pos.node(d), pos: $pos.before(d) };
+  }
+  return null;
+}
+
+/**
+ * Everything the menu offers at the cursor. Inside a to-do it adds repeat picks, anchored on the to-do's date when
+ * that is still ahead; a to-do that repeats already gets "Don't repeat" too, and its repeat picks come first.
+ */
+export function suggestionItems(query: string, state: EditorState, today: string): DateItem[] {
+  const dates = dateSuggestionItems(query, today);
+  const todo = todoAt(state.doc, state.selection.from);
+  if (!todo) return dates;
+  const at = pillPos(todo.item, todo.pos);
+  const pill = at === null ? null : state.doc.nodeAt(at);
+  const due = typeof pill?.attrs.date === 'string' ? pill.attrs.date : null;
+  const rule = pill ? pillRule(pill.attrs) : null;
+  const q = query.trim().toLowerCase();
+  const stop: DateItem[] = rule && due && STOP_WORDS.some((w) => w.startsWith(q)) ? [{ date: due, label: "Don't repeat", stop: true }] : [];
+  const repeats = [...stop, ...repeatSuggestionItems(query, due && due > today ? due : today)];
+  return rule ? [...repeats, ...dates] : [...dates, ...repeats];
 }
 
 // ── Insertion helper ──────────────────────────────────────────────────────────
 
 /**
- * Replace the suggestion `range` (the typed `@query`) with a `dueDate` inline
- * node followed by a space. Exported for direct unit testing of the insertion.
- * Mirrors {@link insertWikiLink} from WikiLinkSuggestion.ts.
+ * Replace the suggestion `range` (the typed `!query`) with a `dueDate` inline
+ * node followed by a space. Inside a to-do the pick replaces the to-do's own
+ * date pill, so a to-do keeps one date; "Don't repeat" only takes the rule off it.
+ * Exported for direct unit testing of the insertion.
  */
-export function insertDueDate(
-  editor: Editor,
-  range: { from: number; to: number },
-  date: string,
-  label: string,
-): void {
+export function insertDueDate(editor: Editor, range: { from: number; to: number }, item: DateItem): void {
   editor
     .chain()
     .focus()
-    .deleteRange(range)
-    .insertContent({ type: 'dueDate', attrs: { date, label } })
-    .insertContent(' ')
+    .command(({ tr, state }) => {
+      const todo = todoAt(tr.doc, range.from);
+      const old = todo ? pillPos(todo.item, todo.pos) : null;
+      if (item.stop) {
+        tr.delete(range.from, range.to);
+        if (old !== null) {
+          const at = tr.mapping.map(old);
+          tr.setNodeMarkup(at, undefined, withoutRuleAttrs(tr.doc.nodeAt(at)?.attrs));
+        }
+        return true;
+      }
+      const pill = state.schema.nodes.dueDate.create(pillAttrs(item.date, item.label, parseRule(item.repeat)));
+      tr.replaceWith(range.from, range.to, [pill, state.schema.text(' ')]);
+      if (old !== null) {
+        const at = tr.mapping.map(old);
+        // Its trailing space goes with it (the menu wrote one after it).
+        const end = tr.doc.textBetween(at + 1, Math.min(at + 2, tr.doc.content.size)) === ' ' ? at + 2 : at + 1;
+        tr.delete(at, end);
+      }
+      return true;
+    })
     .run();
 }
 
@@ -116,8 +188,8 @@ export const createDateSuggestion = (): Extension =>
           startOfLine: false,
           allowSpaces: true,
 
-          items: ({ query }: { query: string }): DateItem[] =>
-            dateSuggestionItems(query, todayIso()),
+          items: ({ query, editor }: { query: string; editor: Editor }): DateItem[] =>
+            suggestionItems(query, editor.state, todayIso()),
 
           command: ({
             editor,
@@ -128,7 +200,7 @@ export const createDateSuggestion = (): Extension =>
             range: Range;
             props: DateItem;
           }) => {
-            insertDueDate(editor, range, props.date, props.label);
+            insertDueDate(editor, range, props);
           },
 
           render: () => {

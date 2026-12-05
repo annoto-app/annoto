@@ -1,22 +1,38 @@
 import { Node, mergeAttributes } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
 import { dueTone, formatDueLabel } from '../tasks/format';
+import { describeRule } from '../tasks/repeat';
 import { isoDayOf } from '../date/day';
+import { dsIconElement } from '../icons/dsIconDom';
+import { pillRule } from './repeatTodo';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const REPEAT_ICON_PX = 11;
 
-/** Label and tone come from the date against today, so a pill written as "Today" reads right tomorrow. */
-function paint(dom: HTMLElement, date: unknown, label: unknown): void {
+/** Label and tone come from the date against today, so a pill written as "Today" reads right tomorrow.
+ *  A repeating pill wears the repeat glyph and says its rule on hover and to a screen reader. */
+function paint(dom: HTMLElement, node: PMNode): void {
+  const { date, label } = node.attrs;
+  const rule = pillRule(node.attrs);
+  dom.replaceChildren();
+  dom.removeAttribute('title');
   if (typeof date !== 'string' || !DAY.test(date)) {
     dom.className = 'due-pill';
     dom.textContent = String(label || date || '');
     return;
   }
   const today = isoDayOf(new Date());
-  dom.className = `due-pill due-pill--${dueTone(date, today)}`;
-  dom.textContent = formatDueLabel(date, today);
+  const text = formatDueLabel(date, today);
+  dom.className = `due-pill due-pill--${dueTone(date, today)}${rule ? ' due-pill--repeat' : ''}`;
+  if (rule) {
+    const words = describeRule(rule);
+    dom.append(dsIconElement('Repeat', REPEAT_ICON_PX, words));
+    dom.title = `${words}. Type ! in this to-do to change it.`;
+  }
+  dom.append(text);
 }
 
-/** Inline atom: a scheduled date on a todo ("Jun 16" pill). */
+/** Inline atom: a scheduled date on a todo ("Jun 16" pill), optionally repeating (see lib/editor/repeatTodo). */
 export const DueDate = Node.create({
   name: 'dueDate',
   group: 'inline',
@@ -35,6 +51,12 @@ export const DueDate = Node.create({
         parseHTML: (el) => el.getAttribute('data-label'),
         renderHTML: (a) => ({ 'data-label': a.label as string }),
       },
+      // The repeat rule (RRULE subset, lib/tasks/repeat), or null. `label` holds a copy for older versions.
+      repeat: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-repeat'),
+        renderHTML: (a) => (a.repeat ? { 'data-repeat': a.repeat as string } : {}),
+      },
     };
   },
 
@@ -48,7 +70,8 @@ export const DueDate = Node.create({
       mergeAttributes(HTMLAttributes, { 'data-due-date': '', class: 'due-pill' }),
       // No `@` prefix: `@` now opens the object-link menu, so the glyph would
       // read as a link. The pill's own shape/colour already marks it as a date.
-      String(node.attrs.label || node.attrs.date),
+      // A repeating pill's label is its rule's stored text: show the date instead.
+      String((pillRule(node.attrs) ? node.attrs.date : node.attrs.label) || node.attrs.date),
     ];
   },
 
@@ -57,13 +80,13 @@ export const DueDate = Node.create({
       const dom = document.createElement('span');
       dom.setAttribute('data-due-date', '');
       dom.setAttribute('data-date', String(node.attrs.date ?? ''));
-      paint(dom, node.attrs.date, node.attrs.label);
+      paint(dom, node);
       return {
         dom,
         update: (next) => {
           if (next.type.name !== 'dueDate') return false;
           dom.setAttribute('data-date', String(next.attrs.date ?? ''));
-          paint(dom, next.attrs.date, next.attrs.label);
+          paint(dom, next);
           return true;
         },
       };

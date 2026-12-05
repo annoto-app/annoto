@@ -34,7 +34,7 @@ export function ListSurface({ rows, view: _view, ctx, lookups, today }: SurfaceP
           >
             <SurfaceCheck row={row} d={d} ctx={ctx} />
             <SurfaceTitle row={row} d={d} ctx={ctx} />
-            <DueBadge due={d.due} today={today} done={d.done} />
+            <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} />
             <TypeChip label={d.typeLabel} color={d.color} />
           </li>
         );

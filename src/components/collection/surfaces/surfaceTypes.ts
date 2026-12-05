@@ -47,6 +47,8 @@ export interface DisplayRow {
   done: boolean;                         // block: state==='done'; object: task-shaped && state==='done'
   state: 'open' | 'doing' | 'done' | null; // block or task-shaped object
   due: string | null;
+  /** Repeat rule as stored, for a repeating todo. */
+  repeat?: string | null;
   color: TypeColor | undefined;
   icon: ReactNode;
   typeLabel: string;                     // block: parent title; object: type name

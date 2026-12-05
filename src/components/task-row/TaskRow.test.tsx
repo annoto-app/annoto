@@ -38,6 +38,18 @@ function renderRow(store: Awaited<ReturnType<typeof setupStore>>['s'], props: Pa
 }
 
 describe('TaskRow — todo kind', () => {
+  it('marks a repeating to-do with the repeat glyph, named by its rule', async () => {
+    const { s } = await setupStore();
+    renderRow(s, { task: todoTask({ date: '2026-07-06', repeat: 'FREQ=WEEKLY;BYDAY=MO' }) });
+    expect(screen.getByRole('img', { name: 'Every Monday' })).toBeTruthy();
+  });
+
+  it('a plain to-do has no repeat glyph', async () => {
+    const { s } = await setupStore();
+    renderRow(s, { task: todoTask() });
+    expect(screen.queryByRole('img', { name: /Every/ })).toBeNull();
+  });
+
   it('renders plain text, source chip, and due badge', async () => {
     const { s } = await setupStore();
     renderRow(s, { task: todoTask() });

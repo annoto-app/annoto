@@ -141,6 +141,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-wiki-menu__q { color: var(--text-primary); font-weight: var(--weight-semibold); }
 /* `!` date menu reuses the wiki-menu rows; its chip wears the due-pill colours */
 .doc-date-menu__ic { color: var(--accent); background: var(--accent-soft); }
+.doc-date-menu .doc-wiki-menu__sec:not(:first-child) { margin-top: var(--space-1); padding-top: 8px; border-top: 1px solid var(--border-subtle); }
 .doc-slash-menu button[aria-selected="true"],
 .doc-wiki-menu button[aria-selected="true"] { background: var(--surface-selected); }
 .wikilink-chip { display: inline; }
@@ -240,6 +241,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .due-pill { display: inline-flex; align-items: center; background: var(--surface-sunken); color: var(--text-secondary); border-radius: var(--radius-pill); padding: 1px 9px; font: var(--weight-semibold) var(--text-2xs) var(--font-sans); letter-spacing: var(--tracking-wide); white-space: nowrap; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .due-pill--today { background: var(--accent-soft); color: var(--accent); }
 .due-pill--overdue { background: var(--status-danger-soft); color: var(--status-danger); }
+.due-pill--repeat { gap: 4px; }
+.due-pill--repeat svg { flex: none; }
 /* A finished task is never late: its date goes quiet. */
 li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: var(--text-tertiary); }
 .linked-references { margin-top: 28px; border-top: 1px solid var(--border-default); padding-top: var(--space-4); }

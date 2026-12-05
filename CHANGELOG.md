@@ -8,6 +8,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Repeating to-dos**: in a to-do, `!` offers every day, weekday, week or month, or reads a rule
+  you type, such as `!every Monday`, `!every 2 weeks` or `!every month on the 15th`. Checking it
+  adds the next one below, due on the next date, and keeps the done one; unchecking or ⌘Z takes it
+  back. The pill and the task lists show a repeat mark. `!` in a to-do now replaces its date
+  instead of adding a second one, and **Don't repeat** stops the rule.
 - **Unlinked mentions**: under Linked references, the notes that name an object in plain text,
   folded with their count. Link turns a mention into a link to the object in one click.
 - **Outline**: a note with three headings or more lists them to the right of the text when the

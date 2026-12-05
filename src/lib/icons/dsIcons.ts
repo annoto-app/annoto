@@ -51,6 +51,9 @@ export const DS_ICONS = {
   Toggle: [['path', {'d': 'm7 8 4 4-4 4M13 16h4'}]],
   Minus: [['path', {'d': 'M5 12h14'}]],
   Trash: [['path', {'d': 'M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13'}]],
+  // Lucide's repeat and repeat-off (ISC): a to-do that repeats, and stopping it.
+  Repeat: [['path', {'d': 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3'}]],
+  RepeatOff: [['path', {'d': 'M11.656 6H21l-4-4M17.898 17.898A4 4 0 0 1 17 18H3l4-4M2 2l20 20M21 13v1a4 4 0 0 1-.171 1.159M21 6l-4 4M3 11v-1a4 4 0 0 1 3.102-3.898M7 22l-4-4'}]],
 } satisfies Record<string, DsElement[]>;
 
 export type DsIconName = keyof typeof DS_ICONS;

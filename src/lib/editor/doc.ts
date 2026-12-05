@@ -3,6 +3,8 @@ import { emptyDoc } from './content';
 import { newId } from '../db/ids';
 import type { TaskState } from '../tasks/types';
 import { asTaskState } from '../tasks/types';
+import { applyRepeat, pillRule, todoPill } from './repeatTodo';
+import { formatRule } from '../tasks/repeat';
 
 type PMNode = ProseMirrorJSON;
 
@@ -48,36 +50,36 @@ function blockText(node: PMNode): string {
 
 const TEXTBLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);
 
-export interface DocTodo { taskId: string; text: string; state: TaskState; date: string | null; }
+export interface DocTodo {
+  taskId: string;
+  text: string;
+  state: TaskState;
+  date: string | null;
+  /** Its repeat rule as stored (RRULE subset, see lib/tasks/repeat); null when it does not repeat. */
+  repeat: string | null;
+}
 
 /** Walk the doc for taskItem nodes (recurses into nested taskLists). */
 export function extractTodos(doc: PMNode): DocTodo[] {
   const out: DocTodo[] = [];
   walk(doc, (node) => {
     if (node.type === 'taskItem') {
+      // Its own pill: a nested todo's date never leaks to the parent.
+      const pill = todoPill(node);
+      const d = pill?.attrs?.date;
+      const rule = pillRule(pill?.attrs);
       out.push({
         taskId: String(node.attrs?.id ?? ''),
         // Its first line: notes and nested todos under it are not its name.
         text: (node.content?.[0] ? blockText(node.content[0]) : '').trim(),
         state: asTaskState(node.attrs?.state, node.attrs?.checked),
-        date: firstDueDateInItem(node),
+        // A malformed pill (missing date attr) must yield null, not the string "null".
+        date: typeof d === 'string' && d.length > 0 ? d : null,
+        repeat: rule ? formatRule(rule) : null,
       });
     }
   });
   return out;
-}
-
-/**
- * Find the first `dueDate` node directly inside a taskItem — walking its
- * children but stopping at any nested `taskItem` boundary so a child's date
- * never leaks to the parent.
- */
-function firstDueDateInItem(taskItem: PMNode): string | null {
-  for (const child of taskItem.content ?? []) {
-    const found = findDueDateStopAtTaskItem(child);
-    if (found !== null) return found;
-  }
-  return null;
 }
 
 function findDueDateStopAtTaskItem(node: PMNode): string | null {
@@ -275,17 +277,21 @@ export function dedupeTodoIds(doc: PMNode, seen: Set<string>): PMNode | null {
 }
 
 /** Return a new doc with the taskItem `taskId`'s state set and checked synced
- *  (`checked` is true only when state === 'done'); unchanged if not found. */
-export function setTodoState(doc: PMNode, taskId: string, state: TaskState): PMNode {
+ *  (`checked` is true only when state === 'done'); unchanged if not found. A repeating todo marked done on `today`
+ *  gets its next occurrence (see applyRepeat). */
+export function setTodoState(doc: PMNode, taskId: string, state: TaskState, today: string): PMNode {
   const checked = state === 'done';
+  let prev: TaskState | null = null;
   const map = (node: PMNode): PMNode => {
     if (node.type === 'taskItem' && node.attrs?.id === taskId) {
+      prev = asTaskState(node.attrs?.state, node.attrs?.checked);
       return { ...node, attrs: { ...node.attrs, state, checked } };
     }
     if (node.content) return { ...node, content: node.content.map(map) };
     return node;
   };
-  return map(doc);
+  const next = map(doc);
+  return prev === null ? next : applyRepeat(next, taskId, prev, state, today);
 }
 
 /**

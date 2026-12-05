@@ -38,7 +38,7 @@ function cellContent(
     return <TypeCell label={d.typeLabel} color={d.color} />;
   }
   if (col === 'due') {
-    return <DueBadge due={d.due} today={today} done={d.done} />;
+    return <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} />;
   }
   // title is rendered separately in the title cell; this branch handles extra cols
   return cell(row, col);

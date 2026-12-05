@@ -1,5 +1,7 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 import { asTaskState, type TaskState } from '../tasks/types';
+import { describeRule } from '../tasks/repeat';
+import { pillRule } from '../editor/repeatTodo';
 
 type Node = ProseMirrorJSON;
 type Mark = NonNullable<Node['marks']>[number];
@@ -257,13 +259,21 @@ function inline(nodes: Node[], ctx: MarkdownContext, singleLine = false): string
   return out.split('\n').map(escapeLineStart).join('\n');
 }
 
+/** ' 🔁 every Monday' for a repeating pill, the Tasks-plugin form other Markdown apps read; '' otherwise. */
+function repeatSuffix(attrs: Record<string, unknown>): string {
+  const rule = pillRule(attrs);
+  if (!rule) return '';
+  const words = describeRule(rule);
+  return ` 🔁 ${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+}
+
 function inlinePiece(node: Node, ctx: MarkdownContext, singleLine: boolean): string | null {
   const a = node.attrs ?? {};
   switch (node.type) {
     case 'text': return (node.marks ?? []).some((m) => m.type === 'code') ? (node.text ?? '') : escape(node.text ?? '');
     case 'hardBreak': return singleLine ? ' ' : '\\\n';
     case 'wikilink': return `[[${ctx.link(typeof a.targetId === 'string' ? a.targetId : null, str(a.label))}]]`;
-    case 'dueDate': return typeof a.date === 'string' && a.date ? `📅 ${a.date}` : null;
+    case 'dueDate': return typeof a.date === 'string' && a.date ? `📅 ${a.date}${repeatSuffix(a)}` : null;
     default: return node.content?.length ? inline(node.content, ctx, singleLine) : null;
   }
 }

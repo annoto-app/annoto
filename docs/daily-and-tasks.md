@@ -50,7 +50,36 @@ Type `[ ]` at the start of a line, or choose **To-do** in the `/` menu. A to-do 
 click the box to go from to do, to doing, to done.
 
 Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, or a date such as
-`Dec 3`. The date shows as a pill: red when it is late, highlighted when it is today.
+`Dec 3`. The date shows as a pill: red when it is late, highlighted when it is today. A to-do has
+one date: picking another with `!` replaces it.
+
+### Repeating to-dos
+
+In a to-do, the `!` menu also offers **Repeat**: every day, every weekday, every week or every
+month. You can type the rule too:
+
+| Type | Repeats |
+| ---- | ------- |
+| `!every day`, `!daily` | every day |
+| `!every 3 days`, `!every other day` | every 3 or 2 days |
+| `!every week`, `!weekly` | every week, on the weekday of its date |
+| `!every Monday`, `!every mon, thu` | on those weekdays |
+| `!every weekday` | Monday to Friday |
+| `!every 2 weeks on Tuesday` | every other Tuesday |
+| `!every month on the 15th`, `!every 15th` | every month on the 15th |
+| `!every 3 months` | every 3 months, on the day of its date |
+
+The pill shows a repeat mark; hover it to read the rule. When you check the to-do, the next one
+appears right below it, due on the next date, and the done one stays as a record. Done late, the
+next date is the first one after today, so a missed week does not pile up. On the 29th, 30th or
+31st, a shorter month uses its last day.
+
+Changed your mind? Uncheck it, or press ⌘Z: the next one goes away again while you have not
+touched it. To change the rule, type `!` in the to-do and pick another; to stop it, pick
+**Don't repeat**, which keeps the date.
+
+Checking the to-do in **Tasks**, **Overdue** or **Due** works the same way. Two devices that check
+the same to-do end up with one next to-do once they sync.
 
 To-dos can live in any note: a project, a meeting, a person. They all gather in **Tasks**.
 

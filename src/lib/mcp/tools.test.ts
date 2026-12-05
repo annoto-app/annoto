@@ -187,6 +187,25 @@ describe('MCP tools', () => {
       expect(await tool('update_task', { id: task_ids[0] })).toMatchObject({ isError: true });
       expect(await tool('update_task', { id: 'nope', state: 'done' })).toMatchObject({ isError: true });
     });
+    it('update_task on a repeating todo keeps the rule on a new due day, and done adds the next one', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Chores' });
+      const rule = 'FREQ=WEEKLY;BYDAY=MO';
+      await workspace.getState().replaceDoc(id, { type: 'doc', content: [{ type: 'taskList', content: [{
+        type: 'taskItem', attrs: { id: 'bins', state: 'open', checked: false },
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bins out ' }, { type: 'dueDate', attrs: { date: '2030-01-07', label: rule, repeat: rule } }] }],
+      }] }] });
+      await tool('update_task', { id: 'bins', due: '2030-01-14' });
+      const mine = (await tool('list_tasks', {})).tasks.filter((t: { object_id: string }) => t.object_id === id);
+      expect(mine).toEqual([expect.objectContaining({ id: 'bins', date: '2030-01-14', repeat: 'Every Monday' })]);
+      await tool('update_task', { id: 'bins', state: 'done' });
+      const row = (t: { state: string; date: string; repeat: string | null }) => [t.state, t.date, t.repeat];
+      const listed = async (state: string) =>
+        (await tool('list_tasks', { state })).tasks.filter((t: { object_id: string }) => t.object_id === id).map(row);
+      expect(await listed('done')).toEqual([['done', '2030-01-14', null]]);
+      expect(await listed('not_done')).toEqual([['open', '2030-01-21', 'Every Monday']]);
+    });
+
     it('create_object builds numbered lists, trackers, link previews and embeds', async () => {
       const { tool, workspace } = await makeMcpDeps();
       const target = await tool('create_object', { type_name: 'Page', title: 'Taxes' });
