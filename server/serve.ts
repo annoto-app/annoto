@@ -22,8 +22,6 @@ export interface ServerOptions {
 }
 
 const MIN_PASSWORD = 16;
-/** Exit code when the vault is newer than this server (sysexits EX_CONFIG: the image is older than its data). */
-const EXIT_NEWER_VAULT = 78;
 /** At most one "wrong password" line this often: a device with an old password polls every few seconds. */
 const SIGN_IN_FAILURE_LOG_MS = 60_000;
 const PULL_LIMIT = 500;
@@ -295,6 +293,7 @@ if (import.meta.main) {
   const { ANNOTO_PASSWORD = '', ANNOTO_VAULT = 'vault.db', ANNOTO_DIST = 'dist', HOST = '127.0.0.1', PORT = '8787' } = process.env;
   process.umask(0o077); // the vault and its -wal/-shm are readable by this user only
   for (const warning of oldDatabaseWarnings({ env: process.env, vaultPath: ANNOTO_VAULT, cwd: process.cwd() })) console.warn(warning);
+  const EXIT_NEWER_VAULT = 78; // sysexits EX_CONFIG: the image is older than its vault
   const server = await createAnnotoServer({ vaultPath: ANNOTO_VAULT, password: ANNOTO_PASSWORD, dist: ANNOTO_DIST }).catch((e: unknown) => {
     if (!(e instanceof NewerVaultError)) throw e;
     console.error(e.message);
