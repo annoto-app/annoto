@@ -1,5 +1,6 @@
 import type { SqlClient } from './SqlClient';
 import { nowIso } from './ids';
+import { stampDataFormat } from './dataFormat';
 import { installSyncTriggers } from '../sync/triggers';
 import { absorbCarriedColumns, SYNCED_COLUMNS_KEY } from '../sync/absorb';
 import { getMeta, setMeta } from '../sync/rows';
@@ -346,6 +347,8 @@ const OBJECT_HEALS_KEY = 'object_heals';
 const OBJECT_HEALS_VERSION = '1';
 
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
+  // First: a database a newer Annoto wrote stops here, before this version writes anything (dataFormat.ts).
+  await stampDataFormat(db);
   for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017]) {
     await db.execute(stmt);
   }

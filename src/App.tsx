@@ -14,6 +14,8 @@ import type { StoredVault } from './lib/sync/keyStore';
 import type { UnlockActions } from './lib/sync/vaultActions';
 import { UnlockScreen } from './components/sync/UnlockScreen';
 import { BootMessage } from './components/sync/BootMessage';
+import { NewerDataMessage } from './components/sync/NewerDataMessage';
+import { NewerDataError } from './lib/db/dataFormat';
 import { SyncProvider } from './stores/SyncContext';
 import { createWorkspaceStore, type WorkspaceStore, type WorkspaceStoreOptions } from './stores/useWorkspaceStore';
 import { WorkspaceProvider, useWorkspaceStoreApi } from './stores/WorkspaceContext';
@@ -306,9 +308,11 @@ function AiBridges({ booted }: { booted: Booted }) {
   return null;
 }
 
-/** Why the app cannot start: the web build's typed failures full screen, with a reload when it can help (the next
- *  start goes on from where this one stopped), anything else as before. */
+/** Why the app cannot start: a database a newer Annoto wrote, and the web build's typed failures, full screen, with a
+ *  way on when one exists (an update, a reload: the next start goes on from where this one stopped); anything else as
+ *  before. */
 function BootError({ error }: { error: unknown }) {
+  if (error instanceof NewerDataError) return <NewerDataMessage desktop={isTauri()} />;
   const known = bootFailure(error);
   if (known) {
     const action = known.retry ? { label: known.retry, onClick: () => location.reload() } : undefined;

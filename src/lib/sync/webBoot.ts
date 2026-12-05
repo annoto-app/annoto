@@ -2,6 +2,7 @@
 // then the app as on the desktop, with sync in the background.
 import { createRepos } from '../db/index';
 import { runMigrations } from '../db/migrations';
+import { checkDataFormat } from '../db/dataFormat';
 import type { SqlClient } from '../db/SqlClient';
 import {
   DatabaseBusyError,
@@ -145,6 +146,8 @@ export async function joinVault(vault: SyncVault, onProgress?: (notes: number) =
 export async function startWeb(deps: WebBootDeps = browserBootDeps()): Promise<WebStart> {
   const { keyStore, transport } = deps;
   let db = await deps.openDatabase();
+  // A database a newer Annoto wrote in this browser stops the start before anything here writes, wipes or unlocks it.
+  await checkDataFormat(db);
   // Not awaited: a browser may ask the person, and the answer must not hold up the start.
   deps.persist().catch(() => {});
 
