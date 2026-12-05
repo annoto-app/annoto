@@ -1,6 +1,7 @@
 import type { FeedRepo } from '../db/FeedRepo';
 import type { FeedStore } from '../../stores/useFeedStore';
 import type { WorkspaceStore } from '../../stores/useWorkspaceStore';
+import type { CalendarStore } from '../../stores/useCalendarStore';
 import { REFRESH_HOME_RULES, SERVER_INSTRUCTIONS } from './rules';
 import { TOOLS } from './tools';
 
@@ -16,6 +17,8 @@ export interface McpDeps {
   feed: FeedStore;
   feedRepo: FeedRepo;
   workspace: WorkspaceStore;
+  /** Calendars and their cached meetings, for get_meeting_prep. */
+  calendar: CalendarStore;
   today(): string;
 }
 

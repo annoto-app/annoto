@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -7,6 +7,7 @@ import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import type { Occurrence } from '../../lib/calendar/types';
 import type { MeetingRow } from '../../lib/calendar/today';
+import type { MeetingPrep } from '../../lib/calendar/meetingPrep';
 import { TodayAgenda } from './TodayAgenda';
 
 const occ = (key: string, extra: Partial<Occurrence> = {}): Occurrence => ({
@@ -122,6 +123,45 @@ describe('TodayAgenda', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Notes' })[0]);
     expect(onNotes).toHaveBeenCalledWith(expect.objectContaining({ key: 'Orion sync' }));
     expect(screen.getByRole('button', { name: 'Open notes' })).toBeInTheDocument();
+  });
+
+  it('a meeting with something from before has Prep: open on the next one; its rows open their notes', async () => {
+    const { s } = await setup();
+    const pageTypeId = s.getState().pageTypeId;
+    const sync = await s.getState().createObjectTitled('Weekly sync', pageTypeId);
+    const kickoff = await s.getState().createObjectTitled('Kickoff', pageTypeId);
+    const onSelect = vi.fn();
+    const prep: MeetingPrep = {
+      meetings: [{ id: sync, title: 'Weekly sync', date: '2026-10-12' }, { id: kickoff, title: 'Kickoff', date: '2026-10-01' }],
+      notes: [],
+      todos: [{ taskId: 't1', objectId: sync, text: 'Draft the release notes', state: 'open', date: null, kind: 'todo', sourceTitle: 'Weekly sync', sourceTypeId: pageTypeId }],
+      lastTime: { noteId: sync, title: 'Weekly sync', date: '2026-10-12', summary: 'Ship on Friday.', decisions: ['Pricing: Tiered'] },
+    };
+    const next = occ('Orion sync');
+    const later = occ('Review', { start: new Date(2026, 9, 19, 14).toISOString(), end: new Date(2026, 9, 19, 15).toISOString() });
+    render(
+      <WorkspaceProvider store={s}>
+        <TodayAgenda onDay={[]} onSelect={onSelect} prepOf={(row) => (row.occ === next ? prep : undefined)}
+          calendar={{ allDay: [], meetings: [meeting(next, { next: true }), meeting(later)] }} />
+      </WorkspaceProvider>,
+    );
+    // Quiet where nothing was found: one toggle, on the meeting with prep.
+    const toggle = screen.getByRole('button', { name: 'Hide prep' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const panel = within(document.getElementById(toggle.getAttribute('aria-controls')!)!);
+    expect(panel.getByText('Ship on Friday.')).toBeInTheDocument();
+    expect(panel.getByText('Pricing: Tiered')).toBeInTheDocument();
+    // The to-do is the Overdue card's row: it ticks, and its source opens the note.
+    expect(panel.getByRole('checkbox', { name: 'Draft the release notes' })).toBeInTheDocument();
+    // Last time is not listed again under Earlier; Kickoff is.
+    fireEvent.click(panel.getByRole('button', { name: /Kickoff/ }));
+    expect(onSelect).toHaveBeenCalledWith(kickoff);
+    fireEvent.click(panel.getAllByRole('button', { name: /Weekly sync/ })[0]);
+    expect(onSelect).toHaveBeenCalledWith(sync);
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Prep' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Ship on Friday.')).toBeNull();
   });
 
   it('all-day events sit with the dated notes', async () => {

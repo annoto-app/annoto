@@ -16,6 +16,7 @@ import { DayView } from './DayView';
 import { createListenStore } from '../../stores/useListenStore';
 import { ListenProvider } from '../../stores/ListenContext';
 import { openExternal } from '../../lib/openExternal';
+import { seedPrep } from '../../lib/calendar/prepFixtures';
 
 vi.mock('../../lib/openExternal', () => ({ openExternal: vi.fn() }));
 import type { ProseMirrorJSON } from '../../types/domain';
@@ -104,6 +105,29 @@ describe('DayView', () => {
     expect(within(rail).getAllByText('Standup')).toHaveLength(1);
     expect(within(rail).getByRole('button', { name: 'Open notes' })).toBeInTheDocument();
     expect(within(rail).getByText('Dune')).toBeInTheDocument();
+  });
+
+  it('a meeting with someone known has Prep from their earlier meetings; one with no one known stays quiet', async () => {
+    const { store, repos } = await setup();
+    const seeded = await seedPrep(store);
+    const day = addDays(todayIso(), 1);
+    const at = (h: number) => { const d = new Date(`${day}T00:00:00`); d.setHours(h); return d.toISOString(); };
+    const event = (key: string, h: number, email: string) => ({ key, calendarId: 'work', start: at(h), end: at(h + 1), allDay: false, title: key, location: null, description: null, attendees: [{ name: 'Someone', email }], videoUrl: null });
+    await repos.calendar.replace('work', [event('Planning', 10, 'ada@example.com'), event('Intro call', 14, 'new@example.com')], new Date().toISOString());
+    const calendar = createCalendarStore(repos.calendar, {
+      list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+      probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+    }, { now: () => new Date() });
+    await calendar.getState().load();
+    render(<CalendarProvider store={calendar}><NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: day }} /></WorkspaceProvider></NavProvider></CalendarProvider>);
+    const rail = await screen.findByRole('complementary', { name: 'Day at a glance' });
+    const prep = await within(rail).findByRole('button', { name: 'Prep' });
+    expect(within(rail).getAllByRole('button', { name: 'Prep' })).toHaveLength(1);
+    expect(prep.closest('.app-ag')!.textContent).toContain('Planning');
+    fireEvent.click(prep);
+    expect(within(rail).getByText('Ship on Friday. Ada writes the release notes.')).toBeInTheDocument();
+    fireEvent.click(within(rail).getByRole('button', { name: /Roadmap/ }));
+    await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: seeded.roadmap }));
   });
 
   it("the rail's now-line, past and Next follow the clock while the note stays open", async () => {

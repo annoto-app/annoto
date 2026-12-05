@@ -15,6 +15,9 @@ import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
 import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toggleBlocks, toNodes } from './blocks';
 import { WRITING_GUIDE } from './writingGuide';
+import { dayMeetings } from '../calendar/today';
+import { noteForOccurrence, selfAddresses } from '../calendar/meetingNotes';
+import { meetingPrep, prepPeople } from '../calendar/meetingPrep';
 import { REFRESH_HOME_RULES } from './rules';
 import type { McpDeps, McpScope, McpSession } from './protocol';
 
@@ -404,6 +407,42 @@ export const TOOLS: ToolDef[] = [
       if (hasDue || hasTime) doc = setTodoDue(doc, id, due, time, deps.today());
       await must(deps, st.replaceDoc(task.objectId, doc));
       return { id, state: state ?? task.state, due, time: due ? (time === undefined ? task.time ?? null : time) : null };
+    },
+  },
+  {
+    name: 'get_meeting_prep',
+    description: 'Prep for the meetings on a day in the person\'s calendars (today by default), as their Daily note shows it: for each meeting, who it is with, the earlier meetings and notes with those people, the open to-dos that name them or came out of their meetings, and the summary and decisions of the last meeting with them. Open any id with get_object. Read only.',
+    scope: 'full',
+    inputSchema: obj({ date: day('The day, default today.') }),
+    async run(args, deps) {
+      const date = optDay(args, 'date') ?? deps.today();
+      await Promise.all([deps.calendar.getState().loadDay(date), deps.workspace.getState().loadTasks()]);
+      const cal = deps.calendar.getState();
+      const st = deps.workspace.getState();
+      const self = selfAddresses(cal.calendars);
+      const titleOf = (id: string) => st.objects.find((o) => o.id === id)?.title ?? '';
+      const { meetings } = dayMeetings(cal.days[date] ?? [], cal.calendars, date, new Date());
+      return {
+        date,
+        meetings: await Promise.all(meetings.map(async ({ occ }) => {
+          const noteId = noteForOccurrence(occ, date, st.objects, st.objectTypes, cal.noteLinks);
+          const personIds = prepPeople(occ.attendees, noteId, st.objects, st.objectTypes, cal.memory, self);
+          const { meetings: earlier, notes, todos, lastTime } = await meetingPrep(st, { personIds, day: date, noteId });
+          return {
+            title: occ.title,
+            start: occ.start,
+            end: occ.end,
+            note_id: noteId,
+            // Names only: attendee addresses stay in Annoto.
+            attendees: occ.attendees.filter((a) => !a.email || !self.has(a.email)).map((a) => a.name),
+            people: personIds.map((id) => ({ id, title: titleOf(id) })),
+            earlier_meetings: earlier,
+            notes: notes.map(({ id, title }) => ({ id, title })),
+            open_todos: todos.map((t) => ({ id: t.taskId, text: t.text, due: t.date, object_id: t.objectId, source_title: t.sourceTitle })),
+            last_time: lastTime && { note_id: lastTime.noteId, title: lastTime.title, date: lastTime.date, summary: lastTime.summary, decisions: lastTime.decisions },
+          };
+        })),
+      };
     },
   },
   {

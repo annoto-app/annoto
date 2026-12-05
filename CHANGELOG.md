@@ -14,6 +14,14 @@ All notable changes to Annoto are documented here. Format follows
 - **Ask by voice** (desktop app): in ⌘K, click the microphone at the end of the box and say your
   question; it is typed in for you, in place of what was there, and ↵ asks it. Dictated on this
   computer, like any dictation.
+- **Meeting prep**: a meeting still to come shows **Prep** in the Daily note when you have
+  something from before with its people (open on the next meeting): what the last meeting with
+  them decided, the open to-dos that name them or came out of their meetings, and the earlier
+  meetings and notes that link to them, each a click away. A Meeting note shows the same beside
+  it until the meeting is over. It works offline, with no model, and stays quiet when there is
+  nothing. Your AI can read it too, with `get_meeting_prep`.
+- A meeting's attendee whose email one of your Person notes holds now counts as that person:
+  **Notes** adds them to **People**.
 
 ### Fixed
 

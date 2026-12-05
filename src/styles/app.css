@@ -107,6 +107,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .home-pgroup__label,
 .home-plist__label,
 .settings__sub,
+.mprep__h,
 .bk-pop__lbl {
   font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
 
@@ -1306,6 +1307,22 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 .app-ag__nowbar { position: relative; height: 0; margin-left: 11px; border-top: 1.5px solid var(--accent); opacity: .6; }
 .app-ag__nowbar::before { content: ""; position: absolute; left: -11px; top: 50%; transform: translateY(-50%);
   width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ── Meeting prep (a meeting row's Prep, and a Meeting note's right column before it ends) ──
+   What there is from before with the meeting's people: last time, open to-dos (TaskRow), earlier notes (chips). */
+.mprep { display: flex; flex-direction: column; gap: var(--space-3); font: var(--text-sm)/var(--leading-normal) var(--font-sans); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
+.meeting-rail .mprep { margin-top: 0; padding-top: 0; border-top: 0; }
+.mprep__sec { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.mprep__h { margin: 0; }
+.mprep__last, .mprep__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.mprep__date { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.mprep__summary { margin: 0; font: var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--text-secondary); text-wrap: pretty;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* The note's column has the room: the whole summary. */
+.meeting-rail .mprep__summary { display: block; }
+.mprep__decisions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
+.mprep__decisions li { position: relative; padding-left: 12px; font: var(--text-xs)/var(--leading-snug) var(--font-sans); color: var(--text-primary); }
+.mprep__decisions li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--type-violet-solid); }
 
 /* ── "Referenced in this note" (context list — replaces the two .app-backlinks
    sections). Each cited object + the phrase(s) where it appears, mention

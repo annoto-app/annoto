@@ -7,12 +7,18 @@ import { clockAt, lineLabel, turns } from '../../lib/listen/transcript';
 import { formatDuration } from '../../lib/media/media';
 import type { Source } from '../../lib/listen/types';
 import { seekRecording, type MeetingRecordingAttrs } from '../../lib/editor/MeetingRecordingNode';
+import type { AnnotoObject } from '../../types/domain';
+import { useNav } from '../../stores/NavContext';
+import { useNow } from '../home/useNow';
+import { PrepRail } from './MeetingPrep';
+import { useNotePrep } from './useMeetingPrep';
 
 const LISTENING = 'Listening — the transcript appears as people speak.';
 const DEFERRED = 'The speech model is still downloading — the transcript is written when you stop.';
 const STARTING = 'Starting the microphone and the call…';
 /** This close to the bottom counts as the bottom (rounding, a last pixel). */
 const BOTTOM_PX = 4;
+const MINUTE = 60_000;
 
 /**
  * The conversation so far, in turns, with the line being said. It follows new lines while you are at
@@ -201,14 +207,20 @@ export function MeetingRail({ noteId, recording }: { noteId: string; recording: 
 
 /**
  * A Meeting note's body: the note, and beside it the right column when there is something for it
- * (as the Daily's). The same elements either way, so the editor is not remounted when the column comes.
+ * (as the Daily's): the live transcript, the last summary, or — until the meeting is over — its
+ * prep. The same elements either way, so the editor is not remounted when the column comes.
  */
-export function MeetingGrid({ noteId, recording, children }: { noteId: string; recording: MeetingRecordingAttrs | null; children: ReactNode }): ReactElement {
-  const rail = useMeetingRail(noteId, recording);
+export function MeetingGrid({ note, recording, children }: { note: AnnotoObject; recording: MeetingRecordingAttrs | null; children: ReactNode }): ReactElement {
+  const rail = useMeetingRail(note.id, recording);
+  const now = useNow(MINUTE);
+  const prep = useNotePrep(note, now);
+  const { openTarget } = useNav();
+  const showPrep = !rail && prep;
   return (
-    <div className={rail ? 'meeting-grid day-grid' : 'meeting-grid'}>
+    <div className={rail || showPrep ? 'meeting-grid day-grid' : 'meeting-grid'}>
       <div className="meeting-grid__col">{children}</div>
-      {rail ? <MeetingRail noteId={noteId} recording={recording} /> : null}
+      {rail ? <MeetingRail noteId={note.id} recording={recording} /> : null}
+      {showPrep ? <PrepRail prep={prep} onOpen={(id) => openTarget({ kind: 'object', objectId: id })} /> : null}
     </div>
   );
 }

@@ -15,6 +15,13 @@ describe('meeting people', () => {
     ]);
   });
 
+  it('an email one Person note holds is sure, unless refused; an email two notes hold decides nothing', () => {
+    const withEmail = (p: AnnotoObject, email: string) => ({ ...p, properties: { e: email } }) as AnnotoObject;
+    const persons = [withEmail(PERSONS[0], ' MG@x.org'), withEmail(PERSONS[1], 'team@x.org'), withEmail(PERSONS[2], 'team@x.org')];
+    expect(matchAttendees([att('Mike', 'mg@x.org'), att('Team', 'team@x.org')], persons, EMPTY_MEMORY)).toEqual([{ kind: 'sure', personId: 'mg' }, { kind: 'new' }]);
+    expect(matchAttendees([att('Mike', 'mg@x.org')], persons, { ...EMPTY_MEMORY, refused: { 'mg@x.org': ['mg'] } })).toEqual([{ kind: 'new' }]);
+  });
+
   it('two attendees with the same name and different emails are both doubts', () => {
     expect(matchAttendees([att('Sam Rivera', 'a@x.org'), att('Sam Rivera', 'b@x.org')], PERSONS, EMPTY_MEMORY).map((m) => m.kind)).toEqual(['doubt', 'doubt']);
   });

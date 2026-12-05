@@ -315,7 +315,7 @@ export function WorkspaceShell() {
 
 /** Serves Annoto's MCP endpoint and follows the refresh command (src-tauri/src/mcp.rs, refresh.rs). */
 function AiBridges({ booted }: { booted: Booted }) {
-  useMcpBridge(booted.workspace, booted.feed, booted.feedRepo);
+  useMcpBridge(booted.workspace, booted.feed, booted.feedRepo, booted.calendar);
   useAiEvents(booted.feed);
   return null;
 }

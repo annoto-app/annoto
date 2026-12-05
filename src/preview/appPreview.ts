@@ -37,8 +37,8 @@ function calendarIcs(): string {
   };
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Annoto preview//EN',
-    ev('e1', 0, 10, 0, 30, 'Design sync', 'LOCATION:https://meet.google.com/abc-defg-hij'),
-    ev('e2', 0, 14, 30, 45, '1:1 with Sam Lee'),
+    ev('e1', 0, 10, 0, 30, 'Design sync', 'LOCATION:https://meet.google.com/abc-defg-hij\r\nATTENDEE;CN=Ada Lovelace:mailto:ada@example.com\r\nATTENDEE;CN=Sam Lee:mailto:sam@example.com'),
+    ev('e2', 0, 14, 30, 45, '1:1 with Sam Lee', 'ATTENDEE;CN=Sam Lee:mailto:sam@example.com'),
     ev('e3', 0, 17, 0, 60, 'Website relaunch review', 'LOCATION:Room 4'),
     ev('e4', 1, 9, 30, 30, 'Weekly planning', 'LOCATION:https://meet.google.com/xyz-abcd-efg'),
     ev('e5', 2, 12, 0, 60, 'Lunch with Maya'),
