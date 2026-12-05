@@ -39,3 +39,26 @@ function localFlag(key: string, fallback: boolean): LocalFlag {
 
 /** Promises from your meetings (docs/home.md#promises-from-your-meetings): read each new meeting summary for them. */
 export const promisesAfterMeetings = localFlag('annoto.home.promisesAfterMeetings', true);
+
+/** Once a day, when idle, read yesterday's Daily note for promises (components/home/DailyPromisePass.tsx). Off by default. */
+export const dailyPromisePass = localFlag('annoto.home.dailyPromisePass', false);
+
+const PASS_DAY_KEY = 'annoto.home.dailyPromisePassDay';
+
+/** The day the Daily-note pass last ran (YYYY-MM-DD), or null. */
+export function dailyPassDay(): string | null {
+  try {
+    return localStorage.getItem(PASS_DAY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setDailyPassDay(day: string): void {
+  try {
+    localStorage.setItem(PASS_DAY_KEY, day);
+  } catch (e) {
+    // ponytail: storage refused: the pass may run again after a restart, which only reads the note again.
+    console.warn('Annoto could not save when it last read the Daily note.', e);
+  }
+}

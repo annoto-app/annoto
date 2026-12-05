@@ -12,7 +12,7 @@ import { Switch } from '../ui/Switch';
 import { useIsWebBuild } from '../../stores/syncController';
 import { FOLLOW_UP_DAYS } from '../../lib/reminders/homeNudge';
 import { setHomeNudgeAt, setHomeNudgeOn, useHomeNudgeAt, useHomeNudgeOn, useRemindersOn } from '../../lib/reminders/prefs';
-import { promisesAfterMeetings } from '../../lib/home/prefs';
+import { dailyPromisePass, promisesAfterMeetings } from '../../lib/home/prefs';
 
 /** One mute as the list says it: what it hides, then whose, from where and since when. */
 function muteText(m: FeedMute): { name: string; about: string } {
@@ -47,9 +47,10 @@ function NudgeRows(): ReactElement {
   );
 }
 
-/** Promise finding (desktop app): whether a new meeting summary is read for promises by itself. */
+/** Promise finding (desktop app): whether a new meeting summary, and yesterday's Daily note, are read by themselves. */
 function PromiseRows(): ReactElement {
   const on = promisesAfterMeetings.use();
+  const daily = dailyPromisePass.use();
   return (
     <>
       <h3 className="settings__sub">Promises</h3>
@@ -59,6 +60,10 @@ function PromiseRows(): ReactElement {
             ? 'When a recorded meeting’s summary is written, the writing model on this computer looks for what was promised. Nothing leaves this computer'
             : 'Off: Annoto looks only when you choose Find promises on a note'}>
           <Switch checked={on} onChange={(e) => promisesAfterMeetings.set(e.target.checked)} aria-label="Find promises after a meeting" />
+        </SettingRow>
+        <SettingRow name="Find promises in yesterday’s Daily note"
+          about="Once a day, after Annoto has been idle a few minutes, the same model reads yesterday’s Daily note. Not while you record or dictate">
+          <Switch checked={daily} onChange={(e) => dailyPromisePass.set(e.target.checked)} aria-label="Find promises in yesterday’s Daily note" />
         </SettingRow>
       </ul>
     </>

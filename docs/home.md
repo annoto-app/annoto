@@ -107,6 +107,15 @@ To stop Annoto from reading meeting summaries by itself, turn off **Find promise
 meeting** in **Settings › Home**. **Find promises** on a note still works when you choose it. The
 setting is for this computer only.
 
+### From your Daily note
+
+Turn on **Find promises in yesterday's Daily note** in **Settings › Home** (it is off until you do),
+and once a day, after Annoto has had no key or click for 5 minutes, the same model reads yesterday's
+Daily note. Yesterday's, because today's is still being written, and in a finished note "tomorrow"
+means today. Its promises go to the Home as if you had chosen **Find promises** on it, with no
+message. It does not start while you record a meeting or dictate; when the model is busy it tries again
+a few times that day, then waits for the next. Like the switch above, it is for this computer only.
+
 ## Morning nudge
 
 Once a day, at 9:00, the desktop app sends one notification when something on the Home needs you
