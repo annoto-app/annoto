@@ -74,6 +74,33 @@ describe('SearchPalette › Ask your notes', () => {
     expect(screen.getByRole('option', { name: /Ask your notes/ })).toBeInTheDocument();
   });
 
+  it('starts the notes under the answer at the first, whichever row Ask was', async () => {
+    const { budget } = await setup();
+    type('budget call');
+    const ask = await screen.findByRole('option', { name: /Ask your notes/ });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowUp' }); // the last row
+    expect(ask).toHaveAttribute('aria-selected', 'true');
+    await act(async () => { enter(); });
+    await screen.findByText('Ines owns the budget.');
+    expect(screen.getByRole('option', { name: /Budget call/ })).toHaveAttribute('aria-selected', 'true');
+    enter();
+    expect(screen.getByTestId('obj').textContent).toBe(budget);
+  });
+
+  it('asks once while the answer is coming, however often ↵ is pressed', async () => {
+    let answer: (a: unknown) => void = () => {};
+    const { asked } = await setup({ state: 'ready' }, () => new Promise((done) => { answer = done; }));
+    type('Who owns the budget?');
+    enter();
+    await waitFor(() => expect(asked).toHaveLength(1));
+    enter();
+    type('Who owns the offsite budget?');
+    enter();
+    expect(asked).toHaveLength(1);
+    await act(async () => { answer({ text: 'Ines.', sources: [0] }); });
+    expect(await screen.findByText('Ines.')).toBeInTheDocument();
+  });
+
   it('asks nothing when no note holds the words, and says so', async () => {
     const { asked } = await setup();
     type('when is the dentist?');

@@ -277,8 +277,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const n = Math.max(flat.length, 1);
     if (e.key === 'ArrowDown') setActive((a) => (a + 1) % n);
     else if (e.key === 'ArrowUp') setActive((a) => (a + n - 1) % n);
-    // In Ask, ↵ on a changed question asks it; on the one answered, it opens the chosen note.
-    else if (e.key === 'Enter' && view === 'ask' && (title !== askedQuestion || flat.length === 0)) { if (!askBlocked && title) asking.ask(title); }
+    // In Ask, ↵ on a changed question asks it, once the one asked is answered; on the one answered, it opens the chosen note.
+    else if (e.key === 'Enter' && view === 'ask' && (title !== askedQuestion || flat.length === 0)) { if (!askBlocked && title && askState.status !== 'asking') asking.ask(title); }
     else if (e.key === 'Enter') run(flat[active], e.metaKey || e.ctrlKey);
     else return;
     e.preventDefault();
