@@ -36,9 +36,16 @@ function blockText(node: PMNode): string {
       .filter(Boolean).join(' ') || (node.attrs?.attachmentId ? '[recording]' : '');
   }
   if (node.type === 'checklist') return [node.attrs?.name, ...(node.content ?? []).map(blockText)].filter(Boolean).join(' ');
+  if (node.type === 'table') {
+    // One line per row, cells apart, so a row reads as a row in search results and for an AI.
+    const cell = (c: PMNode) => (c.content ?? []).map(blockText).join(' ');
+    return (node.content ?? []).map((row) => (row.content ?? []).map(cell).join(' | ')).join('
+');
+  }
   // A paragraph's pieces run together; a list's items (or a quote's paragraphs) are lines, so the last word of one
   // and the first of the next stay two words for search.
-  return (node.content ?? []).map(blockText).join(TEXTBLOCKS.has(node.type) ? '' : '\n');
+  return (node.content ?? []).map(blockText).join(TEXTBLOCKS.has(node.type) ? '' : '
+');
 }
 
 const TEXTBLOCKS = new Set(['paragraph', 'heading', 'codeBlock']);

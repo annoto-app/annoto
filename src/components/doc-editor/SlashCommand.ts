@@ -28,7 +28,7 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
           pluginKey: slashPluginKey,
           startOfLine: false,
           items: ({ query, editor }: { query: string; editor: Editor }): SlashEntry[] => {
-            const ctx = { templates: getTemplates(), inTodo: findEnclosingTaskItemId(editor.state.selection) != null };
+            const ctx = { templates: getTemplates(), inTodo: findEnclosingTaskItemId(editor.state.selection) != null, inTable: editor.isActive('table') };
             return query.trim() ? searchSlash(query, ctx) : slashMenu(ctx);
           },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: SlashItem }) => {

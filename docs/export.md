@@ -73,6 +73,9 @@ Ship the new site before the spring campaign. [[Ada Lovelace]] owns design.
 - **Text**: headings, bullet and numbered lists, quotes, code blocks with their language, dividers,
   bold, italic, strikethrough, `code`, `==highlight==`, underline (`<u>`), links and line breaks.
   Characters Markdown or Obsidian would read as syntax (`*`, `#tag`, `$`, `[`…) are escaped.
+- **Tables** are GitHub-flavoured Markdown tables, which Obsidian reads too: the first row is the
+  header, a cell's lines are joined with `<br>`, and a merged cell from a pasted table spreads into
+  empty ones.
 - **Note blocks** become readable Markdown: a checklist is its name over its to-dos; a decision
   lists each option with its pros and cons and marks the chosen one; a tracker is
   `**Water**: 3 / 8`; a link card is a link with its description. An embedded object is a link, an

@@ -46,6 +46,25 @@ An object page has three tabs:
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
 
+## Tables
+
+Choose **Table** in the `/` menu, or type a header row such as `| Name | Role |` on its own line and
+press ↵. Tables work in every note, daily notes too. Tab goes to the next cell, and in the last cell
+it adds a row; ⇧Tab goes back. A cell holds what a note does: text, links, dates, lists, to-dos.
+
+While the caret is in a table, a bar under it adds a row or a column, and its **⋯** menu has every
+action: a row above or below, a column left or right, the header row on or off, and deleting a row,
+a column or the table. Inside a table the `/` menu lists the same actions under **Table**.
+
+- ⌘⌥↑ / ⌘⌥↓ add a row above or below, ⌘⌥← / ⌘⌥→ a column left or right (Ctrl+Alt on Windows
+  and Linux).
+- Select whole rows or columns, by dragging across cells or with ⇧ and the arrows, then ⌫ deletes
+  them.
+- Esc selects the whole table, to move, duplicate or delete it like any block.
+- Drag a column's edge to change its width.
+
+Tables sync like the rest of the note and [export](export.md) as Markdown tables.
+
 ## Templates
 
 A template is what a new object of a type starts with: its text and, if you set them, its title,

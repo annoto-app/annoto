@@ -71,6 +71,15 @@ describe('docPlainText', () => {
   it('returns empty string for an empty doc', () => {
     expect(docPlainText({ type: 'doc', content: [{ type: 'paragraph' }] })).toBe('');
   });
+
+  it('reads a table row by row, its cells apart, so search sees separate words', () => {
+    const cell = (type: string, ...lines: string[]) => ({ type, content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) });
+    const doc = { type: 'doc', content: [{ type: 'table', content: [
+      { type: 'tableRow', content: [cell('tableHeader', 'Name'), cell('tableHeader', 'Role')] },
+      { type: 'tableRow', content: [cell('tableCell', 'Ada'), cell('tableCell', 'Lead', 'Engineer')] },
+    ] }] };
+    expect(docPlainText(doc)).toBe('Name | Role\nAda | Lead Engineer');
+  });
 });
 
 describe('extractTodos', () => {

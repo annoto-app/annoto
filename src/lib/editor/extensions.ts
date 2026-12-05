@@ -15,6 +15,7 @@ import { HeadingIconAttr } from './HeadingIcon';
 import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
 import { MEDIA_NODES } from './MediaNodes';
+import { TABLE_NODES } from './TableNodes';
 import { WikiLinkChip } from '../../components/doc-editor/WikiLinkChip';
 
 /**
@@ -64,5 +65,6 @@ export function richDocExtensions(placeholder: string): Extensions {
     CardClicks,
     ...BLOCK_NODES,
     ...MEDIA_NODES,
+    ...TABLE_NODES,
   ];
 }

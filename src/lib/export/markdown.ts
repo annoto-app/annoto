@@ -51,6 +51,7 @@ function block(node: Node, ctx: MarkdownContext): string | null {
     case 'blockquote': return quote(blocks(node.content ?? [], ctx));
     case 'codeBlock': return codeBlock(textOf(node), str(a.language));
     case 'horizontalRule': return '---';
+    case 'table': return table(node, ctx);
     case 'image':
     case 'audioNote': return media(node, ctx);
     case 'meetingRecording': return recording(node, ctx);
@@ -111,6 +112,38 @@ function codeSpan(code: string): string {
   const ticks = '`'.repeat(longest + 1);
   const pad = /^[` ]|[` ]$/.test(code) ? ' ' : '';
   return `${ticks}${pad}${code}${pad}${ticks}`;
+}
+
+const ALIGN: Record<string, string> = { left: ':---', center: ':---:', right: '---:' };
+
+/** A GFM table. Its first row is the header (GFM needs one); merged cells spread into empty ones. */
+function table(node: Node, ctx: MarkdownContext): string | null {
+  const grid: string[][] = [];
+  const aligns: string[] = [];
+  (node.content ?? []).forEach((row, r) => {
+    grid[r] ??= [];
+    let c = 0;
+    for (const cell of row.content ?? []) {
+      while (grid[r][c] !== undefined) c++; // taken by a cell above that spans down
+      const across = Math.max(1, Number(cell.attrs?.colspan) || 1);
+      const down = Math.max(1, Number(cell.attrs?.rowspan) || 1);
+      for (let i = 0; i < down; i++) for (let j = 0; j < across; j++) (grid[r + i] ??= [])[c + j] = i || j ? '' : cellText(cell, ctx);
+      aligns[c] ??= ALIGN[str(cell.attrs?.align)] ?? '---';
+      c += across;
+    }
+  });
+  const width = Math.max(0, ...grid.map((row) => row.length));
+  if (!width) return null;
+  const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
+  const rows = grid.map((row) => line(Array.from({ length: width }, (_, i) => row[i] ?? '')));
+  return [rows[0], line(Array.from({ length: width }, (_, i) => aligns[i] ?? '---')), ...rows.slice(1)].join('\n');
+}
+
+/** One line: the cell's blocks and line breaks as `<br>`, its pipes escaped.
+ *  ponytail: a list or code block in a cell reads as its Markdown lines joined by `<br>`; GFM has nothing better. */
+function cellText(cell: Node, ctx: MarkdownContext): string {
+  return (cell.content ?? []).map((b) => block(b, ctx) ?? '').filter(Boolean).join('<br>')
+    .replace(/\\?\n+/g, '<br>').replace(/\|/g, '\\|');
 }
 
 function media(node: Node, ctx: MarkdownContext): string | null {
