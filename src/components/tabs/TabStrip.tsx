@@ -1,6 +1,7 @@
 import type React from 'react';
-import { X, Plus, Home, CheckSquare, Inbox, Calendar, Hash, Layers, FileText, Settings, Trash2 } from '../../lib/icons/ui';
-import { useLayout } from '../../stores/NavContext';
+import { X, Plus, ChevronLeft, ChevronRight, Home, CheckSquare, Inbox, Calendar, Hash, Layers, FileText, Settings, Trash2 } from '../../lib/icons/ui';
+import { useLayout, useHistoryNav } from '../../stores/NavContext';
+import { shortcutLabel } from '../settings/keys';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { tabLabel } from '../../lib/nav/tabLabel';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
@@ -71,13 +72,31 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   );
 }
 
+/** Back and forward in the active tab: disabled when there is nowhere to go. */
+function HistoryButtons(): React.ReactElement {
+  const { canGoBack, canGoForward, goBack, goForward } = useHistoryNav();
+  return (
+    <div className="app-tabstrip__history">
+      <IconButton size="sm" label="Back" title={`Back (${shortcutLabel('back')})`} disabled={!canGoBack} onClick={goBack}>
+        <ChevronLeft size={15} />
+      </IconButton>
+      <IconButton size="sm" label="Forward" title={`Forward (${shortcutLabel('forward')})`} disabled={!canGoForward} onClick={goForward}>
+        <ChevronRight size={15} />
+      </IconButton>
+    </div>
+  );
+}
+
 export function TabStrip({ onNewTab }: { onNewTab: () => void }): React.ReactElement {
   const { tabs, activeTabId } = useLayout();
   return (
-    <div className="app-tabstrip" role="tablist" aria-label="Open tabs" data-tauri-drag-region>
-      {tabs.map((t) => (
-        <TabButton key={t.id} tab={t} active={t.id === activeTabId} />
-      ))}
+    <div className="app-tabstrip" data-tauri-drag-region>
+      <HistoryButtons />
+      <div className="app-tabstrip__tabs" role="tablist" aria-label="Open tabs" data-tauri-drag-region>
+        {tabs.map((t) => (
+          <TabButton key={t.id} tab={t} active={t.id === activeTabId} />
+        ))}
+      </div>
       <IconButton size="sm" label="New tab" className="app-tabstrip__new" onClick={onNewTab}>
         <Plus size={15} />
       </IconButton>

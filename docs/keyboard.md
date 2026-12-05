@@ -11,6 +11,8 @@
 | ⌘N | New object | yes |
 | ⌘T | New tab | yes |
 | ⌘W | Close the tab | yes |
+| ⌘[ | Go back in the tab (or the mouse's back button) | yes |
+| ⌘] | Go forward in the tab (or the mouse's forward button) | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ⌘↵ in search | Open the result in a new tab | no |
 

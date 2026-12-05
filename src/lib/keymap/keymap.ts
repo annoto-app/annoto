@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Scope = 'app' | 'inbox' | 'global';
 export type ActionId =
-  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'copyLink' | 'launcher' | 'dictate'
+  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'copyLink' | 'back' | 'forward' | 'launcher' | 'dictate'
   | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
 
 export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
@@ -21,6 +21,8 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'newTab', scope: 'app', label: 'New tab', keys: 'Mod+KeyT' },
   { id: 'closeTab', scope: 'app', label: 'Close the tab', keys: 'Mod+KeyW' },
   { id: 'copyLink', scope: 'app', label: 'Copy a link to the open object', keys: 'Mod+KeyL' },
+  { id: 'back', scope: 'app', label: 'Go back', keys: 'Mod+BracketLeft' },
+  { id: 'forward', scope: 'app', label: 'Go forward', keys: 'Mod+BracketRight' },
   { id: 'launcher', scope: 'global', label: 'Launcher, from any app', keys: 'Mod+Alt+KeyA' },
   // Held to talk (a tap keeps listening): one hand, and no editor or system shortcut uses it.
   { id: 'dictate', scope: 'app', label: 'Dictate', keys: 'Mod+Shift+KeyD' }, // gitleaks:allow (a key combo, not a secret)

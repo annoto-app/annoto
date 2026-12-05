@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, useEffect, useCallback, ty
 import { useStore } from 'zustand';
 import type { ViewTarget } from '../lib/nav/target';
 import { targetKey } from '../lib/nav/target';
-import { createLayoutStore, activeTarget, type LayoutStore, type Tab } from './useLayoutStore';
+import { createLayoutStore, activeTarget, activeTab, type LayoutStore, type Tab } from './useLayoutStore';
 
 interface NavContextValue {
   store: LayoutStore;
@@ -70,4 +70,13 @@ export function useLayout(): {
   const activeTabId = useStore(store, (s) => s.activeTabId);
   const { openInNewTab, closeTab, selectTab, selectIndex } = store.getState();
   return { tabs, activeTabId, openInNewTab, closeTab, selectTab, selectIndex };
+}
+
+/** Back and forward in the active tab, and whether each has somewhere to go. */
+export function useHistoryNav(): { canGoBack: boolean; canGoForward: boolean; goBack: () => void; goForward: () => void } {
+  const store = useNavStore();
+  const canGoBack = useStore(store, (s) => (activeTab(s)?.back.length ?? 0) > 0);
+  const canGoForward = useStore(store, (s) => (activeTab(s)?.forward.length ?? 0) > 0);
+  const { goBack, goForward } = store.getState();
+  return { canGoBack, canGoForward, goBack, goForward };
 }
