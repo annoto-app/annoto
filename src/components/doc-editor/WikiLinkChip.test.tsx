@@ -68,10 +68,27 @@ describe('WikiLinkChip', () => {
     expect(chip).toHaveAttribute('title', 'Renamed');
   });
 
-  it('renders a "Missing" chip for a dangling target', async () => {
+  it('reads "Deleted" for a target gone for good, with no Restore', async () => {
     const { store } = await setup();
     renderChip(store, <WikiLinkChip {...chipProps('gone', 'Ghost')} />);
-    expect(await screen.findByRole('button', { name: /Missing/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Deleted' })).toBeDisabled();
+    expect(screen.queryByText('In Trash')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Restore/ })).toBeNull();
+  });
+
+  it('keeps the title of a target in the Trash, marked "In Trash", and Restore brings it back', async () => {
+    captured = null;
+    const { store, target } = await setup();
+    await store.getState().deleteObject(target.id);
+    renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target')} />);
+    expect(await screen.findByRole('button', { name: 'My Target' })).toBeDisabled();
+    expect(screen.getByText('In Trash')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore My Target' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'My Target' })).toBeEnabled());
+    expect(screen.queryByText('In Trash')).toBeNull();
+    expect(store.getState().objects.some((o) => o.id === target.id)).toBe(true);
   });
 
   it('renders the chip as a NodeView inside a real editor document', async () => {

@@ -133,9 +133,9 @@ bottom of the sidebar:
 An object stays in the Trash for 30 days, then goes for good. A type you delete in the meantime
 leaves its objects to come back as Pages.
 
-A property of kind Object that names a deleted object says so. While the object is in the Trash,
-it keeps its title, marked **In Trash**, with **Restore** beside it. Once it is gone for good, it
-shows as **Deleted**. Either way, **✕** takes it off the property.
+A property of kind Object, or a mention in a note's text, that names a deleted object says so.
+While the object is in the Trash, it keeps its title, marked **In Trash**, with **Restore** beside
+it. Once it is gone for good, it shows as **Deleted**. On a property, **✕** takes it off.
 
 With [sync](sync.md) on, every device has the same Trash: an object you delete on one is in the
 Trash on all of them, with its recordings and images, and its 30 days run from your delete.
