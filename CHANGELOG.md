@@ -30,6 +30,11 @@ the phone run the version your server serves, so update the server image too
   adds the next one below, due on the next date, and keeps the done one; unchecking or ⌘Z takes it
   back. The pill and the task lists show a repeat mark. `!` in a to-do now replaces its date
   instead of adding a second one, and **Don't repeat** stops the rule.
+- **Reminders** (desktop app): a notification at a to-do's time. Click it to open the note at the
+  to-do, or snooze it for 10 minutes or 1 hour. A repeating to-do reminds you for each
+  occurrence; done or deleted ones never do. What came due while Annoto was closed comes as one
+  notification at the next start. The first time, Annoto explains and lets your computer ask for
+  permission; Settings › General › Reminders turns them off.
 - **A time on a to-do's date**: type it after the date, such as `!tomorrow 9am` or
   `!every Monday 9:30`; `!9:30` alone keeps the date. The pill and the task lists show it, a
   repeating to-do's next one keeps it, and **No time** takes it off. Older versions keep it too,

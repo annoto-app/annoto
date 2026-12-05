@@ -15,6 +15,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import type { ObjectType, ProseMirrorJSON } from '../../types/domain';
 import { DocEditor } from './DocEditor';
+import { revealTodo, takePendingReveal } from '../../lib/editor/revealTodo';
 
 function paragraph(text: string): ProseMirrorJSON {
   return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
@@ -73,6 +74,20 @@ describe('DocEditor', () => {
     render(<DocEditor objectId="o1" doc={paragraph('hello')} onChange={() => {}} />);
     const root = await screen.findByTestId('doc-editor');
     expect(fireEvent.contextMenu(root, { clientX: 10, clientY: 10 })).toBe(true); // not prevented
+  });
+
+  it('shows a to-do asked for by its reminder: at once when open, else as soon as the note opens', async () => {
+    const todoDoc = (id: string): ProseMirrorJSON => ({ type: 'doc', content: [{ type: 'taskList', content: [
+      { type: 'taskItem', attrs: { id, state: 'open', checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Call the dentist' }] }] },
+    ] }] });
+    revealTodo('o2', 'later');
+    await renderEditor(<><DocEditor objectId="o1" doc={todoDoc('now')} onChange={() => {}} /><DocEditor objectId="o2" doc={todoDoc('later')} onChange={() => {}} /></>);
+    await screen.findAllByText('Call the dentist');
+    expect(takePendingReveal('o2')).toBeNull(); // the opening editor took it
+    revealTodo('o1', 'now');
+    expect(takePendingReveal('o1')).toBeNull(); // the open editor took it at once
+    revealTodo('o1', 'not-here');
+    expect(takePendingReveal('o1')).toBe('not-here');
   });
 
   it("renders the document's text", async () => {

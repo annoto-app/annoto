@@ -17,6 +17,7 @@ import { FindBar } from './FindBar';
 import { FindInDoc } from '../../lib/editor/findInDoc';
 import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
+import { REVEAL_TODO_EVENT, takePendingReveal, todoLineEnd, type RevealTodo } from '../../lib/editor/revealTodo';
 
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
@@ -182,6 +183,27 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     };
     document.addEventListener(APPEND_BLOCKS_EVENT, onAppend);
     return () => document.removeEventListener(APPEND_BLOCKS_EVENT, onAppend);
+  }, [editor]);
+
+  // A to-do to show (its reminder was clicked): the caret at the end of its line, in view. Now, or as soon as this
+  // note opens.
+  useEffect(() => {
+    if (!editor) return;
+    const reveal = (taskId: string): boolean => {
+      const at = todoLineEnd(editor.state.doc, taskId);
+      if (at === null) return false;
+      editor.chain().focus().setTextSelection(at).scrollIntoView().run();
+      return true;
+    };
+    const onReveal = (e: Event) => {
+      const detail = (e as CustomEvent<RevealTodo>).detail;
+      if (detail.handled || detail.objectId !== idRef.current) return;
+      detail.handled = reveal(detail.taskId);
+    };
+    const waiting = takePendingReveal(idRef.current);
+    if (waiting) reveal(waiting);
+    document.addEventListener(REVEAL_TODO_EVENT, onReveal);
+    return () => document.removeEventListener(REVEAL_TODO_EVENT, onReveal);
   }, [editor]);
 
   // A recording block's new attrs (its summary) go onto the block in this document.

@@ -5,6 +5,8 @@ import { SettingRow } from './SettingRow';
 import { shortcutLabel } from './keys';
 import { useKeymap } from '../../lib/keymap/keymap';
 import { useIsWebBuild } from '../../stores/syncController';
+import { Switch } from '../ui/Switch';
+import { setRemindersOn, useRemindersOn } from '../../lib/reminders/prefs';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -23,11 +25,12 @@ function useVersion(): string | null {
   return version;
 }
 
-/** General (settings spec §3): the look, the launcher (desktop app only), and which Annoto this is. */
+/** General (settings spec §3): the look, reminders and the launcher (desktop app only), and which Annoto this is. */
 export function GeneralSection(): ReactElement {
   const { choice, setChoice } = useTheme();
   const version = useVersion();
   const web = useIsWebBuild();
+  const reminders = useRemindersOn();
   useKeymap(); // the launcher row follows Settings › Keyboard
   return (
     <>
@@ -47,6 +50,12 @@ export function GeneralSection(): ReactElement {
       </ul>
       {web ? null : (
         <>
+          <h3 className="settings__sub">Reminders</h3>
+          <ul className="setup-list">
+            <SettingRow name="Remind me of to-dos with a time" about="A notification from this computer at the to-do's time. Click it to open the note">
+              <Switch checked={reminders} onChange={(e) => setRemindersOn(e.target.checked)} aria-label="Remind me of to-dos with a time" />
+            </SettingRow>
+          </ul>
           <h3 className="settings__sub">Launcher</h3>
           <ul className="setup-list">
             <SettingRow name="Open from any app" about="Capture a thought, save a link, take a screenshot, record an audio note, or find a note">

@@ -1154,8 +1154,16 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 .ibx-toast__undo:hover, .home-toast__undo:hover { background: var(--surface-active); }
 .ibx-toast__undo .k-kbd { height: 17px; }
 @keyframes ibx-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+/* Reminders' first-use explanation (components/reminders): above the page, until answered. */
+.reminders-intro { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: var(--z-toast);
+  width: min(440px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); animation: ibx-toast-in 0.18s var(--ease-standard); }
+.reminders-intro__title { margin: 0 0 var(--space-1); font: var(--type-ui-medium); color: var(--text-primary); }
+.reminders-intro__about { margin: 0; font: var(--type-ui); color: var(--text-secondary); }
+.reminders-intro__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 @media (prefers-reduced-motion: reduce) {
-  .ibx-toast { animation: none; }
+  .ibx-toast, .reminders-intro { animation: none; }
   .ibx-item--leave { transition: none; }
   .zero--cleared .zero__ic { animation-name: zero-fade; }
   .zero--cleared .zero__ic path { animation: none; }

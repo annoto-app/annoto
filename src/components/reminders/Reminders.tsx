@@ -1,0 +1,96 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { Button } from '../ui/Button';
+import { useNav } from '../../stores/NavContext';
+import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
+import { createReminderScheduler, type ReminderScheduler } from '../../lib/reminders/scheduler';
+import type { Reminder, ReminderNote } from '../../lib/reminders/schedule';
+import {
+  markRemindersIntroduced, remindersOn, setRemindersOn, useRemindersIntroduced, useRemindersOn,
+} from '../../lib/reminders/prefs';
+import { revealTodo } from '../../lib/editor/revealTodo';
+
+/** src-tauri/src/reminders.rs: what the person did with a notification. */
+const ACTION_EVENT = 'reminders://action';
+const SNOOZE_MINUTES: Record<string, number> = { 'snooze-10': 10, 'snooze-60': 60 };
+
+interface ReminderAction {
+  action: string;
+  taskId: string | null;
+  objectId: string | null;
+}
+
+function notify(note: ReminderNote): void {
+  invoke('reminders_notify', { ...note }).catch((e: unknown) => console.warn('Annoto could not show a reminder.', e));
+}
+
+/**
+ * Reminders (desktop app): a notification at each open to-do's time, from the tasks index. A click opens the note
+ * at the to-do, or Tasks for a summary; Snooze reminds again later. Shows the first-use explanation.
+ */
+export function Reminders(): ReactElement | null {
+  const store = useWorkspaceStoreApi();
+  const { openTarget } = useNav();
+  const on = useRemindersOn();
+  const introduced = useRemindersIntroduced();
+  const [next, setNext] = useState<Reminder | null>(null);
+  // Desktop app only; it starts nothing until it gets the tasks.
+  const [scheduler] = useState<ReminderScheduler | null>(() =>
+    isTauri() ? createReminderScheduler({ notify, storage: localStorage, enabled: remindersOn(), onNext: setNext }) : null);
+
+  useEffect(() => {
+    if (!scheduler) return;
+    scheduler.setTasks(store.getState().tasks);
+    const unsubscribe = store.subscribe((state, prev) => {
+      if (state.tasks !== prev.tasks) scheduler.setTasks(state.tasks);
+    });
+    return () => {
+      unsubscribe();
+      scheduler.stop();
+    };
+  }, [store, scheduler]);
+
+  useEffect(() => scheduler?.setEnabled(on), [scheduler, on]);
+
+  useEffect(() => {
+    if (!scheduler) return;
+    const off = listen<ReminderAction>(ACTION_EVENT, ({ payload }) => {
+      const { action, taskId, objectId } = payload;
+      if (taskId && SNOOZE_MINUTES[action]) scheduler.snooze(taskId, SNOOZE_MINUTES[action]);
+      else if (action === 'tap' && taskId && objectId) {
+        openTarget({ kind: 'object', objectId });
+        revealTodo(objectId, taskId);
+      } else if (action === 'tap') openTarget({ kind: 'tasks' });
+    });
+    return () => void off.then((stop) => stop());
+  }, [scheduler, openTarget]);
+
+  if (!scheduler || !on || introduced || !next) return null;
+  return <RemindersIntro next={next} />;
+}
+
+/** The first time a to-do has a time: what will happen, and a notification now, so the computer can ask for leave. */
+export function RemindersIntro({ next }: { next: Reminder }): ReactElement {
+  const allow = (): void => {
+    notify({ id: 1, title: 'Reminders are on', body: `Annoto will remind you of “${next.text}” at ${next.due}.` });
+    markRemindersIntroduced();
+  };
+  const turnOff = (): void => {
+    setRemindersOn(false);
+    markRemindersIntroduced();
+  };
+  return (
+    <div className="reminders-intro" role="dialog" aria-labelledby="reminders-intro-title" aria-describedby="reminders-intro-about">
+      <p id="reminders-intro-title" className="reminders-intro__title">Get a reminder at a to-do&apos;s time</p>
+      <p id="reminders-intro-about" className="reminders-intro__about">
+        Annoto will send a notification for “{next.text}” at {next.due}, and for every to-do with a time. If this
+        computer asks, allow notifications from Annoto.
+      </p>
+      <div className="reminders-intro__actions">
+        <Button variant="ghost" size="sm" onClick={turnOff}>Turn off</Button>
+        <Button variant="primary" size="sm" onClick={allow}>Allow notifications</Button>
+      </div>
+    </div>
+  );
+}

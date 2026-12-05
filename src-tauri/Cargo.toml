@@ -53,6 +53,8 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "~2.5"
 # Updates from GitHub Releases (src/updates.rs). ~2.12: 2.13 needs tauri 2.12.
 tauri-plugin-updater = "~2.14"
+# Reminders (src/reminders.rs): system notifications with a click and Snooze buttons on every desktop.
+tauri-plugin-notification = "~2.8"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The call is the speakers' .monitor source, through PulseAudio's protocol (PipeWire serves it too).
