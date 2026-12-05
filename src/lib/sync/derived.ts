@@ -100,19 +100,19 @@ export async function rebuildDerived(repos: Repos, changes: AppliedChange[], db?
  *  brought the object while its entry is still here. */
 async function relinkReturned(repos: Repos, db: SqlClient, changes: AppliedChange[]): Promise<void> {
   const ids = (tbl: string) => changes.filter((c) => c.tbl === tbl).map((c) => String(c.pk[0]));
-  const trashed = ids('trash');
-  const arrived = ids('objects');
-  if (!trashed.length && !arrived.length) return;
-  const list = (n: number) => Array.from({ length: n }, () => '?').join(', ');
-  const back = await db.select<{ id: string }>(
-    `SELECT id FROM objects WHERE id IN (${list(trashed.length)})
-     OR (id IN (${list(arrived.length)}) AND id IN (SELECT object_id FROM trash))`,
-    [...trashed, ...arrived],
+  const trashed = ids('trash'); // a page's worth at most
+  const arrived = new Set(ids('objects')); // every object at the end of a join: never bound one by one
+  if (!trashed.length && !arrived.size) return;
+  const live = await db.select<{ id: string }>(
+    `SELECT id FROM objects WHERE id IN (${trashed.map(() => '?').join(', ')})`,
+    trashed,
   );
-  if (!back.length) return;
+  const withEntry = await db.select<{ id: string }>('SELECT object_id AS id FROM trash WHERE object_id IN (SELECT id FROM objects)');
+  const back = new Set([...live.map((r) => r.id), ...withEntry.map((r) => r.id).filter((id) => arrived.has(id))]);
+  if (!back.size) return;
   const objects = await repos.objects.findAll();
   const types = await repos.objectTypes.findAll();
-  for (const { id } of back) await relinkRestored(repos, id, objects, types);
+  for (const id of back) await relinkRestored(repos, id, objects, types);
 }
 
 /** Rebuilds the derived rows of every object here, and drops the search entries of objects gone: once, at the end
