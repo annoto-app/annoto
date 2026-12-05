@@ -15,6 +15,13 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Import Markdown**: Settings › Import brings in a folder of Markdown notes, an Obsidian vault or
+  an Annoto export, or one note. A preview first says what comes in (notes, daily notes, images,
+  new types and properties) and what doesn't come over as it was. Front matter becomes properties,
+  `#tags` tags, `[[links]]` links between the imported notes. Importing the same folder again
+  leaves the notes already there, unless you ask for copies. The folder is only read. Pasted
+  Markdown now also keeps highlights, underlines, doing to-dos, due dates, repeats and code inside a
+  list.
 - **Shortcut sheet**: ⌘/ (Ctrl+/ on Windows and Linux) shows every shortcut, grouped as in the
   keyboard guide, with the keys you chose in Settings › Keyboard. Type to find one; Esc closes.
   Its own key can be changed in Settings › Keyboard too.

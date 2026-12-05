@@ -16,11 +16,11 @@ use tauri::{AppHandle, State, WebviewWindow};
 #[derive(Default)]
 pub struct ExportRoot(Mutex<Option<PathBuf>>);
 
-type Pending = Pin<Box<dyn Future<Output = Option<FileHandle>> + Send>>;
+pub(crate) type Pending = Pin<Box<dyn Future<Output = Option<FileHandle>> + Send>>;
 
 /// Opens a dialog on the main thread (AppKit and GTK want it there) and waits for it off it,
 /// as tauri-plugin-dialog does.
-async fn ask(app: &AppHandle, open: impl FnOnce() -> Pending + Send + 'static) -> Result<Option<PathBuf>, String> {
+pub(crate) async fn ask(app: &AppHandle, open: impl FnOnce() -> Pending + Send + 'static) -> Result<Option<PathBuf>, String> {
   let (tx, rx) = std::sync::mpsc::channel();
   app
     .run_on_main_thread(move || {
@@ -113,7 +113,7 @@ pub fn export_reveal(window: WebviewWindow, root: State<'_, ExportRoot>, path: O
 }
 
 /// `path` as plain names below the root: no `..`, no absolute path, no drive.
-fn relative(path: &str) -> Result<PathBuf, String> {
+pub(crate) fn relative(path: &str) -> Result<PathBuf, String> {
   let p = Path::new(path);
   if path.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_))) {
     return Err(format!("Not a path inside the export: {path}"));

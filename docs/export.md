@@ -92,6 +92,6 @@ save and folder dialogs and writes only inside the folder chosen there.
 
 ## Import
 
-Annoto doesn't import Markdown yet. The export is built so a later import can read it back:
-`annoto-id` recognizes a note that already exists, `type` and the property names map back to the
-type's properties, and the body uses only the syntax listed above.
+An export imports back with **Settings › Import**: `annoto-id` recognizes a note that already
+exists, `type` and the property names map back to the type's properties. See
+[Markdown import](import.md).

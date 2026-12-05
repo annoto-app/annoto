@@ -37,6 +37,7 @@ import { canonicalJson } from '../lib/sync/canonical';
 import { mergeDoc } from '../lib/sync/mergeDoc';
 import { objectQuickActions, type ObjectQuickActions } from './objectQuickActions';
 import { mentionActions, type MentionActions } from './mentionActions';
+import { importActions, type ImportActions } from './importActions';
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {
@@ -51,7 +52,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -721,6 +722,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       ...objectQuickActions({ repos, get, set, guard, reindexObject }),
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
+      ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),
 
       deleteObject: (id) =>
         guard(async () => {
