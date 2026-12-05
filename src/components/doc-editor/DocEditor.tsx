@@ -15,6 +15,7 @@ import { NoteOutline } from './NoteOutline';
 import { TableBar } from './TableBar';
 import { FindBar } from './FindBar';
 import { FindInDoc } from '../../lib/editor/findInDoc';
+import { Folding } from '../../lib/editor/folding';
 import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 import { REVEAL_TODO_EVENT, takePendingReveal, todoLineEnd, type RevealTodo } from '../../lib/editor/revealTodo';
@@ -123,6 +124,8 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       createDateSuggestion(),
       DatePillClick,
       FindInDoc,
+      // Which headings are folded is this device's, per note (never the note's content).
+      Folding.configure({ noteId: objectId }),
     ],
     content,
     onUpdate: ({ editor: ed, transaction }) => {

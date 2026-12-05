@@ -44,6 +44,7 @@ const GROUPS: readonly Group[] = [
     title: 'Writing',
     rows: [
       { what: 'Find and replace in the note', combos: ['Mod+KeyF'] },
+      { what: 'Fold or unfold the section', combos: ['Mod+Period'], about: 'From its heading or any line under it' },
       { what: 'Insert a block', typed: ['/'] },
       { what: 'Link an object', typed: ['[[', '@'] },
       { what: 'Add a date', typed: ['!'], about: 'In a to-do, also a repeat: !every Monday' },

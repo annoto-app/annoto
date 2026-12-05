@@ -4,6 +4,7 @@ import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Search, X } from '../../lib/icons/ui';
 import { findState, matchFrom, replaceAll, replaceCurrent, setFind } from '../../lib/editor/findInDoc';
+import { revealPos } from '../../lib/editor/folding';
 
 interface Props {
   editor: Editor;
@@ -12,8 +13,10 @@ interface Props {
   onClose: () => void;
 }
 
-/** Brings the highlighted match into view, after the decorations drew it. */
+/** Brings the highlighted match into view, after the decorations drew it. A folded section around it opens. */
 function revealCurrent(editor: Editor) {
+  const { matches, current } = findState(editor.state);
+  if (matches[current]) revealPos(editor.view, matches[current].from);
   requestAnimationFrame(() => {
     if (editor.isDestroyed) return; // the note closed within the frame
     const el = editor.view.dom.querySelector('.find-match--current');
