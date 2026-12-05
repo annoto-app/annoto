@@ -290,8 +290,11 @@ export function WorkspaceShell() {
       <Dictation />
       <TrashToast />
       <VersionHistory />
-      <Reminders />
-      <Toaster />
+      {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}
+      <div className="app-bottom-dock">
+        <Toaster />
+        <Reminders />
+      </div>
       <SearchPalette
         open={search !== null}
         mode={search?.mode ?? 'replace'}
