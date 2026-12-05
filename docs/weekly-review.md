@@ -29,6 +29,12 @@ the date field in the top bar jumps to the week of any day.
 - **Meetings**: the meetings from your [calendars](calendars.md) that have begun, then the Meeting
   notes dated in the week that no calendar event holds. A meeting with a recording shows its
   summary. Its title opens its note, or that day's Daily note when it has none.
+- **Promises**: what you promised and what you are owed, from the [Home](home.md#promises-from-your-meetings).
+  **Still yours to keep** lists your promises found by the week's end and not yet done, the soonest
+  due first; **Kept** the ones you marked done or made a to-do in the week; **Owed to you** what
+  others still owe you, the longest waiting first. A row opens the note the promise was found in, or
+  its thread. The section shows only when the week has a promise. Annoto remembers a closed promise
+  for 30 days, so **Kept** is empty for older weeks.
 - **People met**: the people in those meetings that Annoto knows, from a Meeting note's People and
   the attendees it matched to a Person; **×2** when you met them twice.
 - **Notes**: **New** lists the notes made in the week; **Most edited** the older notes you changed

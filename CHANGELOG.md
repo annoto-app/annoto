@@ -8,6 +8,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Promises** in the Weekly review: the promises you still have to keep, with when they are due,
+  the ones you kept that week, and what others still owe you, each a click from its note or thread
+  ([Weekly review](docs/weekly-review.md#what-it-shows)).
+
 - **Find promises in any note**: in ⌘K, **Find promises in "…"** reads the note on screen (a
   Daily note, a dictation, your own notes) with the writing model on this computer and puts what
   you promised, and what was promised to you, on the Home ([The Home](docs/home.md#in-any-note)).
