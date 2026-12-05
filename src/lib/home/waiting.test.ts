@@ -24,6 +24,17 @@ describe('waitingRows', () => {
     expect(rows.map((r) => r.asks[0].id)).toEqual(['now', 'today', 'later']);
   });
 
+  it('an ask due today or before counts as for today; one due later keeps its urgency', () => {
+    const rows = waitingRows([
+      feed('later', askData({ askedAt: hoursAgo(72) }), { who: 'A', urgency: 'later', due: '2026-10-25' }),
+      feed('today', askData({ askedAt: hoursAgo(48) }), { who: 'B', urgency: 'today' }),
+      feed('due', askData({ askedAt: hoursAgo(1) }), { who: 'C', urgency: 'later', due: '2026-10-19' }),
+      feed('late', askData({ askedAt: hoursAgo(2) }), { who: 'D', urgency: 'later', due: '2026-10-17' }),
+    ], NOW);
+    expect(rows.map((r) => r.asks[0].id)).toEqual(['today', 'late', 'due', 'later']);
+    expect(rows.some((r) => r.urgent)).toBe(false);
+  });
+
   it('waiting time comes from the ask time, null when unknown', () => {
     const rows = waitingRows([
       feed('known', askData({ askedAt: hoursAgo(5) }), { who: 'A' }),

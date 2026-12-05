@@ -25,6 +25,7 @@ mod leftovers;
 mod model;
 pub mod recorder;
 pub mod permission;
+mod promises;
 pub mod summary;
 mod polish;
 #[cfg(target_os = "macos")]
@@ -449,6 +450,15 @@ pub async fn notes_ask(app: AppHandle, lock: State<'_, SummaryLock>, question: S
   let _one = lock.0.try_lock().map_err(|_| "The writing model is busy with a meeting summary. Try again when it is done.".to_string())?;
   let engine = tidy::engine(&model::summary_engine_dir(&app)?).await?;
   ask::ask(&engine, &question, &notes, &today).await
+}
+
+/// Promises in a note (promises.rs), for the Home. Never waits on the engine: a summary or a dictation
+/// holding it means "not now", and the window tries again another time.
+#[tauri::command]
+pub async fn notes_promises(app: AppHandle, lock: State<'_, SummaryLock>, text: String, context: promises::PromiseContext) -> Result<Vec<promises::Promise>, String> {
+  let _one = lock.0.try_lock().map_err(|_| "The writing model is busy. Try again when it is done.".to_string())?;
+  let engine = tidy::engine(&model::summary_engine_dir(&app)?).await?;
+  promises::find(&engine, &text, &context).await
 }
 
 #[cfg(test)]

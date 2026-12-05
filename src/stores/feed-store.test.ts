@@ -7,6 +7,8 @@ import { createFeedStore } from './useFeedStore';
 import { extractTodos } from '../lib/editor/doc';
 import { noteTitled } from '../lib/feed/todo';
 import { addDays, todayIso } from '../lib/date/day';
+import { LOCAL_SOURCE, type FoundPromise } from '../lib/home/promises';
+import type { FeedItem } from '../lib/feed/types';
 
 async function setup() {
   const db = createTestClient();
@@ -186,5 +188,55 @@ describe('feed store', () => {
     const { feed } = await setup();
     await feed.getState().setItems('slack', [{ external_id: 'a', title: '' }, { external_id: 'b', title: 'Send slides' }], null);
     expect(feed.getState().items.map((i) => i.externalId).sort()).toEqual(['a', 'b']);
+  });
+
+  describe('promises from a note', () => {
+    const note = (id: string) => ({ id, title: 'Budget call', day: '2026-12-03', people: ['Sara Lindqvist'] });
+    const mine = (who: string, what: string, due: string | null = null): FoundPromise => ({ direction: 'mine', who, what, due, quote: null });
+    const local = (items: FeedItem[]) => items.filter((i) => i.source === LOCAL_SOURCE);
+
+    it('become open asks of the local source, without counting as an AI that wrote the feed', async () => {
+      const { feed } = await setup();
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]);
+      expect(local(feed.getState().items)).toEqual([expect.objectContaining({ who: 'Sara Lindqvist', title: 'Send the budget draft', where: 'Budget call', status: 'open' })]);
+      expect(feed.getState().syncs.map((s) => s.source)).toEqual(['slack']);
+    });
+
+    it('a note read again replaces its own open promises and leaves the other notes’ and the AI’s alone', async () => {
+      const { feed } = await setup();
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]);
+      await feed.getState().proposePromises(note('m2'), [mine('Sara', 'Book the venue')]);
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Call the bank')]);
+      expect(local(feed.getState().items).map((i) => i.title).sort()).toEqual(['Book the venue', 'Call the bank']);
+      expect(feed.getState().items.filter((i) => i.source === 'slack')).toHaveLength(2);
+    });
+
+    it('one marked done stays done when the note is read again in other words', async () => {
+      const { feed } = await setup();
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]);
+      await feed.getState().dismiss(local(feed.getState().items)[0].id);
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send Sara the budget draft')]);
+      expect(local(feed.getState().items)).toEqual([]);
+    });
+
+    it('two notes read at once both land', async () => {
+      const { feed } = await setup();
+      await Promise.all([
+        feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]),
+        feed.getState().proposePromises(note('m2'), [mine('Sara', 'Book the venue')]),
+      ]);
+      expect(local(feed.getState().items)).toHaveLength(2);
+    });
+
+    it('T puts the to-do in today’s note on the promise’s due day, linked to the note it came from', async () => {
+      const { ws, feed, repos } = await setup();
+      const meeting = await repos.objects.create({ typeId: ws.getState().pageTypeId, title: 'Budget call' });
+      await ws.getState().loadObjects();
+      const due = addDays(todayIso(), 2);
+      await feed.getState().proposePromises(note(meeting.id), [mine('Sara', 'Send the budget draft', due)]);
+      await feed.getState().toDaily(local(feed.getState().items)[0].id);
+      expect((await todaysTodos(ws)).find((t) => t.text.startsWith('Send the budget draft'))?.date).toBe(due);
+      expect((await repos.links.findBacklinks(meeting.id)).map((b) => b.sourceObjectTitle)).toEqual([todayIso()]);
+    });
   });
 });

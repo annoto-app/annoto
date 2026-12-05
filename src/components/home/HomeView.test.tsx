@@ -212,6 +212,16 @@ describe('HomeView', () => {
       expect(JSON.stringify(await st.getDoc(daily.id))).toContain('Give me GitHub access');
     });
 
+    it('R on a promise found in a note opens that note', async () => {
+      const { s, feed } = await setup(false);
+      const meeting = await s.getState().createObjectTitled('Budget call', s.getState().pageTypeId);
+      await act(() => feed.getState().proposePromises({ id: meeting, title: 'Budget call', day: todayIso(), people: [] }, [{ direction: 'mine', who: 'Ines', what: 'Send the draft', due: null, quote: null }]));
+      await screen.findByRole('button', { name: /^Ines/ });
+      key('j');
+      key('r');
+      expect(captured).toEqual(expect.objectContaining({ kind: 'object', objectId: meeting }));
+    });
+
     it('does nothing while typing in a field, or on a project', async () => {
       await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });

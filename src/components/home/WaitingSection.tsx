@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { AtSign, Mail, MessageSquare, Plug, RefreshCw, UserCheck } from 'lucide-react';
-import { Hash } from '../../lib/icons/ui';
+import { FileText, Hash } from '../../lib/icons/ui';
+import { DueBadge } from '../ui/DueBadge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
@@ -11,6 +12,8 @@ import { aiName, sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
 import { todayIso } from '../../lib/date/day';
 import { initials, waitingRows, type PersonRow } from '../../lib/home/waiting';
 import { askProject } from '../../lib/home/askProject';
+import { LOCAL_SOURCE } from '../../lib/home/promises';
+import { replyFor, type Openers } from './reply';
 import { FeedActions } from './FeedActions';
 import { useNow } from './useNow';
 import { dismissToast, showToast, undoKeyHint } from '../toast/toastStore';
@@ -51,12 +54,13 @@ function waitTime(ms: number): [string, string] {
 }
 
 function SourceIcon({ item, size = 13 }: { item: FeedItem; size?: number }): ReactElement {
+  if (item.source === LOCAL_SOURCE) return <FileText size={size} aria-hidden="true" />;
   if (item.source === 'gmail') return <Mail size={size} aria-hidden="true" />;
   if (item.source === 'slack') return item.where === 'DM' ? <AtSign size={size} aria-hidden="true" /> : <Hash size={size} aria-hidden="true" />;
   return <MessageSquare size={size} aria-hidden="true" />;
 }
 
-function Actions({ item, today, openExternal }: { item: FeedItem; today: string; openExternal(url: string): void }): ReactElement {
+function Actions({ item, today, open }: { item: FeedItem; today: string; open: Openers }): ReactElement {
   const feed = useFeedStoreApi();
   return (
     <FeedActions
@@ -66,7 +70,7 @@ function Actions({ item, today, openExternal }: { item: FeedItem; today: string;
       onSchedule={(date) => void feed.getState().toTask(item.id, date)}
       onDone={() => void feed.getState().dismiss(item.id)}
       onSnooze={() => void feed.getState().snooze(item.id)}
-      onReply={item.url ? () => openExternal(item.url!) : null}
+      onReply={replyFor(item, open)}
     />
   );
 }
@@ -80,6 +84,11 @@ export function WaitTime({ ms }: { ms: number | null }): ReactElement {
 function ProjectChip({ item, items }: { item: FeedItem; items: FeedItem[] }): ReactElement | null {
   const project = askProject(item, items);
   return project ? <span className="home-chip home-chip--project">{project.name}</span> : null;
+}
+
+/** When a promise is due: the app's one due chip. */
+function Due({ item, today }: { item: FeedItem; today: string }): ReactElement | null {
+  return item.due ? <><span className="home-sr">due </span><DueBadge due={item.due} today={today} /></> : null;
 }
 
 /**
@@ -113,13 +122,13 @@ function Details({ item, now }: { item: FeedItem; now: Date }): ReactElement {
   );
 }
 
-interface PersonProps { row: PersonRow; items: FeedItem[]; today: string; now: Date; openExternal(url: string): void }
+interface PersonProps { row: PersonRow; items: FeedItem[]; today: string; now: Date; open: Openers }
 
 /**
  * One line per person: who (the avatar badge says where from), how many more asks, what they
  * ask, the project, how long they have waited; actions on hover. A click opens the details.
  */
-function Person({ row, items, today, now, openExternal }: PersonProps): ReactElement {
+function Person({ row, items, today, now, open: openers }: PersonProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [first, ...rest] = row.asks;
   return (
@@ -137,9 +146,9 @@ function Person({ row, items, today, now, openExternal }: PersonProps): ReactEle
           {rest.length > 0 ? <><span className="home-plus" aria-hidden="true">+{rest.length}</span><span className="home-sr"> and {rest.length} more</span></> : null}{' '}
           <span className="home-ask">{first.title}</span>
         </button>
-        <span className="home-person__tags"><ProjectChip item={first} items={items} /></span>
+        <span className="home-person__tags"><Due item={first} today={today} /><ProjectChip item={first} items={items} /></span>
         <WaitTime ms={row.waitingMs} />
-        <Actions item={first} today={today} openExternal={openExternal} />
+        <Actions item={first} today={today} open={openers} />
       </div>
       {open ? (
         <>
@@ -153,9 +162,9 @@ function Person({ row, items, today, now, openExternal }: PersonProps): ReactEle
                     <div className="home-person__line home-person__line--sub">
                       <span />
                       <p className="home-person__text home-trunc"><span className="home-ask">{a.title}</span></p>
-                      <span className="home-person__tags"><ProjectChip item={a} items={items} /></span>
+                      <span className="home-person__tags"><Due item={a} today={today} /><ProjectChip item={a} items={items} /></span>
                       <WaitTime ms={at ? now.getTime() - Date.parse(at) : null} />
-                      <Actions item={a} today={today} openExternal={openExternal} />
+                      <Actions item={a} today={today} open={openers} />
                     </div>
                     <Details item={a} now={now} />
                   </li>
@@ -177,6 +186,8 @@ interface EmptyProps {
   web: boolean;
   /** The person said "Not now": one quiet line instead of the card, until an AI is set up. */
   notNow: boolean;
+  /** Rows already show (promises from the person's notes): an AI would add the rest. */
+  hasRows: boolean;
   onNotNow(): void;
   onRefresh(): void;
   onUseClaude(): void;
@@ -184,18 +195,19 @@ interface EmptyProps {
 }
 
 /** Nothing has come back yet: say who Annoto will ask, or the quickest way to set that up. */
-function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, onNotNow, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, hasRows, onNotNow, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+  const who = hasRows ? 'who is waiting in chat and email' : 'who is waiting on you';
   const later = <Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button>;
   if (notNow && !refreshCommand) {
     // Parked by "Not now": the same line, unframed, with one way back.
     return web
-      ? <EmptyState icon={<Plug />} title="Connect an AI in the desktop app to see who is waiting on you" />
-      : <EmptyState data-home-later="" icon={<Plug />} title="Connect an AI to see who is waiting on you"
+      ? <EmptyState icon={<Plug />} title={`Connect an AI in the desktop app to see ${who}`} />
+      : <EmptyState data-home-later="" icon={<Plug />} title={`Connect an AI to see ${who}`}
           action={<Button variant="ghost" size="sm" onClick={onConnect}>Connect an AI</Button>} />;
   }
   if (web) {
     return (
-      <EmptyState framed data-home-setup="" icon={<Plug />} title="Connect an AI in the desktop app to see who is waiting on you"
+      <EmptyState framed data-home-setup="" icon={<Plug />} title={`Connect an AI in the desktop app to see ${who}`}
         hint="Your AI writes this list through the desktop app from the chat, email and task tracker you connect. It shows here too." action={later} />
     );
   }
@@ -208,7 +220,7 @@ function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, onNotNow,
   }
   if (claudePath) {
     return (
-      <EmptyState framed data-home-setup="" icon={<Plug />} title="See who is waiting on you with Claude Code"
+      <EmptyState framed data-home-setup="" icon={<Plug />} title={`See ${who} with Claude Code`}
         hint="Annoto asks it with your own Slack, Gmail and ClickUp connectors while this window is open. It cannot read your notes."
         action={<>
           <Button variant="primary" size="sm" onClick={onUseClaude}>Use Claude Code</Button>
@@ -218,19 +230,18 @@ function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, onNotNow,
     );
   }
   return (
-    <EmptyState framed data-home-setup="" icon={<Plug />} title="Connect an AI to see who is waiting on you"
+    <EmptyState framed data-home-setup="" icon={<Plug />} title={`Connect an AI to see ${who}`}
       hint="It reads the chat, email and task tracker you connect, and lists who is waiting on you, your tasks and projects."
       action={<><Button variant="secondary" size="sm" onClick={onConnect}>Connect AI</Button>{later}</>} />
   );
 }
 
-interface Props {
-  openExternal(url: string): void;
+interface Props extends Openers {
   onConnect(): void;
 }
 
 /** "Waiting on you" (LifeOS spec §4.3): one row per person, with the refresh line. */
-export function WaitingSection({ openExternal, onConnect }: Props): ReactElement {
+export function WaitingSection({ openExternal, openNote, onConnect }: Props): ReactElement {
   const items = useFeedSelector((s) => s.items);
   const syncs = useFeedSelector((s) => s.syncs);
   const error = useFeedSelector((s) => s.error);
@@ -271,6 +282,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   const rows = waitingRows(items, now);
   const shown = allPeople ? rows : rows.slice(0, PEOPLE_CAP);
   const refreshNow = () => void feed.getState().refreshNow();
+  const open: Openers = { openExternal, openNote };
 
   return (
     <section ref={section} className="home-sec" aria-labelledby="home-waiting">
@@ -279,9 +291,9 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
           Waiting on you{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
         </h2>
         {/* Never synced: the empty card below carries the one call to action, so no second set up here. */}
-        {sync.tone !== 'never' || rows.length > 0 ? (
+        {sync.tone !== 'never' ? (
           <div className="home-sync">
-            {sync.tone !== 'never' ? <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p> : null}
+            <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p>
             {/* No command: Annoto has no AI to ask yet, so ↻ leads to setting one up. Neither works on the web. */}
             {web ? null : (
               <>
@@ -302,6 +314,15 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
       ) : null}
       {error ? <p className="home-alert" role="alert">Couldn't update the list: {error}</p> : null}
 
+      {/* Promises from the person's notes come without an AI: they show before the card that offers one. */}
+      {rows.length > 0 ? (
+        <ul className="home-list home-people">
+          {shown.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} open={open} />)}
+        </ul>
+      ) : null}
+      {!allPeople && rows.length > PEOPLE_CAP ? (
+        <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>
+      ) : null}
       {sync.tone === 'never' ? (
         <Empty
           web={web}
@@ -309,6 +330,7 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
           intervalMin={intervalMin}
           claudePath={claudePath}
           notNow={notNow}
+          hasRows={rows.length > 0}
           onNotNow={sayNotNow}
           onRefresh={refreshNow}
           onUseClaude={() => void feed.getState().enableClaudeCode()}
@@ -318,14 +340,6 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
         <EmptyState icon={<UserCheck />} title="Nobody is waiting on you" />
       ) : null}
 
-      {rows.length > 0 ? (
-        <ul className="home-list home-people">
-          {shown.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} openExternal={openExternal} />)}
-        </ul>
-      ) : null}
-      {!allPeople && rows.length > PEOPLE_CAP ? (
-        <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>
-      ) : null}
     </section>
   );
 }

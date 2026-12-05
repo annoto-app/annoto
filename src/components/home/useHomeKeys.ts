@@ -1,17 +1,19 @@
 import { useEffect, type RefObject } from 'react';
 import { useFeedStoreApi } from '../../stores/FeedContext';
 import { comboOf } from '../../lib/keymap/keymap';
+import { replyFor, type Openers } from './reply';
 
 /** A row the keys move between: a person in Waiting on you, a project in motion. */
 const ROW = '[data-home-row]';
 
 /**
  * Single keys on the Home, like the Inbox's: J and K (and the arrows, once on a row) move between
- * rows, Enter opens one. On a person, E is Done, S snoozes the ask until tomorrow, R replies and T puts the ask in
+ * rows, Enter opens one. On a person, E is Done, S snoozes the ask until tomorrow, R replies (or opens the note a
+ * promise came from) and T puts the ask in
  * today's note; ⌘Z undoes Done or Snooze while its Undo shows. Fixed keys, as the calendar's are.
  * Listens on window: in the desktop app (WebKit) a clicked button takes no focus.
  */
-export function useHomeKeys(root: RefObject<HTMLElement | null>, openExternal: (url: string) => void): void {
+export function useHomeKeys(root: RefObject<HTMLElement | null>, open: Openers): void {
   const feed = useFeedStoreApi();
   useEffect(() => {
     const rows = () => [...(root.current?.querySelectorAll<HTMLElement>(ROW) ?? [])];
@@ -49,12 +51,14 @@ export function useHomeKeys(root: RefObject<HTMLElement | null>, openExternal: (
       } else if (combo === 'KeyT') {
         e.preventDefault();
         void st.toDaily(item.id).then(() => refocus(at));
-      } else if (combo === 'KeyR' && item.url) {
+      } else if (combo === 'KeyR') {
+        const reply = replyFor(item, open);
+        if (!reply) return;
         e.preventDefault();
-        openExternal(item.url);
+        reply();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [root, feed, openExternal]);
+  }, [root, feed, open]);
 }

@@ -8,6 +8,8 @@ import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
 import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
 import { pillAttrs } from '../lib/editor/repeatTodo';
+import type { FeedRepo } from '../lib/db/FeedRepo';
+import { LOCAL_SOURCE, promiseInputs } from '../lib/home/promises';
 
 /** A day `n` from today, YYYY-MM-DD in local time. */
 function day(n: number): string {
@@ -187,7 +189,7 @@ export async function seedPreview(): Promise<void> {
   ], ctx).nodes });
   await st().saveDaily(day(-1), { type: 'doc', content: toNodes([{ type: 'paragraph', text: 'Long day of interviews.' }], ctx).nodes });
 
-  await seedWeek(s, { make, ctx, pageTypeId, people: { ada, sam, maya } });
+  await seedWeek(s, { make, ctx, pageTypeId, people: { ada, sam, maya }, feed: repos.feed });
 
   for (const text of ['Look into standing desks', 'Gift idea for Maya: a good fountain pen', 'https://example.com/article-on-calm-software']) {
     await st().captureToInbox(text);
@@ -228,7 +230,7 @@ function repeatLast(nodes: ProseMirrorJSON[]): ProseMirrorJSON[] {
 }
 
 /** This week, for the Weekly review: a repeating to-do ticked on the days before, and meetings with notes and a summary. */
-async function seedWeek(ws: Store, s: { make: (typeId: string, title: string) => Promise<string>; ctx: Ctx; pageTypeId: string; people: Record<'ada' | 'sam' | 'maya', string> }): Promise<void> {
+async function seedWeek(ws: Store, s: { make: (typeId: string, title: string) => Promise<string>; ctx: Ctx; pageTypeId: string; people: Record<'ada' | 'sam' | 'maya', string>; feed: FeedRepo }): Promise<void> {
   const st = () => ws.getState();
   const routine = await s.make(s.pageTypeId, 'Morning routine');
   const stretch = (n: number, state: 'open' | 'done') => ({ text: 'Stretch for ten minutes', due: day(n), state });
@@ -245,13 +247,17 @@ async function seedWeek(ws: Store, s: { make: (typeId: string, title: string) =>
   const budget = await s.make(meeting, 'Budget review');
   await st().setPropertyValue(budget, date.id, day(-2));
   await st().setPropertyValue(budget, people.id, [s.people.maya, s.people.sam]);
-  const summary = 'The offsite budget stays at twelve people and two nights. Maya checks the limit with finance by Friday; Sam books the train once the venue is set.';
+  const summary = 'The offsite budget stays at twelve people and two nights. You send Maya the final headcount in two days; Maya checks the limit with finance by Friday; Sam books the train once the venue is set.';
   const recording = {
     type: 'meetingRecording',
     attrs: { recordingId: 'preview-budget', attachmentId: null, title: 'Budget review', duration: 1680, peaks: null, startedAt: null, lines: null, summary, moments: null },
     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Maya: Twelve people, two nights, that is the plan.' }] }],
   };
   await st().saveDoc(budget, { type: 'doc', content: [...toNodes([{ type: 'paragraph', text: 'Numbers for the offsite.' }], s.ctx).nodes, recording] });
+  // What the writing model finds in that summary (lib/home/promises): Waiting on you without an AI connected.
+  const found = [{ direction: 'mine' as const, who: 'Maya', what: 'Send the final headcount', due: day(0), quote: 'You send Maya the final headcount in two days' }];
+  const note = { id: budget, title: 'Budget review', day: day(-2), people: ['Maya Chen', 'Sam Lee'] };
+  await s.feed.applySnapshot(LOCAL_SOURCE, promiseInputs(found, note, [], new Date(Date.now() - 2 * 864e5).toISOString(), newId), null);
   // A meeting no calendar holds.
   const coffee = await s.make(meeting, 'Coffee with Ada');
   await st().setPropertyValue(coffee, date.id, day(-4));

@@ -47,6 +47,8 @@ import { refreshNow } from './lib/ai/client';
 import { enableClaudeCode } from './lib/ai/enableClaude';
 import type { FeedRepo } from './lib/db/FeedRepo';
 import { noteTitled } from './lib/feed/todo';
+import { promiseNote } from './lib/home/promises';
+import { findPromises, promisesAfterSummary, type AfterSummaryDeps } from './lib/home/findPromises';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
@@ -177,6 +179,11 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
     findNote: (name) => noteTitled(s.getState().objects, s.getState().dailyNoteTypeId, name),
   });
   await feed.getState().load();
+  const promiseDeps: AfterSummaryDeps = {
+    note: (id) => promiseNote(s.getState().objects, s.getState().objectTypes, id),
+    find: findPromises,
+    propose: feed.getState().proposePromises,
+  };
   const calendar = createCalendarStore(repos.calendar, desktop ? tauriCalendarClient : webCalendarClient, { now: () => new Date(), parse: workerParser() });
   // Web: no calendars yet. load() would prune the cache down to the (empty) list, so it is not called.
   if (desktop) {
@@ -196,8 +203,11 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
     appendToNote: (noteId, blocks) => appendToNote(s, (id) => repos.objectDocs.get(id), noteId, blocks),
     saveAudio: (data, name) => repos.attachments.create({ name, mime: 'audio/webm', size: Math.floor((data.length * 3) / 4), data }),
     dropAudio: (id) => repos.attachments.deleteUnused([id]),
-    setRecordingSummary: (noteId, recordingId, summary) =>
-      updateRecording(s, (id) => repos.objectDocs.get(id), noteId, recordingId, { summary: summary.summary, moments: summary.key_moments }),
+    setRecordingSummary: async (noteId, recordingId, summary) => {
+      await updateRecording(s, (id) => repos.objectDocs.get(id), noteId, recordingId, { summary: summary.summary, moments: summary.key_moments });
+      // What was promised in the meeting goes to the Home's Waiting on you, found by the same model (docs/home.md).
+      if (desktop) void promisesAfterSummary(promiseDeps, noteId, summary);
+    },
     now: () => new Date(),
     storage: (() => { try { return window.localStorage; } catch { return null; } })(),
     // Back from System Settings, or a macOS prompt answered: read the permissions again.

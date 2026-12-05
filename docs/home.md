@@ -45,7 +45,10 @@ On each row:
 From the keyboard, J and K move between people and projects. On a person, E is Done, S snoozes
 it until tomorrow, R replies and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
 
-These rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
+Rows can also come from your own meetings, with no AI connected: see
+[Promises from your meetings](#promises-from-your-meetings).
+
+The other rows come from your AI. Annoto never connects to your chat, mail or task tracker itself:
 your AI reads them with its own connectors and writes the rows into Annoto. Until an AI is
 connected, the section says so and shows **Connect AI**. If you do not want an AI, **Not now**
 shrinks it to one line on this device; the line still links to the setup. [Connect an AI](ai.md)
@@ -54,6 +57,28 @@ explains the setup.
 The line beside the heading tells you how fresh the list is ("Updated 5 min ago") and which AI
 filled it. **Refresh** asks your AI to look again. With a refresh command set, Annoto also
 refreshes by itself while its window is open, at most once an hour by default.
+
+## Promises from your meetings
+
+When a recorded meeting's summary is written, the same model on this computer reads it once more
+for what you promised someone: "You send Maya the final headcount by Thursday". Each promise
+becomes a row in **Waiting on you**, under that person, next to whatever they asked you in chat or
+email. The row shows when it is due (red once it is late, and it moves up on the day), and its
+thread says where it comes from: **Your notes**, the meeting's note, when, and the summary's own
+words.
+
+A promise is only a suggestion until you act on it, with the same keys and buttons as any ask:
+
+- **T** (or **More actions**) makes it a to-do in today's Daily note, dated by the promise's due
+  day. The to-do links the meeting's note and the person, so it shows in their backlinks.
+- **R** opens the meeting's note. **Done** and **Snooze** work as above.
+
+Annoto reads only the summary, never sends it anywhere, and needs no AI client: it is the summary
+model you already have for [recording meetings](recording.md). Without that model there are no
+promises. A first name becomes the full name of the Person linked to the meeting ("Maya" is
+Maya Chen), so the row joins hers. **Summarize again** reads the meeting again: a promise you
+closed stays closed, even worded a little differently, and the meeting's other open promises are
+replaced by what the new summary holds.
 
 ## Projects in motion
 
@@ -71,5 +96,6 @@ projects from your task tracker too.
 
 ## Without an AI
 
-The briefing and **Projects in motion** work from your notes and calendars alone. Only
-**Waiting on you** needs an AI.
+The briefing and **Projects in motion** work from your notes and calendars alone. **Waiting on
+you** lists the promises from your recorded meetings; the people waiting in chat and email need an
+AI.

@@ -8,7 +8,7 @@ function input(externalId: string, extra: Partial<FeedItemInput> = {}): FeedItem
   return {
     externalId, title: `t-${externalId}`, who: 'Marco', where: '#oem', url: 'https://slack.com/x', urgency: 'now', rank: 1,
     occurredAt: '2026-10-18T08:00:00.000Z', lastActivityAt: '2026-10-18T08:00:00.000Z', due: '2026-10-20',
-    data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null }, ...extra,
+    data: { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null }, ...extra,
   };
 }
 
@@ -109,6 +109,6 @@ describe('FeedRepo', () => {
     const { db, repo } = await setupWithDb();
     await repo.applySnapshot('slack', [input('a')], null);
     await db.execute(`UPDATE feed_items SET data = '{"kind":"ask","whoOrg":"Northwind","related":["APP-1"],"askedAt":null}'`);
-    expect((await repo.all())[0].data).toEqual({ kind: 'ask', whoOrg: 'Northwind', related: ['APP-1'], askedAt: null, excerpt: null, projectId: null, projectName: null });
+    expect((await repo.all())[0].data).toEqual({ kind: 'ask', whoOrg: 'Northwind', related: ['APP-1'], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null });
   });
 });

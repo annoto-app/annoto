@@ -23,7 +23,7 @@ describe('todayTasks', () => {
     const items = [
       feed('open', taskData(), { due: null }),
       feed('converted', taskData(), { status: 'converted', closedAt: '2026-10-19T07:00:00.000Z' }),
-      feed('ask', { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null }),
+      feed('ask', { kind: 'ask', whoOrg: null, related: [], askedAt: null, excerpt: null, projectId: null, projectName: null, noteId: null }),
     ];
     expect(todayTasks([], items, objects, 'tproj', TODAY).map((t) => (t.kind === 'clickup' ? t.item.id : ''))).toEqual(['open']);
   });

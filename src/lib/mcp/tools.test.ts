@@ -31,6 +31,13 @@ describe('MCP tools', () => {
     expect(await tool('home_set_items', { source: 'Slack Channel!', items: [] })).toMatchObject({ isError: true });
   });
 
+  it("home_set_items refuses Annoto's own source, so no client can overwrite the promises found in the notes", async () => {
+    const { tool } = await makeMcpDeps();
+    const res = await tool('home_set_items', { source: 'annoto', items: [] }, 'feed');
+    expect(res).toMatchObject({ isError: true });
+    expect(JSON.stringify(res)).toContain("Annoto's own");
+  });
+
   it('get_daily returns empty text and creates nothing when the day has no note', async () => {
     const { tool, workspace } = await makeMcpDeps();
     const before = workspace.getState().objects.length;

@@ -6,6 +6,7 @@ import { Input } from '../ui/Input';
 import { IconButton } from '../ui/IconButton';
 import type { FeedItem } from '../../lib/feed/types';
 import { sourceLabel } from '../../lib/feed/syncLabel';
+import { LOCAL_SOURCE } from '../../lib/home/promises';
 import { addDays, shortDate } from '../../lib/date/day';
 
 interface Props {
@@ -18,7 +19,7 @@ interface Props {
   onDone(): void;
   /** Out of sight until tomorrow morning; no to-do. */
   onSnooze(): void;
-  /** Opens the thread in its app; null when the AI gave no link. */
+  /** Opens the thread in its app, or the note a promise came from; null when there is neither. */
   onReply: (() => void) | null;
 }
 
@@ -33,6 +34,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
   const wrap = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const source = sourceLabel(item.source);
+  const reply = item.source === LOCAL_SOURCE ? 'Open the note' : `Reply in ${source}`;
   const later: [string, string][] = [['Tomorrow', addDays(today, 1)], ['Next week', addDays(today, 7)]];
 
   const close = (refocus: boolean) => {
@@ -52,7 +54,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
   return (
     <div ref={wrap} className="home-actions" onKeyDown={(e) => { if (open && e.key === 'Escape') close(true); }}>
       {onReply ? (
-        <IconButton size="sm" label={`Reply in ${source}`} shortcut="R" onClick={onReply}><ArrowUpRight /></IconButton>
+        <IconButton size="sm" label={reply} shortcut="R" onClick={onReply}><ArrowUpRight /></IconButton>
       ) : <span className="home-actions__gap" aria-hidden="true" />}
       <IconButton size="sm" label="Snooze until tomorrow" shortcut="S" onClick={onSnooze}><AlarmClock /></IconButton>
       <IconButton size="sm" label="Done" shortcut="E" onClick={onDone}><Check /></IconButton>
@@ -75,7 +77,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
             </div>
           ) : null}
           <hr className="home-menu__sep" />
-          {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>Reply in {source} ↗</button> : null}
+          {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>{reply} ↗</button> : null}
           <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow · S</span></button>
           <button type="button" className="home-menu__item" onClick={onDone}>Done</button>
         </div>

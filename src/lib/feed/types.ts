@@ -18,6 +18,8 @@ export type FeedData =
       excerpt: string | null;
       /** The project it is about, as for a ClickUp task (slug and name). */
       projectId: string | null; projectName: string | null;
+      /** The note it was found in, for a promise Annoto found in the person's notes (lib/home/promises); else null. */
+      noteId: string | null;
     }
   | { kind: 'task'; key: string | null; status: string | null; reason: TaskReason | null; projectId: string | null; projectName: string | null }
   | { kind: 'project'; openCount: number; overdueCount: number; nextDue: string | null; topTasks: TopTask[] };

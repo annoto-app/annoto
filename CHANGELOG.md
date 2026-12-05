@@ -8,6 +8,13 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Promises from your meetings** on the Home: when a recorded meeting's summary is written, the
+  same model on this computer finds what you promised someone ("send Maya the final headcount by
+  Thursday") and lists it in **Waiting on you** under that person, with when it is due and where
+  it comes from. **T** makes it a to-do in today's note, dated and linked to the meeting; **R**
+  opens the meeting's note. Nothing becomes a to-do by itself, nothing leaves the computer, and no
+  AI client is needed ([The Home](docs/home.md#promises-from-your-meetings)).
+
 - **Related** under a note: up to five notes most like it, by the words that set it apart, leaving
   out the ones it already links to or from. Folded at first; a click opens one. Worked out from the
   search index on your device, with no model.

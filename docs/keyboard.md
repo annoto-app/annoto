@@ -82,7 +82,7 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 | ↵ | Open the row: a person's thread, or the project |
 | E | Done: close the ask |
 | S | Snooze the ask until tomorrow morning |
-| R | Reply in the app it came from |
+| R | Reply in the app it came from, or open the note a promise came from |
 | T | Put the ask in today's Daily note as a to-do |
 | ⌘Z | Undo Done or Snooze, while Undo shows |
 

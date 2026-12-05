@@ -9,6 +9,8 @@ is said, as **You** and **Others**, while you write your own notes. **Stop**, or
 after the meeting's end, puts one recording block at the end of the note: the audio (Opus in WebM)
 and, folded under it, the transcript in turns. The right column then shows a summary — what was
 decided and who does what — and the key moments; a moment's time plays the audio from there.
+What you promised someone in the meeting then shows on the Home, under that person (see
+[Promises from your meetings](home.md#promises-from-your-meetings)).
 
 ## Everything stays on your computer
 
