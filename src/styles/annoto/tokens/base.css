@@ -35,6 +35,6 @@ code, pre, kbd, samp {
 a { color: var(--text-link); }
 
 :focus-visible {
-  outline: var(--ring-width) solid var(--border-focus);
+  outline: var(--focus-ring);
   outline-offset: var(--ring-offset);
 }

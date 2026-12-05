@@ -19,7 +19,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-iconbutt
 .an-iconbtn--lg { --_s: 38px; } .an-iconbtn--lg svg { width: 20px; height: 20px; }
 .an-iconbtn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
 .an-iconbtn:active:not(:disabled) { background: var(--surface-active); transform: translateY(0.5px); }
-.an-iconbtn:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.an-iconbtn:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-iconbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .an-iconbtn--active { background: var(--accent-soft); color: var(--accent); }
 .an-iconbtn--active:hover:not(:disabled) { background: var(--accent-soft); }

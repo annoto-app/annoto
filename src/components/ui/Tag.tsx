@@ -40,7 +40,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-tag-css'
 .an-tag--button { cursor: pointer; border: 0; }
 .an-tag--button:hover { filter: brightness(0.97) saturate(1.05); }
 .an-tag__main { all: unset; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.an-tag__main:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--radius-pill); }
+.an-tag__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-pill); }
 .an-tag__hash { opacity: 0.6; font-weight: var(--weight-semibold); }
 .an-tag--lg { height: 26px; padding: 0 11px; font-size: var(--text-sm); }
 .an-tag__remove {

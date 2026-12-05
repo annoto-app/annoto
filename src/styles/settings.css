@@ -19,7 +19,7 @@
 .settings__seg-opt:hover { color: var(--text-primary); }
 .settings__seg-opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .settings__seg-opt:has(input:checked) { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-sm); }
-.settings__seg-opt:has(input:focus-visible) { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+.settings__seg-opt:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 1px; }
 @media (max-width: 760px) {
   .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .settings__nav { position: static; }
@@ -34,7 +34,7 @@
 /* A row that opens a page: the whole row is the button (stretched), the chevron answers the hover. */
 .setup-row--link { position: relative; }
 .setup-row__hit { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; }
-.setup-row__hit:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.setup-row__hit:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .setup-row__chev { color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-standard); }
 .setup-row--link:hover .setup-row__name, .setup-row--link:hover .setup-row__chev { color: var(--text-primary); }
 .setup-row--link:hover .setup-row__chev { transform: translateX(2px); }
@@ -100,7 +100,7 @@
 .hotkey { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 26px; padding: 0 3px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard); }
 .hotkey:hover { border-color: var(--border-strong); }
 .hotkey:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-halo); }
-.hotkey kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--border-default); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--surface-app); font: var(--weight-medium) 11px/1 var(--font-sans); color: var(--text-primary); }
+.hotkey kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--border-default); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--surface-app); font: var(--weight-medium) var(--text-2xs)/1 var(--font-sans); color: var(--text-primary); }
 .hotkey--on { border-color: var(--border-focus); box-shadow: var(--focus-halo); background: var(--accent-soft); }
 .hotkey__ph { padding: 0 6px; color: var(--accent); }
 .hotkey__caret { width: 1.5px; height: 14px; margin-left: 2px; background: var(--accent); animation: hotkey-blink 1s steps(1) infinite; }
