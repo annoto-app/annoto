@@ -6,7 +6,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
-import { openVaultStore, parseCount, parseErase, parseKeyring, parsePush, parseRewrap, type VaultStore } from './vault';
+import { NewerVaultError, openVaultStore, parseCount, parseErase, parseKeyring, parsePush, parseRewrap, type VaultStore } from './vault';
 import { MAX_BODY_BYTES, REV_WAIT_MS, type RevInfo } from '../src/lib/sync/protocol';
 
 export interface ServerOptions {
@@ -293,6 +293,11 @@ if (import.meta.main) {
   const { ANNOTO_PASSWORD = '', ANNOTO_VAULT = 'vault.db', ANNOTO_DIST = 'dist', HOST = '127.0.0.1', PORT = '8787' } = process.env;
   process.umask(0o077); // the vault and its -wal/-shm are readable by this user only
   for (const warning of oldDatabaseWarnings({ env: process.env, vaultPath: ANNOTO_VAULT, cwd: process.cwd() })) console.warn(warning);
-  (await createAnnotoServer({ vaultPath: ANNOTO_VAULT, password: ANNOTO_PASSWORD, dist: ANNOTO_DIST }))
-    .listen(Number(PORT), HOST, () => console.log(`Annoto on http://${HOST}:${PORT} (vault: ${resolve(ANNOTO_VAULT)})`));
+  const EXIT_NEWER_VAULT = 78; // sysexits EX_CONFIG: the image is older than its vault
+  const server = await createAnnotoServer({ vaultPath: ANNOTO_VAULT, password: ANNOTO_PASSWORD, dist: ANNOTO_DIST }).catch((e: unknown) => {
+    if (!(e instanceof NewerVaultError)) throw e;
+    console.error(e.message);
+    process.exit(EXIT_NEWER_VAULT);
+  });
+  server.listen(Number(PORT), HOST, () => console.log(`Annoto on http://${HOST}:${PORT} (vault: ${resolve(ANNOTO_VAULT)})`));
 }

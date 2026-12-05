@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { openVaultStore, parsePush, type VaultStore } from './vault.ts';
+import { NewerVaultError, openVaultStore, parsePush, VAULT_FORMAT, type VaultStore } from './vault.ts';
 import { MAX_PULL_BYTES, type Keyring } from '../src/lib/sync/protocol';
 
 let dir: string;
@@ -43,6 +43,40 @@ describe('vault store, on disk', () => {
     store.push('d', [change('audio', 0, zeds(6_000_000), true)]);
     store.push('d', [change('note', 0)]);
     expect(statSync(`${path}-wal`).size).toBeLessThan(1024 * 1024);
+  });
+});
+
+describe('vault format', () => {
+  const userVersion = (p: string): number => {
+    const db = new DatabaseSync(p);
+    const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+    db.close();
+    return user_version;
+  };
+
+  it("a new vault carries this version's format", () => {
+    expect(userVersion(path)).toBe(VAULT_FORMAT);
+  });
+
+  it('a vault an older server kept, with no format, opens with its rows and gets the format', () => {
+    store.push('d', [change('a', 0)]);
+    const other = new DatabaseSync(path);
+    other.exec('PRAGMA user_version = 0'); // as Annoto 0.2.2 and older left it
+    other.close();
+    const reopened = openVaultStore(path);
+    expect(reopened.row('a')?.ciphertext).toBe('AAEC');
+    expect(userVersion(path)).toBe(VAULT_FORMAT);
+  });
+
+  it('a vault a newer server kept is refused and left exactly as it was', () => {
+    const newer = join(dir, 'newer.db');
+    const db = new DatabaseSync(newer);
+    db.exec(`PRAGMA user_version = ${VAULT_FORMAT + 1}; CREATE TABLE entries_v2(id INTEGER PRIMARY KEY)`);
+    db.close();
+    const before = readFileSync(newer);
+    expect(() => openVaultStore(newer)).toThrow(NewerVaultError);
+    expect(() => openVaultStore(newer)).toThrow(`${newer} was saved by a newer Annoto server (vault format ${VAULT_FORMAT + 1}`);
+    expect(readFileSync(newer).equals(before)).toBe(true);
   });
 });
 

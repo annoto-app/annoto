@@ -26,8 +26,37 @@ interface EntryRow { rev: number; row_id: string; ciphertext: Uint8Array | null;
 /** Base64 characters for `n` bytes. */
 const base64Length = (n: number): number => 4 * Math.ceil(n / 3);
 
+/** The vault's data format, kept in SQLite's own `user_version` (as the app's database keeps DATA_FORMAT). Raise it
+ *  when a server stores the vault in a way an older one would damage or misread. 0: a vault no server stamped
+ *  (Annoto 0.2.2 and older, which never read it). */
+export const VAULT_FORMAT = 1;
+
+/** A newer server kept this vault: this one must not open it. */
+export class NewerVaultError extends Error {
+  readonly format: number;
+  constructor(path: string, format: number) {
+    super(`${path} was saved by a newer Annoto server (vault format ${format}; this version knows up to ${VAULT_FORMAT}). ` +
+      'Not starting, so the vault stays as it is. Run the newer server image again: ' +
+      'https://github.com/annoto-app/annoto/blob/main/docs/self-hosting/upgrading.md#going-back');
+    this.name = 'NewerVaultError';
+    this.format = format;
+  }
+}
+
+/** Refuses a vault a newer server kept, then stamps this version's format. First thing on open, before any write,
+ *  so a refused vault is left as it was. The stamp only goes up. */
+function stampVaultFormat(db: DatabaseSync, path: string): void {
+  const { user_version: format } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (format > VAULT_FORMAT) {
+    db.close();
+    throw new NewerVaultError(path, format);
+  }
+  if (format < VAULT_FORMAT) db.exec(`PRAGMA user_version = ${VAULT_FORMAT}`);
+}
+
 export function openVaultStore(path: string): VaultStore {
   const db = new DatabaseSync(path);
+  stampVaultFormat(db, path);
   db.exec('PRAGMA journal_mode = WAL');
   // A replaced entry's ciphertext (a deleted recording's audio) is zeroed, and the log shrinks back after a large push
   // instead of keeping its old frames. Both are per connection, set before the authorizer denies pragmas.

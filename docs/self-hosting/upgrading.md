@@ -22,6 +22,25 @@ server again.
 - **Fly.io:** pull the new release in your clone and run `scripts/deploy-fly.sh <app>` again.
 - **From source:** pull, then `npm ci && npm run build && npm run build:server`, and restart the server.
 
+## Going back
+
+To go back to an older version, pin it in `.env` (`ANNOTO_VERSION=0.2.0`) and run
+`docker compose up -d`. On Fly.io, check out that release's tag in your clone and deploy again.
+
+The vault records the format of its data, and a newer server may save it in a way an older one would
+damage. So an older server that finds a vault a newer one saved doesn't start. It prints a line like
+this one and exits with code 78:
+
+```text
+/data/vault.db was saved by a newer Annoto server (vault format 2; this version knows up to 1). Not starting, so the vault stays as it is. …
+```
+
+Nothing in the vault changed. Start the newer image again: set `ANNOTO_VERSION` back (or to
+`latest`) and run `docker compose up -d`. Until then, Docker keeps restarting the older server
+(`restart: unless-stopped`) and it prints the line each time.
+
+Servers from 0.2.2 and older don't check the format: they open any vault.
+
 ## Back up
 
 The vault is one SQLite database: `vault.db` with its `vault.db-wal` and `vault.db-shm` files. It holds only

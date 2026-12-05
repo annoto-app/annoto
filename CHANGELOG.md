@@ -73,6 +73,11 @@ the phone run the version your server serves, so update the server image too
   says "This data was saved by a newer Annoto" and opens nothing until you update; the desktop
   app offers the update right there. Before, it opened them and could damage what it did not
   know. Annoto 0.2.2 and older can't check this.
+- **Safe to go back to an older server image**: the sync server's `vault.db` records its format
+  the same way. An older server that finds a vault a newer one saved doesn't start: it prints why
+  and exits with code 78, and leaves the vault as it is. Start the newer image again
+  ([Going back](docs/self-hosting/upgrading.md#going-back)). Servers from 0.2.2 and older can't
+  check this.
 - **Find in the note**: ⌘F (Ctrl+F on Windows and Linux) highlights every match in the open note,
   counts them, and steps through them with Enter and ⇧Enter. **Replace** swaps one match or all of
   them, undone with one ⌘Z. Before, ⌘F did nothing in the desktop app on macOS and Linux.
