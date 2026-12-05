@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestClient } from '../db/testClient';
 import { runMigrations } from '../db/migrations';
 import type { SqlClient } from '../db/SqlClient';
-import { createVaultKeys, rowId, sealRow, toB64, type RowPayload, type VaultKeys } from './crypto';
-import { SYNC_EPOCH } from './schemaVersion';
+import { createVaultKeys, fromB64, openRow, rowId, sealRow, toB64, type RowPayload, type VaultKeys } from './crypto';
+import { OLDEST_EPOCH, SYNC_EPOCH } from './schemaVersion';
 import { encodePk } from './tables';
 import { createFetchTransport, type SyncTransport } from './transport';
 import { TEST_VAULTS, closeTestVaults, type TestVaultKind } from './testVaults';
@@ -335,6 +335,46 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     }
   });
 
+  it('every entry this version writes is from an epoch Annoto 0.2.x refuses (it reads epoch 1 only)', async () => {
+    const { keys, transport, a } = await setup();
+    await createObject(a.db, 'o1', 'Table inside', DOC);
+    await a.engine.push();
+
+    const entry = (await transport.row(await rowIdOf(keys, 'object_docs', 'o1')))!;
+    const payload = await openRow(keys, entry.rowId, fromB64(entry.ciphertext!));
+    expect(payload?.epoch).toBeGreaterThan(1);
+  });
+
+  it("an older version's entries still apply here", async () => {
+    const { keys, transport, b } = await setup();
+    await pushTagAs(keys, transport, 'v0.2-app', OLDEST_EPOCH, { id: 't9', name: 'From 0.2', created_at: 't0', color: null });
+
+    const report = await b.engine.pull();
+
+    expect(report.outdated).toEqual([]);
+    expect(await tagRows(b.db, 't9')).toEqual([expect.objectContaining({ name: 'From 0.2' })]);
+  });
+
+  it('a device behind a newer epoch never writes its edit over the newer note: sync stops, the server keeps it', async () => {
+    const { keys, transport, a, b } = await setup();
+    await createObject(a.db, 'o1', 'Plan', DOC);
+    await a.engine.push();
+    await b.engine.pull();
+    const id = await rowIdOf(keys, 'object_docs', 'o1');
+    const newer = JSON.stringify({ type: 'doc', content: [{ type: 'futureTable', content: [{ type: 'text', text: 'Q1' }] }] });
+    await pushAs(keys, transport, 'newer-app', {
+      tbl: 'object_docs', pk: encodePk(['o1']), op: 'upsert', row: { object_id: 'o1', doc: newer, updated_at: 't1' }, epoch: SYNC_EPOCH + 1,
+    });
+    const before = await transport.row(id);
+    // What an older editor saves after opening a note it cannot read: the note emptied.
+    await b.db.execute("UPDATE object_docs SET doc = ?, updated_at = 't2' WHERE object_id = 'o1'", [JSON.stringify({ type: 'doc', content: [] })]);
+
+    await expect(b.engine.cycle()).rejects.toBeInstanceOf(SchemaMismatchError);
+
+    expect(await transport.row(id)).toEqual(before);
+    expect(await dirtyFor(b.db, 'o1')).toContain('object_docs');
+  });
+
   it('an entry for a table this device does not know is held, never damaged', async () => {
     const { keys, transport, a, b } = await setup();
     await createObject(a.db, 'o1', 'Fine', DOC);
@@ -399,11 +439,11 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     expect(await unappliedIds(b.db)).toEqual([id]);
   });
 
-  it('an entry from a lower epoch is held and its device reported', async () => {
+  it('an entry from before the oldest epoch read here is held and its device reported', async () => {
     const { keys, transport, a, b } = await setup();
     await createObject(a.db, 'o1', 'Fine', DOC);
     await a.engine.push();
-    const oldId = await pushTagAs(keys, transport, 'older-app', SYNC_EPOCH - 1, { id: 't9', name: 'Past', created_at: 't0' });
+    const oldId = await pushTagAs(keys, transport, 'older-app', OLDEST_EPOCH - 1, { id: 't9', name: 'Past', created_at: 't0' });
 
     const report = await b.engine.pull();
 
@@ -449,12 +489,12 @@ describe.each(TEST_VAULTS)('sync engine ($name)', (kind) => {
     expect(await tagRows(c.db, 't1')).toMatchObject([{ name: 'Work', z: 'typed' }]);
   });
 
-  it('a push gone stale on an entry from a lower epoch is rejected, not merged', async () => {
+  it('a push gone stale on an entry from before the oldest epoch read here is rejected, not merged', async () => {
     const { keys, transport, a, b } = await setup();
     await a.db.execute("INSERT INTO tags(id, name, created_at) VALUES ('t1', 'Home', 't0')");
     await a.engine.cycle();
     await b.engine.cycle();
-    const id = await pushTagAs(keys, transport, 'older-app', SYNC_EPOCH - 1, { id: 't1', name: 'Past', created_at: 't0' });
+    const id = await pushTagAs(keys, transport, 'older-app', OLDEST_EPOCH - 1, { id: 't1', name: 'Past', created_at: 't0' });
     await b.db.execute("UPDATE tags SET name = 'Mine' WHERE id = 't1'");
 
     expect((await b.engine.push()).rejected).toEqual([id]);

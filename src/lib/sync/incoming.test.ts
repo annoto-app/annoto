@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { DamagedRowError, createVaultKeys, fromB64, sealRow, toB64, type RowPayload, type VaultKeys } from './crypto';
 import { SchemaMismatchError, isHeld, openEntry, openPage } from './incoming';
 import type { PulledChange } from './protocol';
-import { SYNC_EPOCH } from './schemaVersion';
+import { OLDEST_EPOCH, SYNC_EPOCH } from './schemaVersion';
 import { SYNCED_TABLES, syncedTable } from './tables';
 
 const CHEAP_KDF = { alg: 'argon2id', memoryKiB: 1024, iterations: 1, parallelism: 1 } as const;
@@ -109,8 +109,14 @@ describe('openEntry', () => {
     expect(got).toEqual({ held: 'unknown table', rowId: 'r1', device: 'phone' });
   });
 
-  it('holds an entry from a lower epoch, whatever its shape', async () => {
-    expect(await open({ epoch: SYNC_EPOCH - 1, shape: 'of another epoch' })).toEqual({
+  it('opens an entry from an older epoch it still reads, as Annoto 0.2.x writes them', async () => {
+    expect(OLDEST_EPOCH).toBe(1);
+    const got = await open({ ...good, epoch: OLDEST_EPOCH });
+    expect(!isHeld(got) && got.row).toEqual(tag);
+  });
+
+  it('holds an entry from before the oldest epoch it reads, whatever its shape', async () => {
+    expect(await open({ epoch: OLDEST_EPOCH - 1, shape: 'of another epoch' })).toEqual({
       held: 'outdated',
       rowId: 'r1',
       device: 'phone',
