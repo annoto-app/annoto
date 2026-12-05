@@ -40,7 +40,7 @@ const SAME_WORDS = 0.5;
 
 const idsIn = (value: unknown): string[] => (Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
 
-/** A note as promises are looked for in it: a Meeting note's day is its Date, its people its People. */
+/** A note as promises are looked for in it: a Meeting note's day is its Date, its people its People; a Daily note's day its title. */
 export function promiseNote(objects: AnnotoObject[], types: ObjectType[], noteId: string): PromiseNote | null {
   const note = objects.find((o) => o.id === noteId);
   if (!note) return null;
@@ -54,7 +54,8 @@ export function promiseNote(objects: AnnotoObject[], types: ObjectType[], noteId
   return {
     id: note.id,
     title: note.title.trim() || 'Untitled',
-    day: typeof date === 'string' && DAY_RE.test(date.slice(0, 10)) ? date.slice(0, 10) : isoDayOf(new Date(note.createdAt)),
+    // A Meeting's Date; a Daily note's title is its day; else the day it was made.
+    day: typeof date === 'string' && DAY_RE.test(date.slice(0, 10)) ? date.slice(0, 10) : DAY_RE.test(note.title) ? note.title : isoDayOf(new Date(note.createdAt)),
     people,
   };
 }

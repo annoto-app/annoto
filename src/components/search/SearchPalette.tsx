@@ -6,7 +6,7 @@ import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
 import { reviewableWeek, weekStart, weekTitle } from '../../lib/review/week';
-import { AudioLines, CalendarPlus, CalendarRange, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
+import { AudioLines, CalendarPlus, CalendarRange, FileDown, Handshake, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -18,6 +18,7 @@ import { useExportObject } from '../export/useExportObject';
 import { useIsWebBuild } from '../../stores/syncController';
 import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
 import { useWritingModel } from '../../hooks/useWritingModel';
+import { useFindPromises } from '../home/useFindPromises';
 import { useListenSelector } from '../../stores/ListenContext';
 import { looksLikeQuestion, questionWords } from '../../lib/ai/ask';
 import { useAskNotes } from './useAskNotes';
@@ -52,6 +53,8 @@ type Entry =
   | { key: string; kind: 'export'; objectId: string; title: string }
   /** Opens the version history of the object on screen. */
   | { key: string; kind: 'history'; objectId: string; title: string }
+  /** Finds the promises in the note on screen, for the Home (docs/home.md). */
+  | { key: string; kind: 'promises'; objectId: string; title: string }
   /** Stars or unstars the open object (#28). */
   | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
   | { key: string; kind: 'type'; type: ObjectType }
@@ -67,7 +70,7 @@ const RECENT_COUNT = 6;
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask', week: 'Open',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask', week: 'Open', promises: 'Find',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -86,6 +89,7 @@ const matchesExport = startsWords(['export', 'as', 'markdown', 'md']);
 const matchesShortcuts = startsWords(['keyboard', 'shortcuts', 'keys', 'hotkeys']);
 const matchesHistory = startsWords(['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous']);
 const matchesWeek = startsWords(['weekly', 'week', 'review', 'recap', 'summary']);
+const matchesPromises = startsWords(['find', 'promises', 'promise', 'commitments', 'owe', 'owed', 'waiting']);
 
 function TypeIcon({ type }: { type?: ObjectType }) {
   const c = asTypeColor(type?.color);
@@ -116,6 +120,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const canAsk = useWritingModel();
+  const findPromisesIn = useFindPromises();
   const writingModel = useListenSelector((s) => s.summaryModel);
   const asking = useAskNotes();
   const resetAsk = asking.reset;
@@ -224,6 +229,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
     const historyEntry: Entry[] = onScreen && (!title || matchesHistory(title)) ? [{ key: 'history', kind: 'history', objectId: onScreen.id, title: onScreen.title }] : [];
+    const promisesEntry: Entry[] = onScreen && canAsk && findPromisesIn && (!title || matchesPromises(title)) ? [{ key: 'promises', kind: 'promises', objectId: onScreen.id, title: onScreen.title }] : [];
     const favorite: Entry[] = openObject
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
@@ -235,7 +241,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...weekEntry, ...shortcutsEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...promisesEntry, ...weekEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     const askEntry: Entry[] = canAsk && questionWords(title).length > 0 ? [{ key: 'ask', kind: 'ask' }] : [];
@@ -248,9 +254,9 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
+      { label: 'Actions', entries: [...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
-  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState]);
+  }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn]);
   const flat = sections.flatMap((s) => s.entries);
 
   useEffect(() => {
@@ -286,6 +292,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'inbox': onClose(); void captureToInbox(title); return;
       case 'export': leave(); void exportObject(entry.objectId); return;
       case 'history': leave(); openVersionHistory(entry.objectId); return;
+      case 'promises': leave(); void findPromisesIn?.(entry.objectId); return;
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
       // Plain close: focus goes back where it was, and the sheet returns it there when it closes.
       case 'shortcuts': onClose(); onShowShortcuts?.(); return;
@@ -323,6 +330,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'inbox': return <><span className="app-palette__ic"><Inbox size={15} /></span><span className="app-palette__t">Capture to Inbox: &ldquo;{title}&rdquo;</span></>;
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
       case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
+      case 'promises': return <><span className="app-palette__ic"><Handshake size={15} /></span><span className="app-palette__t">Find promises in &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
       case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
       case 'week': return <><span className="app-palette__ic"><CalendarRange size={15} /></span><span className="app-palette__t">Weekly review</span><span className="app-palette__meta">{weekTitle(entry.start).week}</span></>;
       case 'ask': return <><span className="app-palette__ic"><Sparkles size={15} /></span><span className="app-palette__t">Ask your notes: &ldquo;{title}&rdquo;</span></>;

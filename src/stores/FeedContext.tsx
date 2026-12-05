@@ -14,6 +14,11 @@ export function useFeedSelector<T>(selector: (s: FeedState) => T): T {
   return useStore(store, selector);
 }
 
+/** The feed store, or null outside a FeedProvider (a view that can do without the Home's feed). */
+export function useOptionalFeedStore(): FeedStore | null {
+  return useContext(Ctx);
+}
+
 export function useFeedStoreApi(): FeedStore {
   const store = useContext(Ctx);
   if (!store) throw new Error('FeedProvider missing');

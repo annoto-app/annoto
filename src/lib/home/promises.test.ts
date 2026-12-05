@@ -10,6 +10,7 @@ const objects = [
   obj('p1', 'person', 'Sara Lindqvist'),
   obj('p2', 'person', 'Marco Bellini'),
   obj('n1', 'page', 'Thoughts'),
+  obj('d1', 'daily', '2026-12-04'),
 ];
 const NOTE: PromiseNote = { id: 'm1', title: 'Budget call', day: '2026-12-03', people: ['Sara Lindqvist', 'Marco Bellini'] };
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -27,6 +28,8 @@ describe('promiseNote', () => {
   it('another note: the day it was made and nobody; a missing note is null', () => {
     expect(promiseNote(objects, types, 'n1')).toEqual({ id: 'n1', title: 'Thoughts', day: '2026-01-01', people: [] });
     expect(promiseNote(objects, types, 'nope')).toBeNull();
+    // A Daily note's title is its day.
+    expect(promiseNote(objects, types, 'd1')?.day).toBe('2026-12-04');
   });
 });
 
