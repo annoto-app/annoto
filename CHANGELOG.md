@@ -133,6 +133,10 @@ the phone run the version your server serves, so update the server image too
 - Asks and tasks you closed on the Home no longer pile up in the database for good. Thirty days
   after you close one, once your AI stops sending it, it goes; a source that stopped syncing has its
   old closed rows cleared at start.
+- **Going back to the Home is instant in large workspaces.** Each time it showed, the Home read the
+  edit time of every note and every link again (about 40 ms with 20,000 notes and 60,000 links,
+  plus the trip from the database). It now checks one short summary of them and reads them again
+  only after a note or a link changed: about 2 ms.
 - Search finds the first and last word of a list item. Items were indexed run together
   ("pageWebsite"), so a word at an item's edge was missed.
 - A link pasted into a note keeps pointing at its object.

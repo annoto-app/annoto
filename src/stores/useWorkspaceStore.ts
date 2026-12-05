@@ -258,6 +258,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
     // Signal that an object's persisted doc was replaced out-of-band. The single-doc
     // editor folds docReplacedVersion into its remount key, so calling this guarantees
     // an open editor reloads the replaced content instead of showing stale text.
+    /** The LinkRepo.activityStamp `activity` was read at. */
+    let activityStamp = '';
     function bumpDocReplaced(ids: string[] | null = null) {
       set((s) => ({ docReplacedVersion: s.docReplacedVersion + 1, docReplacedIds: ids }));
     }
@@ -557,7 +559,11 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       loadActivity: () =>
         guard(async () => {
+          // Every doc time and every link is a lot on a large workspace: read them only after something changed.
+          const stamp = await repos.links.activityStamp();
+          if (stamp === activityStamp && get().activity) return;
           const [docUpdatedAt, links] = await Promise.all([repos.objectDocs.updatedAtAll(), repos.links.allEdges()]);
+          activityStamp = stamp; // a write since the stamp was read only makes the next load read again
           set({ activity: { docUpdatedAt, links } });
         }),
 

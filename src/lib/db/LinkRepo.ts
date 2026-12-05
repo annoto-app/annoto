@@ -10,11 +10,23 @@ export interface LinkRepo {
   findBacklinks(targetObjectId: string): Promise<Backlink[]>;
   /** Every source→target pair, once. */
   allEdges(): Promise<{ sourceObjectId: string; targetObjectId: string }[]>;
+  /** One short text that changes when a doc is saved, added or removed, or a link is: what the Home's activity reads
+   *  (docs' edit times and the links) is unchanged while it stays the same. */
+  activityStamp(): Promise<string>;
 }
 
 export function createLinkRepo(db: SqlClient): LinkRepo {
   const docs = createObjectDocRepo(db);
   return {
+    async activityStamp() {
+      // Each edit time in whole milliseconds (ROUND: a cast truncates, and float error would fold two neighbouring
+      // milliseconds into one), summed exactly and sent as text, which a JS number would round. A pulled doc keeps its
+      // own, older edit time, so a newest-time check alone would miss it; the sum does not.
+      const [row] = await db.select<{ stamp: string }>(`SELECT
+        (SELECT COUNT(*) || ':' || IFNULL(SUM(CAST(ROUND((julianday(updated_at) - 2440587.5) * 86400000) AS INTEGER)), 0) FROM object_docs)
+        || '/' || (SELECT COUNT(*) || ':' || IFNULL(SUM(rowid), 0) FROM links) AS stamp`);
+      return row?.stamp ?? '';
+    },
     async allEdges() {
       const rows = await db.select<{ source_object_id: string; target_object_id: string }>(
         'SELECT DISTINCT source_object_id, target_object_id FROM links',
