@@ -47,6 +47,7 @@ import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
 import { SearchPalette, type PaletteView } from './components/search/SearchPalette';
+import { ShortcutSheet } from './components/shortcuts/ShortcutSheet';
 import { ExportNotice } from './components/export/ExportNotice';
 import { useCreateObject, type OpenMode } from './components/search/useCreateObject';
 import { comboOf, keysFor } from './lib/keymap/keymap';
@@ -225,6 +226,7 @@ export function WorkspaceShell() {
   // null = closed; otherwise the palette is open and the mode decides whether a chosen
   // object reuses the active tab ('replace', via ⌘K) or opens in a new tab ('new-tab', via [+]/⌘T).
   const [search, setSearch] = useState<null | { mode: OpenMode; view: PaletteView }>(null);
+  const [shortcuts, setShortcuts] = useState(false);
   const { types, create } = useCreateObject();
   // One type (and no template to choose): create it straight away; otherwise the palette asks.
   const newObject = useCallback(() => {
@@ -239,6 +241,9 @@ export function WorkspaceShell() {
     const onKey = (e: KeyboardEvent) => {
       const combo = comboOf(e);
       if (onboarding || !combo?.startsWith('Mod+')) return;
+      // The shortcut sheet toggles, as search does; nothing else reaches the app behind it.
+      if (combo === keysFor('shortcuts')) { e.preventDefault(); if (!search) setShortcuts((s) => !s); return; }
+      if (shortcuts) return;
       // Search toggles the palette (replace mode) even while open, so it can close itself.
       if (combo === keysFor('search')) { e.preventDefault(); setSearch((s) => (s ? null : { mode: 'replace', view: 'search' })); return; }
       // Tab shortcuts must not fire behind an open overlay (would mutate tabs unseen).
@@ -253,19 +258,19 @@ export function WorkspaceShell() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeTab, selectIndex, activeTabId, search, newObject, onboarding, goBack, goForward]);
+  }, [closeTab, selectIndex, activeTabId, search, shortcuts, newObject, onboarding, goBack, goForward]);
 
   // The mouse's back and forward buttons (3 and 4), as in a browser.
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
-      if (onboarding || search || (e.button !== MOUSE_BACK && e.button !== MOUSE_FORWARD)) return;
+      if (onboarding || search || shortcuts || (e.button !== MOUSE_BACK && e.button !== MOUSE_FORWARD)) return;
       e.preventDefault();
       if (e.button === MOUSE_BACK) goBack();
       else goForward();
     };
     window.addEventListener('mouseup', onMouse);
     return () => window.removeEventListener('mouseup', onMouse);
-  }, [onboarding, search, goBack, goForward]);
+  }, [onboarding, search, shortcuts, goBack, goForward]);
 
   if (onboarding) return <OnboardingWizard onDone={() => { markOnboarded(browserStorage()); setOnboarding(false); }} />;
 
@@ -287,6 +292,7 @@ export function WorkspaceShell() {
         view={search?.view ?? 'search'}
         onClose={() => setSearch(null)}
       />
+      {shortcuts ? <ShortcutSheet onClose={() => setShortcuts(false)} onOpenSettings={() => { setShortcuts(false); openTarget({ kind: 'settings', section: 'keyboard' }); }} /> : null}
     </>
   );
 }

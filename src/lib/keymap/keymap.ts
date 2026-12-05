@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Scope = 'app' | 'inbox' | 'global';
 export type ActionId =
-  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'copyLink' | 'back' | 'forward' | 'launcher' | 'dictate'
+  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'copyLink' | 'back' | 'forward' | 'shortcuts' | 'launcher' | 'dictate'
   | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
 
 export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
@@ -23,6 +23,8 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'copyLink', scope: 'app', label: 'Copy a link to the open object', keys: 'Mod+KeyL' },
   { id: 'back', scope: 'app', label: 'Go back', keys: 'Mod+BracketLeft' },
   { id: 'forward', scope: 'app', label: 'Go forward', keys: 'Mod+BracketRight' },
+  // The sheet of every shortcut (components/shortcuts). ⌘/ is free in the editor and the system, as in many apps.
+  { id: 'shortcuts', scope: 'app', label: 'Keyboard shortcuts', keys: 'Mod+Slash' },
   { id: 'launcher', scope: 'global', label: 'Launcher, from any app', keys: 'Mod+Alt+KeyA' },
   // Held to talk (a tap keeps listening): one hand, and no editor or system shortcut uses it.
   { id: 'dictate', scope: 'app', label: 'Dictate', keys: 'Mod+Shift+KeyD' }, // gitleaks:allow (a key combo, not a secret)
@@ -144,6 +146,7 @@ const KEY_LABELS: Record<string, string> = {
   Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`',
   BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Enter: '↵', Space: 'Space', Backspace: '⌫',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc', Tab: 'Tab',
+  Arrows: '←↑↓→', // any arrow key, in the shortcut sheet
 };
 
 function keyLabel(code: string): string {

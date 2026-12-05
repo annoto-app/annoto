@@ -1,7 +1,8 @@
 # Keyboard shortcuts
 
 ⌘ is Ctrl on Windows and Linux, and ⌥ is Alt. Change most shortcuts in Settings › Keyboard;
-**Reset all shortcuts** puts them back.
+**Reset all shortcuts** puts them back. ⌘/ shows them all in Annoto, with the keys you chose: type
+to find one, Esc closes.
 
 ## Anywhere in Annoto
 
@@ -13,6 +14,8 @@
 | ⌘W | Close the tab | yes |
 | ⌘[ | Go back in the tab (or the mouse's back button) | yes |
 | ⌘] | Go forward in the tab (or the mouse's forward button) | yes |
+| ⌘L | Copy a link to the open object | yes |
+| ⌘/ | Show every shortcut | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ⌘↵ in search | Open the result in a new tab | no |
 
