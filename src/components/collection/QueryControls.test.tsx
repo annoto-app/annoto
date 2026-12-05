@@ -52,7 +52,7 @@ describe('SortBody', () => {
     render(<SortBody reg={REG} sort={[{ prop: 'status', dir: 'asc' }]} onSort={onSort} />);
     fireEvent.click(screen.getByLabelText(/direction/i));
     expect(onSort).toHaveBeenCalledWith([{ prop: 'status', dir: 'desc' }]);
-    fireEvent.click(screen.getByTitle(/remove sort/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove sort' }));
     expect(onSort).toHaveBeenCalledWith([]);
   });
 });

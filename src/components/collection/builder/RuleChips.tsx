@@ -1,5 +1,9 @@
 import React from "react";
-import { X } from "lucide-react";
+import { X } from "../../../lib/icons/ui";
+import { Checkbox } from "../../ui/Checkbox";
+import { IconButton } from "../../ui/IconButton";
+import { Input } from "../../ui/Input";
+import { Select } from "../../ui/Select";
 import { opsForKind, opNeedsValue, opLabel } from "../../../lib/collections/ops";
 import { defaultValue } from "../../../lib/collections/registry";
 import { SELF, SELF_TITLE, isSelfValue } from "../../../lib/collections/selfFilter";
@@ -59,9 +63,9 @@ function defForProp(rule: Rule, prop: string, reg: Record<string, PropMeta>): Ru
 }
 
 /**
- * One filter condition rendered as native selects + inputs (kit `.q-rule`).
- * No nested popovers — the prop/operator/value controls are native `<select>`s
- * and inputs so the row works inside the Filter popover without clipping.
+ * One filter condition: property, operator and value on one 28px line (kit `.q-rule`).
+ * No nested popovers: the controls are the Select (a native `<select>`) and Input
+ * primitives, so the row works inside the Filter popover without clipping.
  */
 export function RuleChips({ rule, entity: _entity, reg, selfEnabled, onChange, onRemove }: RuleChipsProps): React.ReactElement {
   const meta = reg[rule.prop];
@@ -72,15 +76,13 @@ export function RuleChips({ rule, entity: _entity, reg, selfEnabled, onChange, o
   if (!meta) {
     return (
       <div className="q-rule">
-        <select className="q-select" aria-label="Property" value="" onChange={(e) => setProp(e.target.value)}>
+        <Select size="sm" aria-label="Property" value="" onChange={(e) => setProp(e.target.value)}>
           <option value="" disabled>Select a property…</option>
           {Object.keys(reg).map((k) => (
             <option key={k} value={k}>{reg[k].label}</option>
           ))}
-        </select>
-        <button className="qb-rule__x" aria-label="Remove condition" type="button" onClick={onRemove}>
-          <X size={12} />
-        </button>
+        </Select>
+        <IconButton size="sm" label="Remove condition" onClick={onRemove}><X /></IconButton>
       </div>
     );
   }
@@ -106,25 +108,23 @@ export function RuleChips({ rule, entity: _entity, reg, selfEnabled, onChange, o
         return (
           <div className="q-vals">
             {options.map((o) => (
-              <label key={o} className="q-val">
-                <input
-                  type="checkbox"
-                  checked={arr.includes(o)}
-                  onChange={() => setVal(arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}
-                />
-                {meta.optionLabels?.[o] ?? o}
-              </label>
+              <Checkbox
+                key={o}
+                checked={arr.includes(o)}
+                onChange={() => setVal(arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}
+                label={meta.optionLabels?.[o] ?? o}
+              />
             ))}
           </div>
         );
       }
       return (
-        <select className="q-select" aria-label="Value" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)}>
+        <Select size="sm" aria-label="Value" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)}>
           {options.length === 0 && <option value="">(no options)</option>}
           {options.map((o) => (
             <option key={o} value={o}>{meta.optionLabels?.[o] ?? o}</option>
           ))}
-        </select>
+        </Select>
       );
     }
 
@@ -134,21 +134,21 @@ export function RuleChips({ rule, entity: _entity, reg, selfEnabled, onChange, o
         const arr = (rule.value as [number, number]) ?? [0, 100];
         return (
           <span className="q-nums">
-            <input className="q-in q-in--num" aria-label="Min" type="number" value={arr[0]} onChange={(e) => setVal([Number(e.target.value), arr[1]])} />
-            <span>–</span>
-            <input className="q-in q-in--num" aria-label="Max" type="number" value={arr[1]} onChange={(e) => setVal([arr[0], Number(e.target.value)])} />
+            <Input size="sm" aria-label="Min" type="number" value={arr[0]} onChange={(e) => setVal([Number(e.target.value), arr[1]])} />
+            <span aria-hidden="true">–</span>
+            <Input size="sm" aria-label="Max" type="number" value={arr[1]} onChange={(e) => setVal([arr[0], Number(e.target.value)])} />
           </span>
         );
       }
       return (
-        <input className="q-in q-in--num" aria-label="Value" type="number" value={(rule.value as number) ?? 0} onChange={(e) => setVal(Number(e.target.value))} />
+        <span className="q-nums"><Input size="sm" aria-label="Value" type="number" value={(rule.value as number) ?? 0} onChange={(e) => setVal(Number(e.target.value))} /></span>
       );
     }
 
     // date
     if (meta.kind === "date") {
       return (
-        <input className="q-in" aria-label="Value" type="date" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)} />
+        <Input size="sm" aria-label="Value" type="date" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)} />
       );
     }
 
@@ -157,57 +157,52 @@ export function RuleChips({ rule, entity: _entity, reg, selfEnabled, onChange, o
       const options = meta.options;
       if (options && options.length) {
         return (
-          <select className="q-select" aria-label="Value" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)}>
+          <Select size="sm" aria-label="Value" value={(rule.value as string) ?? ""} onChange={(e) => setVal(e.target.value)}>
             {options.map((o) => (
               <option key={o} value={o}>{o}</option>
             ))}
-          </select>
+          </Select>
         );
       }
       return (
-        <input className="q-in" aria-label="Value" type="text" value={(rule.value as string) ?? ""} placeholder="value…" onChange={(e) => setVal(e.target.value)} />
+        <Input size="sm" aria-label="Value" type="text" value={(rule.value as string) ?? ""} placeholder="Value…" onChange={(e) => setVal(e.target.value)} />
       );
     }
 
     // text (default)
     return (
-      <input className="q-in" aria-label="Value" type="text" value={(rule.value as string) ?? ""} placeholder="text…" onChange={(e) => setVal(e.target.value)} />
+      <Input size="sm" aria-label="Value" type="text" value={(rule.value as string) ?? ""} placeholder="Text…" onChange={(e) => setVal(e.target.value)} />
     );
   };
 
   return (
     <div className="q-rule">
-      <select className="q-select" aria-label="Property" value={rule.prop} onChange={(e) => setProp(e.target.value)}>
+      <Select size="sm" aria-label="Property" value={rule.prop} onChange={(e) => setProp(e.target.value)}>
         {Object.keys(reg).map((k) => (
           <option key={k} value={k}>{reg[k].label}</option>
         ))}
-      </select>
+      </Select>
 
-      <select className="q-select" aria-label="Operator" value={rule.cmp} onChange={(e) => setCmp(e.target.value as Rule["cmp"])}>
+      <Select size="sm" aria-label="Operator" value={rule.cmp} onChange={(e) => setCmp(e.target.value as Rule["cmp"])}>
         {ops.map((o) => (
           <option key={o.op} value={o.op}>{opLabel(o.op)}</option>
         ))}
-      </select>
+      </Select>
 
       {needsValue && (
         <>
           {selfVal && (
-            <label className="q-val">
-              <input
-                type="checkbox"
-                checked={isSelf}
-                onChange={(e) => setVal(e.target.checked ? selfVal : defaultValue(meta, rule.cmp))}
-              />
-              {selfVal === SELF_TITLE ? "Its title" : "This object"}
-            </label>
+            <Checkbox
+              checked={isSelf}
+              onChange={(e) => setVal(e.target.checked ? selfVal : defaultValue(meta, rule.cmp))}
+              label={selfVal === SELF_TITLE ? "Its title" : "This object"}
+            />
           )}
           {valueControl()}
         </>
       )}
 
-      <button className="qb-rule__x" aria-label="Remove condition" type="button" onClick={onRemove}>
-        <X size={12} />
-      </button>
+      <IconButton size="sm" className="q-rule__x" label="Remove condition" onClick={onRemove}><X /></IconButton>
     </div>
   );
 }

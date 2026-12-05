@@ -104,6 +104,8 @@ Headings are bold with tight tracking.
   `--popover-offset` from what opened them and are at least `--popover-min-width` wide. A menu opened with
   a click joins the entrance rule there (it grows from the corner nearest its trigger, `--dur-fast`); one
   opened by typing, on hover or from the keyboard appears at once, and every menu leaves at once.
+- **One of a list:** `Select` (a native `<select>` drawn like `Input`: `--control-sm|md`, the same edge and
+  halo, a design-system chevron). Never a bare `<select>` with its own class.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

@@ -89,7 +89,7 @@ describe('FilterBuilder', () => {
     expect(result).not.toBe(filter);
   });
 
-  it('renders the GroupNode match connector buttons (AND/OR)', () => {
+  it("renders the group's match choice: All (AND) or Any (OR)", () => {
     render(
       <FilterBuilder
         source={source}
@@ -99,7 +99,7 @@ describe('FilterBuilder', () => {
         onFilter={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /^and$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^or$/i })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Any' })).toBeInTheDocument();
   });
 });

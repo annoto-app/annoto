@@ -1,5 +1,7 @@
 import React from 'react';
 import type { SourceDef } from '../../../lib/collections/types';
+import { Checkbox } from '../../ui/Checkbox';
+import { Select } from '../../ui/Select';
 
 export interface ScopeBarProps {
   source: SourceDef;
@@ -8,8 +10,8 @@ export interface ScopeBarProps {
 }
 
 /**
- * Source picker (kit `.q-scope`): a native select for the entity + a checkbox
- * list for object types. Native controls so it works inside the Filter popover
+ * Source picker (kit `.q-scope`): a Select for the entity + a checkbox list for
+ * object types. Native controls underneath, so it works inside the Filter popover
  * without nested popovers / clipping.
  */
 export function ScopeBar({ source, types, onChange }: ScopeBarProps): React.ReactElement {
@@ -33,28 +35,22 @@ export function ScopeBar({ source, types, onChange }: ScopeBarProps): React.Reac
   return (
     <div className="q-scope">
       <span className="q-scope__k">From</span>
-      <select
-        className="q-select"
+      <Select
+        size="sm"
         aria-label="Source"
         value={source.entity}
         onChange={(e) => handleEntityChange(e.target.value as 'object' | 'block')}
       >
         <option value="object">Objects</option>
         <option value="block">Todo blocks</option>
-      </select>
+      </Select>
       {source.entity === 'object' && (
         <div className="q-types" role="group" aria-label="Types">
-          <label className="q-val">
-            <input type="checkbox" checked={typeIds === 'any'} onChange={handleAllTypes} />
-            All types
-          </label>
+          <Checkbox checked={typeIds === 'any'} onChange={handleAllTypes} label="All types" />
           {types.map((t) => {
             const arr = Array.isArray(typeIds) ? typeIds : [];
             return (
-              <label key={t.id} className="q-val">
-                <input type="checkbox" checked={arr.includes(t.id)} onChange={() => handleTypeToggle(t.id)} />
-                {t.name}
-              </label>
+              <Checkbox key={t.id} checked={arr.includes(t.id)} onChange={() => handleTypeToggle(t.id)} label={t.name} />
             );
           })}
         </div>
