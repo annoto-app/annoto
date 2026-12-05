@@ -15,6 +15,10 @@ the phone run the version your server serves, so update the server image too
 
 ### Added
 
+- **Ask your notes** (desktop app): type a question in ⌘K, such as "Who owns the offsite budget?",
+  and press ↵. The writing model answers on this computer from the notes that hold the question's
+  words, in the question's language, and lists the notes the answer comes from; ↵ opens one.
+  Nothing leaves the computer. When no note holds the words, or the notes don't say, it says so.
 - **Rewrite** (desktop app): select text and press ⌘J (Ctrl+J on Windows and Linux), or click
   **Rewrite** in the selection's bar. Pick Fix spelling and grammar, Make it shorter, Make it
   clearer, Translate into English, Turn into a list or Turn into to-dos, or type what you want. The

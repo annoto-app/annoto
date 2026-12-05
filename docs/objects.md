@@ -240,6 +240,7 @@ When the Inbox is empty, it says "Inbox zero".
 ⌘K (Ctrl+K on Windows and Linux) searches the titles and the text of all your notes. With nothing
 typed it shows your recent objects. From the same box you can create an object, capture the
 text to today's note or to the Inbox, or open **Keyboard shortcuts**, the list of every shortcut.
+In the desktop app, a question typed there can be asked of your notes: see [Ask your notes](ask.md).
 
 ⌘F (Ctrl+F) finds text in the open note, a daily note too. Every match is highlighted, with how
 many there are; Enter and ⇧Enter go to the next and the previous one, and Esc puts the cursor on

@@ -603,6 +603,12 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-palette__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-palette__back:hover { background: var(--surface-hover); }
 .app-palette__back:hover svg { color: var(--text-primary); }
+.app-palette__answer { margin: 0; padding: 16px 20px 4px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; font: var(--type-ui); line-height: var(--leading-relaxed); color: var(--text-primary); }
+.app-palette__answer--quiet { color: var(--text-tertiary); padding-bottom: 14px; }
+.app-palette__answer--error { color: var(--status-danger); padding-bottom: 14px; }
+.app-palette__dots { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: palette-think 1.2s var(--ease-standard) infinite; }
+@keyframes palette-think { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .app-palette__dots { animation: none; } }
 
 /* Shortcut sheet (⌘/): the palette's card, the groups in two columns when there is room. No entrance, as the palette. */
 .shortcut-sheet { width: 880px; max-width: calc(100vw - 32px); max-height: 76vh; display: flex; flex-direction: column; background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl); overflow: hidden; }
