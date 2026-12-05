@@ -88,6 +88,9 @@ Headings are bold with tight tracking.
 - **Key hints:** `Kbd` (`size="sm"` in hint rows and toasts). Never a local `<kbd>` with its own class.
 - **Tooltips:** `data-tooltip="Label"` (plus `data-tooltip-kbd="⌘L"`) on any element; `IconButton` sets it
   from `label` and `shortcut`. Never a `title` attribute for a hint: WebKit shows it late and plain.
+- **Empty places:** `EmptyState` (icon, one line without a period, an optional one-sentence hint and
+  action). `size="page"` centres it in a whole view, the default sits in a list or a tab, `framed`
+  marks a place still to fill (an empty media block). Never a bare grey sentence of its own.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

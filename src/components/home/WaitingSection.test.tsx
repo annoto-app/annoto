@@ -240,7 +240,8 @@ describe('WaitingSection', () => {
       expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you')).toBeInTheDocument();
       expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Not now']);
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you.')).toHaveClass('home-quiet');
+      expect(document.querySelector('[data-home-setup]')).toBeNull();
+      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you').closest('.an-empty')).not.toHaveClass('an-empty--framed');
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
@@ -255,17 +256,17 @@ describe('WaitingSection', () => {
 
   describe('empty states', () => {
 
-    it('"Not now" turns the card into one quiet line, remembered on this device; its link still connects', async () => {
+    it('"Not now" turns the card into one quiet line, remembered on this device; its button still connects', async () => {
       const { feed } = await setup();
       const first = show(feed);
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-      expect(screen.queryByText('Connect an AI to see who is waiting on you')).toBeNull();
-      expect(document.querySelector('.home-quiet')).toHaveTextContent('Connect an AI to see who is waiting on you.');
+      expect(document.querySelector('[data-home-setup]')).toBeNull();
+      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Connect an AI to see who is waiting on you');
       fireEvent.click(screen.getByRole('button', { name: 'Connect an AI' }));
       expect(first.onConnect).toHaveBeenCalledTimes(1);
       cleanup();
       show(feed);
-      expect(document.querySelector('.home-quiet')).toHaveTextContent('Connect an AI to see who is waiting on you.');
+      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Connect an AI to see who is waiting on you');
       expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
     });
 
@@ -279,7 +280,7 @@ describe('WaitingSection', () => {
       expect(screen.getByText(/ready to ask claude code/i)).toBeInTheDocument();
     });
 
-    it('"Not now" from the keyboard leaves focus on the quiet line\'s link', async () => {
+    it('"Not now" from the keyboard leaves focus on the quiet line\'s button', async () => {
       const { feed } = await setup();
       show(feed);
       const notNow = screen.getByRole('button', { name: 'Not now' });
@@ -318,7 +319,7 @@ describe('WaitingSection', () => {
     it('synced and nobody waiting', async () => {
       const { feed } = await setup([]);
       show(feed);
-      expect(screen.getByText('Nobody is waiting on you.')).toBeInTheDocument();
+      expect(screen.getByText('Nobody is waiting on you')).toBeInTheDocument();
     });
 
     it('first run in progress: only the status line', async () => {

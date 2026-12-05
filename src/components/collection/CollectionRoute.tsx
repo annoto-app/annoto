@@ -1,6 +1,8 @@
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { ViewShell } from '../shell/ViewShell';
 import { CollectionDefView } from './CollectionDefView';
+import { EmptyState } from '../ui/EmptyState';
+import { SearchX } from 'lucide-react';
 
 interface CollectionRouteProps {
   /** Collection-def id to render (e.g. 'inbox', 'tasks', 'q:<queryId>'). */
@@ -13,7 +15,7 @@ export function CollectionRoute({ defId }: CollectionRouteProps): React.ReactEle
   if (!def) {
     return (
       <ViewShell label="Collection" title="Not found">
-        <p className="app-empty">Collection not found.</p>
+        <EmptyState size="page" icon={<SearchX />} title="Collection not found" hint="It may have been deleted." />
       </ViewShell>
     );
   }

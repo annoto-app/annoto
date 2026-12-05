@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
-import { DueBadge } from './SurfaceBits';
+import { DueBadge, SurfaceEmpty } from './SurfaceBits';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row, ViewDef } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
@@ -23,7 +23,7 @@ function cardMeta(row: Row, view: ViewDef, lookups: RowLookups): { label: string
 
 export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps): ReactElement {
   if (rows.length === 0) {
-    return <p className="muted">No items to display.</p>;
+    return <SurfaceEmpty />;
   }
 
   return (

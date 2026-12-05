@@ -4,6 +4,7 @@ import { useNav } from '../../stores/NavContext';
 import { useViewData } from '../../stores/useViewData';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { MoreMenu } from '../ui/MoreMenu';
 import { asTypeColor } from '../../lib/typeColor';
 import { Merge, Pencil } from 'lucide-react';
@@ -194,7 +195,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
           </div>
         )}
         {tagObjects.length === 0 ? (
-          <p className="muted">No objects with this tag.</p>
+          <EmptyState size="page" icon={<Hash />} title="No objects with this tag" hint="Add it to a note from the tag bar under its title." />
         ) : (
           // Same rows as a collection's List view: type icon, title, due, type chip.
           <ListSurface

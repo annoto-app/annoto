@@ -3,6 +3,8 @@ import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { Input } from '../ui/Input';
+import { EmptyState } from '../ui/EmptyState';
+import { Search } from '../../lib/icons/ui';
 import { DueBadge } from '../ui/DueBadge';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
@@ -77,7 +79,7 @@ export function ObjectEmbedNodeView({ node, updateAttributes }: NodeViewProps): 
             </ul>
           )}
           {filtered.length === 0 && query && (
-            <p className="app-palette__empty">No objects found.</p>
+            <EmptyState className="app-palette__empty" role="status" icon={<Search />} title={`No objects match “${query}”`} />
           )}
         </div>
       </NodeViewWrapper>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 import { Trash2 } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
@@ -83,11 +84,7 @@ export function TrashView() {
           </p>
         )}
         {count === 0 ? (
-          <div className="zero">
-            <span className="zero__ic"><Trash2 size={20} aria-hidden="true" /></span>
-            <div className="zero__t">Trash is empty</div>
-            <div className="zero__s">What you delete stays here for {TRASH_DAYS} days.</div>
-          </div>
+          <EmptyState size="page" icon={<Trash2 />} title="Trash is empty" hint={`What you delete stays here for ${TRASH_DAYS} days.`} />
         ) : (
           <>
             <p className="trash__hint">Deleted objects stay here for {TRASH_DAYS} days, then go for good.</p>

@@ -149,12 +149,12 @@ describe('ProjectsSection', () => {
   describe('nothing in motion', () => {
     it('without a Project type, one click adds it with the Area label that groups Work and Personal', async () => {
       const { ws } = await show([], vi.fn(), false);
-      expect(document.querySelector('.home-quiet')).toHaveTextContent('Add a Project type to see the projects you are working on.');
+      expect(document.querySelector('.an-empty')).toHaveTextContent('No Project type yetAdd one to see the projects you are working on.');
       fireEvent.click(screen.getByRole('button', { name: 'Add a Project type' }));
       await screen.findByRole('button', { name: 'New project' });
       const type = ws.getState().objectTypes.find((t) => t.name === 'Project');
       expect(type?.properties.find((d) => d.name === 'Area')?.choices).toEqual(['Work', 'Personal']);
-      expect(document.querySelector('.home-quiet')).toHaveTextContent('No projects yet · New project');
+      expect(document.querySelector('.an-empty')).toHaveTextContent('No projects yetNew project');
     });
 
     it('with the type but no project yet, "New project" creates one and opens it', async () => {
@@ -170,7 +170,7 @@ describe('ProjectsSection', () => {
       const typeId = ws.getState().objectTypes.find((t) => t.name === 'Project')!.id;
       await ws.getState().createObjectTitled('Old garden', typeId);
       render(<NavProvider><WorkspaceProvider store={ws}><ProjectsSection rows={[]} openExternal={vi.fn()} /></WorkspaceProvider></NavProvider>);
-      expect(document.querySelector('.home-quiet')).toHaveTextContent('No project moved in the last 14 days.');
+      expect(document.querySelector('.an-empty')).toHaveTextContent('No project moved in the last 14 days');
       expect(screen.queryByRole('button')).toBeNull();
     });
 

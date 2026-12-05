@@ -122,7 +122,7 @@ describe('QueryEmbedNodeView', () => {
     expect(await screen.findByRole('button', { name: 'Target' })).toBeInTheDocument();
   });
 
-  it('shows "Collection not found." when the ref is dangling', async () => {
+  it('shows "Collection not found" when the ref is dangling', async () => {
     const { store } = await setup();
     render(
       <NavProvider>
@@ -133,7 +133,7 @@ describe('QueryEmbedNodeView', () => {
       </NavProvider>,
     );
     await act(async () => {});
-    expect(screen.getByText('Collection not found.')).toBeInTheDocument();
+    expect(screen.getByText('Collection not found')).toBeInTheDocument();
   });
 
   it('shows an error state (not "not found") when the async load fails, and Retry re-runs it', async () => {
@@ -153,7 +153,7 @@ describe('QueryEmbedNodeView', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/couldn.t load this collection/i);
-    expect(screen.queryByText('Collection not found.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Collection not found')).not.toBeInTheDocument();
 
     const callsBeforeRetry = failing.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

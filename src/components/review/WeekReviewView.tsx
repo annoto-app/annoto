@@ -7,6 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { EmptyState } from '../ui/EmptyState';
 import { useWeekReview, type WeekReview } from './useWeekReview';
 import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
 import { WeekRecap } from './WeekRecap';
@@ -22,6 +23,10 @@ const sentence = (r: WeekReview): string => weekSentence({
   done: r.tasks.done.length, overdue: r.tasks.overdue.length, meetings: r.meetings.length, people: r.people.length, created: r.notes.created.length,
 });
 
+/** Nothing dated, met or written: one empty state stands in for four empty sections. */
+const isQuiet = (r: WeekReview): boolean =>
+  !r.tasks.done.length && !r.tasks.overdue.length && !r.tasks.open.length && !r.meetings.length && !r.people.length && !r.notes.created.length && !r.notes.edited.length;
+
 /** The Weekly review (docs/weekly-review.md): a week's to-dos, meetings, people and notes, read back. */
 export function WeekReviewView({ target }: { target: { kind: 'week'; start: string } }): ReactElement {
   const { openTarget } = useNav();
@@ -32,6 +37,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   const today = todayIso();
   const thisWeek = weekStart(today);
   const { week, range } = weekTitle(start);
+  const quiet = isQuiet(review);
   const goWeek = (iso: string) => openTarget({ kind: 'week', start: weekStart(iso) });
   const open = { object: (id: string) => openTarget({ kind: 'object', objectId: id }), day: (iso: string) => openTarget({ kind: 'day', date: iso }) };
 
@@ -75,13 +81,20 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
       <div className="review">
         <header className="review-head">
           <h1 className="review-head__t">{week}<span> {range}</span></h1>
-          <p className="review-head__sum">{sentence(review)}</p>
-          <WeekRecap range={range} review={review} recap={recap} />
+          {quiet ? null : <p className="review-head__sum">{sentence(review)}</p>}
+          {quiet ? null : <WeekRecap range={range} review={review} recap={recap} />}
         </header>
-        <TasksSection review={review} today={today} open={open} />
-        <MeetingsSection review={review} open={open} />
-        <PeopleSection review={review} open={open} />
-        <NotesSection review={review} open={open} />
+        {quiet ? (
+          <EmptyState size="page" icon={<CalendarDays />} title="A quiet week" hint="Nothing was dated, met or written in it."
+            action={start === thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => goWeek(today)}>Go to this week</Button>} />
+        ) : (
+          <>
+            <TasksSection review={review} today={today} open={open} />
+            <MeetingsSection review={review} open={open} />
+            <PeopleSection review={review} open={open} />
+            <NotesSection review={review} open={open} />
+          </>
+        )}
       </div>
     </ViewShell>
   );

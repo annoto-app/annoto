@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import { TriCheckbox } from '../../ui/TriCheckbox';
+import { EmptyState } from '../../ui/EmptyState';
+import { Inbox } from '../../../lib/icons/ui';
 import type { Row } from '../../../lib/collections/types';
 import type { DisplayRow, SurfaceCtx } from './surfaceTypes';
 
@@ -21,3 +23,8 @@ export function SurfaceTitle({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: Su
 }
 
 export { DueBadge } from '../../ui/DueBadge';
+
+/** A collection view with no rows: the same empty state in every surface, embedded or not. */
+export function SurfaceEmpty(): ReactElement {
+  return <EmptyState icon={<Inbox />} title="Nothing here yet" hint="Objects that match this collection show here." />;
+}

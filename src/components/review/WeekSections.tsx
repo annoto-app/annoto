@@ -2,6 +2,9 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { TaskRow } from '../task-row/TaskRow';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
+import { EmptyState } from '../ui/EmptyState';
+import { CalendarDays, CheckSquare, FileText } from '../../lib/icons/ui';
+import { Users } from 'lucide-react';
 import { isoDayOf, shortDate } from '../../lib/date/day';
 import type { TaskItem } from '../../lib/tasks/types';
 import type { WeekReview } from './useWeekReview';
@@ -17,12 +20,12 @@ interface Open {
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const weekday = (iso: string): string => shortDate(iso).split(',')[0];
 
-/** A section: its title, its count, then its rows or one quiet line. */
-function Section({ id, title, count, empty, children }: { id: string; title: string; count: number; empty: string; children: ReactNode }): ReactElement {
+/** A section: its title, its count, then its rows or its empty state. */
+function Section({ id, title, count, icon, empty, children }: { id: string; title: string; count: number; icon: ReactNode; empty: string; children: ReactNode }): ReactElement {
   return (
     <section className="review-sec" aria-labelledby={id}>
       <h2 className="home-sec__title review-sec__h" id={id}>{title}{count > 0 && <span className="home-sec__count">{count}</span>}</h2>
-      {count === 0 ? <p className="review-quiet">{empty}</p> : children}
+      {count === 0 ? <EmptyState icon={icon} title={empty} /> : children}
     </section>
   );
 }
@@ -69,7 +72,7 @@ export function TasksSection({ review, today, open }: { review: WeekReview; toda
   const { done, overdue, open: still } = review.tasks;
   const times = new Map(done.map((d) => [d.task.taskId, d.times]));
   return (
-    <Section id="review-tasks" title="To-dos" count={done.length + overdue.length + still.length} empty="No to-dos dated this week.">
+    <Section id="review-tasks" title="To-dos" count={done.length + overdue.length + still.length} icon={<CheckSquare />} empty="No to-dos dated this week">
       <TaskGroup label="Done" tasks={done.map((d) => d.task)} today={today} open={open} times={times} />
       <TaskGroup label="Overdue" late tasks={overdue} today={today} open={open} />
       <TaskGroup label="Still open" tasks={still} today={today} open={open} />
@@ -79,7 +82,7 @@ export function TasksSection({ review, today, open }: { review: WeekReview; toda
 
 export function MeetingsSection({ review, open }: { review: WeekReview; open: Open }): ReactElement {
   return (
-    <Section id="review-meetings" title="Meetings" count={review.meetings.length} empty="No meetings this week.">
+    <Section id="review-meetings" title="Meetings" count={review.meetings.length} icon={<CalendarDays />} empty="No meetings this week">
       <ul className="review-list">
         <Capped items={review.meetings} render={(m) => {
           const summary = m.noteId ? review.summaries[m.noteId] : undefined;
@@ -103,7 +106,7 @@ export function MeetingsSection({ review, open }: { review: WeekReview; open: Op
 
 export function PeopleSection({ review, open }: { review: WeekReview; open: Open }): ReactElement {
   return (
-    <Section id="review-people" title="People met" count={review.people.length} empty="No one from your notes was in this week’s meetings.">
+    <Section id="review-people" title="People met" count={review.people.length} icon={<Users />} empty="No one from your notes was in this week’s meetings">
       <ul className="review-people">
         {review.people.map((p) => (
           <li key={p.personId} className="review-person">
@@ -119,7 +122,7 @@ export function PeopleSection({ review, open }: { review: WeekReview; open: Open
 export function NotesSection({ review, open }: { review: WeekReview; open: Open }): ReactElement {
   const { created, edited } = review.notes;
   return (
-    <Section id="review-notes" title="Notes" count={created.length + edited.length} empty="No notes made or edited this week.">
+    <Section id="review-notes" title="Notes" count={created.length + edited.length} icon={<FileText />} empty="No notes made or edited this week">
       {created.length > 0 && (
         <div className="day-railsec review-group" role="group" aria-label="New">
           <GroupHead label="New" n={created.length} />

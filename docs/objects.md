@@ -45,8 +45,10 @@ An object page has three tabs:
   heading of the same size or larger hides, and the same again shows it. Folds belong to this
   device: the note itself does not change, and Annoto remembers them for each note. Search, ⌘F and
   the outline still find words in a folded part; ⌘F and the outline open it at what they found.
-- **Properties**: the type's properties, to fill in.
-- **Backlinks**: the objects that link here, with how many.
+- **Properties**: the type's properties, to fill in. A type with none says so, with **Add
+  property**, which opens the type in Settings › Types.
+- **Backlinks**: the objects that link here, with how many. Until one does, it says "No backlinks
+  yet".
 
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.

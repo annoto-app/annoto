@@ -80,6 +80,8 @@ describe('WeekReviewView', () => {
     expect(within(group('Still open')).getByText('Order seeds')).toBeTruthy();
     expect(screen.queryByText('Last week')).toBeNull();
     expect(document.querySelector('.review-head__sum')?.textContent).toBe('1 to-do done, 1 overdue and 1 new note.');
+    // A section with nothing says so in its own empty state.
+    expect(within(screen.getByRole('region', { name: /Meetings/ })).getByText('No meetings this week')).toBeTruthy();
   });
 
   it('lists the meetings that have begun with their note’s summary, and who was there', async () => {
@@ -103,11 +105,11 @@ describe('WeekReviewView', () => {
     expect(within(screen.getByRole('region', { name: /People met/ })).getByText('Ines Park')).toBeTruthy();
   });
 
-  it('says so in one line where a section has nothing', async () => {
+  it('says a week with nothing in it is quiet, once, instead of four empty sections', async () => {
     await setup();
-    expect(screen.getByText('No to-dos dated this week.')).toBeTruthy();
-    expect(screen.getByText('No meetings this week.')).toBeTruthy();
-    expect(document.querySelector('.review-head__sum')?.textContent).toBe('A quiet week: nothing dated, met or written.');
+    expect(screen.getByText('A quiet week')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: /Meetings/ })).toBeNull();
+    expect(document.querySelector('.review-head__sum')).toBeNull();
   });
 
   it('steps a week with the buttons and ←/→, comes back with T, and leaves keys typed in a field alone', async () => {
