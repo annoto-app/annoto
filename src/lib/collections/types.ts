@@ -64,6 +64,8 @@ export type BlockRow = {
   due: string | null;
   /** Repeat rule as stored, when the todo repeats. */
   repeat?: string | null;
+  /** Time of day ('HH:MM'), when the todo has one. */
+  time?: string | null;
   parent: string;
   parentTypeId: string;
   tags: string[];

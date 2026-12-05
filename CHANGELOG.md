@@ -30,6 +30,10 @@ the phone run the version your server serves, so update the server image too
   adds the next one below, due on the next date, and keeps the done one; unchecking or ⌘Z takes it
   back. The pill and the task lists show a repeat mark. `!` in a to-do now replaces its date
   instead of adding a second one, and **Don't repeat** stops the rule.
+- **A time on a to-do's date**: type it after the date, such as `!tomorrow 9am` or
+  `!every Monday 9:30`; `!9:30` alone keeps the date. The pill and the task lists show it, a
+  repeating to-do's next one keeps it, and **No time** takes it off. Older versions keep it too,
+  and Markdown export and import carry it as `⏰ 09:00` before the date.
 - **Click a date pill to change it**: the `!` menu opens under the pill, with a field to type a
   date or a rule such as `every Monday`. Arrows and ↵ pick, Esc closes.
 - **Unlinked mentions**: under Linked references, the notes that name an object in plain text,

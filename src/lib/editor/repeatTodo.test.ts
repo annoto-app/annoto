@@ -6,7 +6,7 @@ import TaskItem from '@tiptap/extension-task-item';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { extractTodos, setTodoState } from './doc';
 import { mergeDoc } from '../sync/mergeDoc';
-import { pillAttrs, successorTaskId, todoPill } from './repeatTodo';
+import { pillAttrs, pillRule, pillTime, successorTaskId, todoPill, withRuleAttrs, withTimeAttrs, withoutRuleAttrs } from './repeatTodo';
 import type { RepeatRule } from '../tasks/repeat';
 
 const TODAY = '2026-12-05'; // a Saturday
@@ -145,5 +145,56 @@ describe('setTodoState on a repeating to-do', () => {
     expect(successorTaskId('a')).not.toBe(successorTaskId('b'));
     expect(successorTaskId(successorTaskId('a'))).not.toBe(successorTaskId('a'));
     expect(successorTaskId('a')).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+});
+
+describe('a to-do\'s time on its date pill', () => {
+  const timed = (time: string | null, rule: RepeatRule | null = MONDAYS): ProseMirrorJSON => docOf({
+    type: 'taskItem',
+    attrs: { id: 'a', state: 'open', checked: false },
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Standup' }, { type: 'dueDate', attrs: pillAttrs('2026-12-07', '', rule, time) }] }],
+  });
+
+  it('writes the time and a copy in the label, as RRULE parts after the rule', () => {
+    expect(pillAttrs('2026-12-07', 'Dec 7', MONDAYS, '09:30')).toEqual({
+      date: '2026-12-07', label: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: '09:30',
+    });
+    expect(pillAttrs('2026-12-07', 'Dec 7', null, '18:05').label).toBe('BYHOUR=18;BYMINUTE=5');
+    expect(pillAttrs('2026-12-07', 'Dec 7', null, null)).toEqual({ date: '2026-12-07', label: 'Dec 7', repeat: null, time: null });
+  });
+
+  it('reads the time and rule an older version kept only in the label', () => {
+    const attrs = { date: '2026-12-07', label: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30' };
+    expect(pillTime(attrs)).toBe('09:30');
+    expect(pillRule(attrs)).toEqual(MONDAYS);
+    expect(pillTime({ date: '2026-12-07', label: 'Tomorrow' })).toBeNull();
+    expect(pillTime({ date: '2026-12-07', label: 'BYHOUR=25;BYMINUTE=0' })).toBeNull();
+  });
+
+  it('survives an older version\'s editor, which drops the time attribute', () => {
+    const OldDueDate = Node.create({
+      name: 'dueDate', group: 'inline', inline: true, atom: true,
+      addAttributes: () => ({ date: { default: null }, label: { default: '' }, repeat: { default: null } }),
+    });
+    const oldSchema = getSchema([StarterKit, TaskList, TaskItem.extend({ addAttributes() {
+      return { ...this.parent?.(), id: { default: null }, state: { default: null } };
+    } }).configure({ nested: true }), OldDueDate]);
+    const saved = oldSchema.nodeFromJSON(timed('07:45')).toJSON() as ProseMirrorJSON;
+    expect(JSON.stringify(saved)).not.toContain('"time"');
+    expect(extractTodos(saved)[0]).toEqual(expect.objectContaining({ date: '2026-12-07', time: '07:45', repeat: 'FREQ=WEEKLY;BYDAY=MO' }));
+  });
+
+  it('stays through Don\'t repeat and a new rule; No time takes it off and keeps the rule', () => {
+    const attrs = pillAttrs('2026-12-07', '', MONDAYS, '09:30');
+    expect(pillTime(withoutRuleAttrs(attrs))).toBe('09:30');
+    expect(pillRule(withoutRuleAttrs(attrs))).toBeNull();
+    expect(pillTime(withRuleAttrs(attrs, { freq: 'daily', interval: 1 }))).toBe('09:30');
+    const untimed = withTimeAttrs(attrs, null);
+    expect([pillTime(untimed), pillRule(untimed), untimed.label]).toEqual([null, MONDAYS, 'FREQ=WEEKLY;BYDAY=MO']);
+  });
+
+  it('the next occurrence of a repeating to-do keeps its time', () => {
+    const next = items(setTodoState(timed('09:30'), 'a', 'done', TODAY))[1];
+    expect(extractTodos(docOf(next))[0]).toEqual(expect.objectContaining({ date: '2026-12-14', time: '09:30' }));
   });
 });

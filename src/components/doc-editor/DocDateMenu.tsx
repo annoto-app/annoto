@@ -3,6 +3,7 @@ import { CalendarDays } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import type { DateItem } from './DateSuggestion';
 import { shortDate } from '../../lib/date/day';
+import { formatTime } from '../../lib/tasks/time';
 
 export interface DocDateMenuProps {
   results: DateItem[];
@@ -16,8 +17,15 @@ export interface DocDateMenuProps {
 
 const isRepeat = (item: DateItem): boolean => Boolean(item.repeat || item.stop);
 
+/** The row's day, and its time when it has one: 'Mon, Dec 7 · 9:00 AM'. */
+function meta(item: DateItem): string {
+  if (item.stop || item.noTime) return `Keeps ${shortDate(item.date)}`;
+  return item.time ? `${shortDate(item.date)} · ${formatTime(item.time)}` : shortDate(item.date);
+}
+
 function Icon({ item }: { item: DateItem }): ReactElement {
   if (item.stop) return <DsIcon name="RepeatOff" />;
+  if (item.noTime) return <DsIcon name="Clock" />;
   return item.repeat ? <DsIcon name="Repeat" /> : <CalendarDays />;
 }
 
@@ -54,7 +62,7 @@ export function DocDateMenu({
         {results.map((item, i) => {
           const heading = i === 0 || isRepeat(item) !== isRepeat(results[i - 1]);
           return (
-            <Fragment key={`${item.date}-${item.label}-${item.repeat ?? ''}`}>
+            <Fragment key={`${item.date}-${item.label}-${item.repeat ?? ''}-${item.time ?? ''}`}>
               {heading ? (
                 <li role="presentation" aria-hidden="true" className="doc-wiki-menu__sec">
                   {isRepeat(item) ? 'Repeat' : 'Set date'}
@@ -73,7 +81,7 @@ export function DocDateMenu({
                 >
                   <span className="doc-wiki-menu__ic doc-date-menu__ic" aria-hidden="true"><Icon item={item} /></span>
                   <span className="doc-wiki-menu__t">{item.label}</span>
-                  <span className="doc-wiki-menu__ty">{item.stop ? `Keeps ${shortDate(item.date)}` : shortDate(item.date)}</span>
+                  <span className="doc-wiki-menu__ty">{meta(item)}</span>
                   {i === activeIndex ? <kbd className="doc-wiki-menu__kbd">↵</kbd> : null}
                 </button>
               </li>

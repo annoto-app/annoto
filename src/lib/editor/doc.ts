@@ -3,7 +3,7 @@ import { emptyDoc } from './content';
 import { newId } from '../db/ids';
 import type { TaskState } from '../tasks/types';
 import { asTaskState } from '../tasks/types';
-import { applyRepeat, pillRule, todoPill } from './repeatTodo';
+import { applyRepeat, pillRule, pillTime, todoPill } from './repeatTodo';
 import { formatRule } from '../tasks/repeat';
 
 type PMNode = ProseMirrorJSON;
@@ -57,6 +57,8 @@ export interface DocTodo {
   date: string | null;
   /** Its repeat rule as stored (RRULE subset, see lib/tasks/repeat); null when it does not repeat. */
   repeat: string | null;
+  /** Its time of day, 'HH:MM' (lib/tasks/time); null when its date has none. */
+  time: string | null;
 }
 
 /** Walk the doc for taskItem nodes (recurses into nested taskLists). */
@@ -76,6 +78,7 @@ export function extractTodos(doc: PMNode): DocTodo[] {
         // A malformed pill (missing date attr) must yield null, not the string "null".
         date: typeof d === 'string' && d.length > 0 ? d : null,
         repeat: rule ? formatRule(rule) : null,
+        time: typeof d === 'string' && d.length > 0 ? pillTime(pill?.attrs) : null,
       });
     }
   });

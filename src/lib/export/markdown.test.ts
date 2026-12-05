@@ -106,6 +106,8 @@ describe('docToMarkdown', () => {
     const rule = 'FREQ=MONTHLY;BYMONTHDAY=4';
     const repeating = { ...item, content: [p(t('Pay rent '), { type: 'dueDate', attrs: { date: '2026-12-04', label: rule, repeat: rule } })] };
     expect(md({ type: 'taskList', content: [repeating] })).toBe('- [ ] Pay rent 📅 2026-12-04 🔁 every month on the 4th');
+    const timed = { ...item, content: [p(t('Pay rent '), { type: 'dueDate', attrs: { date: '2026-12-04', label: '', time: '09:30' } })] };
+    expect(md({ type: 'taskList', content: [timed] })).toBe('- [ ] Pay rent ⏰ 09:30 📅 2026-12-04');
   });
 
   it('quotes every line of a blockquote', () => {

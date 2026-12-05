@@ -4,7 +4,7 @@ import { dueTone, formatDueLabel } from '../tasks/format';
 import { describeRule } from '../tasks/repeat';
 import { isoDayOf } from '../date/day';
 import { dsIconElement } from '../icons/dsIconDom';
-import { pillRule } from './repeatTodo';
+import { pillRule, pillTime } from './repeatTodo';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const REPEAT_ICON_PX = 11;
@@ -22,7 +22,7 @@ function paint(dom: HTMLElement, node: PMNode): void {
     return;
   }
   const today = isoDayOf(new Date());
-  const text = formatDueLabel(date, today);
+  const text = formatDueLabel(date, today, pillTime(node.attrs));
   dom.className = `due-pill due-pill--${dueTone(date, today)}${rule ? ' due-pill--repeat' : ''}`;
   if (rule) {
     const words = describeRule(rule);
@@ -57,6 +57,12 @@ export const DueDate = Node.create({
         parseHTML: (el) => el.getAttribute('data-repeat'),
         renderHTML: (a) => (a.repeat ? { 'data-repeat': a.repeat as string } : {}),
       },
+      // The time of day, 'HH:MM' (lib/tasks/time), or null. `label` holds a copy for older versions.
+      time: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-time'),
+        renderHTML: (a) => (a.time ? { 'data-time': a.time as string } : {}),
+      },
     };
   },
 
@@ -70,8 +76,10 @@ export const DueDate = Node.create({
       mergeAttributes(HTMLAttributes, { 'data-due-date': '', class: 'due-pill' }),
       // No `@` prefix: `@` now opens the object-link menu, so the glyph would
       // read as a link. The pill's own shape/colour already marks it as a date.
-      // A repeating pill's label is its rule's stored text: show the date instead.
-      String((pillRule(node.attrs) ? node.attrs.date : node.attrs.label) || node.attrs.date),
+      // A repeating or timed pill's label is its stored copy: show the date (and time) instead.
+      pillRule(node.attrs) || pillTime(node.attrs)
+        ? [node.attrs.date, pillTime(node.attrs)].filter(Boolean).join(' ')
+        : String(node.attrs.label || node.attrs.date),
     ];
   },
 

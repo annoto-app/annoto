@@ -60,7 +60,7 @@ export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps
                   <span className="app-gcard__k">{m.label}</span>{m.text}
                 </span>
               ))}
-              <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} />
+              <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
             </span>
           </Card>
         );

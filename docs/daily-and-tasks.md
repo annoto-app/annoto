@@ -54,6 +54,11 @@ Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, o
 one date: picking another with `!` replaces it. Click the pill to change it with the mouse: the same
 menu opens, with a field on top where you can type a date or a rule as after `!`.
 
+Add a time after the date: `!tomorrow 9am`, `!fri at 5pm`, `!Dec 3 14:30`. A time alone, such as
+`!9:30`, keeps the to-do's date. A bare number is not a time (`!Dec 3` is a date), so write `9am`,
+`9:30` or `at 9`. The pill and the task lists show the time after the day. Picking another date
+keeps the time; **No time** takes it off.
+
 ### Repeating to-dos
 
 In a to-do, the `!` menu also offers **Repeat**: every day, every weekday, every week or every
@@ -69,6 +74,8 @@ month. You can type the rule too:
 | `!every 2 weeks on Tuesday` | every other Tuesday |
 | `!every month on the 15th`, `!every 15th` | every month on the 15th |
 | `!every 3 months` | every 3 months, on the day of its date |
+
+A rule takes a time too: `!every Monday 9am`. Each next to-do keeps it.
 
 The pill shows a repeat mark; hover it to read the rule. When you check the to-do, the next one
 appears right below it, due on the next date, and the done one stays as a record. Done late, the

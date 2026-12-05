@@ -208,7 +208,7 @@ describe('repeat picks', () => {
     // Anchored on the to-do's Dec 10: the first Monday from then.
     insertDueDate(editor, rangeOf(editor, 'every mon'), suggestionItems('every mon', editor.state, TODAY).find((i) => i.repeat)!);
     const todos = extractTodos(editor.getJSON() as ProseMirrorJSON);
-    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO' }]);
+    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: null }]);
     const pills = JSON.stringify(editor.getJSON()).match(/"dueDate"/g) ?? [];
     expect(pills).toHaveLength(1);
     editor.destroy();
@@ -220,6 +220,42 @@ describe('repeat picks', () => {
     const json = editor.getJSON() as ProseMirrorJSON;
     expect(extractTodos(json)[0]).toMatchObject({ date: '2026-12-10', repeat: null });
     expect(JSON.stringify(json)).not.toContain('!');
+    editor.destroy();
+  });
+
+  it('a time typed after the date goes on every pick, repeats included', () => {
+    const editor = todoEditor('tomorrow 9am');
+    const items = suggestionItems('tomorrow 9am', editor.state, TODAY);
+    expect(items[0]).toEqual({ date: '2026-12-06', label: 'Tomorrow', time: '09:00' });
+    expect(suggestionItems('every monday 6:30pm', editor.state, TODAY).find((i) => i.repeat)).toEqual(
+      expect.objectContaining({ repeat: 'FREQ=WEEKLY;BYDAY=MO', time: '18:30' }),
+    );
+    insertDueDate(editor, rangeOf(editor, 'tomorrow 9am'), items[0]);
+    expect(extractTodos(editor.getJSON() as ProseMirrorJSON)[0]).toMatchObject({ date: '2026-12-06', time: '09:00' });
+    editor.destroy();
+  });
+
+  it('a time alone keeps the to-do\'s date; a new date without a time keeps its time', () => {
+    const editor = todoEditor('9:30', pillAttrs('2026-12-10', 'Dec 10', null));
+    const [first] = suggestionItems('9:30', editor.state, TODAY);
+    expect(first).toEqual({ date: '2026-12-10', label: 'Dec 10', time: '09:30' });
+    insertDueDate(editor, rangeOf(editor, '9:30'), first);
+    expect(extractTodos(editor.getJSON() as ProseMirrorJSON)[0]).toMatchObject({ date: '2026-12-10', time: '09:30' });
+    editor.destroy();
+
+    const timed = todoEditor('fri', pillAttrs('2026-12-10', '', null, '09:30'));
+    insertDueDate(timed, rangeOf(timed, 'fri'), suggestionItems('fri', timed.state, TODAY)[0]);
+    expect(extractTodos(timed.getJSON() as ProseMirrorJSON)[0]).toMatchObject({ date: '2026-12-11', time: '09:30' });
+    timed.destroy();
+  });
+
+  it('a to-do with a time offers No time, which keeps its date and rule', () => {
+    const editor = todoEditor('no t', pillAttrs('2026-12-10', '', { freq: 'daily', interval: 1 }, '09:30'));
+    const noTime = suggestionItems('no t', editor.state, TODAY).find((i) => i.noTime);
+    expect(noTime).toEqual({ date: '2026-12-10', label: 'No time', noTime: true });
+    insertDueDate(editor, rangeOf(editor, 'no t'), noTime!);
+    expect(extractTodos(editor.getJSON() as ProseMirrorJSON)[0]).toMatchObject({ date: '2026-12-10', time: null, repeat: 'FREQ=DAILY' });
+    expect(suggestionItems('', todoEditor('', pillAttrs('2026-12-10', '', null)).state, TODAY).some((i) => i.noTime)).toBe(false);
     editor.destroy();
   });
 });

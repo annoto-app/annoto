@@ -20,6 +20,8 @@ export interface TaskItem {
   date: string | null;
   /** A repeating to-do's rule as stored (lib/tasks/repeat); absent or null when it does not repeat. */
   repeat?: string | null;
+  /** Its time of day, 'HH:MM' (lib/tasks/time); absent or null when it has none. */
+  time?: string | null;
   kind: 'todo' | 'object';
   sourceTitle: string;
   sourceTypeId: string;

@@ -1,12 +1,13 @@
 import type { ProseMirrorJSON } from '../../../types/domain';
 import { parseRepeatText } from '../../tasks/repeat';
 import { pillAttrs } from '../repeatTodo';
+import { isTime } from '../../tasks/time';
 
 /*
  * Markdown text → editor nodes, for pasting (markdownPaste.ts) and for importing notes (lib/import). Covers what chat
  * answers, READMEs, Obsidian and Annoto's own export (lib/export/markdown.ts) write: headings, paragraphs, bullet,
  * numbered and task lists (nested, with paragraphs and code inside an item), quotes, fenced code, rules, tables; inline
- * bold, italic, strikethrough, highlight, underline, code, links, backslash escapes, 📅 due dates and 🔁 repeats. With a context it
+ * bold, italic, strikethrough, highlight, underline, code, links, backslash escapes, 📅 due dates, their ⏰ times and 🔁 repeats. With a context it
  * also reads [[wikilinks]], ![[embeds]], images, relative links to other notes and #tags. Anything else (HTML,
  * footnotes) stays as the text it was.
  * ponytail: a line-based subset, not CommonMark; reach for a real parser if notes need more.
@@ -52,6 +53,9 @@ const REPEAT_WORDS = String.raw`[^\n📅⏳🛫✅⏫🔼🔽🔺]*?[^\s📅⏳�
 const DEST = String.raw`(<[^>\n]*>|[^)\s]+)(?:\s+"[^"\n]*")?`;
 /** Text between two delimiters: no space just inside them (`** a **` is not bold), escapes kept for the inner pass. */
 const EDGED = String.raw`(?:\\.|[^\s\\])(?:(?:\\.|[^\\])*?(?:\\.|[^\s\\]))?`;
+/** Annoto's export writes a to-do's time right before its date: `⏰ 09:30 📅 2026-12-10`. */
+const TIME_BEFORE_DATE = /⏰[ \t]?(\d{2}:\d{2})[ \t]+$/u;
+
 const INLINE = new RegExp([
   String.raw`\\(\n|[!-\/:-@\[-\x60{-~])`, // 1 a backslash escape or a hard break
   String.raw`(\x60+)([^\x60]|[^\x60][\s\S]*?[^\x60])\2(?!\x60)`, // 2-3 code
@@ -105,7 +109,10 @@ export function parseInline(value: string, ctx: MarkdownReadContext = {}): Node[
   let last = 0;
   for (const m of value.matchAll(INLINE)) {
     const whole = m[0];
-    plain(value.slice(last, m.index));
+    const before = value.slice(last, m.index);
+    const timed = m[18] !== undefined || m[23] !== undefined ? TIME_BEFORE_DATE.exec(before) : null;
+    const time = timed && isTime(timed[1]) ? timed[1] : null;
+    plain(time && timed ? before.slice(0, timed.index) : before);
     last = m.index + whole.length;
     if (m[1] !== undefined) {
       if (m[1] === '\n') out.push({ type: 'hardBreak' });
@@ -144,7 +151,7 @@ export function parseInline(value: string, ctx: MarkdownReadContext = {}): Node[
       const words = m[19] ?? m[22];
       // Read from the date: `every week` repeats on its weekday.
       const rule = words ? parseRepeatText(words, date) : null;
-      out.push({ type: 'dueDate', attrs: rule ? pillAttrs(date, '', rule) : { date, label: '' } });
+      out.push({ type: 'dueDate', attrs: rule || time ? pillAttrs(date, '', rule, time) : { date, label: '' } });
       if (words && !rule) plain(` 🔁 ${words}`);
     } else if (m[20] !== undefined) {
       ctx.tag?.(m[20]);

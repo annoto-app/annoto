@@ -209,6 +209,17 @@ describe('MCP tools', () => {
       expect(await listed('done')).toEqual([['done', '2030-01-14', null]]);
       expect(await listed('not_done')).toEqual([['open', '2030-01-21', 'Every Monday']]);
     });
+    it('update_task keeps a todo\'s time on a new due day, and list_tasks says it', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Calls' });
+      await workspace.getState().replaceDoc(id, { type: 'doc', content: [{ type: 'taskList', content: [{
+        type: 'taskItem', attrs: { id: 'dentist', state: 'open', checked: false },
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Call the dentist ' }, { type: 'dueDate', attrs: { date: '2030-01-07', label: '', time: '09:30' } }] }],
+      }] }] });
+      await tool('update_task', { id: 'dentist', due: '2030-01-08' });
+      const mine = (await tool('list_tasks', {})).tasks.filter((t: { object_id: string }) => t.object_id === id);
+      expect(mine).toEqual([expect.objectContaining({ id: 'dentist', date: '2030-01-08', time: '09:30' })]);
+    });
 
     it('create_object builds numbered lists, trackers, link previews and embeds', async () => {
       const { tool, workspace } = await makeMcpDeps();

@@ -81,7 +81,7 @@ function BoardCard({
       {(src || d.due) && (
         <div className="app-bcard__foot">
           <span className="app-bcard__src">{src}</span>
-          <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} />
+          <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
         </div>
       )}
     </Card>

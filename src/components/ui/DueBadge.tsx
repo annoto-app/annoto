@@ -7,19 +7,21 @@ import { describeRule, parseRule } from '../../lib/tasks/repeat';
 const VARIANT: Record<DueTone, 'danger' | 'accent' | 'neutral'> = { overdue: 'danger', today: 'accent', upcoming: 'neutral' };
 const REPEAT_ICON_PX = 11;
 
-/** A task's due day with one look everywhere: red when late, accent today, quiet later —
+/** A task's due day (and time) with one look everywhere: red when late, accent today, quiet later —
  *  and always quiet once the task is done (a finished task is never late). A repeating
  *  task's day wears the repeat glyph and says its rule. */
-export function DueBadge({ due, today, done = false, repeat = null }: {
+export function DueBadge({ due, today, done = false, repeat = null, time = null }: {
   due: string | null;
   today: string;
   done?: boolean;
   /** The task's repeat rule as stored (lib/tasks/repeat). */
   repeat?: string | null;
+  /** The task's time of day ('HH:MM'), shown after the day. */
+  time?: string | null;
 }): ReactElement | null {
   if (!due) return null;
   const rule = parseRule(repeat);
-  const label = formatDueLabel(due, today);
+  const label = formatDueLabel(due, today, time);
   const words = rule ? describeRule(rule) : null;
   return (
     <Badge variant={done ? 'neutral' : VARIANT[dueTone(due, today)]} pill title={words ?? undefined}>

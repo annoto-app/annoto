@@ -53,6 +53,23 @@ describe('DueDate pill', () => {
     editor.destroy();
   });
 
+  it('says its time after the day, also from the label copy an older version kept', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 10, 9));
+    const editor = new Editor({
+      extensions: [StarterKit, DueDate],
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [
+        { type: 'dueDate', attrs: { date: '2026-06-10', label: 'BYHOUR=21;BYMINUTE=5', time: '21:05' } },
+        { type: 'dueDate', attrs: { date: '2026-06-12', label: 'BYHOUR=7;BYMINUTE=30' } },
+      ] }] },
+    });
+    const [today, later] = editor.view.dom.querySelectorAll<HTMLElement>('[data-due-date]');
+    expect(today.textContent).toMatch(/^Today (9|21).05/);
+    expect(later.textContent).toMatch(/^Jun 12 0?7.30/);
+    expect(editor.getHTML()).toContain('data-time="21:05"');
+    editor.destroy();
+  });
+
   it('a plain pill has no glyph', () => {
     expect(pillFor('2026-06-12', 'Friday').querySelector('svg')).toBeNull();
   });

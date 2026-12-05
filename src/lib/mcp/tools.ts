@@ -6,7 +6,7 @@ import { sortFeed } from '../feed/sort';
 import { noteTitled, todoBlock } from '../feed/todo';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoState } from '../editor/doc';
-import { pillAttrs, pillRule, todoPill } from '../editor/repeatTodo';
+import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
 import { describeRule, parseRule } from '../tasks/repeat';
 import { formatDueLabel } from '../tasks/format';
 import { TASK_STATES } from '../tasks/types';
@@ -118,14 +118,14 @@ function describeStoredRule(raw: string | null | undefined): string | null {
   return rule ? describeRule(rule) : null;
 }
 
-/** The todo's due pill set to `date` (a repeating one keeps its rule), or removed when null. Other todos untouched. */
+/** The todo's due pill set to `date` (it keeps its rule and time), or removed when null. Other todos untouched. */
 function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, today: string): ProseMirrorJSON {
   const map = (n: ProseMirrorJSON): ProseMirrorJSON => {
     if (n.type === 'taskItem' && n.attrs?.id === taskId) {
       const [first, ...rest] = n.content ?? [];
       const kept = (first?.content ?? []).filter((c) => c.type !== 'dueDate');
-      const rule = pillRule(todoPill(n)?.attrs);
-      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), rule) }] : [];
+      const old = todoPill(n)?.attrs;
+      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), pillRule(old), pillTime(old)) }] : [];
       return { ...n, content: [{ ...(first ?? { type: 'paragraph' }), content: [...kept, ...pill] }, ...rest] };
     }
     return n.content ? { ...n, content: n.content.map(map) } : n;
@@ -250,7 +250,7 @@ export const TOOLS: ToolDef[] = [
       return {
         tasks: deps.workspace.getState().tasks
           .filter((t) => matches(t.state) && (!before || (t.date !== null && t.date < before)))
-          .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, repeat: describeStoredRule(t.repeat), source_title: t.sourceTitle, object_id: t.objectId })),
+          .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, time: t.time ?? null, repeat: describeStoredRule(t.repeat), source_title: t.sourceTitle, object_id: t.objectId })),
       };
     },
   },
