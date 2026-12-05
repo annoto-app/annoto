@@ -46,13 +46,18 @@ function calendarIcs(): string {
   ].join('\r\n');
 }
 
+const params = new URLSearchParams(location.search);
+let seeded = false;
+
 const CALENDARS = [{ id: 'cal-work', name: 'Work', color: 'blue', host: 'calendar.example.com', address: null }];
 
 function answer(cmd: string, args: Args): unknown {
   switch (cmd) {
     case 'plugin:sql|load': return args?.db;
     case 'plugin:sql|execute': return sql('execute', args);
-    case 'plugin:sql|select': return sql('select', args);
+    // ?preview&newerdata: once seeded, the database reads as written by a newer Annoto (the refusal screen).
+    case 'plugin:sql|select':
+      return seeded && params.has('newerdata') && args?.query === 'PRAGMA user_version' ? [{ user_version: 999 }] : sql('select', args);
     case 'calendars_list': return CALENDARS;
     case 'calendar_fetch': return calendarIcs();
     case 'ai_settings_get': case 'ai_regenerate_tokens':
@@ -90,4 +95,5 @@ export async function installAppPreview(): Promise<void> {
   (globalThis as { isTauri?: boolean }).isTauri = true;
   // `?preview&fresh` on a just-started dev server: a first-run workspace (no synthetic seed).
   if (!new URLSearchParams(location.search).has('fresh')) await seedPreview();
+  seeded = true;
 }

@@ -11,6 +11,9 @@ so there. To upgrade on your own schedule, pin a version in `.env` (`ANNOTO_VERS
 
 The browser app is the one the server serves, so upgrade the server with the desktop apps. A device on an
 older version than the vault needs stops syncing and asks to be updated ([Versions](../sync.md#versions)).
+After going back to an older server image, a browser whose notes the newer version saved in a way the
+older one can't handle says "This data was saved by a newer Annoto" and opens nothing until you upgrade the
+server again.
 
 ## Upgrade
 

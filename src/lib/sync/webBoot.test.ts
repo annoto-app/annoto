@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTestClient } from '../db/testClient';
 import { runMigrations } from '../db/migrations';
+import { DATA_FORMAT, NewerDataError } from '../db/dataFormat';
 import { createRepos } from '../db/index';
 import type { SqlClient } from '../db/SqlClient';
 import {
@@ -359,6 +360,33 @@ describe('web boot', () => {
     const start = await startWeb(web.deps);
     expect(start.kind).toBe('unlock');
     expect(await tables(web.file())).toBe(0);
+  });
+
+  it('a database a newer Annoto wrote in this browser is refused, with its keys, untouched', async () => {
+    const transport = createMemoryTransport();
+    await macWithVault(transport);
+    const { web, vault } = await joined(transport);
+    await vault.db.execute(`PRAGMA user_version = ${DATA_FORMAT + 1}`); // the server served a newer Annoto, then this one
+    await vault.db.execute(`INSERT INTO sync_meta(key, value) VALUES ('locking', '1')`); // what a start without the check deletes
+    web.openDatabase.mockClear();
+
+    await expect(startWeb(web.deps)).rejects.toBeInstanceOf(NewerDataError);
+
+    expect(web.openDatabase).toHaveBeenCalledTimes(1);
+    expect(web.handles.at(-1)!.wipe).not.toHaveBeenCalled();
+    expect(await titles(web.file())).toContain('Quarterly plan');
+    expect((await web.file().select<{ value: string }>("SELECT value FROM sync_meta WHERE key = 'locking'"))[0]?.value).toBe('1');
+  });
+
+  it('a newer database without keys is refused before the unlock screen, which would open it without migrations', async () => {
+    const transport = createMemoryTransport();
+    await macWithVault(transport);
+    const { web, vault } = await joined(transport);
+    await vault.db.execute(`PRAGMA user_version = ${DATA_FORMAT + 1}`);
+    await web.keyStore.clear();
+
+    await expect(startWeb(web.deps)).rejects.toBeInstanceOf(NewerDataError);
+    expect(await titles(web.file())).toContain('Quarterly plan');
   });
 
   it('no keys but a database left by an interrupted Lock: wipes it before the unlock screen', async () => {

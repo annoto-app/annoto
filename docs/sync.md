@@ -44,6 +44,12 @@ newer Annoto**, with the block's words. The block stays in the note exactly as i
 edit the rest of the note, and syncs back unchanged. The same goes for formatting and settings the device
 does not know, and for a template a newer Annoto wrote when you insert it from the `/` menu.
 
+Going back to an older Annoto on the same computer or browser is safe, as long as the older one is newer than
+0.2.2. When a newer Annoto saved the notes in a way the older one can't handle, the older one says **This data was
+saved by a newer Annoto** and opens nothing until you update, so it cannot damage them. The desktop app offers the update right
+there; in the browser, update the server, then reload. Annoto 0.2.2 and older can't check this: don't open your
+notes with them once a newer version has.
+
 ## Stop
 
 - **Lock this browser** (Settings › Sync) deletes that browser's copy of the notes, any changes it has
