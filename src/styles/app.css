@@ -1164,15 +1164,14 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 
 /* picker width override */
 .ibx-picker { width: 400px; }
-/* Reminders' first-use explanation (components/reminders): above the page, until answered. */
-.reminders-intro { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: var(--z-toast);
-  width: min(440px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4);
+/* Reminders' first-use explanation (components/reminders): in App's bottom dock, under the toasts, until answered. */
+.reminders-intro { pointer-events: auto; width: min(440px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4);
   background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg); animation: reminders-intro-in 0.18s var(--ease-standard); }
 .reminders-intro__title { margin: 0 0 var(--space-1); font: var(--type-ui-medium); color: var(--text-primary); }
 .reminders-intro__about { margin: 0; font: var(--type-ui); color: var(--text-secondary); }
 .reminders-intro__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
-@keyframes reminders-intro-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes reminders-intro-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
   .reminders-intro { animation: none; }
   .ibx-item--leave { transition: none; }
