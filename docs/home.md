@@ -101,6 +101,23 @@ Maya Chen), so the row joins hers. **Summarize again** reads the meeting again: 
 closed stays closed, even worded a little differently, and the meeting's other open promises are
 replaced by what the new summary holds.
 
+## Morning nudge
+
+Once a day, at 9:00, the desktop app sends one notification when something on the Home needs you
+that day, and none when nothing does:
+
+- an ask or a promise **due that day** ("Send the final headcount (Maya Chen)");
+- someone you have **waited on for 3 days** in Waiting on others ("Follow up with Sam Lee: Book
+  the train"). The same row comes back a week later if it is still open, not every day.
+
+Click it to open the Home. **Snooze 10 min** and **Snooze 1 hour** bring it back later, with what
+is still open then. A row you snoozed (S) or marked [Not relevant](#not-relevant) is left out.
+If Annoto was closed at that time, the nudge joins the reminders you missed at the next start.
+
+Change the time or turn it off in **Settings › Home**. It is a [reminder](daily-and-tasks.md#reminders):
+with reminders off in Settings › General, there is no nudge either. The setting is for this computer
+only, and everything is worked out on this computer from the Home's rows.
+
 ## Not relevant
 
 When a row keeps showing something you do not care about, tell the Home once. In **More actions**

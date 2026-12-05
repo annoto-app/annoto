@@ -7,6 +7,11 @@ import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { sourceLabel } from '../../lib/feed/syncLabel';
 import { isoDayOf, shortDate } from '../../lib/date/day';
 import type { FeedMute } from '../../lib/feed/mutes';
+import { Input } from '../ui/Input';
+import { Switch } from '../ui/Switch';
+import { useIsWebBuild } from '../../stores/syncController';
+import { FOLLOW_UP_DAYS } from '../../lib/reminders/homeNudge';
+import { setHomeNudgeAt, setHomeNudgeOn, useHomeNudgeAt, useHomeNudgeOn, useRemindersOn } from '../../lib/reminders/prefs';
 
 /** One mute as the list says it: what it hides, then whose, from where and since when. */
 function muteText(m: FeedMute): { name: string; about: string } {
@@ -16,20 +21,47 @@ function muteText(m: FeedMute): { name: string; about: string } {
     : { name: `“${m.title}” and similar`, about: `${m.who} · any source · ${since}` };
 }
 
+/** The morning nudge (desktop app): on or off, and when. It is a reminder, so it needs reminders on (General). */
+function NudgeRows(): ReactElement {
+  const reminders = useRemindersOn();
+  const on = useHomeNudgeOn();
+  const at = useHomeNudgeAt();
+  const about = reminders
+    ? `One notification a day, only when something needs you: what is due that day, and anyone you have waited on for ${FOLLOW_UP_DAYS} days`
+    : 'Reminders are off: turn them on in General first';
+  return (
+    <>
+      <h3 className="settings__sub">Morning nudge</h3>
+      <ul className="setup-list">
+        <SettingRow name="Nudge me about the day" about={about}>
+          <Switch checked={reminders && on} disabled={!reminders} onChange={(e) => setHomeNudgeOn(e.target.checked)} aria-label="Nudge me about the day" />
+        </SettingRow>
+        {reminders && on ? (
+          <SettingRow name={<label htmlFor="settings-nudge-at">At</label>} about="Snooze on the notification brings it back later">
+            <Input id="settings-nudge-at" size="sm" type="time" value={at} onChange={(e) => setHomeNudgeAt(e.target.value)} />
+          </SettingRow>
+        ) : null}
+      </ul>
+    </>
+  );
+}
+
 /**
- * Home (docs/home.md#not-relevant): what the person marked Not relevant on the Home, newest first, each with
- * Show again. The list syncs, like the Home's rows, so it is the same on every device.
+ * Home: the morning nudge (desktop app, this device's setting) and what the person marked Not relevant on the Home,
+ * newest first, each with Show again. That list syncs, like the Home's rows, so it is the same on every device.
  */
 export function HomeSection(): ReactElement {
   const mutes = useFeedSelector((s) => s.mutes);
   const feed = useFeedStoreApi();
+  const web = useIsWebBuild();
   return (
     <>
       <h2 className="settings__title">Home</h2>
+      {web ? null : <NudgeRows />}
       <h3 className="settings__sub">Not relevant</h3>
       <p className="settings__text">Rows you marked Not relevant stay off the Home, and your AI is told not to send them again.</p>
       {mutes.length ? (
-        <ul className="setup-list">
+        <ul className="setup-list" aria-label="Hidden from the Home">
           {mutes.map((m) => {
             const { name, about } = muteText(m);
             return (

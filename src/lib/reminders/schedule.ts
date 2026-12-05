@@ -15,6 +15,8 @@ export interface Reminder {
   at: number;
   /** The words for when it was due ('Today 9:00 AM'), for the notification. */
   due: string;
+  /** What the notification says under the title, when not "when · where" (the Home's morning nudge). */
+  body?: string;
 }
 
 /** A to-do snoozed from its notification: it reminds again at `at`, if it is still open then. */
@@ -34,8 +36,9 @@ export interface ReminderNote {
 
 const SUMMARY_NAMES = 3;
 
-/** The reminders of the open to-dos with a date and a time, and of the snoozed ones still open, soonest first. */
-export function remindersOf(tasks: readonly TaskItem[], snoozes: readonly Snooze[], today: string): Reminder[] {
+/** The reminders of the open to-dos with a date and a time, of `extra` ones made elsewhere (the Home's nudge), and
+ *  of the snoozed ones still due, soonest first. */
+export function remindersOf(tasks: readonly TaskItem[], snoozes: readonly Snooze[], today: string, extra: readonly Reminder[] = []): Reminder[] {
   const open = new Map(tasks.filter((t) => t.kind === 'todo' && t.state !== 'done').map((t) => [t.taskId, t]));
   const out: Reminder[] = [];
   for (const t of open.values()) {
@@ -43,9 +46,13 @@ export function remindersOf(tasks: readonly TaskItem[], snoozes: readonly Snooze
     const at = dueMoment(t.date, t.time).getTime();
     out.push({ key: `${t.taskId}@${t.date}T${t.time}`, taskId: t.taskId, objectId: t.objectId, text: t.text, sourceTitle: t.sourceTitle, at, due: formatDueLabel(t.date, today, t.time) });
   }
+  out.push(...extra);
   for (const s of snoozes) {
     const t = open.get(s.taskId);
     if (t) out.push({ key: `${t.taskId}@snooze:${s.at}`, taskId: t.taskId, objectId: t.objectId, text: t.text, sourceTitle: t.sourceTitle, at: s.at, due: 'Snoozed' });
+    // An extra one snoozed comes back with what it says now; gone (nothing left to say), it stays quiet.
+    const e = t ? undefined : extra.find((r) => r.taskId === s.taskId);
+    if (e) out.push({ ...e, key: `${e.taskId}@snooze:${s.at}`, at: s.at, due: 'Snoozed' });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -61,7 +68,7 @@ function noteId(key: string): number {
 export function noteFor(due: readonly Reminder[], missed: boolean): ReminderNote {
   if (due.length === 1) {
     const [r] = due;
-    return { id: noteId(r.key), title: r.text, body: `${r.due} · ${r.sourceTitle}`, taskId: r.taskId, objectId: r.objectId };
+    return { id: noteId(r.key), title: r.text, body: r.body ?? `${r.due} · ${r.sourceTitle}`, taskId: r.taskId, objectId: r.objectId };
   }
   const names = due.slice(0, SUMMARY_NAMES).map((r) => r.text);
   const more = due.length - names.length;

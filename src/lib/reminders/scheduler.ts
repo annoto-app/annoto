@@ -30,6 +30,8 @@ export interface SchedulerDeps {
 export interface ReminderScheduler {
   /** The tasks index changed (loadTasks): build the reminders again. The first call tells what was missed. */
   setTasks: (tasks: readonly TaskItem[]) => void;
+  /** Reminders made elsewhere (the Home's morning nudge, lib/reminders/homeNudge.ts), told like the to-dos'. */
+  setExtra: (extra: readonly Reminder[]) => void;
   /** The to-do reminds again `minutes` from now, if it is still open then (a notification's Snooze). */
   snooze: (taskId: string, minutes: number) => void;
   setEnabled: (on: boolean) => void;
@@ -61,6 +63,7 @@ export function createReminderScheduler(deps: SchedulerDeps): ReminderScheduler 
   const today = deps.today ?? todayIso;
   let enabled = deps.enabled ?? true;
   let tasks: readonly TaskItem[] = [];
+  let extra: readonly Reminder[] = [];
   let reminders: Reminder[] = [];
   /** The reminders as of the last look: only these may be told live. One that turns up already past (a time typed
    *  in the past, a late sync) stays quiet; at start, everything in the window was missed. */
@@ -73,7 +76,7 @@ export function createReminderScheduler(deps: SchedulerDeps): ReminderScheduler 
   let snoozes: Snooze[] = (readJson<unknown[]>(deps.storage, SNOOZES_KEY, []) ?? []).filter(validSnooze);
 
   function rebuild(): void {
-    reminders = remindersOf(tasks, snoozes, today());
+    reminders = remindersOf(tasks, snoozes, today(), extra);
   }
 
   function look(catchUp: boolean): void {
@@ -118,6 +121,12 @@ export function createReminderScheduler(deps: SchedulerDeps): ReminderScheduler 
       rebuild();
       look(!started);
       started = true;
+    },
+    setExtra(next) {
+      extra = next;
+      rebuild();
+      // Before the tasks arrive, nothing is told: the first setTasks tells what was missed, these included.
+      if (started) look(false);
     },
     snooze(taskId, minutes) {
       snoozes = [...snoozes.filter((s) => s.taskId !== taskId), { taskId, at: now() + minutes * MINUTE_MS }];

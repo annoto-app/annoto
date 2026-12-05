@@ -104,6 +104,8 @@ The desktop app sends a notification at the time of every open to-do that has on
   sends one notification right away, so your computer can ask you to allow them.
 - **Turn them off** in **Settings › General › Reminders**. The setting is for this computer only.
 - **Several devices** each remind you, at the time on their own clock.
+- **The Home's morning nudge** uses the same notifications: see
+  [Morning nudge](home.md#morning-nudge).
 
 No notification? Check that your system allows notifications from Annoto: on macOS in System
 Settings › Notifications, on Windows in Settings › System › Notifications, on Linux in your

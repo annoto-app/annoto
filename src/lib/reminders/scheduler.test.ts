@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { TaskItem } from '../tasks/types';
 import { createReminderScheduler } from './scheduler';
-import { noteFor, remindersOf, type ReminderNote } from './schedule';
+import { noteFor, remindersOf, type Reminder, type ReminderNote } from './schedule';
 
 const TODAY = '2026-12-05';
 const at = (time: string, date = TODAY): number => new Date(`${date}T${time}:00`).getTime();
@@ -178,6 +178,49 @@ describe('createReminderScheduler', () => {
     vi.advanceTimersByTime(60_000);
     expect(sent.map((n) => n.title)).toEqual(['2 reminders you missed']);
     s.stop();
+  });
+
+  describe('extra reminders (the Home’s nudge)', () => {
+    const nudge = (time = '09:00', text = '1 thing due today'): Reminder =>
+      ({ key: `home-nudge@${TODAY}`, taskId: 'home-nudge', objectId: '', text, sourceTitle: 'Home', at: at(time), due: 'Today', body: 'Send the headcount (Maya)' });
+
+    it('tells one at its time with its own words, once, however often it is set again', () => {
+      const s = make();
+      s.setTasks([]);
+      s.setExtra([nudge()]);
+      s.setExtra([nudge('09:00', '2 things due today')]);
+      advanceTo('09:00');
+      expect(sent).toEqual([expect.objectContaining({ title: '2 things due today', body: 'Send the headcount (Maya)', taskId: 'home-nudge' })]);
+      s.setExtra([nudge()]);
+      advanceTo('10:00');
+      expect(sent).toHaveLength(1);
+      s.stop();
+    });
+
+    it('one that turns up after its time stays quiet: it never arrives late', () => {
+      now = at('10:00');
+      const s = make();
+      s.setTasks([]);
+      s.setExtra([nudge('09:00')]);
+      expect(sent).toEqual([]);
+      s.stop();
+    });
+
+    it('Snooze tells it again with what it says then; gone by then, it stays quiet', () => {
+      const s = make();
+      s.setTasks([]);
+      s.setExtra([nudge()]);
+      advanceTo('09:00');
+      s.snooze('home-nudge', 10);
+      s.setExtra([nudge('09:00', 'Nothing else')]);
+      advanceTo('09:10');
+      expect(sent.map((n) => n.title)).toEqual(['1 thing due today', 'Nothing else']);
+      s.snooze('home-nudge', 60);
+      s.setExtra([]);
+      advanceTo('10:10');
+      expect(sent).toHaveLength(2);
+      s.stop();
+    });
   });
 
   it('says which reminder comes next, for the first-use explanation', () => {

@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { isTime } from '../tasks/time';
 
 // This device's reminder settings (settings stay per device): on or off, and whether the first-use explanation
 // was answered.
 const ON_KEY = 'annoto.reminders.on';
 const INTRODUCED_KEY = 'annoto.reminders.introduced';
+// The Home's morning nudge (homeNudge.ts): on unless turned off, and its time of day.
+const NUDGE_ON_KEY = 'annoto.reminders.homeNudge';
+const NUDGE_AT_KEY = 'annoto.reminders.homeNudgeAt';
+export const DEFAULT_NUDGE_AT = '09:00';
 
 const read = (key: string): string | null => {
   try {
@@ -30,6 +35,32 @@ const subscribe = (cb: () => void): (() => void) => {
 // ponytail: read from storage each time; a storage that refuses writes keeps the defaults (on, not introduced).
 export const remindersOn = (): boolean => read(ON_KEY) !== '0';
 export const remindersIntroduced = (): boolean => read(INTRODUCED_KEY) === '1';
+
+export const homeNudgeOn = (): boolean => read(NUDGE_ON_KEY) !== '0';
+export const homeNudgeAt = (): string => {
+  const at = read(NUDGE_AT_KEY);
+  return at && isTime(at) ? at : DEFAULT_NUDGE_AT;
+};
+
+export function setHomeNudgeOn(next: boolean): void {
+  save(NUDGE_ON_KEY, next ? '1' : '0');
+  changed();
+}
+
+/** A time that is not HH:MM (a cleared field) is ignored: the nudge keeps its time. */
+export function setHomeNudgeAt(at: string): void {
+  if (!isTime(at)) return;
+  save(NUDGE_AT_KEY, at);
+  changed();
+}
+
+export function useHomeNudgeOn(): boolean {
+  return useSyncExternalStore(subscribe, homeNudgeOn);
+}
+
+export function useHomeNudgeAt(): string {
+  return useSyncExternalStore(subscribe, homeNudgeAt);
+}
 
 export function setRemindersOn(next: boolean): void {
   save(ON_KEY, next ? '1' : '0');
