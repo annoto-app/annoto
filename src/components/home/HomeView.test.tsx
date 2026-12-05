@@ -10,6 +10,7 @@ import type { ViewTarget } from '../../lib/nav/target';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { captured = useNav().currentTarget; return null; }
+const summary = () => document.querySelector('.home-summary')?.textContent;
 import { todoBlock } from '../../lib/feed/todo';
 import { createFeedStore } from '../../stores/useFeedStore';
 import { FeedProvider } from '../../stores/FeedContext';
@@ -58,7 +59,7 @@ async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith
 describe('HomeView', () => {
   it('renders the briefing in order: date, summary, Waiting on you, Projects in motion — no Today list for now', async () => {
     await setup(true);
-    await screen.findByText('1 task (1 overdue) and 1 person waiting on you.');
+    await waitFor(() => expect(summary()).toBe('1 task (1 overdue) and 1 person waiting on you. · Apartment move 1 overdue'));
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings[0]).toMatch(/^\w+ \w{3} \d{1,2}$/);
     expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Waiting on you', 'Projects in motion']);
@@ -67,8 +68,25 @@ describe('HomeView', () => {
 
   it('the summary counts tasks, overdue and people', async () => {
     await setup(true);
-    expect(await screen.findByText('1 task (1 overdue) and 1 person waiting on you.')).toBeInTheDocument();
-    expect(screen.getByText('Apartment move 1 overdue')).toBeInTheDocument();
+    await waitFor(() => expect(summary()).toBe('1 task (1 overdue) and 1 person waiting on you. · Apartment move 1 overdue'));
+  });
+
+  it("each part of the summary leads to where it is listed: tasks to today's note, the late project to itself, people to the first waiting row", async () => {
+    await setup(true);
+    fireEvent.click(await screen.findByRole('button', { name: '1 task (1 overdue)' }));
+    expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    fireEvent.click(screen.getByRole('button', { name: 'Apartment move 1 overdue' }));
+    expect(captured).toMatchObject({ kind: 'object' });
+    fireEvent.click(screen.getByRole('button', { name: '1 person waiting on you' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Sam/ }));
+  });
+
+  it('a quiet day says so in plain text, with nothing to click', async () => {
+    const { s } = await setup(false);
+    const task = s.getState().tasks[0];
+    await act(() => s.getState().setTaskState(task.taskId, 'done'));
+    await waitFor(() => expect(summary()).toBe('Nothing scheduled and nobody waiting.'));
+    expect(document.querySelector('.home-summary button')).toBeNull();
   });
 
   it("the summary names today's meetings and the next start; the meetings themselves are listed in the Daily, not here", async () => {
@@ -76,7 +94,9 @@ describe('HomeView', () => {
     vi.setSystemTime(new Date(2026, 9, 19, 10, 40));
     try {
       await setup(true, [{ title: 'Daily standup', from: [9, 30], to: [9, 45] }, { title: 'Orion Pro sync', from: [11, 0], to: [12, 0] }]);
-      expect(await screen.findByText('2 meetings (next at 11:00), 1 task (1 overdue) and 1 person waiting on you.')).toBeInTheDocument();
+      await waitFor(() => expect(summary()).toMatch(/^2 meetings \(next at 11:00\), 1 task \(1 overdue\) and 1 person waiting on you\./));
+      fireEvent.click(screen.getByRole('button', { name: '2 meetings (next at 11:00)' }));
+      expect(captured).toEqual({ kind: 'day', date: todayIso() });
       expect(screen.queryByText('Orion Pro sync')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
     } finally {
@@ -86,7 +106,7 @@ describe('HomeView', () => {
 
   it('shows Annoto projects with no AI configured', async () => {
     await setup(false);
-    await waitFor(() => expect(screen.getByRole('button', { name: /apartment move.*overdue/i })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /apartment move next.*overdue/i })).toBeInTheDocument());
     expect(screen.getByText(/connect an ai to see who is waiting on you/i)).toBeInTheDocument();
   });
 
