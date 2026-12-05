@@ -3,7 +3,7 @@ import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { datePropsOn } from '../../lib/date/calendar';
 import { dateLabel } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { runToastAction, showToast } from '../toast/toastStore';
+import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
 
 /** One reschedule: the date properties of an object that go from one day to another. */
 interface Move { objectId: string; defIds: string[]; from: string; to: string }
@@ -57,7 +57,7 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
       key: 'calendar',
       tone: 'done',
       text: `Moved to ${dateLabel(to, today)}`,
-      action: { label: 'Undo', run: () => void putBack() },
+      action: { label: 'Undo', hint: undoKeyHint(), run: () => void putBack() },
     });
   }, [write, fail, today]);
 

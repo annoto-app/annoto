@@ -52,6 +52,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Fixed
 
+- **Key hints say Ctrl on Windows and Linux.** The Inbox's undo hint, ⌘K's "new tab" hint and the
+  formatting buttons over a selection (Bold, Italic, Strikethrough, Code, Highlight) showed ⌘ on every
+  computer; they now name this computer's keys. The undo toasts after moving an event in the
+  Calendar or clearing an ask on the Home show their shortcut too, as the Inbox's did.
 - **Edit by voice** keeps the links to notes and the dates in the selection: the writing model now
   reads them, as in Rewrite, instead of an edit that dropped their names. The result stays selected,
   and if the selected text changed while listening, nothing is replaced.
