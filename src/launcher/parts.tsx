@@ -7,6 +7,7 @@ import { objectLabel } from '../lib/objectLabel';
 import { formatDuration } from '../lib/media/media';
 import type { Dest } from '../lib/launcher/bridge';
 import { actionVerb, type Command, type Item } from './items';
+import { Kbd as UiKbd } from '../components/ui/Kbd';
 
 const DEST_LABEL: Record<Dest, string> = { inbox: 'Inbox', today: 'Today' };
 
@@ -17,7 +18,7 @@ const COMMAND_ICONS: Record<Command, (size: number) => ReactElement> = {
 };
 
 export function Kbd({ children }: { children: string }): ReactElement {
-  return <kbd className="k-kbd">{children}</kbd>;
+  return <UiKbd size="sm">{children}</UiKbd>;
 }
 
 interface FieldProps {

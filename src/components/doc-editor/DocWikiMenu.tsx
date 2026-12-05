@@ -3,6 +3,7 @@ import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { objectLabel } from '../../lib/objectLabel';
+import { Kbd } from '../ui/Kbd';
 
 export interface DocWikiMenuProps {
   query: string;
@@ -88,7 +89,7 @@ export function DocWikiMenu({ query, alias, results, types, allTypes = [], activ
             >
               <TypeChip type={t} />
               <span className="doc-wiki-menu__t">{t.name}</span>
-              {i === activeIndex ? <kbd className="doc-wiki-menu__kbd">↵</kbd> : null}
+              {i === activeIndex ? <Kbd>↵</Kbd> : null}
             </button>
           </li>
         ))}

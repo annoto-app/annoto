@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { Check, X } from '../../lib/icons/ui';
 import { dismissToast, runToastAction, useToasts, type Toast } from './toastStore';
+import { Kbd } from '../ui/Kbd';
 
 /** Every toast in the app, stacked at the bottom of the window. Mounted once, in App. The region is always in the page,
  *  so a screen reader hears each toast as it arrives; an error is an alert and is read out at once. */
@@ -42,7 +43,7 @@ function ToastItem({ toast }: { toast: Toast }): ReactElement {
       {toast.action ? (
         <button type="button" className="an-toast__action" onClick={() => runToastAction(id)}>
           {toast.action.label}
-          {toast.action.hint ? <kbd className="k-kbd" aria-hidden="true">{toast.action.hint}</kbd> : null}
+          {toast.action.hint ? <Kbd size="sm" aria-hidden="true">{toast.action.hint}</Kbd> : null}
         </button>
       ) : null}
       {duration === null ? (

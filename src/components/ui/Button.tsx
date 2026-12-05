@@ -17,7 +17,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-button-c
 .an-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-btn:active:not(:disabled) { transform: translateY(0.5px); }
 .an-btn:disabled { cursor: not-allowed; opacity: 0.45; }
-.an-btn--sm { --_h: var(--control-sm); --_px: 10px; --_fs: var(--text-xs); }
+.an-btn--sm { --_h: var(--control-sm); --_px: 10px; --_fs: var(--text-xs); border-radius: var(--radius-md); } /* 12px on a 28px button reads as a pill; small controls share the menu-row and icon-button radius */
 .an-btn--lg { --_h: var(--control-lg); --_px: 18px; --_fs: var(--text-base); }
 .an-btn--full { width: 100%; }
 .an-btn__icon { display: inline-flex; flex: none; }

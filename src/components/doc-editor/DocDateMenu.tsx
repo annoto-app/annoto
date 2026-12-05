@@ -4,6 +4,7 @@ import { DsIcon } from '../../lib/icons/DsIcon';
 import type { DateItem } from './DateSuggestion';
 import { shortDate } from '../../lib/date/day';
 import { formatTime } from '../../lib/tasks/time';
+import { Kbd } from '../ui/Kbd';
 
 export interface DocDateMenuProps {
   results: DateItem[];
@@ -82,7 +83,7 @@ export function DocDateMenu({
                   <span className="doc-wiki-menu__ic doc-date-menu__ic" aria-hidden="true"><Icon item={item} /></span>
                   <span className="doc-wiki-menu__t">{item.label}</span>
                   <span className="doc-wiki-menu__ty">{meta(item)}</span>
-                  {i === activeIndex ? <kbd className="doc-wiki-menu__kbd">↵</kbd> : null}
+                  {i === activeIndex ? <Kbd>↵</Kbd> : null}
                 </button>
               </li>
             </Fragment>

@@ -28,6 +28,7 @@ import { SyncIndicator } from './SyncIndicator';
 import { useIsWebBuild } from '../../stores/syncController';
 import { UpdateRow } from './UpdateRow';
 import { isTauri } from '@tauri-apps/api/core';
+import { Kbd } from '../ui/Kbd';
 
 
 interface Props {
@@ -113,7 +114,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
       <button type="button" className="app-search" onClick={() => onOpenSearch?.()}>
         <DsIcon name="Search" size={15} />
         <span>Search everything…</span>
-        <kbd className="app-kbd">{shortcutLabel('search')}</kbd>
+        <Kbd>{shortcutLabel('search')}</Kbd>
       </button>
 
       <div className="app-nav">

@@ -11,7 +11,7 @@ The design system is the app's own code. Read it there: nothing in this skill co
 | What | Where |
 |---|---|
 | Tokens: color, type, spacing and radii, elevation, motion | `src/styles/annoto/tokens/*.css`, loaded by `src/styles/annoto/styles.css` |
-| Components: Button, IconButton, Input, Checkbox, TriCheckbox, Switch, Tag, Badge, DueBadge, ObjectChip, PropertyRow, Card, Tabs, SidebarItem, Collapse, MoreMenu, AppLogo | `src/components/ui/` |
+| Components: Button, IconButton, Input, Checkbox, TriCheckbox, Switch, Tag, Badge, DueBadge, ObjectChip, PropertyRow, Card, Tabs, Segmented, Kbd, SidebarItem, Collapse, MoreMenu, AppLogo | `src/components/ui/` |
 | Icons | `src/lib/icons/DsIcon.tsx` and its glyphs in `src/lib/icons/dsIcons.ts`; object-type icons in `src/lib/icons/typeIcon.tsx` |
 | Screen styles | `src/styles/*.css`, one file per area (`home.css`, `settings.css`, `onboarding.css`…) |
 

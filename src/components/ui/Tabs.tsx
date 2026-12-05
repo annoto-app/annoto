@@ -67,13 +67,30 @@ export function Tabs(props: TabsProps): React.ReactElement {
     onChange?.(id);
   };
 
+  // WAI-ARIA tabs: one Tab stop; the arrow keys (and Home/End) move the selection and the focus.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    rest.onKeyDown?.(e);
+    const at = tabs.findIndex((t) => t.id === current);
+    const last = tabs.length - 1;
+    const next = e.key === 'ArrowRight' ? (at >= last ? 0 : at + 1)
+      : e.key === 'ArrowLeft' ? (at <= 0 ? last : at - 1)
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? last
+      : -1;
+    if (next < 0 || e.defaultPrevented) return;
+    e.preventDefault();
+    select(tabs[next].id);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
+
   return (
-    <div className={`an-tabs an-tabs--${variant} ${className}`} role="tablist" {...rest}>
+    <div className={`an-tabs an-tabs--${variant} ${className}`} role="tablist" {...rest} onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={current === t.id}
+          tabIndex={current === t.id ? 0 : -1}
           type="button"
           className={`an-tab ${current === t.id ? 'an-tab--active' : ''}`}
           onClick={() => select(t.id)}

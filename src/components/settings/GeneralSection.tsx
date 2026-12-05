@@ -7,6 +7,8 @@ import { useKeymap } from '../../lib/keymap/keymap';
 import { useIsWebBuild } from '../../stores/syncController';
 import { Switch } from '../ui/Switch';
 import { setRemindersOn, useRemindersOn } from '../../lib/reminders/prefs';
+import { Kbd } from '../ui/Kbd';
+import { Segmented } from '../ui/Segmented';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -38,14 +40,7 @@ export function GeneralSection(): ReactElement {
       <h3 className="settings__sub">Appearance</h3>
       <ul className="setup-list">
         <SettingRow name={<span id="settings-theme">Theme</span>} about="Light, dark, or the same as your system">
-          <div className="settings__seg" role="radiogroup" aria-labelledby="settings-theme">
-            {THEMES.map((t) => (
-              <label key={t.value} className="settings__seg-opt">
-                <input type="radio" name="settings-theme" value={t.value} checked={choice === t.value} onChange={() => setChoice(t.value)} />
-                {t.label}
-              </label>
-            ))}
-          </div>
+          <Segmented name="settings-theme" aria-labelledby="settings-theme" value={choice} options={THEMES} onChange={setChoice} />
         </SettingRow>
       </ul>
       {web ? null : (
@@ -59,7 +54,7 @@ export function GeneralSection(): ReactElement {
           <h3 className="settings__sub">Launcher</h3>
           <ul className="setup-list">
             <SettingRow name="Open from any app" about="Capture a thought, save a link, take a screenshot, record an audio note, or find a note">
-              <kbd className="settings__kbd">{shortcutLabel('launcher')}</kbd>
+              <Kbd>{shortcutLabel('launcher')}</Kbd>
             </SettingRow>
           </ul>
         </>

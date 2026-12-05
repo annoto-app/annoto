@@ -40,6 +40,11 @@ All notable changes to Annoto are documented here. Format follows
   every transition now come from the same tokens in every screen. A few places that had their own
   values (the filter and Convert type popups, key caps in Settings › Keyboard, the toolbar over a
   selection) now match the rest of the app.
+- **Buttons, fields and menus agree.** Small buttons are rounded like the icon buttons next to them
+  instead of pill-shaped, a text field is as tall as its button, every key hint is drawn the same
+  way, and the row the keyboard is on in any menu is tinted like in the slash menu and ⌘K.
+- **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
+  Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 
 ### Fixed
 
