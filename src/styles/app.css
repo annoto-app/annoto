@@ -295,6 +295,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .linked-references ul { list-style: none; padding: 0; }
 /* A list of object rows (ObjectRefList): edge to edge with the text around, the hover fill reaching past it. */
 .obj-rows { list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.obj-rows > :not(li) { margin-inline: var(--space-2); } /* a Show all under the rows keeps the text edge */
 .linked-references + .unlinked-mentions { margin-top: var(--space-3); border-top: 0; padding-top: 0; }
 .unlinked-mentions__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 4px 0 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }
 .unlinked-mentions__toggle:hover { color: var(--text-secondary); }
