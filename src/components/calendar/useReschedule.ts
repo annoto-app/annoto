@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { datePropsOn } from '../../lib/date/calendar';
 import { dateLabel } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
+import { runToastAction, showToast } from '../toast/toastStore';
 
 /** One reschedule: the date properties of an object that go from one day to another. */
 interface Move { objectId: string; defIds: string[]; from: string; to: string }
-
-export interface RescheduleToast { msg: string; ok: boolean; canUndo: boolean }
-
-const TOAST_MS = 5000;
 
 /** An object's pending property values, shown before the write lands; `token` tells moves of the same object apart. */
 interface Pending { token: number; values: Record<string, string> }
@@ -22,17 +19,9 @@ interface Pending { token: number; values: Record<string, string> }
 export function useReschedule(objects: AnnotoObject[], today: string) {
   const store = useWorkspaceStoreApi();
   const [pending, setPending] = useState<ReadonlyMap<string, Pending>>(new Map());
-  const [toast, setToast] = useState<(RescheduleToast & { undo: Move | null }) | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The toast of the last move: ⌘Z runs its Undo while it is on screen.
+  const lastToast = useRef<string | null>(null);
   const token = useRef(0);
-
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
-  const show = useCallback((next: RescheduleToast & { undo: Move | null }) => {
-    setToast(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(null), TOAST_MS);
-  }, []);
 
   /** Write `value` into the move's properties; false when the store reports an error. */
   const write = useCallback(async (m: Move, value: string): Promise<boolean> => {
@@ -54,22 +43,26 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
     return ok;
   }, [store]);
 
-  const fail = useCallback(() => show({ msg: 'Couldn’t move it. Try again.', ok: false, canUndo: false, undo: null }), [show]);
+  const fail = useCallback(() => {
+    lastToast.current = showToast({ key: 'calendar', tone: 'error', text: 'Couldn’t move it. Try again.' });
+  }, []);
 
   const move = useCallback(async (o: AnnotoObject, type: ObjectType, from: string, to: string) => {
     const defIds = datePropsOn(o, type, from);
     if (from === to || defIds.length === 0) return;
     const m: Move = { objectId: o.id, defIds, from, to };
-    if (await write(m, to)) show({ msg: `Moved to ${dateLabel(to, today)}`, ok: true, canUndo: true, undo: m });
-    else fail();
-  }, [write, show, fail, today]);
+    if (!(await write(m, to))) return fail();
+    const putBack = async () => { if (!(await write(m, m.from))) fail(); };
+    lastToast.current = showToast({
+      key: 'calendar',
+      tone: 'done',
+      text: `Moved to ${dateLabel(to, today)}`,
+      action: { label: 'Undo', run: () => void putBack() },
+    });
+  }, [write, fail, today]);
 
-  const undo = useCallback(async () => {
-    const m = toast?.undo;
-    setToast(null);
-    if (timer.current) clearTimeout(timer.current);
-    if (m && !(await write(m, m.from))) fail();
-  }, [toast, write, fail]);
+  /** Undoes the last move if its toast still shows; says whether it did. */
+  const undo = useCallback(() => (lastToast.current ? runToastAction(lastToast.current) : false), []);
 
   // The objects as they will be once the pending writes land.
   const shown = useMemo(
@@ -80,5 +73,5 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
     [objects, pending],
   );
 
-  return { shown, move, undo, toast };
+  return { shown, move, undo };
 }

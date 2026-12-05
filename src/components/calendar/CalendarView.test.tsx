@@ -10,6 +10,8 @@ import { useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { addDays, todayIso } from '../../lib/date/day';
 import { CalendarView } from './CalendarView';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
@@ -80,7 +82,7 @@ const column = (iso: string) => document.querySelector(`[data-day="${iso}"]`) as
 
 async function renderView() {
   const ctx = await setup();
-  render(<NavProvider><NavProbe /><WorkspaceProvider store={ctx.store}><CalendarView /></WorkspaceProvider></NavProvider>);
+  render(<NavProvider><NavProbe /><WorkspaceProvider store={ctx.store}><CalendarView /><Toaster /></WorkspaceProvider></NavProvider>);
   await screen.findByRole('button', { name: 'Dune' });
   return ctx;
 }
@@ -135,7 +137,10 @@ describe('CalendarView views', () => {
 });
 
 describe('CalendarView rescheduling', () => {
-  beforeEach(() => localStorage.setItem(MODE_KEY, '3day'));
+  beforeEach(() => {
+    localStorage.setItem(MODE_KEY, '3day');
+    useToasts.setState({ toasts: [] });
+  });
 
   it('dropping an item on another day moves its date, and Undo puts it back', async () => {
     const { store, bookId } = await renderView();
@@ -146,9 +151,19 @@ describe('CalendarView rescheduling', () => {
     // optimistic: on the new day before the write lands
     expect(within(column(tomorrow())).getByRole('button', { name: 'Dune' })).toBeInTheDocument();
     await waitFor(() => expect(dueOf(store, bookId)).toBe(tomorrow()));
-    expect(screen.getByRole('status')).toHaveTextContent(/Moved to/);
+    expect(screen.getByLabelText('Notifications')).toHaveTextContent(/Moved to/);
     fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
     await waitFor(() => expect(dueOf(store, bookId)).toBe(todayIso()));
+  });
+
+  it('⌘Z undoes the last move while its toast shows', async () => {
+    const { store, bookId } = await renderView();
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Dune' }), { dataTransfer: dt });
+    fireEvent.drop(column(tomorrow()), { dataTransfer: dt });
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(tomorrow()));
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(todayIso()));
+    expect(screen.getByLabelText('Notifications')).toBeEmptyDOMElement();
   });
 
   it('a failed write puts the item back and says so', async () => {
@@ -156,7 +171,7 @@ describe('CalendarView rescheduling', () => {
     store.setState({ setPropertyValue: async () => { store.setState({ error: 'disk full' }); } });
     fireEvent.dragStart(screen.getByRole('button', { name: 'Dune' }), { dataTransfer: dt });
     fireEvent.drop(column(tomorrow()), { dataTransfer: dt });
-    expect(await screen.findByRole('status')).toHaveTextContent(/Couldn.t move it/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn.t move it/);
     expect(within(column(todayIso())).getByRole('button', { name: 'Dune' })).toBeInTheDocument();
     expect(dueOf(store, bookId)).toBe(todayIso());
   });

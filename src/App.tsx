@@ -51,7 +51,7 @@ import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
 import { SearchPalette, type PaletteView } from './components/search/SearchPalette';
 import { ShortcutSheet } from './components/shortcuts/ShortcutSheet';
-import { ExportNotice } from './components/export/ExportNotice';
+import { Toaster } from './components/toast/Toaster';
 import { useCreateObject, type OpenMode } from './components/search/useCreateObject';
 import { comboOf, keysFor } from './lib/keymap/keymap';
 import { restoreLauncherKeys } from './lib/keymap/launcherKeys';
@@ -289,7 +289,7 @@ export function WorkspaceShell() {
       <Dictation />
       <TrashToast />
       <Reminders />
-      <ExportNotice />
+      <Toaster />
       <SearchPalette
         open={search !== null}
         mode={search?.mode ?? 'replace'}

@@ -12,6 +12,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { objectLabel } from '../../lib/objectLabel';
 import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
+import { runToastAction, showToast } from '../toast/toastStore';
 
 // ── Kbd chip ──────────────────────────────────────────────────────────────────
 function Kbd({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -123,9 +124,6 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
 type PickerMode = 'type' | 'link';
 interface PickerState { mode: PickerMode; item: AnnotoObject }
 
-// ── Toast ─────────────────────────────────────────────────────────────────────
-interface ToastState { msg: string; undo: (() => void) | null }
-
 // ── InboxView ─────────────────────────────────────────────────────────────────
 export function InboxView(): React.ReactElement {
   // Store slices
@@ -142,7 +140,6 @@ export function InboxView(): React.ReactElement {
   // Local UI state
   const [focus, setFocus] = useState(0);
   const [picker, setPicker] = useState<PickerState | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
   // The last capture was filed while watching: inbox zero gets its moment.
   const [cleared, setCleared] = useState(false);
@@ -150,14 +147,14 @@ export function InboxView(): React.ReactElement {
   const [linkFilter, setLinkFilter] = useState('');
 
   const capRef = useRef<HTMLInputElement>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The Undo toast of the last triage step: ⌘Z runs it while it is on screen.
+  const undoToast = useRef<string | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cancel pending animation/toast timers if the view unmounts mid-flight
+  // Cancel a pending leave animation if the view unmounts mid-flight
   // (e.g. navigating away during the 170ms leave window).
   useEffect(
     () => () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
       if (leaveTimer.current) clearTimeout(leaveTimer.current);
     },
     [],
@@ -169,17 +166,9 @@ export function InboxView(): React.ReactElement {
     [inboxObjects.length],
   );
 
-  // ── Toast management ────────────────────────────────────────────────────────
-  const showToast = useCallback((msg: string, undo: (() => void) | null) => {
-    setToast({ msg, undo });
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 5000);
-  }, []);
-
   const handleUndo = useCallback(() => {
-    if (toast?.undo) { toast.undo(); setToast(null); }
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-  }, [toast]);
+    if (undoToast.current) runToastAction(undoToast.current);
+  }, []);
 
   // ── Leave animation → then call store action ─────────────────────────────
   // Undo puts `item` back as it was; `linkedTo` is the note a link filing wrote into.
@@ -191,13 +180,18 @@ export function InboxView(): React.ReactElement {
       leaveTimer.current = setTimeout(() => {
         if (isLast) setCleared(true);
         void storeAction().then(() => {
-          showToast(msg, () => void inboxRestore(item, linkedTo));
+          undoToast.current = showToast({
+            key: 'inbox',
+            tone: 'done',
+            text: msg,
+            action: { label: 'Undo', hint: '⌘Z', run: () => void inboxRestore(item, linkedTo) },
+          });
         });
         setLeaving(null);
         setFocus((f) => clamp(f, Math.max(0, inboxObjects.length - 1)));
       }, 170);
     },
-    [inboxObjects.length, clamp, showToast, inboxRestore],
+    [inboxObjects.length, clamp, inboxRestore],
   );
 
   // ── Keyboard triage ─────────────────────────────────────────────────────────
@@ -453,17 +447,6 @@ export function InboxView(): React.ReactElement {
             ) : undefined
           }
         />
-      )}
-
-      {/* Undo toast */}
-      {toast && (
-        <div className="ibx-toast" role="status">
-          <Check size={15} aria-hidden="true" />
-          <span>{toast.msg}</span>
-          <button className="ibx-toast__undo" type="button" onClick={handleUndo}>
-            Undo <Kbd>⌘Z</Kbd>
-          </button>
-        </div>
       )}
     </ViewShell>
   );

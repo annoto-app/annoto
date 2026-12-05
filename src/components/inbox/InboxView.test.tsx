@@ -7,6 +7,8 @@ import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import { InboxView } from './InboxView';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 async function setup() {
   const db = createTestClient();
@@ -28,6 +30,7 @@ describe('InboxView', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    useToasts.setState({ toasts: [] });
   });
 
   afterEach(() => {
@@ -41,7 +44,7 @@ describe('InboxView', () => {
     });
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(await screen.findByText('Test capture')).toBeInTheDocument();
@@ -52,7 +55,7 @@ describe('InboxView', () => {
     const s = await setup();
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     const input = screen.getByPlaceholderText(/capture a thought/i);
@@ -73,7 +76,7 @@ describe('InboxView', () => {
     });
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(await screen.findByText('Item to archive')).toBeInTheDocument();
@@ -91,8 +94,7 @@ describe('InboxView', () => {
     }, { timeout: 3000 });
 
     // Toast with 'Archived' and Undo button should appear
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.getByText(/archived/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications')).toHaveTextContent(/archived/i);
 
     // Click Undo → item restores
     await act(async () => {
@@ -102,6 +104,23 @@ describe('InboxView', () => {
     expect(await screen.findByText('Item to archive')).toBeInTheDocument();
   }, 10000);
 
+  it('⌘Z undoes the last step while its toast shows', async () => {
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('Undo me'); });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Undo me')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'e' });
+      vi.advanceTimersByTime(200);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Notifications')).toHaveTextContent(/archived/i), { timeout: 3000 });
+
+    await act(async () => { fireEvent.keyDown(window, { key: 'z', ctrlKey: true }); });
+
+    expect(await screen.findByText('Undo me')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications')).toBeEmptyDOMElement();
+  }, 10000);
+
   it('T opens the type picker and filing converts + clears from inbox', async () => {
     const s = await setup();
     await act(async () => {
@@ -109,7 +128,7 @@ describe('InboxView', () => {
     });
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(await screen.findByText('Type me')).toBeInTheDocument();
@@ -144,7 +163,7 @@ describe('InboxView', () => {
   it('app shortcuts (⌘T, ⌃L) are left to the app: no inbox picker opens', async () => {
     const s = await setup();
     await act(async () => { await s.getState().captureToInbox('Leave me'); });
-    render(<NavProvider><WorkspaceProvider store={s}><InboxView /></WorkspaceProvider></NavProvider>);
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
     expect(await screen.findByText('Leave me')).toBeInTheDocument();
     await act(async () => {
       fireEvent.keyDown(window, { key: 't', metaKey: true });
@@ -161,7 +180,7 @@ describe('InboxView', () => {
     });
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(await screen.findByText('Link me')).toBeInTheDocument();
@@ -192,7 +211,7 @@ describe('InboxView', () => {
       await s.getState().createObject(s.getState().pageTypeId, 'Reading list');
       await s.getState().captureToInbox('Thinking in Systems');
     });
-    render(<NavProvider><WorkspaceProvider store={s}><InboxView /></WorkspaceProvider></NavProvider>);
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
     expect(await screen.findByText('Thinking in Systems')).toBeInTheDocument();
     await act(async () => { fireEvent.keyDown(window, { key: 'l' }); });
     const picker = await screen.findByRole('dialog', { name: /link to/i });
@@ -219,7 +238,7 @@ describe('InboxView', () => {
     });
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(await screen.findByText('Last one')).toBeInTheDocument();
@@ -235,7 +254,7 @@ describe('InboxView', () => {
     const s = await setup();
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(screen.getByText('Inbox zero').closest('.zero')).not.toHaveClass('zero--cleared');
@@ -245,7 +264,7 @@ describe('InboxView', () => {
     const s = await setup();
     render(
       <NavProvider>
-        <WorkspaceProvider store={s}><InboxView /></WorkspaceProvider>
+        <WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider>
       </NavProvider>,
     );
     expect(screen.getByText('Inbox zero')).toBeInTheDocument();
