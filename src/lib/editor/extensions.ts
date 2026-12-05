@@ -18,6 +18,7 @@ import { BlockKeymap, CardClicks } from './blockOps';
 import { MEDIA_NODES } from './MediaNodes';
 import { TABLE_NODES } from './TableNodes';
 import { MarkdownPaste } from './markdown/markdownPaste';
+import { UNKNOWN_CONTENT } from './UnknownNodes';
 import { WikiLinkChip } from '../../components/doc-editor/WikiLinkChip';
 
 /**
@@ -70,5 +71,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     ...MEDIA_NODES,
     ...TABLE_NODES,
     MarkdownPaste,
+    // Last: what a newer Annoto wrote and this one does not know (unknownContent.ts).
+    ...UNKNOWN_CONTENT,
   ];
 }

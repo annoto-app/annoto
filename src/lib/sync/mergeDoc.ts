@@ -1,8 +1,7 @@
-import { getSchema } from '@tiptap/core';
 import { diff3Merge, diffComm, diffIndices } from 'node-diff3';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { dedupeTodoIds } from '../editor/doc';
-import { richDocExtensions } from '../editor/extensions';
+import { docSchema, withPlaceholders } from '../editor/unknownContent';
 import { canonicalJson } from './canonical';
 
 export interface DocMerge {
@@ -120,7 +119,8 @@ function rebuild(tokens: Token[]): ProseMirrorJSON[] {
 
 function isSchemaValid(doc: ProseMirrorJSON): boolean {
   try {
-    getSchema(richDocExtensions('')).nodeFromJSON(doc).check();
+    // What a newer Annoto wrote is valid: the editor keeps it as it is (unknownContent).
+    docSchema().nodeFromJSON(withPlaceholders(doc)).check();
     return true;
   } catch {
     return false;

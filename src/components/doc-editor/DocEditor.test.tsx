@@ -148,6 +148,22 @@ describe('DocEditor', () => {
     expect(secondBase).toEqual(first);
   });
 
+  it("keeps a newer Annoto's block it can't show: a placeholder, saved back unchanged around an edit", async () => {
+    const onChange = vi.fn();
+    const future = { type: 'futureChart', attrs: { series: [3, 5] }, content: [{ type: 'text', text: 'Q1 revenue' }] };
+    await renderEditor(<DocEditor objectId="o1" doc={{ type: 'doc', content: [future, paragraph('mine').content![0]] }} onChange={onChange} />);
+
+    expect(await screen.findByText('This block needs a newer Annoto')).toBeInTheDocument();
+    expect(screen.getByText('Q1 revenue')).toBeInTheDocument();
+    const pm = document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor };
+    pm.editor.chain().focus('end').insertContent(' typed').run();
+    fireEvent.blur(pm);
+
+    const [, saved] = onChange.mock.calls.at(-1)!;
+    expect(JSON.stringify(saved.content[0])).toBe(JSON.stringify(future));
+    expect(JSON.stringify(saved)).toContain('mine typed');
+  });
+
   it('saves nothing on blur without an edit', async () => {
     // Sync: an editor opened before a pull brought a newer version would write its stale copy over it.
     const onChange = vi.fn();

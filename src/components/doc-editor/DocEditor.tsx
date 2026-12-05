@@ -4,6 +4,7 @@ import type { AnnotoObject, ObjectTemplate, ObjectType, ProseMirrorJSON } from '
 import { templateSlashItems } from '../../lib/editor/slashItems';
 import { templateVars } from '../../lib/editor/template';
 import { richDocExtensions } from '../../lib/editor/extensions';
+import { fromEditorDoc, toEditorDoc } from '../../lib/editor/unknownContent';
 import { createSlashCommand } from './SlashCommand';
 import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
 import { createDateSuggestion } from './DateSuggestion';
@@ -63,7 +64,10 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
   const idRef = useRef(objectId);
   // The doc as stored when this editor mounted, then as it last sent it (the store's merge base).
   const baseRef = useRef(doc);
-  const send = (json: ProseMirrorJSON) => {
+  // What a newer Annoto wrote and this one does not know waits in placeholders, and goes back unchanged on save.
+  const [content] = useState(() => toEditorDoc(doc));
+  const send = (editorJson: ProseMirrorJSON) => {
+    const json = fromEditorDoc(editorJson);
     const base = baseRef.current;
     baseRef.current = json;
     onChangeRef.current(idRef.current, json, base);
@@ -117,7 +121,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       createDateSuggestion(),
       FindInDoc,
     ],
-    content: doc,
+    content,
     onUpdate: ({ editor: ed, transaction }) => {
       // Attr normalization (id/state stamping on legacy taskItems) must not
       // schedule a save by itself — otherwise merely OPENING a legacy doc

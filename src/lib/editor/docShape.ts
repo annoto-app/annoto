@@ -1,14 +1,15 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 
-const isNode = (v: unknown): v is ProseMirrorJSON => {
+/** A ProseMirror node: a string type, string text, object attrs, and node-shaped marks and content. */
+export const isNodeShape = (v: unknown): v is ProseMirrorJSON => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const n = v as Record<string, unknown>;
   return (
     typeof n.type === 'string' &&
     (n.text === undefined || typeof n.text === 'string') &&
     (n.attrs === undefined || n.attrs === null || (typeof n.attrs === 'object' && !Array.isArray(n.attrs))) &&
-    (n.marks === undefined || (Array.isArray(n.marks) && n.marks.every(isNode))) &&
-    (n.content === undefined || (Array.isArray(n.content) && n.content.every(isNode)))
+    (n.marks === undefined || (Array.isArray(n.marks) && n.marks.every(isNodeShape))) &&
+    (n.content === undefined || (Array.isArray(n.content) && n.content.every(isNodeShape)))
   );
 };
 
@@ -16,7 +17,7 @@ const isNode = (v: unknown): v is ProseMirrorJSON => {
  *  content. A doc that fails this (a damaged row, another program's write) must never reach a walker: one throw at
  *  boot (migrations' heals) would stop the app on every device. */
 export function isDocShape(v: unknown): v is ProseMirrorJSON {
-  return isNode(v) && v.type === 'doc';
+  return isNodeShape(v) && v.type === 'doc';
 }
 
 /** The doc in `text`, or null when it is not JSON or not doc-shaped. */

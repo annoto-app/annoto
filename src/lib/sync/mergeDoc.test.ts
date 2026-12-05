@@ -80,8 +80,14 @@ describe('mergeDoc', () => {
 
   it('an output the schema rejects becomes a conflict', () => {
     const remote = doc(h('Notes'));
-    const r = mergeDoc(doc(h('Notes')), doc(h('Notes'), { type: 'bogus' }), remote);
+    const r = mergeDoc(doc(h('Notes')), doc(h('Notes'), { type: 'paragraph', content: [h('Not here')] }), remote);
     expect(r).toEqual({ doc: remote, conflict: true });
+  });
+
+  it("merges a newer Annoto's block like any other, keeping it as it is", () => {
+    const future = { type: 'futureChart', attrs: { series: [1, 2] }, content: [p('Q1')] };
+    const r = mergeDoc(doc(p('a'), future), doc(p('a2'), future), doc(p('a'), future, p('phone')));
+    expect(r).toEqual({ doc: doc(p('a2'), future, p('phone')), conflict: false });
   });
 
   describe('adjacent edits', () => {
