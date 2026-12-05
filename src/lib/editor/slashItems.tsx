@@ -9,6 +9,7 @@ import type { ChainedCommands, Editor } from '@tiptap/core';
 import type { Selection } from '@tiptap/pm/state';
 import type { ObjectTemplate } from '../../types/domain';
 import { instantiateTemplate, type TemplateVars } from './template';
+import { toEditorDoc } from './unknownContent';
 import { NEW_BLOCK } from './blocks/BlockNodes';
 import { DICTATE_EVENT } from '../dictation/targets';
 
@@ -150,7 +151,8 @@ const PROMOTE_TODO: SlashItem = item('promoteTodo', 'Promote to object', <ArrowU
 }, undefined, ['task', 'convert']);
 
 /** One item per template of the doc's type — inserts a fresh copy (new todo ids), its
- *  variables filled from `varsFor` (read as it runs, so {{time}} is the insert's). */
+ *  variables filled from `varsFor` (read as it runs, so {{time}} is the insert's). What a newer
+ *  Annoto wrote in the template goes in as placeholders, as when a note opens (unknownContent.ts). */
 export function templateSlashItems(templates: ObjectTemplate[], varsFor?: () => TemplateVars): SlashItem[] {
   return templates.map((t) => ({
     key: `template:${t.id}`,
@@ -158,7 +160,7 @@ export function templateSlashItems(templates: ObjectTemplate[], varsFor?: () => 
     icon: <LayoutTemplate size={ICON} />,
     aliases: ['template'],
     run: (editor) => {
-      editor.chain().focus().insertContent(instantiateTemplate(t.doc, varsFor?.()).content ?? []).run();
+      editor.chain().focus().insertContent(toEditorDoc(instantiateTemplate(t.doc, varsFor?.())).content ?? []).run();
     },
   }));
 }
