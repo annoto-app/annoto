@@ -41,8 +41,9 @@ with a table as empty, so syncing on would lose the table.
 
 Versions after 0.2.2 keep what a newer Annoto wrote: a block they don't know shows as **This block needs a
 newer Annoto**, with the block's words. The block stays in the note exactly as it was, also when you
-edit the rest of the note, and syncs back unchanged. The same goes for formatting and settings the device
-does not know, and for a template a newer Annoto wrote when you insert it from the `/` menu.
+edit the rest of the note or cut, copy and paste it inside Annoto, and syncs back unchanged. The same goes
+for formatting and settings the device does not know, and for a template a newer Annoto wrote when you insert
+it from the `/` menu.
 
 Going back to an older Annoto on the same computer or browser is safe, as long as the older one is newer than
 0.2.2. When a newer Annoto saved the notes in a way the older one can't handle, the older one says **This data was

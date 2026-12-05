@@ -60,8 +60,9 @@ the phone run the version your server serves, so update the server image too
 - **Notes keep what a newer Annoto wrote**: a block this version does not know shows as "This
   block needs a newer Annoto", with its words, and stays in the note exactly as it was when you
   edit the rest, here and on every synced device. Formatting and settings it does not know stay
-  too. Before, such a note opened empty, and an edit saved it empty. A template a newer Annoto
-  wrote keeps them too when you insert it from the `/` menu; before, nothing went in.
+  too, also when you cut, copy or paste them inside Annoto. Before, such a note opened empty, and an
+  edit saved it empty. A template a newer Annoto wrote keeps them too when you insert it from the
+  `/` menu; before, nothing went in.
 - **Safe to go back to an older version**: from this version on, each database records the data
   format it holds. An older Annoto that finds notes a newer one saved in a format it can't handle
   says "This data was saved by a newer Annoto" and opens nothing until you update; the desktop

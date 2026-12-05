@@ -20,13 +20,12 @@ export const WikiLink = Node.create({
   },
 
   renderHTML({ HTMLAttributes }) {
-    const attrs = HTMLAttributes as { targetId?: string; label?: string };
+    // The rest are global attributes, such as what a newer Annoto wrote (data-unknown-attrs).
+    const { targetId, label, ...rest } = HTMLAttributes as { targetId?: string; label?: string };
     return [
       'span',
-      mergeAttributes(
-        { 'data-wikilink': '', 'data-target-id': attrs.targetId ?? '', class: 'wikilink' },
-      ),
-      attrs.label ?? '',
+      mergeAttributes(rest, { 'data-wikilink': '', 'data-target-id': targetId ?? '', class: 'wikilink' }),
+      label ?? '',
     ];
   },
 });

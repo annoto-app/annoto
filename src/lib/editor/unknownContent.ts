@@ -88,11 +88,13 @@ export function toEditorDoc(doc: Json, s: Schema = docSchema()): Json {
   };
 }
 
-/** `attrs` without `unknownAttrs`, with what it held back in; undefined when nothing is left. */
+/** `attrs` without `unknownAttrs`, with what it held back in; undefined when nothing is left. A pasted `unknownAttrs`
+ *  can name an attribute this version knows: the known value wins, so a paste never sets one around its checks. */
 function joinAttrs(attrs: Attrs | undefined): Attrs | undefined {
   if (!attrs || !Object.hasOwn(attrs, UNKNOWN_ATTRS)) return attrs;
   const { [UNKNOWN_ATTRS]: unknown, ...known } = attrs;
-  const joined = { ...known, ...(unknown as Attrs | null) };
+  const extra = Object.entries((unknown as Attrs | null) ?? {}).filter(([key]) => !Object.hasOwn(known, key));
+  const joined = { ...known, ...Object.fromEntries(extra) };
   return Object.keys(joined).length ? joined : undefined;
 }
 
