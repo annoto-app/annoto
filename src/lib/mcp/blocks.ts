@@ -234,13 +234,15 @@ function taskBlock(item: ProseMirrorJSON): Raw {
  *  needs to rewrite them inside a toggle. */
 function blockOf(n: ProseMirrorJSON): Raw | null {
   const words = inlineText(n).trim();
-  const items = () => (n.content ?? []).map((i) => inlineText(i).trim());
+  // An empty item would not write back (toNodes needs words), so it stays out; a list of only empty ones is nothing.
+  const listOf = (type: string, items: unknown[]) => (items.length ? { type, items } : null);
+  const lines = () => (n.content ?? []).map((i) => inlineText(i).trim()).filter(Boolean);
   switch (n.type) {
     case 'heading': return words ? { type: 'heading', level: n.attrs?.level ?? 2, text: words } : null;
     case 'blockquote': return words ? { type: 'quote', text: words } : null;
-    case 'bulletList': return { type: 'bullets', items: items() };
-    case 'orderedList': return { type: 'numbered', items: items() };
-    case 'taskList': return { type: 'tasks', items: (n.content ?? []).map(taskBlock) };
+    case 'bulletList': return listOf('bullets', lines());
+    case 'orderedList': return listOf('numbered', lines());
+    case 'taskList': return listOf('tasks', (n.content ?? []).map(taskBlock).filter((t) => t.text));
     case 'table': return { ...tableBlock(n) };
     case 'horizontalRule': return { type: 'divider' };
     case 'toggle': return { ...toggleBlock(n) };

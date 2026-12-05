@@ -406,6 +406,17 @@ describe('MCP tools', () => {
       expect(workspace.getState().error).toBeNull();
     });
 
+    it('get_object leaves empty list items out of a toggle, so the blocks write back', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Lists' });
+      const p = (text?: string) => ({ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) });
+      const li = (text?: string) => ({ type: 'listItem', content: [p(text)] });
+      await workspace.getState().saveDoc(id, { type: 'doc', content: [{ type: 'toggle', content: [p('Q'), { type: 'bulletList', content: [li('a'), li()] }, { type: 'bulletList', content: [li()] }, p()] }] });
+      const got = await tool('get_object', { id });
+      expect(got.toggles).toEqual([{ type: 'toggle', text: 'Q', blocks: [{ type: 'bullets', items: ['a'] }] }]);
+      expect(await tool('update_object', { id, mode: 'replace', blocks: got.toggles })).not.toMatchObject({ isError: true });
+    });
+
     it('rejects a toggle without text or nested too deep, and leaves toggles out when there are none', async () => {
       const { tool } = await makeMcpDeps();
       const deep = (n: number): object => ({ type: 'toggle', text: `level ${n}`, ...(n < 4 ? { blocks: [deep(n + 1)] } : {}) });
