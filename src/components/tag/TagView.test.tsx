@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
@@ -8,6 +8,8 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { TagView } from './TagView';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
@@ -113,6 +115,7 @@ describe('TagView', () => {
   });
 
   describe('rename onto an existing tag', () => {
+    beforeEach(() => useToasts.setState({ toasts: [] }));
     /** TagView for whatever tag is open, as MainPane does. */
     function Routed() {
       const { currentTarget } = useNav();
@@ -120,7 +123,7 @@ describe('TagView', () => {
     }
     async function renameTo(name: string) {
       const ctx = await setupTwo();
-      render(<NavProvider initial={{ kind: 'tag', tagId: ctx.srcId }}><NavProbe /><WorkspaceProvider store={ctx.store}><Routed /></WorkspaceProvider></NavProvider>);
+      render(<NavProvider initial={{ kind: 'tag', tagId: ctx.srcId }}><NavProbe /><WorkspaceProvider store={ctx.store}><Routed /><Toaster /></WorkspaceProvider></NavProvider>);
       fireEvent.click(screen.getByRole('button', { name: 'Edit tag' }));
       const input = screen.getByLabelText('Tag name');
       fireEvent.change(input, { target: { value: name } });
@@ -138,8 +141,7 @@ describe('TagView', () => {
 
       await waitFor(() => expect(store.getState().tags.map((t) => t.id)).toEqual([dstId]));
       await waitFor(() => expect(captured).toEqual({ kind: 'tag', tagId: dstId }));
-      const toast = await screen.findByRole('status');
-      expect(toast).toHaveTextContent('Merged #source into #destination');
+      const toast = (await screen.findByText('Merged #source into #destination')).closest('.an-toast') as HTMLElement;
 
       fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
 
@@ -171,11 +173,10 @@ describe('TagView', () => {
 
     it('offers Undo after a plain rename', async () => {
       const { store, srcId } = await renameTo('Origin');
-      const toast = await screen.findByRole('status');
-      expect(toast).toHaveTextContent('Renamed to #Origin');
+      const toast = (await screen.findByText('Renamed to #Origin')).closest('.an-toast') as HTMLElement;
       fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
       await waitFor(() => expect(store.getState().tags.find((t) => t.id === srcId)?.name).toBe('source'));
-      await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('Renamed to #Origin')).toBeNull());
     });
   });
 });

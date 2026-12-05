@@ -41,10 +41,7 @@ import { inboxUndo, type InboxUndo } from './inboxUndo';
 import { importActions, type ImportActions } from './importActions';
 import { versionActions, type VersionActions } from './versionActions';
 import type { VersionReason } from '../lib/db/VersionRepo';
-import { snapshotMerge, undoTag, type TagUndo } from './tagUndo';
-
-/** How long a tag rename or merge can be undone. */
-const TAG_UNDO_MS = 8000;
+import { snapshotMerge, undoTag, TAG_UNDO_MS, type TagUndo } from './tagUndo';
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {

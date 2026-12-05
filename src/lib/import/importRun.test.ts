@@ -125,8 +125,9 @@ describe('runImport', () => {
 
     const doc = (await repos.objectDocs.get(atlas.id))!;
     schema.nodeFromJSON(doc).check();
-    expect(textOf(doc)).toContain(`"targetId":"${ada.id}","label":"Ada"`);
-    expect(textOf(doc)).toContain(`"targetId":"${plan.id}","label":"the plan"`);
+    // Link text other than the title stays as the link's own text, so a rename keeps it.
+    expect(textOf(doc)).toContain(`"targetId":"${ada.id}","label":"Ada Lovelace","alias":"Ada"`);
+    expect(textOf(doc)).toContain(`"targetId":"${plan.id}","label":"Plan B","alias":"the plan"`);
     expect(textOf(doc)).toContain('[[Nowhere]]');
     expect(textOf(doc)).toContain('"state":"doing"');
     // `# Atlas` repeated the title: it is shown once.

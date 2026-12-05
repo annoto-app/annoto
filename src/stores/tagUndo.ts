@@ -2,6 +2,9 @@
 import type { Repos } from '../lib/db/index';
 import type { Tag } from '../types/domain';
 
+/** How long a tag rename or merge can be undone. */
+export const TAG_UNDO_MS = 8000;
+
 export type TagUndo =
   | { kind: 'rename'; tagId: string; from: string; to: string }
   /** `sourceObjects` had the source tag; `targetObjects` had the target before the merge. */
