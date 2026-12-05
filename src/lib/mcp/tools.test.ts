@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { makeMcpDeps } from './testDeps';
 import { REFRESH_HOME_RULES, SERVER_INSTRUCTIONS } from './rules';

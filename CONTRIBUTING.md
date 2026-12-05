@@ -28,10 +28,16 @@ These are the checks CI runs:
 npm run lint
 npx tsc -b
 npm test
+npm run test:perf
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 - **Tests come with the change.** A fix includes a test that fails without it.
+- **Tests pass on a busy computer.** The suite runs files in parallel, often beside a Rust build, so
+  no test depends on how fast it runs: small fixtures (a sync test that needs several requests
+  lowers the engine's `pushLimits` rather than pushing megabytes), fake timers for delays, and a
+  check of how long something takes goes in a `*.perf.test.ts` file, which `npm run test:perf` runs
+  alone. `.ts` tests run without a DOM; one that needs it starts with `// @vitest-environment jsdom`.
 - **Small pull requests.** One change each, with a description of what it does and how you tested it.
 - **Commit messages** follow `type: what changes`, with `feat`, `fix`, `refactor`, `docs`, `test`,
   `chore`, `perf` or `ci` as the type.

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { createTestClient } from '../db/testClient';
 import { runMigrations } from '../db/migrations';

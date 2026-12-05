@@ -14,7 +14,7 @@ import { runMigrations } from '../src/lib/db/migrations';
 import { createRepos } from '../src/lib/db/index';
 import type { SqlClient } from '../src/lib/db/SqlClient';
 import { WrongSecretError, type VaultKeys } from '../src/lib/sync/crypto';
-import { createSyncEngine } from '../src/lib/sync/engine';
+import { createSyncEngine, type PushLimits } from '../src/lib/sync/engine';
 import { rebuildDerived } from '../src/lib/sync/derived';
 import { SYNCED_TABLES } from '../src/lib/sync/tables';
 import { createFetchTransport, type SyncTransport } from '../src/lib/sync/transport';
@@ -46,8 +46,8 @@ afterEach(async () => {
 
 const transport = () => createFetchTransport(base, AUTH);
 /** The engine the way the app runs it: derived data rebuilt after every pull. */
-const engineFor = (db: SqlClient, keys: VaultKeys, deviceId: string, t: SyncTransport = transport()) =>
-  createSyncEngine({ db, transport: t, keys, deviceId, blobs: true, onApplied: (c) => rebuildDerived(createRepos(db), c, db) });
+const engineFor = (db: SqlClient, keys: VaultKeys, deviceId: string, t: SyncTransport = transport(), pushLimits?: Partial<PushLimits>) =>
+  createSyncEngine({ db, transport: t, keys, deviceId, blobs: true, pushLimits, onApplied: (c) => rebuildDerived(createRepos(db), c, db) });
 
 /** The Mac: a seeded database from before sync existed, so nothing in it is marked dirty. */
 async function macDatabase(): Promise<SqlClient> {
@@ -177,8 +177,11 @@ describe('sync through the real server', () => {
 
   it('a push cut halfway converges on retry', async () => {
     const mac = await macDatabase();
-    const filler = 'lorem ipsum dolor '.repeat(2500); // ~45 KB a doc: the first push needs several requests
-    for (let i = 0; i < 300; i++) await addNote(mac, `o${String(i).padStart(3, '0')}`, `Note ${i}`, `${i} ${filler}`);
+    // Requests of 64 KB instead of the app's 8 MB: 40 notes of ~4.5 KB need several, as a big vault's first push does.
+    const small = { batchBytes: 64 * 1024 };
+    const notes = 40;
+    const filler = 'lorem ipsum dolor '.repeat(250);
+    for (let i = 0; i < notes; i++) await addNote(mac, `o${String(i).padStart(3, '0')}`, `Note ${i}`, `${i} ${filler}`);
     const t = transport();
     const { keys } = await createSyncVault(mac, t, PASSPHRASE, CHEAP_KDF);
     let pushes = 0;
@@ -192,8 +195,8 @@ describe('sync through the real server', () => {
       },
     };
 
-    await expect(engineFor(mac, keys, 'mac', cut).cycle()).rejects.toThrow('connection lost');
-    const retry = await engineFor(mac, keys, 'mac', t).cycle();
+    await expect(engineFor(mac, keys, 'mac', cut, small).cycle()).rejects.toThrow('connection lost');
+    const retry = await engineFor(mac, keys, 'mac', t, small).cycle();
     const phone = await joiningDevice('phone');
     await phone.engine.cycle();
 
@@ -204,7 +207,7 @@ describe('sync through the real server', () => {
     expect(await all(mac, 'SELECT * FROM sync_dirty')).toEqual([]);
     const objects = 'SELECT * FROM objects ORDER BY id';
     const docs = 'SELECT * FROM object_docs ORDER BY object_id';
-    expect(await all(phone.db, objects)).toHaveLength(300);
+    expect(await all(phone.db, objects)).toHaveLength(notes);
     expect(await all(phone.db, objects)).toEqual(await all(mac, objects));
     expect(await all(phone.db, docs)).toEqual(await all(mac, docs));
     let synced = 0;
@@ -212,5 +215,5 @@ describe('sync through the real server', () => {
     const vault = new DatabaseSync(vaultPath, { readOnly: true });
     expect(vault.prepare('SELECT count(*) AS n FROM entries').get()).toEqual({ n: synced });
     vault.close();
-  }, 60_000);
+  });
 });

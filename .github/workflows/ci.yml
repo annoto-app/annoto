@@ -63,6 +63,10 @@ jobs:
       - name: Test
         run: npm test
 
+      # Wall-clock checks (*.perf.test.ts), one file at a time on an otherwise idle runner.
+      - name: Performance checks
+        run: npm run test:perf
+
       - name: Install Tauri system dependencies
         run: |
           sudo apt-get update

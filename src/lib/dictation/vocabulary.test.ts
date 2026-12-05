@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { AnnotoObject } from '../../types/domain';
 import { addDictionaryWord, dictionaryWords, removeDictionaryWord, resetDictionaryCache, workspaceNames } from './vocabulary';

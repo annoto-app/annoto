@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NotACalendarError, parseCalendar } from './parse';
-import { FROM, TO, WEEKLY, ics, longHistory, vevent } from './fixtures';
+import { FROM, TO, WEEKLY, ics, vevent } from './fixtures';
 
 const parse = (text: string, address: string | null = null) => parseCalendar(text, { calendarId: 'c1', from: FROM, to: TO, address });
 const starts = (title: string, text: string) => parse(text).occurrences.filter((o) => o.title.startsWith(title)).map((o) => o.start);
@@ -116,14 +116,4 @@ describe('parseCalendar', () => {
   it('refuses a page that is not a calendar', () => {
     expect(() => parse('<html><body>Sign in</body></html>')).toThrow(NotACalendarError);
   });
-
-  it('parses years of history quickly: 5,000 past meetings and 200 weekly series since 2020', () => {
-    const text = longHistory(5000, 200);
-    const t0 = performance.now();
-    const { occurrences } = parseCalendar(text, { calendarId: 'c1', from: new Date('2026-07-21T00:00:00Z'), to: new Date('2027-10-19T00:00:00Z'), address: null });
-    // ~1 s on an idle machine, ~2 s beside a Rust build, 5–8 s inside the full parallel suite: the
-    // budget guards against a slow (e.g. quadratic: minutes) parse, not against a busy computer.
-    expect(performance.now() - t0).toBeLessThan(20_000);
-    expect(occurrences.filter((o) => o.title.startsWith('Series')).length).toBeGreaterThan(200 * 60);
-  }, 30_000);
 });
