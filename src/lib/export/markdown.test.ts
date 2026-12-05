@@ -186,9 +186,22 @@ describe('docToMarkdown', () => {
         .toBe('| A | B |\n| --- | --- |\n| [[Target o1]] **a\\|b** | one<br>two<br>three |');
     });
 
+    it('escapes every pipe so it never splits the row, backslashes before it included', () => {
+      const cells = [td('a\\|b'), cell('tableCell', undefined, p(t('x|y', 'code'))), cell('tableCell', undefined, p(t('x\\|y', 'code')))];
+      // GFM splits a row at a pipe after an even run of backslashes: text has its backslashes doubled, so one more;
+      // code is raw, and a pipe after one backslash there is already escaped.
+      expect(md(table(tr(th('A'), th('B'), th('C')), tr(...cells))).split('\n')[2]).toBe('| a\\\\\\|b | `x\\|y` | `x\\|y` |');
+    });
+
     it('writes a list in a cell as its lines', () => {
       const listed = cell('tableCell', undefined, { type: 'bulletList', content: [li(p(t('Ada'))), li(p(t('Grace')))] });
       expect(md(table(tr(th('Who')), tr(listed)))).toBe('| Who |\n| --- |\n| - Ada<br>- Grace |');
+    });
+
+    it('keeps a backslash that ends a line in a cell', () => {
+      const broken = cell('tableCell', undefined, p(t('C:\\'), { type: 'hardBreak' }, t('x')));
+      const listed = cell('tableCell', undefined, { type: 'bulletList', content: [li(p(t('D:\\'))), li(p(t('y')))] });
+      expect(md(table(tr(th('A'), th('B')), tr(broken, listed))).split('\n')[2]).toBe('| C:\\\\<br>x | - D:\\\\<br>- y |');
     });
 
     it('writes column alignment in the delimiter row', () => {

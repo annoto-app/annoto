@@ -142,8 +142,18 @@ function table(node: Node, ctx: MarkdownContext): string | null {
 /** One line: the cell's blocks and line breaks as `<br>`, its pipes escaped.
  *  ponytail: a list or code block in a cell reads as its Markdown lines joined by `<br>`; GFM has nothing better. */
 function cellText(cell: Node, ctx: MarkdownContext): string {
-  return (cell.content ?? []).map((b) => block(b, ctx) ?? '').filter(Boolean).join('<br>')
-    .replace(/\\?\n+/g, '<br>').replace(/\|/g, '\\|');
+  const lines = (cell.content ?? []).map((b) => block(b, ctx) ?? '').filter(Boolean).join('<br>');
+  // A hard break is the one backslash an even run of escaped ones can't explain; a list's newline has none.
+  return escapePipes(lines.replace(/(\\*)\n+/g, (_, run: string) => `${run.slice(0, run.length - (run.length % 2))}<br>`));
+}
+
+/**
+ * GFM splits a row at every pipe that follows an even run of backslashes (none counts). Text arrives with its own
+ * backslashes doubled (`escape`), so its pipes get one more; a code span is raw, and its `\|` already holds.
+ * ponytail: GFM drops that backslash inside code (`\|` reads `|`); no spelling keeps both.
+ */
+function escapePipes(cell: string): string {
+  return cell.replace(/(\\*)\|/g, (_, run: string) => `${run}${run.length % 2 ? '' : '\\'}|`);
 }
 
 function media(node: Node, ctx: MarkdownContext): string | null {
