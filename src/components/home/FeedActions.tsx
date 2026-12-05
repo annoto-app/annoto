@@ -7,6 +7,7 @@ import { IconButton } from '../ui/IconButton';
 import type { FeedItem } from '../../lib/feed/types';
 import { sourceLabel } from '../../lib/feed/syncLabel';
 import { LOCAL_SOURCE } from '../../lib/home/promises';
+import type { MuteScope } from '../../lib/feed/mutes';
 import { addDays, shortDate } from '../../lib/date/day';
 
 interface Props {
@@ -21,13 +22,16 @@ interface Props {
   onSnooze(): void;
   /** Opens the thread in its app, or the note a promise came from; null when there is neither. */
   onReply: (() => void) | null;
+  /** Not relevant (lib/feed/mutes): `similar` hides this and the same person's rows about the same thing; `person`
+   *  everything from them in this source. */
+  onMute(scope: MuteScope): void;
 }
 
 /**
  * What the person can do with an ask (LifeOS actions, B): Reply, Snooze and Done always at the end of
- * the row, in their own slot so they cover nothing; ⋯ plans it for today or a later day.
+ * the row, in their own slot so they cover nothing; ⋯ plans it for today or a later day, or marks it Not relevant.
  */
-export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze, onReply }: Props): ReactElement {
+export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze, onReply, onMute }: Props): ReactElement {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState(item.due ?? addDays(today, 1));
@@ -35,6 +39,8 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
   const more = useRef<HTMLButtonElement>(null);
   const source = sourceLabel(item.source);
   const reply = item.source === LOCAL_SOURCE ? 'Open the note' : item.data.kind === 'owed' ? `Follow up in ${source}` : `Reply in ${source}`;
+  // Muting a person is for an AI's sources; the person's own notes have no one to tune out.
+  const first = item.who && item.source !== LOCAL_SOURCE ? item.who.split(' ')[0] : null;
   const later: [string, string][] = [['Tomorrow', addDays(today, 1)], ['Next week', addDays(today, 7)]];
 
   const close = (refocus: boolean) => {
@@ -80,6 +86,15 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
           {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>{reply} ↗</button> : null}
           <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow · S</span></button>
           <button type="button" className="home-menu__item" onClick={onDone}>Done</button>
+          {item.who ? (
+            <>
+              <hr className="home-menu__sep" />
+              <button type="button" className="home-menu__item" onClick={() => onMute('similar')}>Not relevant<span className="home-menu__hint">and similar · N</span></button>
+              {first ? (
+                <button type="button" className="home-menu__item" onClick={() => onMute('person')}>Mute {first} in {source}</button>
+              ) : null}
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

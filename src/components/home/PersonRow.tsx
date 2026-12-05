@@ -51,6 +51,7 @@ function Actions({ item, today, open }: { item: FeedItem; today: string; open: O
       onDone={() => void feed.getState().dismiss(item.id)}
       onSnooze={() => void feed.getState().snooze(item.id)}
       onReply={replyFor(item, open)}
+      onMute={(scope) => void feed.getState().mute(item.id, scope)}
     />
   );
 }

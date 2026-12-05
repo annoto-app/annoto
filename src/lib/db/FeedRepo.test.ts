@@ -77,6 +77,16 @@ describe('FeedRepo', () => {
     expect((await repo.all())[0]).toMatchObject({ status: 'dismissed', closedAt: '2026-10-18T10:00:00.000Z', convertedRef: null });
   });
 
+  it('mutes are listed newest first and removed by id', async () => {
+    const repo = await setup();
+    const base = { scope: 'similar' as const, who: 'Marco', source: 'slack', title: 'Join the lunch poll' };
+    await repo.addMute({ ...base, id: 'm1', createdAt: '2026-10-18T08:00:00.000Z' });
+    await repo.addMute({ ...base, id: 'm2', scope: 'person', createdAt: '2026-10-18T09:00:00.000Z' });
+    expect((await repo.mutes()).map((m) => [m.id, m.scope])).toEqual([['m2', 'person'], ['m1', 'similar']]);
+    await repo.removeMute('m2');
+    expect((await repo.mutes()).map((m) => m.id)).toEqual(['m1']);
+  });
+
   it('snooze keeps the item open with its wake time, across a refresh that still lists it; null takes it back', async () => {
     const repo = await setup();
     await repo.applySnapshot('slack', [input('a')], null);

@@ -6,6 +6,7 @@ import { titleLookup, withLiveLabels } from '../editor/wikilink';
 import { sortFeed } from '../feed/sort';
 import { noteTitled, todoBlock } from '../feed/todo';
 import { LOCAL_SOURCE } from '../home/promises';
+import { mutedForClients, withoutMuted } from '../feed/mutes';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoState } from '../editor/doc';
 import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
@@ -157,15 +158,18 @@ const has = (args: Args, key: string): boolean => Object.prototype.hasOwnPropert
 export const TOOLS: ToolDef[] = [
   {
     name: 'home_get_items',
-    description: 'Current Home feed: the rules for refreshing it, the open items, the threads the person dismissed or converted (with closed_at), and the project names already known (reuse them).',
+    description: 'Current Home feed: the rules for refreshing it, the open items, the threads the person dismissed or converted (with closed_at), what they marked Not relevant (muted), and the project names already known (reuse them).',
     scope: 'feed',
     inputSchema: obj({}),
     async run(_args, deps) {
       const all = await deps.feedRepo.all();
+      const mutes = await deps.feedRepo.mutes();
       return {
         rules: REFRESH_HOME_RULES,
-        open: sortFeed(all).map((i) => ({ source: i.source, external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
+        // A muted row is out of the person's sight: it is listed under muted, not as open.
+        open: sortFeed(withoutMuted(all, mutes)).map((i) => ({ source: i.source, external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
         closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: i.source, external_id: i.externalId, closed_at: i.closedAt })),
+        muted: mutedForClients(mutes),
         // Reusing these keeps project rows and stored ids stable across runs.
         known_projects: [...new Map(all.filter((i) => i.data.kind === 'project').map((i) => [i.externalId, { external_id: i.externalId, name: i.title }])).values()],
       };

@@ -5,7 +5,8 @@ import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
 import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { useIsWebBuild } from '../../stores/syncController';
-import { aiName, syncLabel } from '../../lib/feed/syncLabel';
+import { aiName, sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
+import type { FeedState } from '../../stores/useFeedStore';
 import { todayIso } from '../../lib/date/day';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
@@ -20,6 +21,13 @@ const RUNNING_TICK_MS = 1_000;
 const UNDO_MS = 5_000;
 /** Set on this device when the person said "Not now" to connecting an AI: the card becomes one quiet line. */
 const NOT_NOW_KEY = 'annoto-home-ai-not-now';
+
+/** What the Undo toast says was just done to a row. */
+function doneText(done: NonNullable<FeedState['lastDone']>): string {
+  if (done.mute?.scope === 'person') return `${done.mute.who} in ${sourceLabel(done.mute.source)} · muted`;
+  const what = done.mute ? 'not relevant' : done.until ? 'snoozed until tomorrow' : 'done';
+  return `${done.who ? `${done.who} · ` : ''}${what}`;
+}
 
 function readNotNow(): boolean {
   try {
@@ -109,7 +117,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
     const id = showToast({
       key: 'home-done',
       tone: 'done',
-      text: `${lastDone.who ? `${lastDone.who} · ` : ''}${lastDone.until ? 'snoozed until tomorrow' : 'done'}`,
+      text: doneText(lastDone),
       duration: UNDO_MS,
       action: { label: 'Undo', hint: undoKeyHint(), run: () => void feed.getState().undoDone() },
       onClose: () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); },

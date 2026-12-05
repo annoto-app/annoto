@@ -43,7 +43,8 @@ On each row:
   projects that already have a note in Annoto become links.
 
 From the keyboard, J and K move between people and projects. On a person, E is Done, S snoozes
-it until tomorrow, R replies and T puts the ask in today's note. See [Keyboard shortcuts](keyboard.md#home).
+it until tomorrow, R replies, T puts the ask in today's note and N marks it
+[Not relevant](#not-relevant). See [Keyboard shortcuts](keyboard.md#home).
 
 Rows can also come from your own meetings, with no AI connected: see
 [Promises from your meetings](#promises-from-your-meetings).
@@ -99,6 +100,26 @@ promises. A first name becomes the full name of the Person linked to the meeting
 Maya Chen), so the row joins hers. **Summarize again** reads the meeting again: a promise you
 closed stays closed, even worded a little differently, and the meeting's other open promises are
 replaced by what the new summary holds.
+
+## Not relevant
+
+When a row keeps showing something you do not care about, tell the Home once. In **More actions**
+on any row of Waiting on you or Waiting on others:
+
+- **Not relevant** (or **N** on the row) hides the row and the same person's rows about the same
+  thing, from any source: a promise found again in another note, the same request sent again by
+  email. Rows count as the same thing when most of their words match.
+- **Mute** *name* **in** *source* hides everything from that person in that source, for example a
+  colleague whose Slack messages are always just for your information. Rows from them elsewhere
+  still show. Rows from your own notes do not offer it.
+
+**Undo** brings it back for 5 seconds. After that, Settings › Home lists everything you hid,
+newest first, each with **Show again**. A hidden row is not closed: when you show it again, it is
+back as it was, if its thread is still open.
+
+Annoto also teaches your AI: `home_get_items` lists what you hid under `muted`, and the rules ask
+the AI not to send those rows again. Rows it still sends stay hidden. The list syncs with your
+other devices, like the Home's rows.
 
 ## Projects in motion
 

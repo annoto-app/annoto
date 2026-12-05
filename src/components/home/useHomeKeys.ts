@@ -9,8 +9,8 @@ const ROW = '[data-home-row]';
 /**
  * Single keys on the Home, like the Inbox's: J and K (and the arrows, once on a row) move between
  * rows, Enter opens one. On a person, E is Done, S snoozes the ask until tomorrow, R replies (or opens the note a
- * promise came from) and T puts the ask in
- * today's note; ⌘Z undoes Done or Snooze while its Undo shows. Fixed keys, as the calendar's are.
+ * promise came from), T puts the ask in
+ * today's note and N marks it Not relevant; ⌘Z undoes Done, Snooze or Not relevant while its Undo shows. Fixed keys, as the calendar's are.
  * Listens on window: in the desktop app (WebKit) a clicked button takes no focus.
  */
 export function useHomeKeys(root: RefObject<HTMLElement | null>, open: Openers): void {
@@ -48,6 +48,9 @@ export function useHomeKeys(root: RefObject<HTMLElement | null>, open: Openers):
       } else if (combo === 'KeyS') {
         e.preventDefault();
         void st.snooze(item.id).then(() => refocus(at));
+      } else if (combo === 'KeyN') {
+        e.preventDefault();
+        void st.mute(item.id, 'similar').then(() => refocus(at));
       } else if (combo === 'KeyT') {
         e.preventDefault();
         void st.toDaily(item.id).then(() => refocus(at));

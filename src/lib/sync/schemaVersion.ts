@@ -35,6 +35,7 @@ export const EPOCH_BASELINE: Readonly<Record<string, readonly string[]>> = {
   // Synced since epoch 2: a device that does not know the table holds its entries (incoming.ts), so adding it changed
   // nothing an older device reads.
   trash: ['deleted_at', 'object_id', 'snapshot', 'title', 'type_id'],
+  feed_mutes: ['created_at', 'id', 'scope', 'source', 'title', 'who'],
 };
 
 interface ColumnInfo { name: string; notnull: number; dflt_value: unknown; pk: number }

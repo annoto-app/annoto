@@ -139,6 +139,24 @@ describe('MCP tools', () => {
     expect(feed.getState().items.map((i) => i.title)).toEqual(['Keep me']);
   });
 
+  it('home_get_items hands AI clients what the person marked Not relevant, and leaves those rows out of open', async () => {
+    const { tool, feed } = await makeMcpDeps();
+    await tool('home_set_items', { source: 'slack', items: [
+      { kind: 'ask', external_id: 'p', who: 'Jordan Reyes', ask: 'Join the Friday lunch poll' },
+      { kind: 'ask', external_id: 'd', who: 'Noor Haddad', ask: 'Review the deck' },
+    ] }, 'feed');
+    const [poll, deck] = ['p', 'd'].map((x) => feed.getState().items.find((i) => i.externalId === x)!.id);
+    await feed.getState().mute(poll, 'similar');
+    await feed.getState().mute(deck, 'person');
+    const got = await tool('home_get_items', {}, 'feed');
+    expect(got.muted).toEqual(expect.arrayContaining([
+      { who: 'Jordan Reyes', about: 'Join the Friday lunch poll' },
+      { who: 'Noor Haddad', source: 'slack' },
+    ]));
+    expect(got.open).toEqual([]);
+    expect(got.rules).toContain('"muted"');
+  });
+
   it('home_get_items lists known ClickUp projects for reuse', async () => {
     const { tool } = await makeMcpDeps();
     await tool('home_set_items', { source: 'clickup', items: [

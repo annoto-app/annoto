@@ -189,6 +189,30 @@ describe('WaitingSection', () => {
     expect((await todaysTodos(ws)).find((t) => t.text.startsWith('Send Thursday slides'))?.date).toBe(addDays(todayIso(), 1));
   });
 
+  it('⋯ › Mute hides everything from that person in that source; the toast says so', async () => {
+    const { feed } = await setup([ask('a', 'Jordan Reyes', { ask: 'Join the lunch poll' }), ask('b', 'Jordan Reyes', { ask: 'Review the budget' }), ask('c', 'Noor', { ask: 'Sign it' })]);
+    show(feed);
+    const row = rowOf('Join the lunch poll');
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^mute jordan in slack/i }));
+    await waitFor(() => expect(screen.queryByText('Join the lunch poll')).toBeNull());
+    expect(screen.queryByText('Review the budget')).toBeNull();
+    expect(screen.getByText('Sign it')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notifications')).toHaveTextContent('Jordan Reyes in Slack · muted');
+  });
+
+  it('⋯ › Not relevant is offered on every person; muting the person is not, on a promise from the person’s notes', async () => {
+    const { feed } = await setup();
+    await feed.getState().proposePromises({ id: 'n1', title: 'Budget call', day: todayIso(), people: [] }, [{ direction: 'mine', who: 'Ines', what: 'Send the draft', due: null, quote: null }]);
+    show(feed);
+    const row = rowOf('Send the draft');
+    fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
+    expect(within(row).queryByRole('button', { name: /^mute/i })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: /^not relevant/i }));
+    await waitFor(() => expect(screen.queryByText('Send the draft')).toBeNull());
+    expect(screen.getByLabelText('Notifications')).toHaveTextContent('Ines · not relevant');
+  });
+
   it('Done removes the row and offers Undo, which brings it back; a failing action shows an alert instead', async () => {
     const { feed, repos } = await setup([ask('x', 'Marco', { ask: 'Read the RFC' })]);
     show(feed);
