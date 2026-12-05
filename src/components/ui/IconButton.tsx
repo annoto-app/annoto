@@ -5,6 +5,8 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   active?: boolean;
   solid?: boolean;
   label: string;
+  /** Shown beside the label in the tooltip, e.g. "⌘L". */
+  shortcut?: string;
   children: React.ReactNode;
   ref?: React.Ref<HTMLButtonElement>;
 }
@@ -30,10 +32,10 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-iconbutt
 }
 
 export function IconButton(props: IconButtonProps): React.ReactElement {
-  const { size = 'md', active = false, solid = false, label, className = '', children, ...rest } = props;
+  const { size = 'md', active = false, solid = false, label, shortcut, className = '', children, ...rest } = props;
   const cls = ['an-iconbtn', size !== 'md' ? `an-iconbtn--${size}` : '', active ? 'an-iconbtn--active' : '', solid ? 'an-iconbtn--solid' : '', className].filter(Boolean).join(' ');
   return (
-    <button type="button" className={cls} aria-label={label} title={label} {...rest}>
+    <button type="button" className={cls} aria-label={label} data-tooltip={label} data-tooltip-kbd={shortcut} {...rest}>
       {children}
     </button>
   );

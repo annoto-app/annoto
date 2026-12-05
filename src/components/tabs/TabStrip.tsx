@@ -78,10 +78,10 @@ function HistoryButtons(): React.ReactElement {
   const { canGoBack, canGoForward, goBack, goForward } = useHistoryNav();
   return (
     <div className="app-tabstrip__history">
-      <IconButton size="sm" label="Back" title={`Back (${shortcutLabel('back')})`} disabled={!canGoBack} onClick={goBack}>
+      <IconButton size="sm" label="Back" shortcut={shortcutLabel('back')} disabled={!canGoBack} onClick={goBack}>
         <ChevronLeft size={15} />
       </IconButton>
-      <IconButton size="sm" label="Forward" title={`Forward (${shortcutLabel('forward')})`} disabled={!canGoForward} onClick={goForward}>
+      <IconButton size="sm" label="Forward" shortcut={shortcutLabel('forward')} disabled={!canGoForward} onClick={goForward}>
         <ChevronRight size={15} />
       </IconButton>
     </div>

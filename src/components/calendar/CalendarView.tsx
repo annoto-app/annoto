@@ -85,11 +85,11 @@ export function CalendarView() {
         value={mode}
         onChange={(id) => setMode(id as CalendarMode)}
       />
-      <Button variant="secondary" size="sm" title="Today (T)" onClick={() => setAnchor(today)}>Today</Button>
-      <IconButton label={`Previous ${current.period}`} title={`Previous ${current.period} (←)`} onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))}>
+      <Button variant="secondary" size="sm" data-tooltip="Go to today" data-tooltip-kbd="T" onClick={() => setAnchor(today)}>Today</Button>
+      <IconButton label={`Previous ${current.period}`} shortcut="←" onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))}>
         <ChevronLeft size={16} />
       </IconButton>
-      <IconButton label={`Next ${current.period}`} title={`Next ${current.period} (→)`} onClick={() => setAnchor((a) => shiftAnchor(mode, a, 1))}>
+      <IconButton label={`Next ${current.period}`} shortcut="→" onClick={() => setAnchor((a) => shiftAnchor(mode, a, 1))}>
         <ChevronRight size={16} />
       </IconButton>
     </>

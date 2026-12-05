@@ -29,7 +29,9 @@ function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactEle
       className="sel-bar__btn"
       aria-label={label}
       aria-pressed={active}
-      data-tip={shortcut ? `${label}  ${shortcut}` : label}
+      data-tooltip={label}
+      data-tooltip-kbd={shortcut}
+      data-tooltip-side="top"
       // mousedown keeps the editor selection (a click would blur it first)
       onMouseDown={(e) => { e.preventDefault(); onRun(); }}
     >

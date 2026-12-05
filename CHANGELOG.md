@@ -43,6 +43,10 @@ All notable changes to Annoto are documented here. Format follows
 - **Buttons, fields and menus agree.** Small buttons are rounded like the icon buttons next to them
   instead of pill-shaped, a text field is as tall as its button, every key hint is drawn the same
   way, and the row the keyboard is on in any menu is tinted like in the slash menu and ⌘K.
+- **Icon buttons name themselves quickly.** Hovering an icon-only button shows its name after half a
+  second, with its shortcut when it has one (Back ⌘[, Next month →, Done E), and the next one along
+  a toolbar opens at once. Moving to a button with the keyboard shows it too. It replaces the
+  system tooltip, which took over a second to appear and never showed shortcuts.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 

@@ -13,7 +13,7 @@ const TURN_INTO = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList'
 
 function Tool({ label, onRun, danger, children }: { label: string; onRun: (btn: HTMLElement) => void; danger?: boolean; children: ReactNode }): ReactElement {
   return (
-    <button type="button" className={danger ? 'block-bar__btn block-bar__btn--danger' : 'block-bar__btn'} aria-label={label} data-tip={label}
+    <button type="button" className={danger ? 'block-bar__btn block-bar__btn--danger' : 'block-bar__btn'} aria-label={label} data-tooltip={label}
       // mousedown keeps the editor focused and the block selected
       onMouseDown={(e) => { e.preventDefault(); onRun(e.currentTarget); }}>
       {children}

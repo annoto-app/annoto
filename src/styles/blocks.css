@@ -147,11 +147,6 @@
 .sel-bar__btn:hover svg { transform: scale(1.15); }
 .sel-bar__btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .sel-bar__btn:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-.sel-bar__btn::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 2px);
-  white-space: pre; pointer-events: none; opacity: 0; padding: 3px 8px; border-radius: var(--radius-sm);
-  font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--surface-raised); background: var(--text-primary);
-  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
-.sel-bar__btn:hover::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 350ms; }
 .sel-bar__sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border-subtle); }
 /* Collapsed state: a small chip over the selection (microkit "expanding button");
    opening it wipes the pill out from the centre. */
@@ -170,7 +165,7 @@
 @keyframes sel-bar-fade { from { opacity: 0; } }
 .sel-bar__link { display: flex; align-items: center; gap: 2px; }
 .sel-bar__link input { width: 220px; height: 30px; padding: 0 10px; border: 0; background: none; font: var(--type-ui); color: var(--text-primary); outline: none; }
-@media (prefers-reduced-motion: reduce) { .sel-bar__btn svg, .sel-bar__btn::after, .sel-bar__chip { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sel-bar__btn svg, .sel-bar__chip { transition: none; }
   .sel-bar__chip, .sel-bar--open, .sel-bar--open > * { animation: none; } }
 
 
@@ -212,11 +207,6 @@
 .block-bar__btn:hover { background: var(--surface-hover); color: var(--text-primary); }
 .block-bar__btn--danger:hover { color: var(--status-danger); }
 .block-bar__btn:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-.block-bar__btn::after { content: attr(data-tip); position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -5px) scale(.94);
-  white-space: pre; pointer-events: none; opacity: 0; padding: 3px 8px; border-radius: var(--radius-sm);
-  font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--surface-raised); background: var(--text-primary); box-shadow: var(--shadow-popover);
-  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-slow) var(--ease-out); }
-.block-bar__btn:hover::after { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .block-menu { position: fixed; min-width: 212px; display: flex; flex-direction: column; transform: translateX(-50%);
   animation: block-bar-in var(--dur-fast) var(--ease-out) both; }
 .block-menu__item { color: var(--text-secondary); }
@@ -226,7 +216,7 @@
 .block-menu__item:is(:hover, :focus-visible) > svg { color: var(--text-primary); }
 .block-menu__item kbd { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
 @keyframes block-bar-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .block-bar, .block-bar__btn, .block-bar__btn::after, .block-menu, .block-beam { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .block-bar, .block-bar__btn, .block-menu, .block-beam { animation: none; transition: none; } }
 
 /* ---------- media blocks: image + audio note ----------
    Same card vocabulary as the note blocks. The image sits bare (its own radius);

@@ -27,6 +27,7 @@
   --z-overlay: 50;  /* modal scrim + dialog */
   --z-popover: 60;  /* menus, pickers, suggestions — above the dialogs they open from */
   --z-toast:   70;
+  --z-tooltip: 80;  /* above everything: it names what the pointer is on */
 }
 
 [data-theme="dark"] {
