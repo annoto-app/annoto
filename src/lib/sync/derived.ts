@@ -6,6 +6,7 @@ import type { ObjectType } from '../../types/domain';
 import { docPlainText } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { extractRelations } from '../types/objectRelations';
+import { relinkRestored } from '../db/relinkRestored';
 import type { AppliedChange } from './apply';
 import { getMeta, getSyncState, setMeta } from './rows';
 import { syncedTable } from './tables';
@@ -57,7 +58,8 @@ async function notHereYet(db: SqlClient, missing: readonly string[]): Promise<st
 /** Rebuilds the derived rows of every object touched through `objects` or `object_docs`; a gone object leaves the
  *  search index (its links and relations went with it, by cascade). With `db`, an edge left out because its target
  *  is not here yet is remembered (DERIVED_PENDING_KEY): its source is rebuilt by the call whose changes bring that
- *  target, and forgotten once every target it waits for is here or turned out deleted. */
+ *  target, and forgotten once every target it waits for is here or turned out deleted. With `db`, an object back from
+ *  the Trash also gets back the links other notes had to it (relinkReturned). */
 export async function rebuildDerived(repos: Repos, changes: AppliedChange[], db?: SqlClient): Promise<void> {
   const saved = db ? await getMeta(db, DERIVED_PENDING_KEY) : null;
   const pending = parsePending(saved);
@@ -83,6 +85,34 @@ export async function rebuildDerived(repos: Repos, changes: AppliedChange[], db?
   }
   const text = JSON.stringify(Object.fromEntries(next));
   if (db && text !== (saved ?? '{}')) await setMeta(db, DERIVED_PENDING_KEY, text);
+  if (!db) return;
+  try {
+    await relinkReturned(repos, db, changes);
+  } catch (e) {
+    // As above: never stops a pull. The links come back when the notes that hold them change.
+    console.warn('[annoto] rebuilding the links to objects back from the Trash failed; skipped:', e);
+  }
+}
+
+/** Objects a sync brought back from the Trash: restored on another device, or kept by an edit made there after the
+ *  delete (sync's update wins). The links and relations other notes had to one went with its delete here, so they are
+ *  rebuilt as a restore here rebuilds them. Such an object is here, and the pull brought a change to its entry, or
+ *  brought the object while its entry is still here. */
+async function relinkReturned(repos: Repos, db: SqlClient, changes: AppliedChange[]): Promise<void> {
+  const ids = (tbl: string) => changes.filter((c) => c.tbl === tbl).map((c) => String(c.pk[0]));
+  const trashed = ids('trash'); // a page's worth at most
+  const arrived = new Set(ids('objects')); // every object at the end of a join: never bound one by one
+  if (!trashed.length && !arrived.size) return;
+  const live = await db.select<{ id: string }>(
+    `SELECT id FROM objects WHERE id IN (${trashed.map(() => '?').join(', ')})`,
+    trashed,
+  );
+  const withEntry = await db.select<{ id: string }>('SELECT object_id AS id FROM trash WHERE object_id IN (SELECT id FROM objects)');
+  const back = new Set([...live.map((r) => r.id), ...withEntry.map((r) => r.id).filter((id) => arrived.has(id))]);
+  if (!back.size) return;
+  const objects = await repos.objects.findAll();
+  const types = await repos.objectTypes.findAll();
+  for (const id of back) await relinkRestored(repos, id, objects, types);
 }
 
 /** Rebuilds the derived rows of every object here, and drops the search entries of objects gone: once, at the end

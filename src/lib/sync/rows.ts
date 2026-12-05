@@ -214,6 +214,17 @@ export async function deleteIfClean(db: SqlClient, t: SyncedTable, pk: unknown[]
   );
 }
 
+/** Marks every row of `t` dirty, for the next push to send. The pk is json_array over the pk columns, the same text
+ *  the triggers write (R9). */
+export async function markTableDirty(db: SqlClient, t: SyncedTable): Promise<void> {
+  // `WHERE true`: an upsert after INSERT … SELECT needs one to parse.
+  await db.execute(
+    `INSERT INTO sync_dirty(tbl, pk) SELECT ?, json_array(${t.pk.map(ident).join(', ')}) FROM ${ident(t.name)}
+     WHERE true ON CONFLICT DO NOTHING`,
+    [t.name],
+  );
+}
+
 export async function listDirty(db: SqlClient): Promise<{ tbl: string; pk: string }[]> {
   return db.select('SELECT tbl, pk FROM sync_dirty');
 }

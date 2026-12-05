@@ -22,7 +22,8 @@ function parseSnapshot(text: string | null): Snapshot | null {
 type Warn = (message: string, error: unknown) => void;
 const warnInConsole: Warn = (message, error) => console.warn(`[annoto] ${message}:`, error);
 
-/** Writes each value a row carries for a column added since the last run into that column, then saves the columns.
+/** Writes each value a row carries for a column added since the last run into that column, and marks the rows of a
+ *  table that started to sync since then for the push, then saves the columns.
  *  The first run only saves them. A row that fails is reported and skipped, never stops the boot (runMigrations); the
  *  snapshot is then left as it was, so the next start tries that row again. */
 export async function absorbCarriedColumns(db: SqlClient, warn: Warn = warnInConsole): Promise<void> {
@@ -32,7 +33,12 @@ export async function absorbCarriedColumns(db: SqlClient, warn: Warn = warnInCon
   let failed = false;
   for (const t of last ? SYNCED_TABLES : []) {
     const known = last?.[t.name];
-    if (!known) continue; // a table new to sync: nothing was carried for it
+    // A table new to sync: nothing was carried for it, and its rows were written before its triggers, so they are
+    // marked for the next push (the Trash's entries, when it started to sync).
+    if (!known) {
+      await rows.markTableDirty(db, t);
+      continue;
+    }
     const added = (columns.get(t) ?? []).filter((c) => !known.includes(c));
     if (added.length && !(await absorbTable(db, t, added, warn))) failed = true;
   }

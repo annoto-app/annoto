@@ -39,6 +39,9 @@ export const SYNCED_TABLES: readonly SyncedTable[] = [
   table('attendee_memory', ['key', 'person_id'], 'set'),
   table('meeting_left_out', ['note_id', 'key'], 'set'),
   table('sync_conflicts', ['id'], 'set'),
+  // The Trash (lib/db/TrashRepo.ts): an entry holds the whole object, so every device can restore it. Two devices'
+  // entries for one object merge by mergeTrash.ts. An older device holds these entries until it is updated (spec §8).
+  table('trash', ['object_id'], 'row'),
 ];
 
 export function syncedTable(name: string): SyncedTable {

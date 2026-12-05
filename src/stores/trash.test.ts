@@ -56,14 +56,14 @@ describe('Trash', () => {
     expect(s.error).toBeNull();
   });
 
-  it("a restore brings back the recording that left the notes with the delete", async () => {
+  it("keeps the recording while the object is in the Trash, and the restore shows it again", async () => {
     const { store, repos } = await freshStore();
     const meeting = await store.getState().createObjectTitled('Kickoff');
     const audio = await repos.attachments.create({ name: 'Kickoff.webm', mime: 'audio/webm', size: 3, data: 'AAEC' });
     await repos.objectDocs.save(meeting, { type: 'doc', content: [{ type: 'meetingRecording', attrs: { recordingId: 'r1', attachmentId: audio } }] });
 
     await store.getState().deleteObject(meeting);
-    expect(await repos.attachments.get(audio)).toBeNull(); // synced devices drop it too
+    expect(await repos.attachments.findUnused()).toEqual([]); // in use by the entry, on every synced device
 
     await store.getState().restoreObject(meeting);
     expect(await repos.attachments.get(audio)).toMatchObject({ id: audio, data: 'AAEC' });

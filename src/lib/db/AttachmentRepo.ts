@@ -17,7 +17,10 @@ export interface AttachmentRepo {
   get(id: string): Promise<Attachment | null>;
   /** The attachments the note's doc uses. */
   usedBy(objectId: string): Promise<string[]>;
-  /** Of the attachments in `ids` (all of them when left out), those no note, template or set-aside version uses. */
+  /** The attachments `text` names (a doc, or several joined). */
+  mentionedIn(text: string): Promise<string[]>;
+  /** Of the attachments in `ids` (all of them when left out), those no note, template, set-aside version or object
+   *  in the Trash uses. */
   findUnused(ids?: readonly string[]): Promise<string[]>;
   /** Deletes these attachments. Sync's triggers queue each delete, so the server drops its copy too. */
   remove(ids: readonly string[]): Promise<void>;
@@ -25,17 +28,21 @@ export interface AttachmentRepo {
   deleteUnused(ids?: readonly string[]): Promise<void>;
 }
 
-// Every text a reference can sit in: notes, type templates, set-aside versions. A reference is an `attachmentId`
+// Every text a reference can sit in: notes, type templates, set-aside versions, objects in the Trash (their snapshot
+// holds their doc: they keep their recordings and images until they go for good). A reference is an `attachmentId`
 // attr, so texts without that word are left out. An id is a UUID: finding it in a text never mistakes one attachment
 // for another. The search runs in JS: its includes() is far faster than SQLite's instr() over the same text.
 const MEDIA_TEXTS = `SELECT doc AS text FROM object_docs WHERE instr(doc, 'attachmentId') > 0
   UNION ALL SELECT template FROM object_types WHERE instr(template, 'attachmentId') > 0
-  UNION ALL SELECT payload FROM sync_conflicts WHERE instr(payload, 'attachmentId') > 0`;
+  UNION ALL SELECT payload FROM sync_conflicts WHERE instr(payload, 'attachmentId') > 0
+  UNION ALL SELECT snapshot FROM trash WHERE instr(snapshot, 'attachmentId') > 0`;
 /** Ids per DELETE, under SQLite's limit on bound parameters. */
 const DELETE_CHUNK = 500;
 
 export function createAttachmentRepo(db: SqlClient): AttachmentRepo {
   const allIds = async () => (await db.select<{ id: string }>('SELECT id FROM attachments')).map((r) => r.id);
+  const mentionedIn = async (text: string): Promise<string[]> =>
+    text.includes('attachmentId') ? (await allIds()).filter((id) => text.includes(id)) : [];
   const findUnused = async (ids?: readonly string[]): Promise<string[]> => {
     const candidates = ids ?? (await allIds());
     if (candidates.length === 0) return [];
@@ -65,9 +72,9 @@ export function createAttachmentRepo(db: SqlClient): AttachmentRepo {
     },
     async usedBy(objectId) {
       const [row] = await db.select<{ doc: string }>('SELECT doc FROM object_docs WHERE object_id = ?', [objectId]);
-      if (!row?.doc.includes('attachmentId')) return [];
-      return (await allIds()).filter((id) => row.doc.includes(id));
+      return mentionedIn(row?.doc ?? '');
     },
+    mentionedIn,
     findUnused,
     remove,
     deleteUnused: async (ids) => remove(await findUnused(ids)),

@@ -12,8 +12,8 @@ export const SYNC_EPOCH = 2;
  *  before it is held. */
 export const OLDEST_EPOCH = 1;
 
-/** Columns of every synced table at the start of epoch 1 (sorted), unchanged in epoch 2. Additive changes need no
- *  edit here. */
+/** Columns of every synced table at the start of epoch 1 (sorted), unchanged in epoch 2, or, for a table that started
+ *  to sync later, the columns it started with. Additive changes need no edit here. */
 export const EPOCH_BASELINE: Readonly<Record<string, readonly string[]>> = {
   object_types: ['color', 'created_at', 'icon', 'id', 'is_builtin', 'name', 'properties', 'template', 'updated_at'],
   objects: ['created_at', 'id', 'inbox', 'properties', 'title', 'type_id', 'updated_at'],
@@ -32,6 +32,9 @@ export const EPOCH_BASELINE: Readonly<Record<string, readonly string[]>> = {
   attendee_memory: ['is_person', 'key', 'person_id'],
   meeting_left_out: ['key', 'note_id'],
   sync_conflicts: ['created_at', 'device', 'id', 'kind', 'payload', 'pk', 'tbl'],
+  // Synced since epoch 2: a device that does not know the table holds its entries (incoming.ts), so adding it changed
+  // nothing an older device reads.
+  trash: ['deleted_at', 'object_id', 'snapshot', 'title', 'type_id'],
 };
 
 interface ColumnInfo { name: string; notnull: number; dflt_value: unknown; pk: number }

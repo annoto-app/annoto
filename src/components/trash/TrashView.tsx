@@ -24,7 +24,7 @@ const deletedWhen = (iso: string) => {
   return `Deleted ${rel.charAt(0).toLowerCase()}${rel.slice(1)}`;
 };
 
-/** Deleted objects, kept on this device for TRASH_DAYS: restore one, delete it for good, or empty the Trash. */
+/** Deleted objects, kept for TRASH_DAYS on every synced device: restore one, delete it for good, or empty the Trash. */
 export function TrashView() {
   const trash = useWorkspaceSelector((s) => s.trash);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);

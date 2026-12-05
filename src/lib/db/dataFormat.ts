@@ -8,8 +8,10 @@ import type { SqlClient } from './SqlClient';
 /** The data format this version reads and writes. Raise it when a version stores data an older one would damage or
  *  misread (a table or column that changes meaning, a row an older version rewrites wrongly). A new table or a
  *  nullable column needs no bump: older versions leave them alone, and sync carries columns it does not know.
- *  0: a database no version stamped (Annoto 0.2.2 and older, or a new file). */
-export const DATA_FORMAT = 1;
+ *  0: a database no version stamped (Annoto 0.2.2 and older, or a new file). 1: the first stamped.
+ *  2: an object in the Trash keeps its recordings and images in `attachments`, in use by its entry (TrashRepo.ts); a
+ *  format-1 version's sweep would delete them. */
+export const DATA_FORMAT = 2;
 
 /** A newer Annoto wrote this database: this version must not write to it. */
 export class NewerDataError extends Error {
