@@ -5,7 +5,8 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { AudioLines, CalendarPlus, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
+import { reviewableWeek, weekStart, weekTitle } from '../../lib/review/week';
+import { AudioLines, CalendarPlus, CalendarRange, FileDown, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -43,6 +44,8 @@ interface Props {
 type Entry =
   | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType }
   | { key: string; kind: 'create' | 'today' | 'inbox' | 'shortcuts' }
+  /** Opens the Weekly review: this week, or last week on a Monday. */
+  | { key: string; kind: 'week'; start: string }
   | { key: string; kind: 'export'; objectId: string; title: string }
   /** Opens the version history of the object on screen. */
   | { key: string; kind: 'history'; objectId: string; title: string }
@@ -61,7 +64,7 @@ const RECENT_COUNT = 6;
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask', week: 'Open',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -79,6 +82,7 @@ const startsWords = (names: string[]) => (q: string): boolean => {
 const matchesExport = startsWords(['export', 'as', 'markdown', 'md']);
 const matchesShortcuts = startsWords(['keyboard', 'shortcuts', 'keys', 'hotkeys']);
 const matchesHistory = startsWords(['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous']);
+const matchesWeek = startsWords(['weekly', 'week', 'review', 'recap', 'summary']);
 
 function Kbd({ children }: { children: string }) {
   return <kbd className="k-kbd">{children}</kbd>;
@@ -225,13 +229,14 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
     const shortcutsEntry: Entry[] = onShowShortcuts && (!title || matchesShortcuts(title)) ? [{ key: 'shortcuts', kind: 'shortcuts' }] : [];
+    const weekEntry: Entry[] = !title || matchesWeek(title) ? [{ key: 'week', kind: 'week', start: reviewableWeek(todayIso()) ?? weekStart(todayIso()) }] : [];
     if (!title) {
       const recent = objects
         .filter((o) => types.some((t) => t.id === o.typeId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o): Entry => ({ key: o.id, kind: 'object', objectId: o.id, title: o.title, type: typeOf(o.id) }));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...shortcutsEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...weekEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h): Entry => ({ key: h.objectId, kind: 'object', objectId: h.objectId, title: h.title, type: typeOf(h.objectId) }));
     const askEntry: Entry[] = canAsk && questionWords(title).length > 0 ? [{ key: 'ask', kind: 'ask' }] : [];
@@ -244,7 +249,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       { label: 'Objects', entries: hits, empty: `No objects match “${title}”` },
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
+      { label: 'Actions', entries: [...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
   }, [view, title, types, objects, results, typeOf, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState]);
   const flat = sections.flatMap((s) => s.entries);
@@ -255,7 +260,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
 
   if (!open) return null;
 
-  const go = (target: { kind: 'object'; objectId: string } | { kind: 'day'; date: string }, newTab: boolean) => {
+  const go = (target: { kind: 'object'; objectId: string } | { kind: 'day'; date: string } | { kind: 'week'; start: string }, newTab: boolean) => {
     if (newTab || mode === 'new-tab') openInNewTab(target);
     else openTarget(target);
   };
@@ -285,6 +290,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
       // Plain close: focus goes back where it was, and the sheet returns it there when it closes.
       case 'shortcuts': onClose(); onShowShortcuts?.(); return;
+      case 'week': go({ kind: 'week', start: entry.start }, newTab); leave(); return;
       case 'ask': setView('ask'); if (!askBlocked) asking.ask(title); return;
     }
   }
@@ -319,6 +325,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
       case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
       case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
+      case 'week': return <><span className="app-palette__ic"><CalendarRange size={15} /></span><span className="app-palette__t">Weekly review</span><span className="app-palette__meta">{weekTitle(entry.start).week}</span></>;
       case 'ask': return <><span className="app-palette__ic"><Sparkles size={15} /></span><span className="app-palette__t">Ask your notes: &ldquo;{title}&rdquo;</span></>;
       case 'favorite': {
         const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;

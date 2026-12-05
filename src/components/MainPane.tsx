@@ -3,6 +3,7 @@ import { useWorkspaceSelector } from '../stores/WorkspaceContext';
 import { ObjectView } from './object-view/ObjectView';
 import { CalendarView } from './calendar/CalendarView';
 import { DayView } from './day/DayView';
+import { WeekReviewView } from './review/WeekReviewView';
 import { TagView } from './tag/TagView';
 import { CollectionRoute } from './collection/CollectionRoute';
 import { InboxView } from './inbox/InboxView';
@@ -39,6 +40,7 @@ export function MainPane() {
     case 'calendar': return <CalendarView />;
     case 'settings': return <SettingsView target={currentTarget} />;
     case 'day': return <DayView target={currentTarget} />;
+    case 'week': return <WeekReviewView target={currentTarget} />;
     case 'tag': return <TagView target={currentTarget} />;
     case 'collection': return <CollectionRoute defId={currentTarget.collectionId} />;
     case 'object': return <ObjectView target={currentTarget} />;

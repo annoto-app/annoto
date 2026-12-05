@@ -42,6 +42,9 @@ function calendarIcs(): string {
     ev('e3', 0, 17, 0, 60, 'Website relaunch review', 'LOCATION:Room 4'),
     ev('e4', 1, 9, 30, 30, 'Weekly planning', 'LOCATION:https://meet.google.com/xyz-abcd-efg'),
     ev('e5', 2, 12, 0, 60, 'Lunch with Maya'),
+    // Earlier this week: the Weekly review's meetings.
+    ev('e6', -2, 11, 0, 30, 'Budget review', 'ATTENDEE;CN=Maya Chen:mailto:maya@example.com\r\nATTENDEE;CN=Sam Lee:mailto:sam@example.com'),
+    ev('e7', -3, 16, 0, 45, 'Design critique', 'ATTENDEE;CN=Ada Lovelace:mailto:ada@example.com'),
     'END:VCALENDAR',
   ].join('\r\n');
 }

@@ -9,6 +9,7 @@ import { attachedNotes } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
 import { ViewShell } from '../shell/ViewShell';
 import { todayIso } from '../../lib/date/day';
+import { reviewableWeek, weekStart } from '../../lib/review/week';
 import { summaryParts, type SummaryPart } from '../../lib/home/summary';
 import { useIsWebBuild } from '../../stores/syncController';
 import { todayAgenda } from '../../lib/home/agenda';
@@ -75,13 +76,17 @@ export function HomeView() {
     const heading = document.getElementById('home-waiting');
     (heading?.closest('section')?.querySelector<HTMLElement>('.home-person__main') ?? heading)?.focus();
   };
+  const reviewWeek = reviewableWeek(today);
+  const review = reviewWeek
+    ? { text: reviewWeek === weekStart(today) ? 'Review this week' : 'Review last week', onOpen: () => openTarget({ kind: 'week', start: reviewWeek }) }
+    : null;
   const behindId = behind?.objectId ?? null;
   const alert = behind ? { text: `${behind.name} ${behind.overdue} overdue`, onOpen: behindId ? () => openTarget({ kind: 'object', objectId: behindId }) : null } : null;
 
   return (
     <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
       <div className="home" ref={root}>
-        <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} onOpen={openPart} />
+        <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} review={review} onOpen={openPart} />
         <WaitingSection openExternal={openExternal} onConnect={openConnect} />
         <ProjectsSection rows={projects} openExternal={openExternal} />
       </div>

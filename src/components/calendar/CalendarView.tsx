@@ -10,6 +10,8 @@ import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { MonthGrid, DayColumns } from './CalendarDays';
 import { useReschedule } from './useReschedule';
+import { isTyping } from '../../lib/keymap/isTyping';
+import { weekStart } from '../../lib/review/week';
 
 // The last view, per device (like the theme and the sidebar width).
 const MODE_KEY = 'annoto-calendar-view';
@@ -26,12 +28,6 @@ function readMode(): CalendarMode {
   } catch {
     return 'month';
   }
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  const tag = el?.tagName?.toLowerCase();
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(el?.closest?.('[contenteditable]'));
 }
 
 export function CalendarView() {
@@ -78,6 +74,11 @@ export function CalendarView() {
 
   const actions = (
     <>
+      {mode === 'week' && (
+        <Button variant="ghost" size="sm" title="Open the review of this week, Monday to Sunday" onClick={() => openTarget({ kind: 'week', start: weekStart(viewDays('week', anchor)[1]) })}>
+          Review week
+        </Button>
+      )}
       <Tabs
         variant="segmented"
         tabs={MODES.map((m) => ({ id: m.id, label: <span title={`${m.label} (${m.key})`}>{m.label}</span> }))}

@@ -6,7 +6,8 @@ import { toNodes } from '../lib/mcp/blocks';
 import { newId } from '../lib/db/ids';
 import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
-import type { PropertyDef } from '../types/domain';
+import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
+import { pillAttrs } from '../lib/editor/repeatTodo';
 
 /** A day `n` from today, YYYY-MM-DD in local time. */
 function day(n: number): string {
@@ -59,7 +60,7 @@ export async function seedPreview(): Promise<void> {
   await make(book, 'A Pattern Language');
   const reading = await make(pageTypeId, 'Reading list');
   const garden = await make(pageTypeId, 'Garden plan');
-  const review = await make(pageTypeId, 'Weekly review');
+  const review = await make(pageTypeId, 'Friday retro');
   const offsite = await make(pageTypeId, 'Ideas for the offsite');
   await st().loadObjects();
 
@@ -186,6 +187,8 @@ export async function seedPreview(): Promise<void> {
   ], ctx).nodes });
   await st().saveDaily(day(-1), { type: 'doc', content: toNodes([{ type: 'paragraph', text: 'Long day of interviews.' }], ctx).nodes });
 
+  await seedWeek(s, { make, ctx, pageTypeId, people: { ada, sam, maya } });
+
   for (const text of ['Look into standing desks', 'Gift idea for Maya: a good fountain pen', 'https://example.com/article-on-calm-software']) {
     await st().captureToInbox(text);
   }
@@ -210,4 +213,47 @@ export async function seedPreview(): Promise<void> {
     source: { entity: 'object', typeIds: [book] },
     views: [{ id: 'v-gallery', name: 'Gallery', surface: 'gallery' }, { id: 'v-table', name: 'Table', surface: 'table', cols: ['title', bookAuthor.id, bookRating.id] }],
   });
+}
+
+type Store = ReturnType<typeof createWorkspaceStore>;
+type Ctx = Parameters<typeof toNodes>[1];
+
+/** The last to-do of `nodes`, repeating every day from its date. */
+function repeatLast(nodes: ProseMirrorJSON[]): ProseMirrorJSON[] {
+  const pill = (n: ProseMirrorJSON): ProseMirrorJSON =>
+    n.type === 'dueDate' ? { ...n, attrs: { ...n.attrs, ...pillAttrs(String(n.attrs?.date), '', { freq: 'daily', interval: 1 }) } } : { ...n, content: n.content?.map(pill) };
+  return nodes.map((list) => (list.type === 'taskList' && list.content
+    ? { ...list, content: [...list.content.slice(0, -1), pill(list.content[list.content.length - 1])] }
+    : list));
+}
+
+/** This week, for the Weekly review: a repeating to-do ticked on the days before, and meetings with notes and a summary. */
+async function seedWeek(ws: Store, s: { make: (typeId: string, title: string) => Promise<string>; ctx: Ctx; pageTypeId: string; people: Record<'ada' | 'sam' | 'maya', string> }): Promise<void> {
+  const st = () => ws.getState();
+  const routine = await s.make(s.pageTypeId, 'Morning routine');
+  const stretch = (n: number, state: 'open' | 'done') => ({ text: 'Stretch for ten minutes', due: day(n), state });
+  await st().saveDoc(routine, { type: 'doc', content: repeatLast(toNodes([
+    { type: 'paragraph', text: 'Small things, every morning.' },
+    { type: 'tasks', items: [stretch(-3, 'done'), stretch(-2, 'done'), stretch(-1, 'done'), stretch(0, 'open')] },
+  ], s.ctx).nodes) });
+
+  const meetingType = await ensureMeetingType(ws);
+  const meeting = meetingType.id;
+  const date = meetingType.properties.find((p) => p.kind === 'date')!;
+  const people = meetingType.properties.find((p) => p.kind === 'object')!;
+  // Matched to the calendar's "Budget review" two days ago by its title and day.
+  const budget = await s.make(meeting, 'Budget review');
+  await st().setPropertyValue(budget, date.id, day(-2));
+  await st().setPropertyValue(budget, people.id, [s.people.maya, s.people.sam]);
+  const summary = 'The offsite budget stays at twelve people and two nights. Maya checks the limit with finance by Friday; Sam books the train once the venue is set.';
+  const recording = {
+    type: 'meetingRecording',
+    attrs: { recordingId: 'preview-budget', attachmentId: null, title: 'Budget review', duration: 1680, peaks: null, startedAt: null, lines: null, summary, moments: null },
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Maya: Twelve people, two nights, that is the plan.' }] }],
+  };
+  await st().saveDoc(budget, { type: 'doc', content: [...toNodes([{ type: 'paragraph', text: 'Numbers for the offsite.' }], s.ctx).nodes, recording] });
+  // A meeting no calendar holds.
+  const coffee = await s.make(meeting, 'Coffee with Ada');
+  await st().setPropertyValue(coffee, date.id, day(-4));
+  await st().setPropertyValue(coffee, people.id, [s.people.ada]);
 }

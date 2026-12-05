@@ -81,6 +81,15 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 | T | Put the ask in today's Daily note as a to-do |
 | ⌘Z | Undo Done or Snooze, while Undo shows |
 
+## Weekly review
+
+Single keys, with no ⌘, in the [Weekly review](weekly-review.md). They cannot be changed.
+
+| Key | Does |
+| --- | ---- |
+| ← / → | The week before or after |
+| T | This week |
+
 ## Inbox
 
 These are single keys, with no ⌘, and work only in the Inbox. See [Inbox](objects.md#inbox).

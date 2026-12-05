@@ -19,6 +19,7 @@ function useTabIcon(target: ViewTarget): { icon: React.ReactNode; color?: string
     case 'tasks': return { icon: <CheckSquare size={14} /> };
     case 'inbox': return { icon: <Inbox size={14} /> };
     case 'calendar':
+    case 'week':
     case 'day': return { icon: <Calendar size={14} /> };
     case 'tag': return { icon: <Hash size={14} /> };
     case 'collection': return { icon: <Layers size={14} /> };

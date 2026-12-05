@@ -109,6 +109,29 @@ describe('VersionRepo: when a version is kept', () => {
   });
 });
 
+describe('VersionRepo: savedBetween', () => {
+  it('gives the save times kept between two instants, every note, oldest first, for the Weekly review', async () => {
+    const { db, repos, note } = await setup();
+    const other = await repos.objects.create({ typeId: note.typeId, title: 'Orion budget' });
+    // Saved 30, 20 and 10 minutes ago, each then left to stand still.
+    for (const [id, text, ago] of [[note.id, 'One', 30], [other.id, 'Two', 20], [note.id, 'Three', 10]] as const) {
+      await repos.objectDocs.save(id, docOf(text));
+      await ageDoc(db, id, VERSION_IDLE_MS + ago * MIN);
+    }
+    await repos.objectDocs.save(other.id, docOf('Four'));
+    await repos.objectDocs.save(note.id, docOf('Five'));
+    const versions = createVersionRepo(db);
+    const kept = [...await versions.list(note.id), ...await versions.list(other.id)].map((v) => v.savedAt).sort();
+    expect(kept).toHaveLength(3);
+
+    const all = await versions.savedBetween(kept[0], new Date(Date.now() + DAY).toISOString());
+    expect(all.map((v) => v.at)).toEqual(kept);
+    expect(new Set(all.map((v) => v.objectId))).toEqual(new Set([note.id, other.id]));
+    // From inclusive, to exclusive.
+    expect(await versions.savedBetween(kept[1], kept[2])).toEqual([all[1]]);
+  });
+});
+
 describe('VersionRepo: what a version holds', () => {
   it('gives back the doc byte for byte, a block a newer Annoto wrote included, and a restore writes those bytes', async () => {
     const { db, repos, note } = await setup();

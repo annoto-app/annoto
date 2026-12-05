@@ -227,4 +227,40 @@ describe('HomeView', () => {
       expect(screen.getByRole('button', { name: /^Sam/ })).toBeInTheDocument();
     });
   });
+
+  it('offers this week’s review on a Friday', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 4, 9)); // Friday
+      await setup(false);
+      fireEvent.click(await screen.findByRole('button', { name: 'Review this week' }));
+      expect(captured).toEqual({ kind: 'week', start: '2026-11-30' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers last week’s review on a Monday, and none midweek', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 7, 9)); // Monday
+      await setup(false);
+      fireEvent.click(await screen.findByRole('button', { name: 'Review last week' }));
+      expect(captured).toEqual({ kind: 'week', start: '2026-11-30' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows no review link midweek', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 2, 9)); // Wednesday
+      await setup(false);
+      await waitFor(() => expect(summary()).toBeTruthy());
+      expect(screen.queryByRole('button', { name: /^Review/ })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

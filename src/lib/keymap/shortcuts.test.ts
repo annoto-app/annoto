@@ -12,7 +12,7 @@ beforeEach(() => {
 
 describe('shortcutSheet', () => {
   it('groups the shortcuts as the keyboard guide does; the web build has no launcher or dictation', () => {
-    expect(titles(shortcutSheet({ web: false, mac: true }))).toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Inbox']);
+    expect(titles(shortcutSheet({ web: false, mac: true }))).toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Weekly review', 'Inbox']);
     const web = shortcutSheet({ web: true, mac: true });
     expect(titles(web)).not.toContain('From any app');
     expect(row(web, 'Dictate')).toBeUndefined();
