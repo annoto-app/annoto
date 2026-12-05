@@ -34,7 +34,7 @@ export function BriefingHeader({ today, parts, calendars, alert, review, onOpen 
             {parts.map((part, i) => (
               <span key={part.text}>
                 {joiner(i, parts.length)}
-                <button type="button" className="home-textlink" title={HINT[part.opens]} onClick={() => onOpen(part.opens)}>{part.text}</button>
+                <button type="button" className="home-textlink" data-tooltip={HINT[part.opens]} aria-description={HINT[part.opens]} onClick={() => onOpen(part.opens)}>{part.text}</button>
               </span>
             ))}
             .
@@ -44,7 +44,7 @@ export function BriefingHeader({ today, parts, calendars, alert, review, onOpen 
           <>
             {' · '}
             {alert.onOpen
-              ? <button type="button" className="home-textlink home-summary__alert" title="Open the project" onClick={alert.onOpen}>{alert.text}</button>
+              ? <button type="button" className="home-textlink home-summary__alert" data-tooltip="Open the project" aria-description="Open the project" onClick={alert.onOpen}>{alert.text}</button>
               : <span className="home-summary__alert">{alert.text}</span>}
           </>
         ) : null}

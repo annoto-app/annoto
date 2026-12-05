@@ -65,7 +65,8 @@ describe('WikiLinkChip', () => {
     renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target', 'that thing')} />);
     await act(() => store.getState().renameObject(target.id, 'Renamed'));
     const chip = await screen.findByRole('button', { name: /that thing/ });
-    expect(chip).toHaveAttribute('title', 'Renamed');
+    expect(chip).toHaveAttribute('data-tooltip', 'Renamed');
+    expect(chip).toHaveAccessibleDescription('Renamed');
   });
 
   it('reads "Deleted" for a target gone for good, with no Restore', async () => {

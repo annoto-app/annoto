@@ -15,7 +15,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-tooltip-
   const s = document.createElement('style');
   s.id = 'annoto-tooltip-css';
   s.textContent = `
-.an-tooltip { --_dy: 2px; position: fixed; top: 0; left: 0; z-index: var(--z-tooltip); display: inline-flex; align-items: center; gap: var(--space-2); max-width: 280px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); font: var(--type-caption); color: var(--text-primary); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(var(--_dy)); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.an-tooltip { --_dy: 2px; position: fixed; top: 0; left: 0; z-index: var(--z-tooltip); display: inline-flex; align-items: center; gap: var(--space-2); width: max-content; max-width: 280px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); font: var(--type-caption); color: var(--text-primary); overflow-wrap: anywhere; text-wrap: pretty; pointer-events: none; opacity: 0; transform: translateY(var(--_dy)); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 .an-tooltip[data-side="top"] { --_dy: -2px; }
 .an-tooltip[data-open] { opacity: 1; transform: none; }
 .an-tooltip[data-instant] { transition: none; }

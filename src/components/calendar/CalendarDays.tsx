@@ -148,7 +148,7 @@ export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): 
       <div className="app-cal-cols" style={{ '--_n': days.length } as CSSProperties}>
         {days.map((iso) => (
           <div key={iso} className={`app-cal-col${iso === props.today ? ' today' : ''}${drag.dayClass(iso)}`} {...drag.dropTarget(iso)}>
-            <button type="button" className="app-cal-col__head" aria-label={`Open ${iso}`} title={shortDate(iso)} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
+            <button type="button" className="app-cal-col__head" aria-label={`Open ${shortDate(iso)}`} data-tooltip={`Open ${shortDate(iso)}`} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
               <span className="app-cal-col__w">{WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]}</span>
               <span className="app-cal-col__n">{Number(iso.split('-')[2])}</span>
             </button>

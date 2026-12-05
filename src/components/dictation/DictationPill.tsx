@@ -42,7 +42,7 @@ export function DictationPill({ view, shortcut, onCancel, onDismiss }: { view: P
         <span className="dictation__label">{label(view)}</span>
         {phase === 'listening' ? <Level level={view.level} /> : null}
         {hint ? <span className="dictation__hint">{hint}</span> : null}
-        <Button variant="ghost" size="sm" aria-label="Cancel dictation (Esc)" title="Cancel (Esc)" onClick={onCancel}><X aria-hidden="true" /></Button>
+        <Button variant="ghost" size="sm" aria-label="Cancel dictation" aria-keyshortcuts="Escape" data-tooltip="Cancel" data-tooltip-kbd="Esc" onClick={onCancel}><X aria-hidden="true" /></Button>
       </div>
     );
   }

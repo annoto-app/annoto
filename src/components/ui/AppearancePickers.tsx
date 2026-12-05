@@ -8,7 +8,7 @@ export function IconPicks({ value, onChange, label = 'Icon' }: { value: string; 
   return (
     <div className="icon-picks" role="group" aria-label={label}>
       {choices.map((k) => (
-        <button key={k} type="button" className="icon-pick" aria-label={k} title={k} aria-pressed={value === k} onClick={() => onChange(k)}>
+        <button key={k} type="button" className="icon-pick" aria-label={k} data-tooltip={k} aria-pressed={value === k} onClick={() => onChange(k)}>
           {resolveTypeIcon(k)}
         </button>
       ))}

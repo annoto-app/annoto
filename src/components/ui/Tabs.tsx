@@ -5,6 +5,9 @@ export interface TabItem {
   label: React.ReactNode;
   icon?: React.ReactNode;
   count?: number | string;
+  /** The tooltip's text, with `shortcut` beside it ("Week", "W"). */
+  tooltip?: string;
+  shortcut?: string;
 }
 
 export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -93,6 +96,8 @@ export function Tabs(props: TabsProps): React.ReactElement {
           tabIndex={current === t.id ? 0 : -1}
           type="button"
           className={`an-tab ${current === t.id ? 'an-tab--active' : ''}`}
+          data-tooltip={t.tooltip}
+          data-tooltip-kbd={t.shortcut}
           onClick={() => select(t.id)}
         >
           {t.icon ? <span style={{ display: 'inline-flex' }}>{t.icon}</span> : null}

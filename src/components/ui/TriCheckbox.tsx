@@ -14,7 +14,7 @@ export interface TriCheckboxProps {
  *  "doing" renders as the indeterminate mark. */
 export function TriCheckbox({ state, onCycle, label, ariaLabel }: TriCheckboxProps): React.ReactElement {
   return (
-    <span className="an-tri" title="to do → doing → done">
+    <span className="an-tri" data-tooltip="To do → doing → done">
       <Checkbox
         checked={state === 'done'}
         indeterminate={state === 'doing'}

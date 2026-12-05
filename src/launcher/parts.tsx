@@ -83,6 +83,8 @@ export function Tools({ items, selected, hidden, recording, onRun }: ToolsProps)
         if (item.kind !== 'command') return null;
         const live = recording && item.command === 'record';
         const label = live ? 'Stop and save the audio note' : item.label;
+        // ponytail: the one native title left on purpose. The launcher's window is only as tall as its bar, so the
+        // app's tooltip would be cut off; the system's draws outside the window.
         return (
           <button key={item.command} type="button" role="option" title={label} aria-label={label}
             aria-selected={live || (!hidden && !recording && i === selected)} disabled={recording && !live}

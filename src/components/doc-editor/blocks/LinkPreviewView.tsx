@@ -40,7 +40,7 @@ export function LinkPreviewView({ node, updateAttributes }: NodeViewProps) {
         <div className="bk-lp__main">
           <div className="bk-lp__src">
             <BlockIcon small icon={asBlockIcon(node.attrs.icon, 'globe')} color={color} onChange={updateAttributes} />
-            <span className="bk-lp__dom" title={url}>{hostOf(url)}</span>
+            <span className="bk-lp__dom" data-tooltip={url}>{hostOf(url)}</span>
           </div>
           <input className="bk-lp__t" value={String(node.attrs.title ?? '')} aria-label="Link title" placeholder="Title"
             onChange={(e) => updateAttributes({ title: e.target.value })} />

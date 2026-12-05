@@ -41,14 +41,15 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
         <span className={`app-todo-text${done ? ' done' : ''}`}>{task.text || 'Untitled'}</span>
       )}
 
-      {times > 1 && <span className="app-carry__times" title={`Done ${times} times`}>×{times}</span>}
+      {times > 1 && <span className="app-carry__times" role="img" aria-label={`Done ${times} times`} data-tooltip={`Done ${times} times`}>×{times}</span>}
 
       {showDueBadge && !done && <DueBadge due={task.date ?? null} today={todayStr} repeat={task.repeat} time={task.time} />}
 
       {!isObject && (
         <button
+          type="button"
           className="app-carry__src"
-          title="Same block, not a copy — carried tasks are live embeds"
+          data-tooltip="Open its note: this is the same to-do, not a copy" aria-description="Open its note: this is the same to-do, not a copy"
           aria-label={task.sourceTitle || 'Source object'}
           onClick={() => onSelect(task.objectId)}
         >
@@ -58,8 +59,9 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
 
       {!isObject && onPromote && (
         <button
+          type="button"
           className="app-carry__promote"
-          title="Promote to a real Task object (keeps state and date)"
+          data-tooltip="Make it a Task object, keeping its state and date" aria-description="Make it a Task object, keeping its state and date"
           aria-label="Promote to task"
           onClick={() => onPromote(task.taskId)}
         >

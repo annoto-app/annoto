@@ -89,6 +89,13 @@ All notable changes to Annoto are documented here. Format follows
   and the type checkboxes use the same fields and checkboxes as everywhere else. Convert type shows
   each property of the new type with its kind, picks its value with the same field, says **Leave
   empty** instead of a dash, and lists the values that would be dropped in a quiet warning.
+- **Every hint is the app's tooltip.** The last places that used the system tooltip (the Calendar's
+  day headers and view switch, the Weekly review, the Daily note's week link, the Home's briefing
+  links, carried to-dos, habit streaks, due-date pills, sidebar rows cut short, link previews, a
+  shortcut's reset in Settings › Keyboard) now show the same quick tooltip as the icon buttons. It
+  also appears when the keyboard reaches them, and it shows the key when there is one: the
+  Calendar's Day, Week, 3 days and Month name their key, the Weekly review's **This week** shows T,
+  and cancelling a dictation shows Esc. A long tooltip wraps instead of running past its edge.
 
 ### Fixed
 
