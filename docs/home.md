@@ -47,7 +47,9 @@ and how late it is, how many people are waiting, and how many tasks are overdue.
 open the project.
 
 Annoto finds your projects through a type named **Project**: the first-launch setup makes one,
-or you can make it yourself in Settings › Types (see [Objects](objects.md)). When the type has a
+**Add a Project type** on the Home makes it in one click, or you can make it yourself in
+Settings › Types (see [Objects](objects.md)). With the type and no project yet, the section
+offers **New project**. When the type has a
 label with Work and Personal among its choices, projects are grouped by it. Your AI can add
 projects from your task tracker too.
 

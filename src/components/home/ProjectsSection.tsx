@@ -4,6 +4,8 @@ import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/Workspa
 import { useNav } from '../../stores/NavContext';
 import { findProjectType, type ProjectGroup, type ProjectRow } from '../../lib/home/projects';
 import { createProjectFromClickUp } from '../../lib/home/createProject';
+import { addStarterTypes } from '../../lib/onboarding/onboarding';
+import { useCreateObject } from '../search/useCreateObject';
 import { ClickUpProjectSheet } from './ClickUpProjectSheet';
 
 const PROJECT_CAP = 8;
@@ -62,6 +64,31 @@ function Project({ row, canTrack, openExternal }: { row: ProjectRow; canTrack: b
   );
 }
 
+/**
+ * Nothing in motion, said for what is true: no Project type yet (one click adds it, with the
+ * Area label that groups Work and Personal), no project yet, or none moved lately.
+ */
+function Empty(): ReactElement {
+  const ws = useWorkspaceStoreApi();
+  const { create } = useCreateObject();
+  const projectTypeId = useWorkspaceSelector((s) => findProjectType(s.objectTypes)?.id ?? null);
+  const hasProjects = useWorkspaceSelector((s) => projectTypeId !== null && s.objects.some((o) => o.typeId === projectTypeId));
+  const line = useRef<HTMLParagraphElement>(null);
+  const addType = async () => {
+    const fromKeyboard = line.current?.contains(document.activeElement) ?? false;
+    await addStarterTypes(ws, ['project']);
+    // The link is replaced by "New project": from the keyboard, focus moves on to it.
+    if (fromKeyboard) requestAnimationFrame(() => line.current?.querySelector('button')?.focus());
+  };
+  if (!projectTypeId) {
+    return <p ref={line} className="home-quiet"><button type="button" className="home-textlink" onClick={() => void addType()}>Add a Project type</button> to see the projects you are working on.</p>;
+  }
+  if (!hasProjects) {
+    return <p ref={line} className="home-quiet">No projects yet · <button type="button" className="home-textlink" onClick={() => void create(projectTypeId, '', 'replace')}>New project</button></p>;
+  }
+  return <p className="home-quiet">No project moved in the last 14 days.</p>;
+}
+
 /** "Projects in motion" (LifeOS spec §4.4, compact): one line each — name, what's next, one number. */
 export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
   const canTrack = useWorkspaceSelector((s) => findProjectType(s.objectTypes) !== null);
@@ -75,7 +102,7 @@ export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
       <div className="home-sec__h">
         <h2 id="home-projects" className="home-sec__title">Projects in motion{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}</h2>
       </div>
-      {rows.length === 0 ? <p className="home-quiet">No project moved in the last 14 days.</p> : null}
+      {rows.length === 0 ? <Empty /> : null}
       {groups.map(([group, label, inGroup]) => (
         <div key={group} className="home-pgroup">
           {/* one group alone needs no heading: 'Unsorted' over every row says nothing */}
