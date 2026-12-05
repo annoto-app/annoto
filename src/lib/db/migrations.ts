@@ -145,6 +145,8 @@ const MIGRATION_008 = [
     doc TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  // The Home's activity reads edit times without touching the doc bodies (LinkRepo.activityStamp, updatedAtAll).
+  `CREATE INDEX IF NOT EXISTS idx_object_docs_updated ON object_docs(updated_at, object_id)`,
 ];
 
 // `links` is a fully-derived index — drop & recreate it object-anchored (no
