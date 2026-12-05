@@ -3,7 +3,7 @@
 // A row is a proposal: it becomes a to-do only when the person says so (T or ⋯ on the row).
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { isThread, type FeedItem, type FeedItemInput } from '../feed/types';
-import { findMeetingType, peopleDefOf } from '../calendar/meetingNotes';
+import { findMeetingType, findPersonType, peopleDefOf } from '../calendar/meetingNotes';
 import { nameKey } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
 
@@ -25,8 +25,10 @@ export interface PromiseNote {
   title: string;
   /** The note's day, YYYY-MM-DD: "Friday" in it counts from here. */
   day: string;
-  /** The Person notes it links in its People property, by title. */
+  /** The Person notes it links in its People property, by title: the model is told about them. */
   people: string[];
+  /** Every Person note's title, for a name the note's people don't explain ("Sara" in a Daily note). */
+  persons?: string[];
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,26 +53,29 @@ export function promiseNote(objects: AnnotoObject[], types: ObjectType[], noteId
   const peopleDef = isMeeting ? peopleDefOf(meeting, types) : undefined;
   const byId = new Map(objects.map((o) => [o.id, o]));
   const people = peopleDef ? idsIn(note.properties?.[peopleDef.id]).flatMap((id) => byId.get(id)?.title.trim() || []) : [];
+  const personType = findPersonType(types);
+  const persons = personType ? objects.filter((o) => o.typeId === personType.id).map((o) => o.title.trim()).filter(Boolean) : [];
   return {
     id: note.id,
     title: note.title.trim() || 'Untitled',
     // A Meeting's Date; a Daily note's title is its day; else the day it was made.
     day: typeof date === 'string' && DAY_RE.test(date.slice(0, 10)) ? date.slice(0, 10) : DAY_RE.test(note.title) ? note.title : isoDayOf(new Date(note.createdAt)),
     people,
+    persons,
   };
 }
 
 /**
- * The name to file a promise under: a linked person's full title when the model gave it, or gave a first name
- * that only one of them has ("Sara" with Sara Lindqvist), so it joins that person's row; else as the model wrote it.
+ * The person a promise is filed under, among `people`: the one the model named in full, or the only one with the
+ * first name it gave ("Sara" for Sara Lindqvist), so it joins that person's row; null when none or several fit.
  */
-export function fullName(who: string, people: string[]): string {
+export function fullName(who: string, people: string[]): string | null {
   const key = nameKey(who);
   const exact = people.find((p) => nameKey(p) === key);
   if (exact) return exact;
-  if (key.includes(' ')) return who.trim();
+  if (key.includes(' ')) return null;
   const firsts = people.filter((p) => nameKey(p).split(' ')[0] === key);
-  return firsts.length === 1 ? firsts[0] : who.trim();
+  return firsts.length === 1 ? firsts[0] : null;
 }
 
 const wordSet = (s: string): Set<string> => new Set(nameKey(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
@@ -95,7 +100,7 @@ export function promiseInputs(found: FoundPromise[], note: PromiseNote, stored: 
   const left = stored.filter((i) => fromNote(i, note.id));
   return found.map((p, rank): FeedItemInput => {
     const kind = p.direction === 'mine' ? 'ask' : 'owed';
-    const who = fullName(p.who, note.people);
+    const who = fullName(p.who, note.people) ?? fullName(p.who, note.persons ?? []) ?? p.who.trim();
     const at = left.findIndex((i) => i.data.kind === kind && nameKey(i.who ?? '') === nameKey(who) && sameWords(i.title, p.what));
     const [prev] = at >= 0 ? left.splice(at, 1) : [];
     const occurredAt = prev?.occurredAt ?? now;
