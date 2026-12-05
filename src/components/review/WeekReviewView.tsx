@@ -10,6 +10,8 @@ import { IconButton } from '../ui/IconButton';
 import { useWeekReview, type WeekReview } from './useWeekReview';
 import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
 import { WeekRecap } from './WeekRecap';
+import { useWeekRecap } from './useWeekRecap';
+import { KeepWeekNote } from './KeepWeekNote';
 
 const WEEK = 7;
 
@@ -26,6 +28,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   // A start that is not a Monday (typed into a link, or from an older tab) shows its week.
   const start = weekStart(target.start);
   const review = useWeekReview(start);
+  const recap = useWeekRecap(start);
   const today = todayIso();
   const thisWeek = weekStart(today);
   const { week, range } = weekTitle(start);
@@ -55,6 +58,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   );
   const actions = (
     <>
+      <KeepWeekNote start={start} review={review} recap={recap.state} />
       <label className="review-pick">
         <span className="review-sr">Go to the week of</span>
         <input type="date" className="review-pick__input" value={start} title="Go to the week of a day"
@@ -72,7 +76,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
         <header className="review-head">
           <h1 className="review-head__t">{week}<span> {range}</span></h1>
           <p className="review-head__sum">{sentence(review)}</p>
-          <WeekRecap start={start} range={range} review={review} />
+          <WeekRecap range={range} review={review} recap={recap} />
         </header>
         <TasksSection review={review} today={today} open={open} />
         <MeetingsSection review={review} open={open} />

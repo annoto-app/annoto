@@ -13,6 +13,7 @@ import type { AskClient, ModelAnswer } from '../../lib/ai/ask';
 import type { TaskItem } from '../../lib/tasks/types';
 import type { WeekReview } from './useWeekReview';
 import { WeekRecap } from './WeekRecap';
+import { useWeekRecap } from './useWeekRecap';
 
 type Asked = { question: string; notes: { title: string; text: string }[] };
 
@@ -24,6 +25,12 @@ const REVIEW: WeekReview = {
   people: [],
   notes: { created: [], edited: [] },
 };
+
+/** The page's part: the recap of week `start`, kept by the view. */
+function Harness({ start, client }: { start: string; client: AskClient }) {
+  const recap = useWeekRecap(start, client);
+  return <WeekRecap range="Nov 30 – Dec 6, 2026" review={REVIEW} recap={recap} />;
+}
 
 /** A client whose answers the test hands out one by one. */
 function client() {
@@ -47,7 +54,7 @@ async function setup(model: ModelState = { state: 'ready' }, desktop = true) {
   const s = createWorkspaceStore(repos, pageTypeId);
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
   const ai = client();
-  const view = (start: string) => <WorkspaceProvider store={s}><ListenProvider store={listen}><WeekRecap start={start} range="Nov 30 – Dec 6, 2026" review={REVIEW} client={ai.c} /></ListenProvider></WorkspaceProvider>;
+  const view = (start: string) => <WorkspaceProvider store={s}><ListenProvider store={listen}><Harness start={start} client={ai.c} /></ListenProvider></WorkspaceProvider>;
   const { rerender } = render(view('2026-11-30'));
   return { ...ai, show: (start: string) => rerender(view(start)) };
 }
