@@ -27,6 +27,9 @@ All notable changes to Annoto are documented here. Format follows
 - **Find in the note**: ⌘F (Ctrl+F on Windows and Linux) highlights every match in the open note,
   counts them, and steps through them with Enter and ⇧Enter. **Replace** swaps one match or all of
   them, undone with one ⌘Z. Before, ⌘F did nothing in the desktop app on macOS and Linux.
+- **Paste Markdown**: text copied with a chat's Copy button, from a `.md` file or a terminal pastes
+  as headings, lists, to-dos, quotes, code blocks, bold, italic and links, instead of raw `#`, `-`
+  and `**`. To-dos pasted this way show in Tasks.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
   every recording and image of that moment, also the ones deleted since.
 - **Calendar**: week and 3-day views next to the month grid. M, W and 3 switch, T goes to today,

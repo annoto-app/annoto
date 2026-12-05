@@ -16,6 +16,7 @@ import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
 import { MEDIA_NODES } from './MediaNodes';
 import { TABLE_NODES } from './TableNodes';
+import { MarkdownPaste } from './markdown/markdownPaste';
 import { WikiLinkChip } from '../../components/doc-editor/WikiLinkChip';
 
 /**
@@ -66,5 +67,6 @@ export function richDocExtensions(placeholder: string): Extensions {
     ...BLOCK_NODES,
     ...MEDIA_NODES,
     ...TABLE_NODES,
+    MarkdownPaste,
   ];
 }
