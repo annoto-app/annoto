@@ -29,7 +29,9 @@ read the thread.
 On each row:
 
 - **Reply in** Slack, Email or the tool it came from opens the thread there.
-- **Done** closes it. **Undo** brings it back for 5 seconds.
+- **Done** closes it. **Undo** brings it back for 5 seconds. A closed ask stays closed while your
+  AI keeps sending it, unless the thread has new activity. Thirty days after you close it, once your
+  AI no longer sends it, Annoto forgets it.
 - **More actions** turns it into a to-do in today's Daily note, for today, tomorrow, next week
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.

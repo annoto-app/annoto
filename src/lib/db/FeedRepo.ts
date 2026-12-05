@@ -1,6 +1,6 @@
 import type { SqlClient } from './SqlClient';
 import { nowIso } from './ids';
-import { planSnapshot } from '../feed/snapshot';
+import { CLOSED_KEEP_DAYS, planSnapshot } from '../feed/snapshot';
 import type { FeedData, FeedItem, FeedItemInput, FeedKind, FeedStatus, FeedSync, FeedUrgency } from '../feed/types';
 
 /** Home feed rows written by an external AI (spec 2026-10-18 §6.2). */
@@ -88,4 +88,15 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
       await db.execute('UPDATE feed_items SET status = ?, converted_ref = ?, closed_at = ?, updated_at = ? WHERE id = ?', [status, convertedRef, now, now, id]);
     },
   };
+}
+
+/** At start: closed rows of a source that has not synced for CLOSED_KEEP_DAYS, closed at least that long ago. A source
+ *  that still syncs drops its own old closed rows when a refresh stops listing them (planSnapshot). */
+export async function pruneClosedFeedItems(db: SqlClient, now = new Date()): Promise<void> {
+  const cutoff = new Date(now.getTime() - CLOSED_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db.execute(
+    `DELETE FROM feed_items WHERE status <> 'open' AND closed_at < ?
+       AND source NOT IN (SELECT source FROM feed_sync WHERE last_synced_at >= ?)`,
+    [cutoff, cutoff],
+  );
 }
