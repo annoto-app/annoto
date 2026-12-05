@@ -51,10 +51,10 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
   return (
     <div ref={wrap} className="home-actions" onKeyDown={(e) => { if (open && e.key === 'Escape') close(true); }}>
       {onReply ? (
-        <IconButton size="sm" label={`Reply in ${source}`} title={`Reply in ${source} (R)`} onClick={onReply}><ArrowUpRight /></IconButton>
+        <IconButton size="sm" label={`Reply in ${source}`} shortcut="R" onClick={onReply}><ArrowUpRight /></IconButton>
       ) : <span className="home-actions__gap" aria-hidden="true" />}
-      <IconButton size="sm" label="Snooze until tomorrow" title="Snooze until tomorrow (S)" onClick={onSnooze}><AlarmClock /></IconButton>
-      <IconButton size="sm" label="Done" title="Done (E)" onClick={onDone}><Check /></IconButton>
+      <IconButton size="sm" label="Snooze until tomorrow" shortcut="S" onClick={onSnooze}><AlarmClock /></IconButton>
+      <IconButton size="sm" label="Done" shortcut="E" onClick={onDone}><Check /></IconButton>
       <IconButton ref={more} size="sm" label="More actions" aria-expanded={open} onClick={() => (open ? close(false) : setOpen(true))}>
         <MoreHorizontal />
       </IconButton>

@@ -55,7 +55,7 @@ export function TableBar({ editor, container }: { editor: Editor; container: Ref
   return (
     <div className="block-bar table-bar" style={{ left: r.right - w.left, top: r.bottom - w.top }} role="toolbar" aria-label="Table actions">
       {[ROW_BELOW, COLUMN_RIGHT].map((item) => (
-        <button key={item.key} type="button" className="block-bar__btn" aria-label={item.label} data-tip={`${item.label}  ${item.hint}`}
+        <button key={item.key} type="button" className="block-bar__btn" aria-label={item.label} data-tooltip={item.label} data-tooltip-kbd={item.hint}
           // mousedown keeps the caret in its cell
           onMouseDown={(e) => { e.preventDefault(); item.run(editor); }}>
           {item.icon}

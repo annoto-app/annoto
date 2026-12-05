@@ -86,6 +86,8 @@ Headings are bold with tight tracking.
 ## Shared pieces
 
 - **Key hints:** `Kbd` (`size="sm"` in hint rows and toasts). Never a local `<kbd>` with its own class.
+- **Tooltips:** `data-tooltip="Label"` (plus `data-tooltip-kbd="⌘L"`) on any element; `IconButton` sets it
+  from `label` and `shortcut`. Never a `title` attribute for a hint: WebKit shows it late and plain.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

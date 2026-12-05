@@ -15,6 +15,7 @@ import './styles/history.css'
 import './styles/import.css'
 import './styles/review.css'
 import App from './App.tsx'
+import { Tooltips } from './components/ui/Tooltip'
 
 // macOS draws the window with an overlay title bar (tauri.conf titleBarStyle): CSS keeps room for the traffic lights.
 if (/Mac/.test(navigator.userAgent)) document.documentElement.dataset.platform = 'mac'
@@ -27,5 +28,6 @@ const preview = import.meta.env.DEV && new URLSearchParams(location.search).has(
 void preview.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <Tooltips />
   </StrictMode>,
 ))

@@ -65,8 +65,8 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
           onChange={(e) => { if (isPickedDay(e.target.value)) goWeek(e.target.value); }} />
       </label>
       <Button variant="secondary" size="sm" title="This week (T)" onClick={() => goWeek(today)}>This week</Button>
-      <IconButton label="Previous week" title="Previous week (←)" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
-      <IconButton label="Next week" title="Next week (→)" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>
+      <IconButton label="Previous week" shortcut="←" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
+      <IconButton label="Next week" shortcut="→" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>
     </>
   );
 

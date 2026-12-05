@@ -343,7 +343,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
           <input ref={inputRef} aria-label={view === 'ask' ? 'Question' : creating ? 'Title' : 'Search everything'} placeholder={view === 'ask' ? 'Ask your notes…' : creating ? 'Untitled' : 'Search or create…'}
             value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
           {canAsk && (view === 'search' || view === 'ask') && (
-            <IconButton size="sm" label="Ask by voice" title={`Ask by voice (${shortcutLabel('dictate')})`} active={listening} aria-pressed={listening} className="app-palette__voice" onClick={dictateQuestion}>
+            <IconButton size="sm" label="Ask by voice" shortcut={shortcutLabel('dictate')} active={listening} aria-pressed={listening} className="app-palette__voice" onClick={dictateQuestion}>
               <AudioLines />
             </IconButton>
           )}
