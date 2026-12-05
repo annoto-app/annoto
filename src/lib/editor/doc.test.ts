@@ -48,6 +48,12 @@ describe('setTodoState', () => {
 });
 
 describe('docPlainText', () => {
+  it("puts each list item on its own line, so one item's last word and the next one's first stay apart", () => {
+    const item = (t: string) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: t }] }] });
+    const doc = { type: 'doc', content: [{ type: 'bulletList', content: [item('Shipped the page'), item('Website relaunch')] }] };
+    expect(docPlainText(doc)).toBe('Shipped the page\nWebsite relaunch');
+  });
+
   it('joins text from paragraphs and includes wikilink labels', () => {
     const doc = {
       type: 'doc',

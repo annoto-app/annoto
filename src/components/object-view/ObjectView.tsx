@@ -8,6 +8,7 @@ import { DocEditor } from '../doc-editor/DocEditor';
 import { ConflictBanner } from '../sync/ConflictBanner';
 import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
 import { LinkedReferences } from './LinkedReferences';
+import { UnlinkedMentions } from './UnlinkedMentions';
 import { ContextualQuerySections } from './ContextualQuerySections';
 import { PropertyPanel } from './PropertyPanel';
 import { ConvertTypeDialog } from './ConvertTypeDialog';
@@ -223,6 +224,7 @@ export function ObjectView({ target }: ObjectViewProps) {
       <PropertyPanel object={active} />
       {editor}
       <LinkedReferences />
+      <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
       <ContextualQuerySections />
     </>
   );
@@ -257,7 +259,12 @@ export function ObjectView({ target }: ObjectViewProps) {
             </button>
           </>
         )}
-        {tab === 'links' && <LinkedReferences />}
+        {tab === 'links' && (
+          <>
+            <LinkedReferences />
+            <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
+          </>
+        )}
         {converting && <ConvertTypeDialog object={active} onClose={() => setConverting(false)} />}
         {promoteTaskId && (
           <TypePicker

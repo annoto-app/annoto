@@ -6,18 +6,18 @@ export interface SearchRepo {
   indexObject(input: { objectId: string; title: string; body: string }): Promise<void>;
   removeObject(objectId: string): Promise<void>;
   search(query: string, limit?: number): Promise<SearchHit[]>;
+  /** Objects (other than `excludeId`) whose text holds every word of `phrase` in a row, any case: candidates
+   *  for a mention, to be checked against their doc. */
+  mentioning(phrase: string, excludeId: string, limit: number): Promise<string[]>;
   reindexAll(rows: { objectId: string; title: string; body: string }[]): Promise<void>;
   count(): Promise<number>;
 }
 
+const tokens = (query: string): string[] => query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
 // Safe FTS5 prefix MATCH: drop operators, suffix each token with '*'.
 function toMatch(query: string): string {
-  return query
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .map((t) => `${t}*`)
-    .join(' ');
+  return tokens(query).map((t) => `${t}*`).join(' ');
 }
 
 interface Row { object_id: string; title: string; body: string }
@@ -51,6 +51,25 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
           [like, like, limit],
         );
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, snippet: (r.body ?? '').slice(0, 120) }));
+      }
+    },
+    async mentioning(phrase, excludeId, limit) {
+      const words = tokens(phrase);
+      if (!words.length) return [];
+      try {
+        // A phrase in the body column (tokens only: no quote or operator gets through).
+        const rows = await db.select<{ object_id: string }>(
+          'SELECT object_id FROM search_index WHERE search_index MATCH ? AND object_id != ? LIMIT ?',
+          [`body : "${words.join(' ')}"`, excludeId, limit],
+        );
+        return rows.map((r) => r.object_id);
+      } catch {
+        const like = `%${phrase.trim().replace(/[%_\\]/g, '\\$&')}%`;
+        const rows = await db.select<{ object_id: string }>(
+          `SELECT object_id FROM search_index WHERE body LIKE ? ESCAPE '\\' AND object_id != ? LIMIT ?`,
+          [like, excludeId, limit],
+        );
+        return rows.map((r) => r.object_id);
       }
     },
     // NOTE: not transactional — a throw mid-rebuild leaves the index partial; callers should treat a reindexAll error as "index empty, retry".

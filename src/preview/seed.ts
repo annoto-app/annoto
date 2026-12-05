@@ -108,11 +108,11 @@ export async function seedPreview(): Promise<void> {
     { type: 'heading', level: 2, text: 'Spring' },
     { type: 'tasks', items: [{ text: 'Order seeds', due: day(1) }, { text: 'Fix the fence by the shed', due: day(9) }] },
     { type: 'divider' },
-    { type: 'paragraph', text: 'Tomatoes did *well* in the south bed last year; move the herbs to pots.' },
+    { type: 'paragraph', text: 'Tomatoes did *well* in the south bed last year; move the herbs to pots. Ask Sam Lee about wood for the fence.' },
   ]);
   await write(review, [
     { type: 'heading', level: 2, text: 'What went well', icon: 'pen' },
-    { type: 'bullets', items: ['Shipped the pricing page', 'Kept Friday afternoons free'] },
+    { type: 'bullets', items: ['Shipped the pricing page', 'Kept Friday afternoons free', 'Website relaunch: the homepage copy is a week late'] },
     { type: 'heading', level: 2, text: 'What to change', icon: 'history' },
     { type: 'tasks', items: [{ text: 'Send the quarterly report', due: day(0) }, { text: 'Book the offsite venue', due: day(-4) }] },
   ]);

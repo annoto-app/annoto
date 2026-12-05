@@ -36,6 +36,13 @@ describe('ObjectDocRepo', () => {
     expect(all.map((r) => r.objectId)).toContain(objectId);
   });
 
+  it('getMany reads the docs of the given objects only, in one go', async () => {
+    const { repo, objectId } = await setup();
+    await repo.save(objectId, { type: 'doc', content: [{ type: 'paragraph' }] });
+    expect((await repo.getMany([objectId, 'missing'])).map((r) => r.objectId)).toEqual([objectId]);
+    expect(await repo.getMany([])).toEqual([]);
+  });
+
   it('updatedAtAll maps object ids to their doc edit time', async () => {
     const { repo, objectId } = await setup();
     await repo.save(objectId, { type: 'doc', content: [] });

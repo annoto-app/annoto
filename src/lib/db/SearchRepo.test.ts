@@ -10,6 +10,15 @@ async function repo() {
 }
 
 describe('SearchRepo', () => {
+  it('mentioning finds the notes whose text holds the words in a row, any case, never the note itself', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'self', title: 'Ada Lovelace', body: 'About Ada Lovelace' });
+    await s.indexObject({ objectId: 'a', title: 'Lunch', body: 'Lunch with ada lovelace today' });
+    await s.indexObject({ objectId: 'b', title: 'Apart', body: 'Ada met Lovelace' });
+    await s.indexObject({ objectId: 'c', title: 'Ada Lovelace in a title only', body: 'nothing here' });
+    expect(await s.mentioning('Ada Lovelace', 'self', 10)).toEqual(['a']);
+    expect(await s.mentioning('"*', 'self', 10)).toEqual([]); // no words: no query, nothing an FTS operator could break
+  });
   it('indexes and finds by title and body', async () => {
     const s = await repo();
     await s.indexObject({ objectId: 'a', title: 'Q3 Launch', body: 'pricing and marketing' });

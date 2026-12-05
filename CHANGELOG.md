@@ -8,6 +8,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Unlinked mentions**: under Linked references, the notes that name an object in plain text,
+  folded with their count. Link turns a mention into a link to the object in one click.
 - **Outline**: a note with three headings or more lists them to the right of the text when the
   window has room. Click one to jump there; the part you are reading is marked as you scroll.
 - **Desktop**: Settings › Sync can delete the copy of the notes taken before sync started. It kept
@@ -45,6 +47,8 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Fixed
 
+- Search finds the first and last word of a list item. Items were indexed run together
+  ("pageWebsite"), so a word at an item's edge was missed.
 - A link pasted into a note keeps pointing at its object.
 - **The Home opens fast in large workspaces.** Projects in motion read every note again for each
   project: with 20,000 notes and 300 projects that took about a second each time the Home showed.
