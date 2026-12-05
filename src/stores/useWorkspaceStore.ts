@@ -250,7 +250,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       if (!task) return;
       const doc = await repos.objectDocs.get(task.objectId);
       if (!doc) return;
-      await repos.objectDocs.save(task.objectId, setTodoState(doc, taskId, state));
+      await repos.objectDocs.save(task.objectId, setTodoState(doc, taskId, state, todayIso()));
       await Promise.all([reindexObject(task.objectId), get().loadTasks()]);
     }
 
@@ -450,6 +450,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
             text: t.text,
             state: t.state,
             date: effectiveTaskDate(t.date, sourceObj, dailyTypeId),
+            repeat: t.repeat,
             kind: 'todo',
             sourceTitle: sourceObj.title || 'Untitled',
             sourceTypeId: sourceObj.typeId,

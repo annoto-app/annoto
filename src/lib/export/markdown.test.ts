@@ -103,6 +103,9 @@ describe('docToMarkdown', () => {
   it('writes a due date pill as a dated marker', () => {
     const item: ProseMirrorJSON = { type: 'taskItem', attrs: { state: 'open' }, content: [p(t('Pay rent '), { type: 'dueDate', attrs: { date: '2026-12-04', label: 'Today' } })] };
     expect(md({ type: 'taskList', content: [item] })).toBe('- [ ] Pay rent 📅 2026-12-04');
+    const rule = 'FREQ=MONTHLY;BYMONTHDAY=4';
+    const repeating = { ...item, content: [p(t('Pay rent '), { type: 'dueDate', attrs: { date: '2026-12-04', label: rule, repeat: rule } })] };
+    expect(md({ type: 'taskList', content: [repeating] })).toBe('- [ ] Pay rent 📅 2026-12-04 🔁 every month on the 4th');
   });
 
   it('quotes every line of a blockquote', () => {

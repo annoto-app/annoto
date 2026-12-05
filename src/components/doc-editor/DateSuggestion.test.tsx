@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { richDocExtensions } from '../../lib/editor/extensions';
-import { createDateSuggestion, insertDueDate, dateSuggestionItems } from './DateSuggestion';
+import { TextSelection } from '@tiptap/pm/state';
+import { createDateSuggestion, insertDueDate, dateSuggestionItems, repeatSuggestionItems, suggestionItems } from './DateSuggestion';
+import { extractTodos } from '../../lib/editor/doc';
+import { pillAttrs } from '../../lib/editor/repeatTodo';
+import type { ProseMirrorJSON } from '../../types/domain';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -25,7 +29,7 @@ describe('insertDueDate', () => {
     // positions: 1='h' 2='i' 3=' ' 4='@' 5='t' 6='o' 7='m'
     const from = 4; // '@'
     const to = editor.state.doc.content.size - 1; // end of textblock content
-    insertDueDate(editor, { from, to }, '2026-06-12', 'Tomorrow');
+    insertDueDate(editor, { from, to }, { date: '2026-06-12', label: 'Tomorrow' });
 
     const json = editor.getJSON() as {
       content?: { content?: { type: string; attrs?: Record<string, unknown> }[] }[];
@@ -42,7 +46,7 @@ describe('insertDueDate', () => {
     const editor = makeEditor('hi @today');
     const from = 4;
     const to = editor.state.doc.content.size - 1;
-    insertDueDate(editor, { from, to }, '2026-06-11', 'Today');
+    insertDueDate(editor, { from, to }, { date: '2026-06-11', label: 'Today' });
 
     const json = editor.getJSON() as {
       content?: { content?: { type: string; text?: string }[] }[];
@@ -138,5 +142,84 @@ describe('dateSuggestionItems', () => {
   it('triggers on `!`, not `@` — `@` now belongs to the object-link suggestion', () => {
     const ext = createDateSuggestion();
     expect((ext.options as { suggestion: { char: string } }).suggestion.char).toBe('!');
+  });
+});
+
+// ── Repeats ───────────────────────────────────────────────────────────────────
+
+describe('repeat picks', () => {
+  // 2026-12-05 is a Saturday.
+  const TODAY = '2026-12-05';
+
+  /** A to-do "Rent <pill?> !query", the cursor at its end. */
+  function todoEditor(query: string, pill?: Record<string, unknown>): Editor {
+    const line: ProseMirrorJSON[] = [{ type: 'text', text: 'Rent ' }];
+    if (pill) line.push({ type: 'dueDate', attrs: pill }, { type: 'text', text: ' ' });
+    line.push({ type: 'text', text: `!${query}` });
+    const editor = new Editor({
+      extensions: richDocExtensions('placeholder'),
+      content: { type: 'doc', content: [{ type: 'taskList', content: [
+        { type: 'taskItem', attrs: { id: 't1', state: 'open', checked: false }, content: [{ type: 'paragraph', content: line }] },
+      ] }] },
+    });
+    // doc > taskList > taskItem > paragraph: its content starts at 3. (A trailing paragraph follows the list.)
+    const end = 3 + editor.state.doc.firstChild!.firstChild!.firstChild!.content.size;
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, end)));
+    return editor;
+  }
+  const rangeOf = (editor: Editor, query: string) => {
+    const to = editor.state.selection.from;
+    return { from: to - query.length - 1, to };
+  };
+
+  it('offers the four quick repeats, and reads a typed rule first', () => {
+    expect(repeatSuggestionItems('', TODAY).map((i) => i.label)).toEqual([
+      'Every day', 'Every weekday', 'Every Saturday', 'Every month on the 5th',
+    ]);
+    const [first] = repeatSuggestionItems('every mon, thu', TODAY);
+    expect(first).toEqual({ date: '2026-12-07', label: 'Every Monday and Thursday', repeat: 'FREQ=WEEKLY;BYDAY=MO,TH' });
+    expect(repeatSuggestionItems('every w', TODAY).map((i) => i.label)).toEqual(['Every weekday', 'Every Saturday']);
+    expect(repeatSuggestionItems('tomorrow', TODAY)).toEqual([]);
+  });
+
+  it('shows repeats only inside a to-do', () => {
+    const plain = makeEditor('note !');
+    expect(suggestionItems('', plain.state, TODAY).some((i) => i.repeat)).toBe(false);
+    plain.destroy();
+    const editor = todoEditor('');
+    const items = suggestionItems('', editor.state, TODAY);
+    expect(items[0].label).toBe('Today');
+    expect(items.filter((i) => i.repeat)).toHaveLength(4);
+    editor.destroy();
+  });
+
+  it('a repeating to-do offers Don\'t repeat first, and anchors repeats on its date', () => {
+    const editor = todoEditor('', pillAttrs('2026-12-10', '', { freq: 'monthly', interval: 1, day: 10 }));
+    const items = suggestionItems('', editor.state, TODAY);
+    expect(items[0]).toEqual({ date: '2026-12-10', label: "Don't repeat", stop: true });
+    expect(items.find((i) => i.label === 'Every month on the 10th')?.date).toBe('2026-12-10');
+    expect(suggestionItems('stop', editor.state, TODAY)[0].stop).toBe(true);
+    expect(suggestionItems('every day', editor.state, TODAY).some((i) => i.stop)).toBe(false);
+    editor.destroy();
+  });
+
+  it('picking replaces the to-do\'s date, so it keeps one', () => {
+    const editor = todoEditor('every mon', pillAttrs('2026-12-10', 'Dec 10', null));
+    // Anchored on the to-do's Dec 10: the first Monday from then.
+    insertDueDate(editor, rangeOf(editor, 'every mon'), suggestionItems('every mon', editor.state, TODAY).find((i) => i.repeat)!);
+    const todos = extractTodos(editor.getJSON() as ProseMirrorJSON);
+    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO' }]);
+    const pills = JSON.stringify(editor.getJSON()).match(/"dueDate"/g) ?? [];
+    expect(pills).toHaveLength(1);
+    editor.destroy();
+  });
+
+  it('Don\'t repeat keeps the date and drops the rule', () => {
+    const editor = todoEditor('', pillAttrs('2026-12-10', '', { freq: 'daily', interval: 1 }));
+    insertDueDate(editor, rangeOf(editor, ''), { date: '2026-12-10', label: "Don't repeat", stop: true });
+    const json = editor.getJSON() as ProseMirrorJSON;
+    expect(extractTodos(json)[0]).toMatchObject({ date: '2026-12-10', repeat: null });
+    expect(JSON.stringify(json)).not.toContain('!');
+    editor.destroy();
   });
 });

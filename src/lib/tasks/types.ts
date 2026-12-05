@@ -18,6 +18,8 @@ export interface TaskItem {
   text: string;
   state: TaskState;
   date: string | null;
+  /** A repeating to-do's rule as stored (lib/tasks/repeat); absent or null when it does not repeat. */
+  repeat?: string | null;
   kind: 'todo' | 'object';
   sourceTitle: string;
   sourceTypeId: string;

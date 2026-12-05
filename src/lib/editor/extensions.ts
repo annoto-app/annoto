@@ -11,6 +11,7 @@ import { TaskItemWithId } from './TaskItemId';
 import { QueryEmbedNode } from './QueryEmbedNode';
 import { ObjectEmbedNode } from './ObjectEmbedNode';
 import { DueDate } from './DueDateNode';
+import { TodoRepeat } from './TodoRepeat';
 import { HeadingIconAttr } from './HeadingIcon';
 import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
@@ -47,6 +48,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     CodeBlockLowlight.configure({ lowlight }),
     TaskList,
     TaskItemWithId.configure({ nested: true }),
+    TodoRepeat,
     Link.configure({ openOnClick: false }),
     Highlight,
     // Empty todos (e.g. a template's Focus slots) always show a hint, not only at

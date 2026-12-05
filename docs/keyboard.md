@@ -30,7 +30,7 @@
 | ⌘F | Find and replace in the note |
 | `/` | Insert a block |
 | `[[` or `@` | Link an object |
-| `!` | Add a date |
+| `!` | Add a date; in a to-do, also a repeat (`!every Monday`) |
 | `[ ]` | To-do |
 | `#`, `##`, `###` | Headings |
 | `-` or `1.` | List |

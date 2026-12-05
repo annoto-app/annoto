@@ -17,7 +17,7 @@ describe('setTodoState', () => {
 
   it('sets state to doing and syncs checked to false', () => {
     const doc = makeDoc();
-    const next = setTodoState(doc, 't1', 'doing');
+    const next = setTodoState(doc, 't1', 'doing', '2026-06-11');
     const attrs = next.content?.[0].content?.[0].attrs;
     expect(attrs?.state).toBe('doing');
     expect(attrs?.checked).toBe(false);
@@ -27,7 +27,7 @@ describe('setTodoState', () => {
 
   it('sets state to done and syncs checked to true', () => {
     const doc = makeDoc();
-    const next = setTodoState(doc, 't1', 'done');
+    const next = setTodoState(doc, 't1', 'done', '2026-06-11');
     const attrs = next.content?.[0].content?.[0].attrs;
     expect(attrs?.state).toBe('done');
     expect(attrs?.checked).toBe(true);
@@ -35,7 +35,7 @@ describe('setTodoState', () => {
 
   it('sets state to open and syncs checked to false', () => {
     const doc = makeDoc();
-    const next = setTodoState(doc, 't1', 'open');
+    const next = setTodoState(doc, 't1', 'open', '2026-06-11');
     const attrs = next.content?.[0].content?.[0].attrs;
     expect(attrs?.state).toBe('open');
     expect(attrs?.checked).toBe(false);
@@ -43,7 +43,7 @@ describe('setTodoState', () => {
 
   it('returns an equivalent doc when the id is absent', () => {
     const doc = makeDoc();
-    expect(setTodoState(doc, 'nope', 'done')).toEqual(doc);
+    expect(setTodoState(doc, 'nope', 'done', '2026-06-11')).toEqual(doc);
   });
 });
 
@@ -108,8 +108,8 @@ describe('extractTodos', () => {
       ],
     };
     expect(extractTodos(doc)).toEqual([
-      { taskId: 't1', text: 'done thing', state: 'done', date: null },
-      { taskId: 't2', text: 'open thing', state: 'open', date: null },
+      { taskId: 't1', text: 'done thing', state: 'done', date: null, repeat: null },
+      { taskId: 't2', text: 'open thing', state: 'open', date: null, repeat: null },
     ]);
   });
 

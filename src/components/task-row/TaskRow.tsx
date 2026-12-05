@@ -39,7 +39,7 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
         <span className={`app-todo-text${done ? ' done' : ''}`}>{task.text || 'Untitled'}</span>
       )}
 
-      {showDueBadge && !done && <DueBadge due={task.date ?? null} today={todayStr} />}
+      {showDueBadge && !done && <DueBadge due={task.date ?? null} today={todayStr} repeat={task.repeat} />}
 
       {!isObject && (
         <button
