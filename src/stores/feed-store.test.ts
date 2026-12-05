@@ -195,10 +195,13 @@ describe('feed store', () => {
     const mine = (who: string, what: string, due: string | null = null): FoundPromise => ({ direction: 'mine', who, what, due, quote: null });
     const local = (items: FeedItem[]) => items.filter((i) => i.source === LOCAL_SOURCE);
 
-    it('become open asks of the local source, without counting as an AI that wrote the feed', async () => {
+    it('become open asks (and owed items) of the local source, without counting as an AI that wrote the feed', async () => {
       const { feed } = await setup();
-      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]);
-      expect(local(feed.getState().items)).toEqual([expect.objectContaining({ who: 'Sara Lindqvist', title: 'Send the budget draft', where: 'Budget call', status: 'open' })]);
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft'), { ...mine('Ines', 'Share the slides'), direction: 'theirs' }]);
+      expect(local(feed.getState().items)).toEqual([
+        expect.objectContaining({ who: 'Sara Lindqvist', title: 'Send the budget draft', where: 'Budget call', status: 'open', data: expect.objectContaining({ kind: 'ask' }) }),
+        expect.objectContaining({ who: 'Ines', title: 'Share the slides', data: expect.objectContaining({ kind: 'owed' }) }),
+      ]);
       expect(feed.getState().syncs.map((s) => s.source)).toEqual(['slack']);
     });
 

@@ -77,7 +77,7 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 
 | Key | Does |
 | --- | ---- |
-| J / K | Next and previous row: people waiting on you, then projects in motion |
+| J / K | Next and previous row: people waiting on you, the people you wait on, then projects in motion |
 | ↓ / ↑ | The same, once a row is selected |
 | ↵ | Open the row: a person's thread, or the project |
 | E | Done: close the ask |

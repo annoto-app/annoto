@@ -35,6 +35,17 @@ describe('waitingRows', () => {
     expect(rows.some((r) => r.urgent)).toBe(false);
   });
 
+  it('owed rows are what people owe the person, apart from what they ask', () => {
+    const items = [
+      feed('ask', askData({ askedAt: hoursAgo(2) }), { who: 'Noor' }),
+      feed('owed', askData({ kind: 'owed', askedAt: hoursAgo(50) }), { who: 'Noor' }),
+    ];
+    expect(waitingRows(items, NOW).flatMap((r) => r.asks.map((a) => a.id))).toEqual(['ask']);
+    const [owed] = waitingRows(items, NOW, 'owed');
+    expect(owed.asks.map((a) => a.id)).toEqual(['owed']);
+    expect(owed.waitingMs).toBe(50 * 3600e3);
+  });
+
   it('waiting time comes from the ask time, null when unknown', () => {
     const rows = waitingRows([
       feed('known', askData({ askedAt: hoursAgo(5) }), { who: 'A' }),

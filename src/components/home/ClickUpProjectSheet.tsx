@@ -3,7 +3,7 @@ import type { FeedItem } from '../../lib/feed/types';
 import { shortDate, todayIso } from '../../lib/date/day';
 import { initials } from '../../lib/home/waiting';
 import { sourceLabel } from '../../lib/feed/syncLabel';
-import { WaitTime } from './WaitingSection';
+import { WaitTime } from './PersonRow';
 import { useNow } from './useNow';
 import { EmptyState } from '../ui/EmptyState';
 import { CheckSquare } from '../../lib/icons/ui';

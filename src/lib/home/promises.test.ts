@@ -41,10 +41,10 @@ describe('fullName', () => {
 });
 
 describe('promiseInputs', () => {
-  it('what the person promised becomes an ask from that person, found in the note; what others promised waits', () => {
+  it('what the person promised becomes an ask from that person, found in the note; what others promised is owed by them', () => {
     const found = [mine('Sara', 'Send the budget draft', { due: '2026-12-05', quote: 'send Sara the budget draft' }), { ...mine('Marco', 'Send the quote'), direction: 'theirs' as const }];
-    const [input, ...rest] = promiseInputs(found, NOTE, [], NOW, ids());
-    expect(rest).toEqual([]);
+    const [input, owed] = promiseInputs(found, NOTE, [], NOW, ids());
+    expect(owed).toMatchObject({ externalId: 'm1:id2', who: 'Marco Bellini', title: 'Send the quote', rank: 1, data: { kind: 'owed', noteId: 'm1' } });
     expect(input).toEqual({
       externalId: 'm1:id1', title: 'Send the budget draft', who: 'Sara Lindqvist', where: 'Budget call', url: null, urgency: 'later', rank: 0,
       occurredAt: NOW, lastActivityAt: NOW, due: '2026-12-05',
@@ -64,9 +64,11 @@ describe('promiseInputs', () => {
     expect(twice.externalId).toBe('m1:id1');
   });
 
-  it('the same words to someone else are another promise', () => {
+  it('the same words to someone else, or the other way round, are another promise', () => {
     const stored = [local('a', 'm1', 'Marco Bellini', 'Send the budget draft')];
     expect(promiseInputs([mine('Sara', 'Send the budget draft')], NOTE, stored, NOW, ids())[0].externalId).toBe('m1:id1');
+    const theirs: FoundPromise = { ...mine('Marco', 'Send the budget draft'), direction: 'theirs' };
+    expect(promiseInputs([theirs], NOTE, stored, NOW, ids())[0].externalId).toBe('m1:id1');
   });
 });
 

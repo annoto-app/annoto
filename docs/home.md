@@ -58,12 +58,24 @@ The line beside the heading tells you how fresh the list is ("Updated 5 min ago"
 filled it. **Refresh** asks your AI to look again. With a refresh command set, Annoto also
 refreshes by itself while its window is open, at most once an hour by default.
 
+## Waiting on others
+
+The other way round: what people owe you. One row per person, the longest waiting first, with what
+they owe and how long you have waited. The section shows only when someone owes you something.
+Rows come from what others promised in your recorded meetings ("Sam books the train", see below)
+and from your AI, which lists the threads where you asked someone and have had no answer for two
+days or more.
+
+On each row, **Follow up** opens the thread in its app (or the meeting's note), **Snooze** and
+**Done** work as above, and **T** (or **More actions**) makes a to-do to chase them: "Follow up
+with Sam Lee: Book the train". The keys are the same as on Waiting on you.
+
 ## Promises from your meetings
 
 When a recorded meeting's summary is written, the same model on this computer reads it once more
 for what you promised someone: "You send Maya the final headcount by Thursday". Each promise
 becomes a row in **Waiting on you**, under that person, next to whatever they asked you in chat or
-email. The row shows when it is due (red once it is late, and it moves up on the day), and its
+email. What someone promised you ("Sam books the train") goes to **Waiting on others**. The row shows when it is due (red once it is late, and it moves up on the day), and its
 thread says where it comes from: **Your notes**, the meeting's note, when, and the summary's own
 words.
 

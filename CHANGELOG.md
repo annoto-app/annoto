@@ -8,6 +8,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Waiting on others** on the Home: what people owe you, one row per person, the longest waiting
+  first. It lists what others promised in your recorded meetings ("Sam books the train") and,
+  from your AI, threads where you asked someone and have heard nothing for two days. **Follow up**
+  opens the thread or the meeting's note; **T** makes a to-do to chase them. Your AI writes these
+  with the new `owed` kind of `home_set_items` ([The Home](docs/home.md#waiting-on-others)).
+
 - **Promises from your meetings** on the Home: when a recorded meeting's summary is written, the
   same model on this computer finds what you promised someone ("send Maya the final headcount by
   Thursday") and lists it in **Waiting on you** under that person, with when it is due and where
