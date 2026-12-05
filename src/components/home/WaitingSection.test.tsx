@@ -149,7 +149,7 @@ describe('WaitingSection', () => {
       // The card is the one way to connect: no Refresh or second Connect AI by the heading.
       expect(screen.queryByText(/^Updated/)).toBeNull();
       expect(screen.queryByRole('button', { name: /^refresh$/i })).toBeNull();
-      expect(screen.getAllByRole('button', { name: /connect ai/i })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /connect an ai/i })).toHaveLength(1);
     });
   });
 
@@ -287,7 +287,7 @@ describe('WaitingSection', () => {
       showWeb(feed);
       expect(screen.getByText('Marco')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^refresh$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /connect ai/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /connect an? ai/i })).not.toBeInTheDocument();
     });
   });
 
