@@ -38,6 +38,11 @@ note's tables back in the shape it writes them, so it can change a table and wri
 it writes, it reads Annoto's writing guide (`get_writing_guide`): conclusion first, plain
 sentences, a native block only where it adds a function.
 
+It can add a to-do to today's daily note (`add_todo`) and change any to-do (`update_task`): done or
+not, its due date, and a time on that date, such as 09:30. The desktop app reminds you at that time
+([Reminders](daily-and-tasks.md#reminders)). A time with no date goes on today. `list_tasks` gives
+each to-do's date and time, so your AI can see what is already set.
+
 ## How it works
 
 Settings and tokens live in `ai.json` in Annoto's config folder (owner-only permissions). The
