@@ -9,6 +9,10 @@ import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { TrashView } from './TrashView';
 import { TrashToast, UNDO_MS } from './TrashToast';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
+
+const toasts = () => screen.getByLabelText('Notifications');
 
 let current: ViewTarget | null = null;
 function NavProbe() { current = useNav().currentTarget; return null; }
@@ -92,25 +96,27 @@ describe('TrashView', () => {
 });
 
 describe('TrashToast', () => {
+  afterEach(() => useToasts.setState({ toasts: [] }));
+
   it('offers Undo after a delete, and Undo restores the object', async () => {
     const { store, ids } = await setup(['Harbor']);
-    renderWith(store, <TrashToast />);
-    expect(screen.getByRole('status')).toHaveTextContent('Moved “Harbor” to Trash');
+    renderWith(store, <><TrashToast /><Toaster /></>);
+    expect(toasts()).toHaveTextContent('Moved “Harbor” to Trash');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(store.getState().objects.some((o) => o.id === ids[0])).toBe(true));
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(toasts()).toBeEmptyDOMElement();
   });
 
   it('goes away on its own, and comes back for the next delete', async () => {
     vi.useFakeTimers();
     const { store } = await setup(['Harbor']);
-    renderWith(store, <TrashToast />);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    renderWith(store, <><TrashToast /><Toaster /></>);
+    expect(toasts()).toHaveTextContent('Moved “Harbor” to Trash');
     act(() => { vi.advanceTimersByTime(UNDO_MS); });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(toasts()).toBeEmptyDOMElement();
     vi.useRealTimers();
     const id = await act(() => store.getState().createObjectTitled('Orion'));
     await act(() => store.getState().deleteObject(id));
-    expect(screen.getByRole('status')).toHaveTextContent('Moved “Orion” to Trash');
+    expect(toasts()).toHaveTextContent('Moved “Orion” to Trash');
   });
 });

@@ -5,7 +5,9 @@ import { createRepos } from '../../lib/db/index';
 import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import type { ExportBridge } from '../../lib/export/desktop';
 import { exportObjectToFile, missingFilesText } from './useExportObject';
-import { useExportNotice } from './noticeStore';
+import { runToastAction, useToasts } from '../toast/toastStore';
+
+const toast = () => useToasts.getState().toasts.at(-1);
 
 async function workspace() {
   const db = createTestClient();
@@ -43,7 +45,7 @@ function bridge(fileName: string | null): ExportBridge & { files: Map<string, st
 }
 
 describe('exportObjectToFile', () => {
-  beforeEach(() => useExportNotice.setState({ notice: null }));
+  beforeEach(() => useToasts.setState({ toasts: [] }));
 
   it('writes the note from the store as Markdown, its image beside it, and says so', async () => {
     const { store, noteId } = await workspace();
@@ -54,7 +56,17 @@ describe('exportObjectToFile', () => {
     expect(md).toMatch(/^---\ntitle: Trip notes\ntype: Page\ntags:\n {2}- travel\n/);
     expect(md).toContain('## Packing\n\n- [x] Passport\n\nSee [[Q3 - Q4 plan|Q3 / Q4 plan]]\n\n![View](attachments/view-');
     expect([...b.files.keys()].some((p) => /^attachments\/view-[\da-f]{8}\.png$/.test(p))).toBe(true);
-    expect(useExportNotice.getState().notice).toEqual({ tone: 'done', text: 'Exported “Trip notes.md”.', reveal: 'Trip notes.md' });
+    expect(toast()).toMatchObject({ tone: 'done', text: 'Exported “Trip notes.md”.', action: { label: 'Show' } });
+    runToastAction(toast()!.id);
+    expect(b.reveal).toHaveBeenCalledWith('Trip notes.md');
+  });
+
+  it('turns a failed Show into an error that stays', async () => {
+    const { store, noteId } = await workspace();
+    const b = { ...bridge('a.md'), reveal: vi.fn().mockRejectedValue('gone') };
+    await exportObjectToFile(store.getState(), noteId, b);
+    runToastAction(toast()!.id);
+    await vi.waitFor(() => expect(toast()).toMatchObject({ tone: 'error', text: "Couldn't show the file: gone", duration: null }));
   });
 
   it('does nothing when the dialog is cancelled', async () => {
@@ -62,20 +74,20 @@ describe('exportObjectToFile', () => {
     const b = bridge(null);
     await exportObjectToFile(store.getState(), noteId, b);
     expect(b.files.size).toBe(0);
-    expect(useExportNotice.getState().notice).toBeNull();
+    expect(toast()).toBeUndefined();
   });
 
   it('shows why a write failed', async () => {
     const { store, noteId } = await workspace();
     const b = { ...bridge('x.md'), sink: { write: vi.fn().mockRejectedValue("Couldn't write x.md: Permission denied") } };
     await exportObjectToFile(store.getState(), noteId, b);
-    expect(useExportNotice.getState().notice).toEqual({ tone: 'error', text: "Couldn't export: Couldn't write x.md: Permission denied" });
+    expect(toast()).toMatchObject({ tone: 'error', text: "Couldn't export: Couldn't write x.md: Permission denied", duration: null });
   });
 
   it('says so when the object is gone', async () => {
     const { store } = await workspace();
     await exportObjectToFile(store.getState(), 'nope', bridge('x.md'));
-    expect(useExportNotice.getState().notice?.tone).toBe('error');
+    expect(toast()?.tone).toBe('error');
   });
 });
 

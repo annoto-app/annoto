@@ -11,6 +11,8 @@ import { addDays, todayIso } from '../../lib/date/day';
 import { SyncControllerContext } from '../../stores/syncController';
 import type { SyncController } from '../../lib/sync/lock';
 import { WaitingSection } from './WaitingSection';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
 const ask = (id: string, who: string, extra: Record<string, unknown> = {}) => ({ kind: 'ask', external_id: id, who, ask: `Ask ${id}`, occurred_at: hoursAgo(1), ...extra });
@@ -31,7 +33,8 @@ async function setup(items?: unknown[]) {
 }
 
 function show(feed: FeedStore, openExternal = vi.fn(), onConnect = vi.fn()) {
-  render(<FeedProvider store={feed}><WaitingSection openExternal={openExternal} onConnect={onConnect} /></FeedProvider>);
+  useToasts.setState({ toasts: [] });
+  render(<FeedProvider store={feed}><WaitingSection openExternal={openExternal} onConnect={onConnect} /><Toaster /></FeedProvider>);
   return { openExternal, onConnect };
 }
 
@@ -154,11 +157,11 @@ describe('WaitingSection', () => {
     show(feed);
     fireEvent.click(within(rowOf('Read the RFC')).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByText('Read the RFC')).toBeNull());
-    const toast = screen.getByRole('status');
-    expect(toast).toHaveTextContent('Marco · done');
-    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+    const toasts = screen.getByLabelText('Notifications');
+    expect(toasts).toHaveTextContent('Marco · done');
+    fireEvent.click(within(toasts).getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Read the RFC')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(toasts).toBeEmptyDOMElement();
 
     const failing = createFeedStore({ ...repos.feed, close: async () => { throw new Error('disk full'); } }, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
     await failing.getState().setItems('slack', [ask('y', 'Ada', { ask: 'Approve it' })], null);
@@ -172,10 +175,11 @@ describe('WaitingSection', () => {
     show(feed);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await act(async () => { await feed.getState().dismiss(feed.getState().items[0].id); });
-    expect(screen.getByRole('status')).toHaveTextContent('Marco · done');
+    expect(screen.getByLabelText('Notifications')).toHaveTextContent('Marco · done');
     try {
       act(() => vi.advanceTimersByTime(5_000));
-      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.getByLabelText('Notifications')).toBeEmptyDOMElement();
+      expect(feed.getState().lastDone).toBeNull();
     } finally {
       vi.useRealTimers();
     }

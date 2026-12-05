@@ -12,6 +12,7 @@ import { initials, waitingRows, type PersonRow } from '../../lib/home/waiting';
 import { askProject } from '../../lib/home/askProject';
 import { FeedActions } from './FeedActions';
 import { useNow } from './useNow';
+import { dismissToast, showToast } from '../toast/toastStore';
 
 const PEOPLE_CAP = 6;
 const TICK_MS = 60_000;
@@ -245,11 +246,18 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
   const lastDone = useFeedSelector((s) => s.lastDone);
   const feed = useFeedStoreApi();
   const web = useIsWebBuild();
-  // Undo stays for a few seconds, then the ask is done for good.
+  // Undo stays for a few seconds, then the ask is done for good (also when the Home closes before).
   useEffect(() => {
     if (!lastDone) return;
-    const t = setTimeout(() => feed.getState().clearDone(), UNDO_MS);
-    return () => clearTimeout(t);
+    const id = showToast({
+      key: 'home-done',
+      tone: 'done',
+      text: `${lastDone.who ? `${lastDone.who} · ` : ''}done`,
+      duration: UNDO_MS,
+      action: { label: 'Undo', run: () => void feed.getState().undoDone() },
+      onClose: () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); },
+    });
+    return () => dismissToast(id);
   }, [lastDone, feed]);
   const [allPeople, setAllPeople] = useState(false);
   const [notNow, setNotNow] = useState(readNotNow);
@@ -322,12 +330,6 @@ export function WaitingSection({ openExternal, onConnect }: Props): ReactElement
       ) : null}
       {!allPeople && rows.length > PEOPLE_CAP ? (
         <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>
-      ) : null}
-      {lastDone ? (
-        <div className="home-toast" role="status">
-          {lastDone.who ? `${lastDone.who} · ` : ''}done
-          <button type="button" className="home-toast__undo" onClick={() => void feed.getState().undoDone()}>Undo</button>
-        </div>
       ) : null}
     </section>
   );

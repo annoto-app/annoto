@@ -6,7 +6,7 @@ import { useToday } from '../../hooks/useToday';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Tabs } from '../ui/Tabs';
-import { Check, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
+import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { MonthGrid, DayColumns } from './CalendarDays';
 import { useReschedule } from './useReschedule';
@@ -44,7 +44,7 @@ export function CalendarView() {
   const [mode, setModeState] = useState<CalendarMode>(readMode);
   // The day the view is about: its month, the week holding it, or the first of the 3 days.
   const [anchor, setAnchor] = useState(today);
-  const { shown, move, undo, toast } = useReschedule(objects, today);
+  const { shown, move, undo } = useReschedule(objects, today);
 
   const byDay = useMemo(() => objectsByDay(shown, objectTypes, dailyNoteTypeId), [shown, objectTypes, dailyNoteTypeId]);
   const typeById = useMemo(() => new Map(objectTypes.map((t) => [t.id, t])), [objectTypes]);
@@ -59,9 +59,8 @@ export function CalendarView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && toast?.canUndo) {
-        e.preventDefault();
-        void undo();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        if (undo()) e.preventDefault();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -75,7 +74,7 @@ export function CalendarView() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, today, toast, undo]);
+  }, [mode, today, undo]);
 
   const actions = (
     <>
@@ -103,14 +102,6 @@ export function CalendarView() {
       {mode === 'month'
         ? <MonthGrid {...days} weeks={monthGrid(year, month)} month={month} />
         : <DayColumns {...days} days={viewDays(mode, anchor)} />}
-      {toast && (
-        // The Inbox's undo toast, same look.
-        <div className="ibx-toast" role="status">
-          {toast.ok ? <Check size={15} aria-hidden="true" /> : null}
-          <span>{toast.msg}</span>
-          {toast.canUndo ? <button className="ibx-toast__undo" type="button" onClick={() => void undo()}>Undo</button> : null}
-        </div>
-      )}
     </ViewShell>
   );
 }

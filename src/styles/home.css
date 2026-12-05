@@ -130,7 +130,6 @@
 .home-menu__date { flex: 1; height: 28px; padding: 0 var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-app); color: var(--text-primary); font: var(--text-xs) var(--font-sans); }
 .home-menu__sep { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--border-subtle); }
 /* Inline undo toast: same pill and undo chip as the inbox toast, just not floating */
-.home-toast { display: inline-flex; align-items: center; gap: 9px; height: 40px; margin: var(--space-2) 0 0 var(--space-2); padding: 0 8px 0 14px; border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--surface-raised); box-shadow: var(--shadow-sm); font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); }
 
 /* Projects in motion: name, what's next, one number. */
 .home-pgroup + .home-pgroup { margin-top: var(--space-2); }

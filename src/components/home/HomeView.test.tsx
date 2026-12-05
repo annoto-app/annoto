@@ -20,6 +20,8 @@ import { CalendarProvider } from '../../stores/CalendarContext';
 import type { CalendarClient } from '../../lib/calendar/client';
 import type { Repos } from '../../lib/db/index';
 import { HomeView } from './HomeView';
+import { Toaster } from '../toast/Toaster';
+import { useToasts } from '../toast/toastStore';
 
 const opened = vi.hoisted(() => [] as string[]);
 vi.mock('../../lib/openExternal', () => ({ openExternal: (url: string) => { opened.push(url); } }));
@@ -54,7 +56,8 @@ async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith
   await s.getState().loadTasks();
   const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
   if (withAsk) await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Sam', ask: 'Give me GitHub access', url: 'https://chat.example.com/t/1' }], 'Claude Code');
-  const home = <NavProvider><NavProbe /><WorkspaceProvider store={s}><FeedProvider store={feed}><HomeView /></FeedProvider></WorkspaceProvider></NavProvider>;
+  useToasts.setState({ toasts: [] });
+  const home = <NavProvider><NavProbe /><WorkspaceProvider store={s}><FeedProvider store={feed}><HomeView /><Toaster /></FeedProvider></WorkspaceProvider></NavProvider>;
   render(meetings ? <CalendarProvider store={await calendarWith(repos, meetings)}>{home}</CalendarProvider> : home);
   return { s, feed, repos };
 }
@@ -168,7 +171,7 @@ describe('HomeView', () => {
       key('e');
       await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
       await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
-      expect(screen.getByRole('status')).toHaveTextContent('Sam · done');
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('Sam · done');
       key('z', { ctrlKey: true }); // ⌘ on a Mac; the test runs as another platform
       expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
     });

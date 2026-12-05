@@ -115,6 +115,13 @@ the phone run the version your server serves, so update the server image too
   this device, so the Home stays calm for people who keep their notes to themselves. The line still
   links to the setup, and the card comes back once an AI is set up.
 
+### Changed
+
+- **One kind of message at the bottom of the window.** The Inbox, the Calendar, the Trash, Markdown
+  export and the Home's Waiting on you each drew their own; now they share one. Two messages stack
+  instead of one hiding the other, a message stays while the pointer is on it or a key moves into
+  it, and screen readers read each one as it appears (an error at once).
+
 ### Fixed
 
 - A property of kind Object that names a deleted object no longer shows a bare "Missing". While
