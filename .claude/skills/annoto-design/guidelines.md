@@ -38,7 +38,7 @@ tokens win.
 | Family | Use |
 |---|---|
 | Apfel Grotezk (400, 700) | Display and headings only, never body or UI |
-| Hanken Grotesk | Body at 17px (`--text-base`), 1.6 line height, in a ~72-character column (`--content-read`); UI at 14px (`--text-sm`) |
+| Hanken Grotesk | Body at 17px (`--text-base`), 1.6 line height, in a ~72-character column (`--content-read`); UI at 14px (`--text-sm`). Sizes and weights always come from the tokens (`--text-*`, `--weight-*`), never px, rem or a bare number |
 | JetBrains Mono | Code, property keys, ids, shortcuts, metadata |
 
 Headings are bold with tight tracking.
@@ -48,6 +48,8 @@ Headings are bold with tight tracking.
 - **Radii:** 12px (`--radius-lg`) for buttons, inputs and cards; 6–8px (`--radius-sm`, `--radius-md`)
   for chips and menu rows; pills (`--radius-pill`) for tags and switches.
 - **Rows:** 34px (`--row-height`) for sidebar items and menu rows.
+- **Controls:** buttons and text fields share `--control-sm|md|lg` (28/34/40px), so a field and its
+  button line up.
 - **Sidebar:** flat, the canvas color, no border; whitespace and a subtle selection fill separate it.
 
 ## Depth and borders
@@ -63,7 +65,10 @@ Headings are bold with tight tracking.
 
 - **Durations:** `--dur-instant` 80ms, `--dur-fast` 140ms (color, hover), `--dur-base` 200ms
   (transforms, toggles), `--dur-slow` 320ms.
-- **Curves:** `--ease-out` for things that enter or move, `--ease-standard` for color. Never bouncy.
+- **Curves:** `--ease-out` for things that enter or move, `--ease-standard` for color. Never bouncy,
+  except `--ease-overshoot` for a rare celebration (a finished setup step, an emptied Inbox).
+- **Tokens only:** transitions take their duration from `--dur-*` and every curve is a token; a
+  keyframe choreography (onboarding, a pulsing dot) may keep its own timing. The token test enforces it.
 - **Press:** a pressed control moves down 0.5px.
 - **Reduce Motion:** every animation respects `prefers-reduced-motion`.
 
@@ -72,7 +77,8 @@ Headings are bold with tight tracking.
 - **Hover:** a subtle fill (`--surface-hover`) or the accent one step darker.
 - **Pressed:** a slightly stronger fill and the 0.5px move.
 - **Selected:** `--surface-selected` (indigo-tinted) with primary-weight text.
-- **Focus:** a 2px indigo outline with a 2px offset; inputs add a soft accent halo.
+- **Focus:** `outline: var(--focus-ring)` (2px indigo) with `--ring-offset`; inputs add a soft accent
+  halo (`--focus-halo`). Never a hand-written outline color or width.
 
 ## Icons
 

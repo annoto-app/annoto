@@ -21,7 +21,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-checkbox
 .an-check__box svg { width: 12px; height: 12px; opacity: 0; transform: scale(0.6); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); color: var(--accent-on); }
 .an-check input { position: absolute; opacity: 0; width: 0; height: 0; }
 .an-check:hover .an-check__box { border-color: var(--accent); }
-.an-check input:focus-visible + .an-check__box { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.an-check input:focus-visible + .an-check__box { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-check input:checked + .an-check__box { background: var(--accent); border-color: var(--accent); }
 .an-check input:checked + .an-check__box svg { opacity: 1; transform: scale(1); }
 .an-check--ind .an-check__box { background: var(--accent); border-color: var(--accent); }

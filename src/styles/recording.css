@@ -13,7 +13,7 @@
 .rec__time { font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
 .rec__link { padding: 0; border: 0; background: none; color: var(--text-link); font: inherit; cursor: pointer; }
 .rec__link:hover { text-decoration: underline; text-underline-offset: 2px; }
-.rec__link:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); border-radius: var(--radius-xs); }
+.rec__link:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-xs); }
 .rec-elsewhere { display: flex; align-items: center; gap: var(--space-2); }
 
 /* Idle: Record, and under it where the transcription happens or the model getting ready. */
@@ -79,7 +79,7 @@
   font: var(--text-xs)/var(--leading-normal) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); cursor: pointer;
   transition: background var(--dur-fast) var(--ease-standard); }
 .meeting-moment__at:hover { background: var(--accent-soft); }
-.meeting-moment__at:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 1px; }
+.meeting-moment__at:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .meeting-moment__title { display: block; font-weight: var(--weight-semibold); color: var(--text-primary); }
 .meeting-moment__line { margin: 0; text-wrap: pretty; }
 @media (max-width: 940px) { .day-grid > .meeting-grid__col { padding-right: 0; } }

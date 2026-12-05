@@ -18,7 +18,7 @@
 .import-warnings summary::before { content: '›'; flex: none; width: 10px; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
 .import-warnings details[open] summary::before { transform: rotate(90deg); }
 .import-warnings summary:hover { color: var(--text-primary); background: var(--surface-hover); }
-.import-warnings summary:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: 2px; }
+.import-warnings summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .import-warnings__paths {
   max-height: 220px; overflow: auto; margin: 0 0 var(--space-2) var(--space-5); padding: var(--space-2) var(--space-3); list-style: none;
   background: var(--surface-sunken); border-radius: var(--radius-md);

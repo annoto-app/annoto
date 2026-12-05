@@ -42,7 +42,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-tabs-css
 .an-tabs--segmented .an-tab:hover { color: var(--text-primary); }
 .an-tabs--segmented .an-tab--active { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-xs); }
 
-.an-tab:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: -2px; border-radius: var(--radius-sm); }
+.an-tab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
 `;
   document.head.appendChild(s);
 }

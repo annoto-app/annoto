@@ -34,6 +34,13 @@ All notable changes to Annoto are documented here. Format follows
   paragraph about the week, on this computer; nothing leaves it, and it is written only when you
   click.
 
+### Changed
+
+- **One design scale everywhere.** Focus rings, text sizes and weights, and the speed and curve of
+  every transition now come from the same tokens in every screen. A few places that had their own
+  values (the filter and Convert type popups, key caps in Settings › Keyboard, the toolbar over a
+  selection) now match the rest of the app.
+
 ### Fixed
 
 - **Edit by voice** keeps the links to notes and the dates in the selection: the writing model now

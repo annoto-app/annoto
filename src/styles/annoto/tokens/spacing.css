@@ -35,8 +35,14 @@
   --topbar-height:      48px;
   --row-height:         34px;    /* list rows, sidebar items */
 
+  /* Control heights — buttons and text fields share them, so a field and its button line up */
+  --control-sm: 28px;
+  --control-md: 34px;
+  --control-lg: 40px;
+
   /* Focus ring */
   --ring-width: 2px;
   --ring-offset: 2px;
+  --focus-ring: var(--ring-width) solid var(--border-focus); /* every keyboard focus outline */
   --focus-halo: 0 0 0 3px var(--accent-soft); /* text fields: focus border + this soft halo */
 }

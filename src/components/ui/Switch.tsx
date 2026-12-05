@@ -20,7 +20,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-switch-c
 .an-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
 .an-switch input:checked + .an-switch__track { background: var(--accent); }
 .an-switch input:checked + .an-switch__track .an-switch__thumb { transform: translateX(14px); }
-.an-switch input:focus-visible + .an-switch__track { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.an-switch input:focus-visible + .an-switch__track { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-switch[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 `;
   document.head.appendChild(s);

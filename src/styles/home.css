@@ -25,7 +25,7 @@
 .home-link { padding: 0; border: 0; background: none; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); cursor: pointer; border-radius: var(--radius-sm); transition: color var(--dur-fast) var(--ease-standard); }
 .home-link:hover { color: var(--text-primary); }
 .home-link:disabled { cursor: default; opacity: 0.6; }
-.home-link:focus-visible, .home-row:focus-visible, .home-more:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.home-link:focus-visible, .home-row:focus-visible, .home-more:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 
 .home-list { list-style: none; margin: 0; padding: 0; }
 .home-trunc { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -60,7 +60,7 @@
 /* A link inside a sentence: the sentence's own colour with a quiet underline, the link colour on hover. */
 .home-textlink { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline 1px color-mix(in oklch, currentColor 35%, transparent); text-underline-offset: 3px; border-radius: var(--radius-sm); transition: color var(--dur-fast) var(--ease-standard), text-decoration-color var(--dur-fast) var(--ease-standard); }
 .home-textlink:hover { color: var(--text-link); text-decoration-color: currentColor; }
-.home-textlink:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); }
+.home-textlink:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .home-alert { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--status-danger-soft); color: var(--status-danger); font: var(--text-sm) var(--font-sans); }
 .home-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -97,7 +97,7 @@
 .home-av { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--type-violet-soft); color: var(--type-violet-solid); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); }
 .home-av__src { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid var(--border-subtle); border-radius: var(--radius-round); background: var(--surface-raised); color: var(--text-secondary); }
 .home-person__main { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: var(--text-sm)/var(--leading-snug) var(--font-sans); cursor: pointer; }
-.home-person__main:focus-visible { outline: var(--ring-width) solid var(--border-focus); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
+.home-person__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
 .home-person__main .home-plus { margin-left: var(--space-2); vertical-align: 1px; }
 /* An open ask's thread: a short timeline in quiet lines; the quote is the one thing in full colour. */
 .home-thread { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-2) 0 calc(24px + var(--space-3) + var(--space-2)); list-style: none; font: var(--text-xs)/var(--leading-relaxed) var(--font-sans); }
