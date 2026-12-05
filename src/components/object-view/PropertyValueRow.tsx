@@ -14,6 +14,8 @@ import { propertyKindIcon } from '../../lib/icons/propertyKindIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { objectLabel } from '../../lib/objectLabel';
+import type { TrashEntry } from '../../lib/db/TrashRepo';
+import { Button } from '../ui/Button';
 
 interface Props {
   def: PropertyDef;
@@ -28,9 +30,12 @@ interface Props {
   extra?: ReactNode;
   /** object-kind: told when the person removes a linked chip. */
   onRemove?: (id: string) => void;
+  /** object-kind: deleted objects still in the Trash; a chip naming one offers Restore. */
+  trash?: readonly TrashEntry[];
+  onRestore?: (id: string) => void;
 }
 
-export function PropertyValueRow({ def, value, onSetValue, objects, objectTypes, searchObjects, onNavigate, extra, onRemove }: Props) {
+export function PropertyValueRow({ def, value, onSetValue, objects, objectTypes, searchObjects, onNavigate, extra, onRemove, trash, onRestore }: Props) {
   const [draft, setDraft] = useState(
     Array.isArray(value) || value === null || value === undefined ? '' : String(value),
   );
@@ -63,6 +68,8 @@ export function PropertyValueRow({ def, value, onSetValue, objects, objectTypes,
         onSetValue={onSetValue}
         extra={extra}
         onRemove={onRemove}
+        trash={trash ?? []}
+        onRestore={onRestore}
       />
     );
   }
@@ -170,9 +177,11 @@ interface ObjectRowProps {
   onSetValue: (defId: string, value: PropertyValue) => void;
   extra?: ReactNode;
   onRemove?: (id: string) => void;
+  trash: readonly TrashEntry[];
+  onRestore?: (id: string) => void;
 }
 
-function ObjectValueRow({ def, label, ids, objects, objectTypes, searchObjects, onNavigate, onSetValue, extra, onRemove }: ObjectRowProps) {
+function ObjectValueRow({ def, label, ids, objects, objectTypes, searchObjects, onNavigate, onSetValue, extra, onRemove, trash, onRestore }: ObjectRowProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AnnotoObject[]>([]);
   const [picking, setPicking] = useState(false); // the search box only shows while adding
@@ -210,8 +219,9 @@ function ObjectValueRow({ def, label, ids, objects, objectTypes, searchObjects, 
         <div className="chips">
           {ids.map((id) => {
             const obj = objects.find((o) => o.id === id);
-            const type = obj ? objectTypes.find((t) => t.id === obj.typeId) : undefined;
-            const title = obj ? objectLabel(obj.title) : 'Missing';
+            if (!obj) return <MissingRef key={id} entry={trash.find((e) => e.id === id)} onRestore={onRestore} onRemove={() => remove(id)} />;
+            const type = objectTypes.find((t) => t.id === obj.typeId);
+            const title = objectLabel(obj.title);
             return (
               <span key={id} className="object-ref-chip">
                 <ObjectChip
@@ -219,8 +229,7 @@ function ObjectValueRow({ def, label, ids, objects, objectTypes, searchObjects, 
                   title={title}
                   color={asTypeColor(type?.color)}
                   icon={resolveTypeIcon(type?.icon)}
-                  onClick={obj ? () => onNavigate?.(id) : undefined}
-                  disabled={!obj}
+                  onClick={() => onNavigate?.(id)}
                 />
                 <IconButton label={`Remove ${title}`} size="sm" onClick={() => remove(id)}><X size={16} /></IconButton>
               </span>
@@ -259,5 +268,28 @@ function ObjectValueRow({ def, label, ids, objects, objectTypes, searchObjects, 
         )}
       </div>
     </PropertyRow>
+  );
+}
+
+interface MissingRefProps {
+  /** Set while the object waits in the Trash. */
+  entry?: TrashEntry;
+  onRestore?: (id: string) => void;
+  onRemove: () => void;
+}
+
+/** A chip naming an object that is gone: its title and Restore while it is in the Trash, "Deleted" once it is gone for good.
+ *  Remove stays visible, so the stale value is easy to clear. */
+function MissingRef({ entry, onRestore, onRemove }: MissingRefProps) {
+  const title = entry ? objectLabel(entry.title) : 'Deleted';
+  return (
+    <span className="object-ref-chip object-ref-chip--missing">
+      <ObjectChip variant="inline" title={title} disabled />
+      {entry && <span className="object-ref-note">In Trash</span>}
+      {entry && onRestore && (
+        <Button variant="ghost" size="sm" aria-label={`Restore ${title}`} onClick={() => onRestore(entry.id)}>Restore</Button>
+      )}
+      <IconButton label={entry ? `Remove ${title}` : 'Remove deleted object'} size="sm" onClick={onRemove}><X size={16} /></IconButton>
+    </span>
   );
 }

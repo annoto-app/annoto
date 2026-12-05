@@ -167,8 +167,37 @@ describe('PropertyValueRow', () => {
         onNavigate={onNavigate}
       />,
     );
-    const chip = screen.getByText('Missing');
+    const chip = screen.getByText('Deleted');
     fireEvent.click(chip);
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('lets the person clear a reference to a deleted object', () => {
+    const onSetValue = vi.fn();
+    render(<PropertyValueRow def={objDef} value={['a1', 'gone']} onSetValue={onSetValue} objects={[alice]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove deleted object' }));
+    expect(onSetValue).toHaveBeenCalledWith('p5', ['a1']);
+  });
+
+  it('names a reference to an object in the Trash and offers to restore it', () => {
+    const onRestore = vi.fn();
+    const onNavigate = vi.fn();
+    render(
+      <PropertyValueRow
+        def={objDef}
+        value={['gone']}
+        onSetValue={vi.fn()}
+        objects={[alice]}
+        trash={[{ id: 'gone', title: 'Carol', typeId: 'person', deletedAt: '2026-12-01T10:00:00.000Z' }]}
+        onRestore={onRestore}
+        onNavigate={onNavigate}
+      />,
+    );
+    expect(screen.queryByText('Deleted')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Carol'));
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByText('In Trash')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Carol' }));
+    expect(onRestore).toHaveBeenCalledWith('gone');
   });
 });
