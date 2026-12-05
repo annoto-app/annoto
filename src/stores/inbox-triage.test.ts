@@ -72,8 +72,52 @@ describe('inbox triage store actions', () => {
     await s.getState().inboxArchive(item.id);
     expect(s.getState().inboxObjects.map((o) => o.title)).not.toContain('To restore');
 
-    await s.getState().inboxRestore(item.id);
+    await s.getState().inboxRestore(item);
+    expect(s.getState().error).toBeNull();
     expect(s.getState().inboxObjects.map((o) => o.title)).toContain('To restore');
+  });
+
+  it('inboxRestore takes back a type filing: the old type and property values return', async () => {
+    const { s, repos } = await setup();
+    const personId = await s.getState().createType({ name: 'Person', color: 'violet' });
+    const projectId = await s.getState().createType({ name: 'Project', color: 'orange' });
+    await s.getState().updateType(projectId, { properties: [{ id: 'lead', name: 'Lead', kind: 'object', targetTypeId: personId }] });
+    await s.getState().loadObjectTypes();
+    const alexId = await s.getState().createObject(personId, 'Alex Rivera');
+    const capture = await repos.objects.create({ typeId: projectId, title: 'Garden shed', inbox: true });
+    await s.getState().loadObjects();
+    await s.getState().setPropertyValue(capture.id, 'lead', [alexId]);
+    await s.getState().loadInbox();
+    const before = s.getState().inboxObjects.find((o) => o.id === capture.id)!;
+
+    await s.getState().inboxAssignType(capture.id, s.getState().pageTypeId);
+    expect((await repos.relations.findIncoming(alexId)).length).toBe(0);
+
+    await s.getState().inboxRestore(before);
+
+    const back = s.getState().objects.find((o) => o.id === capture.id)!;
+    expect(back.typeId).toBe(projectId);
+    expect(back.properties).toEqual(before.properties);
+    expect(back.inbox).toBe(true);
+    expect(s.getState().inboxObjects.map((o) => o.id)).toContain(capture.id);
+    expect((await repos.relations.findIncoming(alexId)).map((r) => r.sourceObjectId)).toEqual([capture.id]);
+  });
+
+  it('inboxRestore takes back a link filing: the link leaves the other note, its own text stays', async () => {
+    const { s, repos } = await setup();
+    const targetId = await s.getState().createObject(s.getState().pageTypeId);
+    await s.getState().renameObject(targetId, 'Reading list');
+    const ownText = { type: 'paragraph', content: [{ type: 'text', text: 'Books for the winter' }] };
+    await repos.objectDocs.save(targetId, { type: 'doc', content: [ownText] });
+    await s.getState().captureToInbox('Thinking in Systems');
+    const before = s.getState().inboxObjects.find((o) => o.title === 'Thinking in Systems')!;
+
+    await s.getState().inboxLinkTo(before.id, targetId);
+    await s.getState().inboxRestore(before, targetId);
+
+    expect((await repos.objectDocs.get(targetId))?.content).toEqual([ownText]);
+    expect(await repos.links.findBacklinks(before.id)).toEqual([]);
+    expect(s.getState().inboxObjects.map((o) => o.id)).toContain(before.id);
   });
 
   it('inboxAssignType converts the object type AND clears the inbox flag', async () => {

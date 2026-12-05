@@ -172,6 +172,9 @@ Go through it with the keyboard:
 | N | capture something new |
 | ⌘Z / Ctrl+Z | undo |
 
+Undo, or **Undo** in the message that follows, takes the last step back whole: the item returns to
+the Inbox with its type and properties as they were, and a link from another note leaves that note.
+
 When the Inbox is empty, it says "Inbox zero".
 
 ## Search
