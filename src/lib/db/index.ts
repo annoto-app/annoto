@@ -15,6 +15,7 @@ import { createCalendarRepo, type CalendarRepo } from './CalendarRepo';
 import { createConflictRepo, type ConflictRepo } from './ConflictRepo';
 import { createTrashRepo, type TrashRepo } from './TrashRepo';
 import { createVersionRepo, type VersionRepo } from './VersionRepo';
+import { createMentionIgnoreRepo, type MentionIgnoreRepo } from './MentionIgnoreRepo';
 
 export interface Repos {
   objectTypes: ObjectTypeRepo;
@@ -33,6 +34,7 @@ export interface Repos {
   conflicts: ConflictRepo;
   trash: TrashRepo;
   versions: VersionRepo;
+  mentionIgnores: MentionIgnoreRepo;
 }
 
 export function createRepos(db: SqlClient): Repos {
@@ -53,5 +55,6 @@ export function createRepos(db: SqlClient): Repos {
     conflicts: createConflictRepo(db),
     trash: createTrashRepo(db),
     versions: createVersionRepo(db),
+    mentionIgnores: createMentionIgnoreRepo(db),
   };
 }

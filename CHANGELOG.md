@@ -43,6 +43,14 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Changed
 
+- **Unlinked mentions list what you meant.** A title of one word ("Plugins") counts only as you
+  wrote it, so "missing plugins" in a daily note stays out; web addresses, paths and a transcript's
+  speaker names never count. The surest mentions come first, a line written twice shows once, and
+  each note is a row with its date, so two meetings with one title read apart. **Link all** links a
+  note's mentions, or every one, with one **Undo**; **Ignore** keeps a line or a whole note out, on
+  this computer. Link and Ignore wait at the end of each line until you point at it or Tab to it,
+  and the matched words are underlined instead of highlighted. The first five notes show, then
+  **Show more**.
 - **Objects in a list take one line.** An embedded object in a note, Linked references, Unlinked
   mentions, Related, Meeting prep, contextual collections and the Weekly review's notes now show each
   object as one row the width of the text: its type icon, its title, and at the end its date when it

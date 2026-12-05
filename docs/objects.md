@@ -189,9 +189,21 @@ with the line that mentions it. A property of kind Object counts too: it shows a
 the property's name.
 
 **Unlinked mentions**, under Linked references (and in the Backlinks tab), lists the notes that
-name the object in plain text, without a link: its title as a whole word, in any case, outside code
-and links. It starts folded with how many there are; open it to see each line, and **Link** turns
-that mention into a link to the object.
+name the object in plain text, without a link: its title as a whole word, outside code, links, web
+addresses and a transcript's speaker names. A title of one word ("Plugins") counts only as you wrote
+it, so everyday text in lower case stays out. It starts folded with how many there are. Open, each
+note shows as a row (a meeting with its date) with its lines under it, the surest first: a
+capitalised name in the middle of a sentence before a sentence that starts with it. A line written
+twice in a note shows once. The first five notes show; **Show more** lists the rest.
+
+- **Link** at the end of a line turns that mention into a link to the object. **Link all** on a
+  note links each of its mentions; **Link all** next to the heading links every one. A toast offers
+  **Undo**, which puts the notes back as they were unless you edited them since.
+- **Ignore** (the ✕ at the end of a line) keeps that line out of the list; **Ignore this note** on
+  a note's row keeps the whole note out. A toast offers **Undo**. What you ignore is kept on this
+  computer and does not sync.
+
+Link and Ignore show when you point at a line or reach it with Tab.
 
 Each object in these lists, and an object embedded in a note, is one row: the type's icon, the
 title, and at the end a meeting's date, a daily note's year when it is not this one, or the type
