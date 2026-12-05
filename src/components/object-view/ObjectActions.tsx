@@ -7,10 +7,10 @@ import { useNav } from '../../stores/NavContext';
 import { IconButton } from '../ui/IconButton';
 import { MoreMenu, type MoreMenuItem } from '../ui/MoreMenu';
 import { DsIcon } from '../../lib/icons/DsIcon';
-import { Check, Link, Trash2 } from '../../lib/icons/ui';
+import { Check } from '../../lib/icons/ui';
 import { comboOf, keysFor, useKeymap } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
-import { copyObjectLink } from '../../lib/editor/objectLink';
+import { useObjectMenuItems } from './useObjectMenuItems';
 
 /** How long "Link copied" stays in the top bar. */
 const STATUS_MS = 1600;
@@ -29,13 +29,10 @@ interface Props {
 export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }: Props): ReactElement {
   const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
   const duplicateObject = useWorkspaceSelector((s) => s.duplicateObject);
-  const deleteObject = useWorkspaceSelector((s) => s.deleteObject);
   const { openTarget } = useNav();
   useKeymap(); // the menu's ⌘L hint follows Settings › Keyboard
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const starred = object.favoritePosition != null;
-  const starLabel = starred ? 'Remove from favorites' : 'Add to favorites';
 
   const flash = useCallback((ok: boolean, text: string) => {
     clearTimeout(timer.current);
@@ -44,12 +41,9 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const copyLink = useCallback(() => {
-    copyObjectLink(object.id, object.title).then(
-      () => flash(true, 'Link copied'),
-      () => flash(false, 'Could not copy the link'),
-    );
-  }, [object.id, object.title, flash]);
+  // Moved to Trash first: the open editor then unmounts on a missing object and drops its last save.
+  const shared = useObjectMenuItems(object, flash, () => openTarget({ kind: 'home' }));
+  const { starred, starLabel, copy: copyLink } = shared;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -64,8 +58,8 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
   // No "Open in new tab": a tab per target, so on the open object it would only select this tab (⌘-click in the
   // sidebar or ⌘↵ in search open one).
   const items: MoreMenuItem[] = [
-    { id: 'favorite', label: starLabel, icon: <DsIcon name="Star" />, onSelect: () => void toggleFavorite(object.id) },
-    { id: 'copy-link', label: 'Copy link', icon: <Link />, hint: shortcutLabel('copyLink'), onSelect: copyLink },
+    shared.favorite,
+    { ...shared.copyLink, hint: shortcutLabel('copyLink') },
     {
       id: 'duplicate',
       label: 'Duplicate',
@@ -76,15 +70,7 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
     ...(onSaveAsTemplate ? [{ id: 'template', label: 'Save as template', icon: <LayoutTemplate />, onSelect: onSaveAsTemplate }] : []),
     ...(onExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: onExport }] : []),
     { id: 'history', label: 'Version history…', icon: <History />, onSelect: () => openVersionHistory(object.id) },
-    {
-      id: 'delete',
-      label: 'Delete',
-      icon: <Trash2 />,
-      danger: true,
-      separated: true,
-      // Deleted first: the open editor then unmounts on a missing object and drops its last save.
-      onSelect: () => void deleteObject(object.id).then(() => openTarget({ kind: 'home' })),
-    },
+    shared.trash,
   ];
 
   return (

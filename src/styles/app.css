@@ -129,6 +129,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 }
 .qb-pop, .type-picker, .bk-pop, .doc-suggestion-floating--click > * { transform-origin: top left; }
 .home-menu, .an-more__pop, .qb-pop--end { transform-origin: top right; }
+.an-more__pop[data-side="top"] { transform-origin: bottom right; }
 .block-menu { transform-origin: top center; }
 .block-menu[data-side="top"] { transform-origin: bottom center; }
 .doc-suggestion-floating--click[data-side="top"] > * { transform-origin: bottom left; }
@@ -309,11 +310,17 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .muted { color: var(--text-tertiary); }
 
 /* Type picker & Object Studio */
-/* The row's delete button floats over its right edge, so a selected row spans the full width like every other */
+/* The row's button (More ⋯, a favorite's star) floats over its right edge, so a selected row spans the full width
+   like every other. Its room is always kept (padding), so showing it on hover or focus moves nothing; it stays
+   while its menu is open. */
 .sidebar-row { position: relative; display: flex; align-items: center; }
 .sidebar-row > .an-side { padding-right: 32px; }
-.sidebar-row .an-iconbtn { position: absolute; right: 4px; top: 50%; translate: 0 -50%; opacity: 0; }
-.sidebar-row:hover .an-iconbtn, .sidebar-row:focus-within .an-iconbtn { opacity: 1; }
+.sidebar-row > .an-iconbtn, .sidebar-row > .an-more { position: absolute; right: 4px; top: 50%; translate: 0 -50%; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.sidebar-row:hover > .an-iconbtn, .sidebar-row:focus-within > .an-iconbtn,
+.sidebar-row:hover > .an-more, .sidebar-row:focus-within > .an-more, .sidebar-row > .an-more[data-open] { opacity: 1; }
+/* Pointing at the button, or with its menu open, the row still reads as the one being acted on. */
+.sidebar-row:hover > .an-side:not(.an-side--active), .sidebar-row:has(> .an-more[data-open]) > .an-side:not(.an-side--active) { background: var(--surface-hover); color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) { .sidebar-row > .an-iconbtn, .sidebar-row > .an-more { transition: none; } }
 /* Favorites (#28): the head folds the list like a type row; a row drags to reorder, a line marks where it lands. */
 .app-section__toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }
 .app-section__toggle:hover { color: var(--text-secondary); }

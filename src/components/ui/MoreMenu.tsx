@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MoreHorizontal } from '../../lib/icons/ui';
 import { IconButton } from './IconButton';
 
@@ -19,16 +20,23 @@ export interface MoreMenuProps {
   items: MoreMenuItem[];
   /** Accessible label for the trigger. @default "More" */
   label?: string;
+  /** The trigger's size: `sm` in a dense row (a sidebar item). @default "md" */
+  size?: 'sm' | 'md';
 }
+
+/** The least room kept to the window's edge. The gap to the trigger is every popover's, --popover-offset. */
+const EDGE_PX = 8;
+const FALLBACK_GAP_PX = 6;
 
 if (typeof document !== 'undefined' && !document.getElementById('annoto-more-menu-css')) {
   const s = document.createElement('style');
   s.id = 'annoto-more-menu-css';
   s.textContent = `
 .an-more { position: relative; display: inline-flex; }
-/* Same menu recipe as app.css's "Menus & popovers" block. */
+/* Same menu recipe as app.css's "Menus & popovers" block. On the body, placed from the trigger: a scrolling or
+   clipping parent (the sidebar's list, a folded type) would cut it off. */
 .an-more__pop {
-  position: absolute; top: calc(100% + var(--popover-offset)); right: 0; z-index: var(--z-popover); min-width: var(--popover-min-width);
+  position: fixed; top: 0; left: 0; z-index: var(--z-popover); min-width: var(--popover-min-width);
   display: flex; flex-direction: column; padding: var(--space-1);
   background: var(--surface-raised); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);
@@ -61,9 +69,10 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /** The "…" button and its menu (WAI-ARIA menu button): arrows, Home and End move, Esc closes back to the button. */
-export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactElement {
+export function MoreMenu({ items, label = 'More', size = 'md' }: MoreMenuProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -72,14 +81,37 @@ export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactE
     if (refocus) triggerRef.current?.focus();
   };
 
+  // Under the trigger, its right edges lined up; above it when the window has no room below. Placed before
+  // paint, then the first action takes focus.
+  useLayoutEffect(() => {
+    const pop = popRef.current;
+    const trigger = triggerRef.current;
+    if (!open || !pop || !trigger) return;
+    const gap = parseFloat(getComputedStyle(pop).getPropertyValue('--popover-offset')) || FALLBACK_GAP_PX;
+    const t = trigger.getBoundingClientRect();
+    const { width, height } = pop.getBoundingClientRect();
+    const fitsBelow = t.bottom + gap + height <= window.innerHeight - EDGE_PX;
+    const top = fitsBelow ? t.bottom + gap : Math.max(EDGE_PX, t.top - gap - height);
+    const left = Math.min(Math.max(EDGE_PX, t.right - width), window.innerWidth - EDGE_PX - width);
+    pop.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
+    pop.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows out of the corner nearest the trigger
+    itemRefs.current[0]?.focus({ preventScroll: true });
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    itemRefs.current[0]?.focus();
-    function onDocMouseDown(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
+    const inside = (node: EventTarget | null) => node instanceof Node && (rootRef.current?.contains(node) || popRef.current?.contains(node));
+    const onDocMouseDown = (e: MouseEvent) => { if (!inside(e.target)) setOpen(false); };
+    // The menu stays where it was placed: a scroll or a resize under it closes it rather than leave it adrift.
+    const onMove = (e: Event) => { if (!inside(e.target)) setOpen(false); };
     document.addEventListener('mousedown', onDocMouseDown);
-    return () => document.removeEventListener('mousedown', onDocMouseDown);
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
   }, [open]);
 
   function onMenuKeyDown(e: React.KeyboardEvent) {
@@ -90,7 +122,9 @@ export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactE
       return;
     }
     if (e.key === 'Tab') {
-      close(false);
+      // The menu lives at the end of the page: back on the trigger, so Tab goes on from where the menu opened.
+      e.preventDefault();
+      close(true);
       return;
     }
     const current = itemRefs.current.findIndex((el) => el === document.activeElement);
@@ -101,9 +135,10 @@ export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactE
   }
 
   return (
-    <div className="an-more" ref={rootRef}>
+    <div className="an-more" ref={rootRef} data-open={open || undefined}>
       <IconButton
         ref={triggerRef}
+        size={size}
         label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -114,8 +149,8 @@ export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactE
       >
         <MoreHorizontal />
       </IconButton>
-      {open && (
-        <div className="an-more__pop" role="menu" aria-label={label} onKeyDown={onMenuKeyDown}>
+      {open && createPortal(
+        <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} onKeyDown={onMenuKeyDown}>
           {items.map((item, i) => (
             <React.Fragment key={item.id}>
               {item.separated && i > 0 ? <div className="an-more__sep" role="separator" /> : null}
@@ -136,7 +171,8 @@ export function MoreMenu({ items, label = 'More' }: MoreMenuProps): React.ReactE
               </button>
             </React.Fragment>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

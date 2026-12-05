@@ -67,4 +67,41 @@ describe('MoreMenu', () => {
     expect(item('Copy link')).toHaveTextContent('⌘L');
     expect(screen.getAllByRole('separator')).toHaveLength(1);
   });
+
+  it('Tab closes the menu back onto its trigger, so focus goes on from where it opened', () => {
+    render(<MoreMenu items={items()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('a scroll outside the open menu closes it rather than leave it adrift', () => {
+    render(<div data-testid="list"><MoreMenu items={items()} /></div>);
+    fireEvent.click(trigger());
+    fireEvent.scroll(screen.getByTestId('list'));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('marks itself open while its menu shows (a sidebar row keeps its button visible)', () => {
+    const { container } = render(<MoreMenu items={items()} size="sm" />);
+    const root = container.querySelector('.an-more')!;
+    expect(root).not.toHaveAttribute('data-open');
+    fireEvent.click(trigger());
+    expect(root).toHaveAttribute('data-open');
+    expect(trigger()).toHaveClass('an-iconbtn--sm');
+  });
+
+  it('opens above its trigger when the window has no room below', () => {
+    const rect = (top: number, height: number, right: number, width: number) =>
+      ({ top, bottom: top + height, height, left: right - width, right, width, x: right - width, y: top, toJSON: () => ({}) }) as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('an-more__pop') ? rect(0, 120, 200, 200) : rect(window.innerHeight - 40, 28, 300, 28);
+    });
+    render(<MoreMenu items={items()} />);
+    fireEvent.click(trigger());
+    // Right edges lined up (300 - 200), bottom 6px above the trigger.
+    expect(screen.getByRole('menu').style.translate).toBe(`100px ${window.innerHeight - 40 - 6 - 120}px`);
+    spy.mockRestore();
+  });
 });
