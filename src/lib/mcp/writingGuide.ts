@@ -72,12 +72,14 @@ Use a block when it adds a function. Most text stays paragraphs and lists. Put a
 - tracker: a step counter shown as pips, such as 3 of 4 deadlines met. Whole numbers, goal 1 to 24. Never for euros or other amounts: write those in a sentence.
 - link: an external page the reader opens often. One or two per page at most.
 - embed: a card for another note or project, usually at the end of a page or in an index.
+- table: several items compared on the same fields, such as three offers by rate, fee and term. The first row names the fields; each cell holds a number or a few words. Never for one list of facts, for one item's details, or for layout.
 - [[Title]]: a link inside a sentence.
 - quote and divider: rarely.
 
 ## 7. Tool mechanics
 
 - update_object appends by default. mode "replace" rewrites the body and gives tasks new ids. Before you replace a page, read it with get_object: the person may have edited it.
+- get_object returns the page's tables in \`tables\`, as table blocks. To change a table, edit its block and write the page again with mode "replace".
 - [[Title]] and embed resolve only to notes that already exist. Create or rename pages first, then write the pages that link to them.
 - Set properties by name. Labels accept only their listed choices.
 - Nothing can be deleted through MCP. Reuse pages instead of creating new ones.
@@ -88,5 +90,5 @@ Use a block when it adds a function. Most text stays paragraphs and lists. Put a
 1. Read only the first three lines of each page. Is the point there?
 2. Run the "which claim does this support" test on every sentence.
 3. Scan for every tell in section 4, and make sure each paragraph has at most one bold phrase.
-4. Call get_object and make sure no "[[" is left in the text.
+4. Call get_object and make sure no "[[" is left in its \`text\`.
 5. Make sure each task appears on one page only.`;

@@ -30,6 +30,14 @@ the read-only tools listed in its `--allowedTools`, run from an empty folder. It
 and ClickUp as a starting point: swap in the read-only tools of the connectors you use. A command you write yourself is
 confined only as much as you make it.
 
+## Notes your AI writes
+
+With the same connection your AI can search and read your notes and write pages: headings, lists,
+to-dos with due dates, checklists, decisions, trackers, link cards, embeds and tables. It reads a
+note's tables back in the shape it writes them, so it can change a table and write it again. Before
+it writes, it reads Annoto's writing guide (`get_writing_guide`): conclusion first, plain
+sentences, a native block only where it adds a function.
+
 ## How it works
 
 Settings and tokens live in `ai.json` in Annoto's config folder (owner-only permissions). The

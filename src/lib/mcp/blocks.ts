@@ -9,7 +9,7 @@ import { TASK_STATES, type TaskState } from '../tasks/types';
 /**
  * MCP `blocks`: a small, explicit JSON shape an agent can write, turned into the same
  * ProseMirror nodes the editor makes (headings with icons, todos with due pills,
- * checklists, decisions, wikilinks). Inline text understands **bold**, *italic*,
+ * checklists, decisions, tables, wikilinks). Inline text understands **bold**, *italic*,
  * [label](https://…) and [[Note title]] (a link when a note has that title).
  */
 
@@ -26,6 +26,7 @@ export interface BlockCtx {
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT = 2000;
 const MAX_ITEMS = 100;
+const MAX_COLUMNS = 20;
 const INLINE_RE = /\*\*(.+?)\*\*|\*(.+?)\*|\[\[(.+?)\]\]|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
 
 function str(v: unknown, what: string, required = true): string {
@@ -130,6 +131,92 @@ function link(r: Raw): ProseMirrorJSON {
   };
 }
 
+/** A cell's text: a string, or a number written as one (an amount, a count). */
+function cellText(v: unknown): string {
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  if (typeof v !== 'string') throw new BlockInputError('table cells must be text');
+  if (v.length > MAX_TEXT) throw new BlockInputError(`a table cell must be at most ${MAX_TEXT} characters`);
+  return v.trim();
+}
+
+/** `{ rows: [[cell text]], header? }`: the first row is the header unless header is false; short rows get empty cells. */
+function table(r: Raw, ctx: BlockCtx): ProseMirrorJSON {
+  if (r.header !== undefined && typeof r.header !== 'boolean') throw new BlockInputError('table header must be true or false');
+  const rows = list(r.rows, 'table rows').map((row) => {
+    if (!Array.isArray(row) || row.length === 0) throw new BlockInputError('each table row must be a non-empty array of cell texts');
+    if (row.length > MAX_COLUMNS) throw new BlockInputError(`a table row has at most ${MAX_COLUMNS} cells`);
+    return row.map(cellText);
+  });
+  const width = Math.max(...rows.map((row) => row.length));
+  const cell = (type: string, text: string): ProseMirrorJSON => {
+    const content = inline(text, ctx);
+    return { type, content: [{ type: 'paragraph', ...(content.length ? { content } : {}) }] };
+  };
+  return {
+    type: 'table',
+    content: rows.map((row, i) => ({
+      type: 'tableRow',
+      content: Array.from({ length: width }, (_, c) => cell(r.header !== false && i === 0 ? 'tableHeader' : 'tableCell', row[c] ?? '')),
+    })),
+  };
+}
+
+export interface TableBlock { type: 'table'; header: boolean; rows: string[][] }
+
+/** A text node in the inline format `inline()` reads back: **bold**, *italic*, [label](url). */
+function markedText(n: ProseMirrorJSON): string {
+  const marks = n.marks ?? [];
+  const has = (type: string) => marks.some((m) => m.type === type);
+  let t = n.text ?? '';
+  if (has('italic')) t = `*${t}*`;
+  if (has('bold')) t = `**${t}**`;
+  const href = marks.find((m) => m.type === 'link')?.attrs?.href;
+  return typeof href === 'string' ? `[${t}](${href})` : t;
+}
+
+/** A node's words in the inline format; a list's items (a cell's blocks) join with a space.
+ *  ponytail: a list or code block in a cell flattens to one line; the table block has nothing richer. */
+function inlineText(n: ProseMirrorJSON): string {
+  switch (n.type) {
+    case 'text': return markedText(n);
+    case 'wikilink': return `[[${String(n.attrs?.label ?? '')}]]`;
+    case 'hardBreak': return ' ';
+    case 'dueDate': return String(n.attrs?.date ?? '');
+    case 'paragraph': case 'heading': case 'codeBlock': return (n.content ?? []).map(inlineText).join('');
+    default: return (n.content ?? []).map(inlineText).filter(Boolean).join(' ');
+  }
+}
+
+/** One table as a table block: merged cells spread into empty ones, header when the whole first row is header cells. */
+function tableBlock(node: ProseMirrorJSON): TableBlock {
+  const grid: string[][] = [];
+  (node.content ?? []).forEach((row, r) => {
+    grid[r] ??= [];
+    let c = 0;
+    for (const cell of row.content ?? []) {
+      while (grid[r][c] !== undefined) c++; // taken by a cell above that spans down
+      const across = Math.max(1, Number(cell.attrs?.colspan) || 1);
+      const down = Math.max(1, Number(cell.attrs?.rowspan) || 1);
+      for (let i = 0; i < down; i++) for (let j = 0; j < across; j++) (grid[r + i] ??= [])[c + j] = i || j ? '' : inlineText(cell).trim();
+      c += across;
+    }
+  });
+  const width = Math.max(0, ...grid.map((row) => row.length));
+  const firstRow = node.content?.[0]?.content ?? [];
+  return {
+    type: 'table',
+    header: firstRow.length > 0 && firstRow.every((c) => c.type === 'tableHeader'),
+    rows: grid.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? '')),
+  };
+}
+
+/** The tables in a note's body as MCP table blocks, the shape create_object and update_object take. */
+export function tableBlocks(doc: ProseMirrorJSON | null | undefined): TableBlock[] {
+  if (!doc) return [];
+  if (doc.type === 'table') return [tableBlock(doc)];
+  return (doc.content ?? []).flatMap(tableBlocks);
+}
+
 /** Converts MCP blocks to editor nodes. Returns the nodes and the ids of the todos it created. */
 export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSON[]; taskIds: string[] } {
   const taskIds: string[] = [];
@@ -168,10 +255,12 @@ export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSO
         if (!note) throw new BlockInputError(`embed: no note titled ${JSON.stringify(r.title)}`);
         return { type: 'objectEmbed', attrs: { objectId: note.id } };
       }
+      case 'table':
+        return table(r, ctx);
       case 'divider':
         return { type: 'horizontalRule' };
       default:
-        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, divider`);
+        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, table, divider`);
     }
   });
   return { nodes, taskIds };
@@ -186,7 +275,8 @@ export const BLOCKS_SCHEMA = {
     'bullets {items: [text]} · numbered {items: [text]} (ordered steps) · tasks {items: [{text, due YYYY-MM-DD, state open|doing|done}]} · checklist {name, icon, color, items like tasks} · ' +
     'decision {name, options: [{title, pros: [text], cons: [text]}], chosen: option title, why} · ' +
     `tracker {name, value, goal 1-${TRACKER_MAX_GOAL}, icon, color} (step counter, whole numbers; not for amounts) · link {url https, title, desc} (preview card) · ` +
-    'embed {title} (card of an existing note) · divider. ' +
+    'embed {title} (card of an existing note) · ' +
+    `table {rows: [[cell text]], header: true} (first row is the header; at most ${MAX_COLUMNS} columns; get_object returns tables in this shape) · divider. ` +
     `Inline text: **bold**, *italic*, [label](https://…), [[Note title]] links an existing note. Block icons: ${BLOCK_ICONS.join(', ')}; colors: ${BLOCK_COLORS.join(', ')}.`,
   items: { type: 'object' },
 };

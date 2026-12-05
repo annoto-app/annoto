@@ -39,6 +39,9 @@ the phone run the version your server serves, so update the server image too
 - **Find in the note**: ⌘F (Ctrl+F on Windows and Linux) highlights every match in the open note,
   counts them, and steps through them with Enter and ⇧Enter. **Replace** swaps one match or all of
   them, undone with one ⌘Z. Before, ⌘F did nothing in the desktop app on macOS and Linux.
+- **Tables for AI clients**: an AI connected over MCP writes tables in a page (a `table` block in
+  `create_object` and `update_object`) and reads a note's tables back in the same shape from
+  `get_object`, so it can change a table and write it again. Before, it saw a table only as text.
 - **Paste Markdown**: text copied with a chat's Copy button, from a `.md` file or a terminal pastes
   as headings, lists, to-dos, quotes, code blocks, tables, bold, italic and links, instead of raw
   `#`, `-`, `|` and `**`. To-dos pasted this way show in Tasks; tables keep each column's alignment.

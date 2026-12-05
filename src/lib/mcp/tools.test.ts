@@ -3,6 +3,9 @@ import { makeMcpDeps } from './testDeps';
 import { REFRESH_HOME_RULES, SERVER_INSTRUCTIONS } from './rules';
 import { extractTodos } from '../editor/doc';
 import { addDays, todayIso } from '../date/day';
+import { getSchema } from '@tiptap/core';
+import { richDocExtensions } from '../editor/extensions';
+import type { ProseMirrorJSON } from '../../types/domain';
 
 describe('MCP tools', () => {
   it('home_set_items then home_get_items round-trips and includes rules', async () => {
@@ -155,6 +158,7 @@ describe('MCP tools', () => {
     it('rejects bad blocks and properties without creating anything', async () => {
       const { tool, workspace } = await withProps();
       const before = workspace.getState().objects.length;
+      expect(await tool('create_object', { type_name: 'Page', title: 'x', blocks: [{ type: 'spaceship' }] })).toMatchObject({ isError: true });
       expect(await tool('create_object', { type_name: 'Page', title: 'x', blocks: [{ type: 'table' }] })).toMatchObject({ isError: true });
       expect(await tool('create_object', { type_name: 'Page', title: 'x', blocks: [{ type: 'tasks', items: [{ text: 'a', due: 'tomorrow' }] }] })).toMatchObject({ isError: true });
       expect(workspace.getState().objects.length).toBe(before);
@@ -223,6 +227,94 @@ describe('MCP tools', () => {
         expect(await tool('create_object', { type_name: 'Page', title: 'y', blocks: [bad] })).toMatchObject({ isError: true });
     });
   });
+  describe('tables', () => {
+    const schema = getSchema(richDocExtensions(''));
+
+    it('create_object writes a table the editor accepts: header row, inline marks, short rows padded', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const target = await tool('create_object', { type_name: 'Page', title: 'Offers' });
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Banks', blocks: [
+        { type: 'table', rows: [['Bank', 'Rate', 'Fee'], ['Alpha', '**3.1%**', 0], ['Beta', 'see [[Offers]]']] },
+      ] });
+      const doc = await workspace.getState().getDoc(id);
+      schema.nodeFromJSON(doc).check();
+      const [table] = doc.content!;
+      expect(table.type).toBe('table');
+      expect(table.content!.map((r) => r.content!.map((c) => c.type))).toEqual([
+        ['tableHeader', 'tableHeader', 'tableHeader'], ['tableCell', 'tableCell', 'tableCell'], ['tableCell', 'tableCell', 'tableCell'],
+      ]);
+      const json = JSON.stringify(table);
+      expect(json).toContain('"text":"3.1%","marks":[{"type":"bold"}]');
+      expect(json).toContain('"text":"0"');
+      expect(json).toContain(`"targetId":"${target.id}"`);
+    });
+
+    it('header false makes every row a body row', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'T', blocks: [{ type: 'table', header: false, rows: [['a', 'b']] }] });
+      const doc = await workspace.getState().getDoc(id);
+      expect(doc.content![0].content![0].content!.map((c) => c.type)).toEqual(['tableCell', 'tableCell']);
+    });
+
+    it('rejects a malformed table', async () => {
+      const { tool } = await makeMcpDeps();
+      for (const bad of [
+        { type: 'table', rows: [] },
+        { type: 'table', rows: ['a, b'] },
+        { type: 'table', rows: [[]] },
+        { type: 'table', rows: [['a', { x: 1 }]] },
+        { type: 'table', rows: [Array.from({ length: 21 }, () => 'c')] },
+        { type: 'table', rows: [['a']], header: 'yes' },
+      ]) expect(await tool('create_object', { type_name: 'Page', title: 'y', blocks: [bad] })).toMatchObject({ isError: true });
+    });
+
+    it('get_object returns tables as table blocks that update_object takes back unchanged', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      await tool('create_object', { type_name: 'Page', title: 'Offers' });
+      const written = { type: 'table', header: true, rows: [['Bank', 'Rate'], ['Alpha', '**3.1%** *fixed*'], ['Beta', '[site](https://beta.example) and [[Offers]]']] };
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Banks', blocks: [{ type: 'paragraph', text: 'Intro' }, written] });
+      const got = await tool('get_object', { id });
+      expect(got.tables).toEqual([written]);
+      expect(got.text).toContain('Alpha | 3.1% fixed');
+
+      await tool('update_object', { id, mode: 'replace', blocks: got.tables });
+      const again = await tool('get_object', { id });
+      expect(again.tables).toEqual([written]);
+      expect(workspace.getState().error).toBeNull();
+    });
+
+    it('get_object reads a table made in the editor: no header row, merged cells spread, lists in a cell as lines', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Grid' });
+      const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+      const cell = (content: ProseMirrorJSON[], attrs: object = {}) => ({ type: 'tableCell', attrs: { colspan: 1, rowspan: 1, colwidth: null, ...attrs }, content });
+      await workspace.getState().saveDoc(id, { type: 'doc', content: [{ type: 'table', content: [
+        { type: 'tableRow', content: [cell([p('wide')], { colspan: 2 }), cell([p('tall')], { rowspan: 2 })] },
+        { type: 'tableRow', content: [cell([p('a')]), cell([{ type: 'bulletList', content: [{ type: 'listItem', content: [p('x')] }, { type: 'listItem', content: [p('y')] }] }])] },
+      ] }] });
+      const got = await tool('get_object', { id });
+      expect(got.tables).toEqual([{ type: 'table', header: false, rows: [['wide', '', 'tall'], ['a', 'x y', '']] }]);
+    });
+
+    it('get_object leaves tables out when the body has none', async () => {
+      const { tool } = await makeMcpDeps();
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Plain', text: 'no table' });
+      expect(await tool('get_object', { id })).not.toHaveProperty('tables');
+    });
+
+    it('the tool descriptions and the writing guide mention tables, within the client limit', async () => {
+      const { rpc, tool } = await makeMcpDeps();
+      const { tools } = (await rpc('tools/list', {})).result;
+      const byName = (n: string) => tools.find((t: { name: string }) => t.name === n);
+      expect(byName('create_object').inputSchema.properties.blocks.description).toContain('table {rows');
+      expect(byName('get_object').description).toContain('table blocks');
+      for (const t of tools) {
+        expect(t.description.length).toBeLessThan(2048); // Claude Code truncates tool descriptions at 2,048 chars
+      }
+      expect((await tool('get_writing_guide')).guide).toMatch(/- table: /);
+    });
+  });
+
   it('get_writing_guide serves the guide, and the server instructions point to it within the client limit', async () => {
     const { tool } = await makeMcpDeps();
     const { guide } = await tool('get_writing_guide');
