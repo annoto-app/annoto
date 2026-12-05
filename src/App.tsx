@@ -300,6 +300,7 @@ export function WorkspaceShell() {
         mode={search?.mode ?? 'replace'}
         view={search?.view ?? 'search'}
         onClose={() => setSearch(null)}
+        onShowShortcuts={() => setShortcuts(true)}
       />
       {shortcuts ? <ShortcutSheet onClose={() => setShortcuts(false)} onOpenSettings={() => { setShortcuts(false); openTarget({ kind: 'settings', section: 'keyboard' }); }} /> : null}
     </>

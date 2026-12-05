@@ -211,4 +211,37 @@ describe('SearchPalette', () => {
     expect(useVersionHistory.getState().objectId).toBe(id);
     closeVersionHistory();
   });
+
+  it('offers Keyboard shortcuts among the actions, opening the sheet', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    const onShowShortcuts = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} onShowShortcuts={onShowShortcuts} /></WorkspaceProvider></NavProvider>);
+    fireEvent.click(screen.getByRole('option', { name: /Keyboard shortcuts/ }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onShowShortcuts).toHaveBeenCalledTimes(1);
+  });
+
+  it('typing "shortcuts", "keyboard" or "keys" brings Keyboard shortcuts up first, and Enter opens the sheet', async () => {
+    const s = await setup();
+    const onShowShortcuts = vi.fn();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} onShowShortcuts={onShowShortcuts} /></WorkspaceProvider></NavProvider>);
+    const field = screen.getByLabelText(/search/i);
+    for (const q of ['shortcuts', 'Keyb', 'keys']) {
+      fireEvent.change(field, { target: { value: q } });
+      expect(screen.getByRole('option', { name: /Keyboard shortcuts/ })).toHaveAttribute('aria-selected', 'true');
+    }
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onShowShortcuts).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Keyboard shortcuts out for an unrelated search, or when no sheet is wired', async () => {
+    const s = await setup();
+    const { unmount } = render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} onShowShortcuts={() => {}} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'road' } });
+    expect(screen.queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull();
+    unmount();
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    expect(screen.queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull();
+  });
 });

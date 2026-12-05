@@ -2,7 +2,7 @@
 
 ⌘ is Ctrl on Windows and Linux, and ⌥ is Alt. Change most shortcuts in Settings › Keyboard;
 **Reset all shortcuts** puts them back. ⌘/ shows them all in Annoto, with the keys you chose: type
-to find one, Esc closes.
+to find one, Esc closes. ⌘K offers the same sheet: choose **Keyboard shortcuts**, or type `keys`.
 
 ## Anywhere in Annoto
 
