@@ -91,6 +91,25 @@ the same to-do end up with one next to-do once they sync.
 
 To-dos can live in any note: a project, a meeting, a person. They all gather in **Tasks**.
 
+### Reminders
+
+The desktop app sends a notification at the time of every open to-do that has one, such as
+`!tomorrow 9am`. Click the notification to open the note at that to-do. **Snooze 10 min** and
+**Snooze 1 hour** remind you again later. A repeating to-do reminds you for each occurrence.
+
+- **Done or deleted** to-dos don't remind you.
+- **Annoto closed?** At the next start, one notification lists what you missed, instead of one
+  for each. Click it to open **Tasks**.
+- **The first time** a to-do has a time, Annoto says what will happen. **Allow notifications**
+  sends one notification right away, so your computer can ask you to allow them.
+- **Turn them off** in **Settings › General › Reminders**. The setting is for this computer only.
+- **Several devices** each remind you, at the time on their own clock.
+
+No notification? Check that your system allows notifications from Annoto: on macOS in System
+Settings › Notifications, on Windows in Settings › System › Notifications, on Linux in your
+desktop's notification settings. On Windows, a click works while the notification is on screen,
+not once it has moved to the notification center. The browser app does not send reminders.
+
 ## Tasks
 
 **Tasks** in the sidebar shows every to-do and every task object (see below), with the number of

@@ -16,6 +16,8 @@ mod mcp;
 #[cfg(desktop)]
 mod refresh;
 #[cfg(desktop)]
+mod reminders;
+#[cfg(desktop)]
 mod sync;
 #[cfg(desktop)]
 mod updates;
@@ -68,6 +70,7 @@ pub fn run() {
   let builder = builder
     .plugin(launcher::plugin())
     .plugin(tauri_plugin_updater::Builder::new().build())
+    .plugin(tauri_plugin_notification::init())
     // Managed before any window exists: a command may run as soon as the page loads.
     .manage(export::ExportRoot::default())
     .manage(import::ImportRoot::default())
@@ -128,7 +131,8 @@ pub fn run() {
     import::import_choose_folder,
     import::import_choose_file,
     import::import_read_texts,
-    import::import_read_file
+    import::import_read_file,
+    reminders::reminders_notify
   ]);
   builder
     .setup(|app| {
@@ -161,6 +165,8 @@ pub fn run() {
       launcher::setup(app.handle())?;
       #[cfg(desktop)]
       anywhere::setup(app.handle())?;
+      #[cfg(desktop)]
+      reminders::setup(app.handle())?;
       #[cfg(all(desktop, not(target_os = "macos")))]
       setup_tray(app.handle())?;
       Ok(())
