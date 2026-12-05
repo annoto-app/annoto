@@ -560,16 +560,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .tag-view h1 { margin: 0; font-size: var(--text-2xl); }
 .tag-merge-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 
-/* Query result views */
-.query-result-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
-.query-result-table th, .query-result-table td { text-align: left; padding: 0 14px; height: 44px; border-bottom: 1px solid var(--border-subtle); font: var(--text-sm) var(--font-sans); color: var(--text-primary); }
-.query-result-table thead th { height: 36px; background: var(--surface-sunken); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); letter-spacing: var(--tracking-wide); }
-.query-result-table tbody tr:last-child td { border-bottom: 0; }
-.query-result-table tbody tr:hover { background: var(--surface-hover); }
-.th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
-.query-card-icon { display: inline-flex; vertical-align: -3px; margin-right: 5px; color: var(--text-tertiary); }
-.query-gallery-cell { color: var(--text-tertiary); font-size: var(--text-sm); }
-
 
 /* Query embed block */
 .query-embed { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-2); margin: var(--space-2) 0; }
@@ -649,9 +639,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-h2 { font: var(--type-h3); letter-spacing: var(--tracking-snug); margin: 26px 0 12px; }
 /* Tasks page — view switcher + table/board/gallery (ported from kit QueryView) */
 .app-count { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 1px 7px; }
-.app-query-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; }
-.app-query-rule { display: flex; align-items: center; gap: 6px; font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); white-space: nowrap; }
-.app-query-rule svg { color: var(--accent); flex: none; }
 .app-tasks-empty { padding: 12px 18px; }
 .app-table { margin: 0 18px 40px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 .app-tr { display: grid; grid-template-columns: var(--_cols, minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr)); align-items: center; gap: 10px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
@@ -903,30 +890,8 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .app-timeline__dot { position: absolute; top: -3px; width: 12px; height: 12px; border-radius: 50%; transform: translateX(-50%); }
 .app-timeline__d { font: var(--type-caption); color: var(--text-tertiary); white-space: nowrap; }
 
-/* ── Collection F4 — Drop chip builder ───────────────────────────── */
+/* ── Collection popovers: QPopButton's anchor, scrim and panel; GroupBody's rows ── */
 .qb-anchor { position: relative; display: inline-flex; }
-
-/* trigger pill */
-.qb-chip {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  padding: 2px var(--space-2);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-  font: var(--type-caption);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-standard);
-  white-space: nowrap;
-}
-.qb-chip:hover { background: var(--surface-hover); }
-
-/* kind tints */
-.qb-chip--prop { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
-.qb-chip--prop:hover { filter: brightness(0.96); }
-.qb-chip--op  { background: var(--surface-raised); }
-.qb-chip--val { background: var(--surface-raised); }
-.qb-chip--scope { background: var(--surface-sunken); border-color: var(--border-subtle); }
 
 /* scrim — transparent, covers viewport, sits below the pop */
 .qb-scrim {
