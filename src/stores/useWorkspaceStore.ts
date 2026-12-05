@@ -97,6 +97,10 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   docReplacedIds: string[] | null;
   getDoc(objectId: string): Promise<ProseMirrorJSON>;
   getBacklinks(objectId: string): Promise<Backlink[]>;
+  /** The objects whose body links to any of these, read on the links' target index (meeting prep). */
+  linkSources(targetIds: string[]): Promise<string[]>;
+  /** The saved docs of these objects, as stored: never creates one (getDoc can, from a template). */
+  storedDocs(objectIds: string[]): Promise<{ objectId: string; doc: ProseMirrorJSON }[]>;
   getIncomingRelations(objectId: string): Promise<IncomingRelation[]>;
   getObjectTags(objectId: string): Promise<Tag[]>;
   getContextualSections(objectId: string): Promise<ContextualSection[]>;
@@ -946,6 +950,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         return fresh;
       },
       getBacklinks: (objectId) => repos.links.findBacklinks(objectId),
+      linkSources: (targetIds) => repos.links.sourcesOf(targetIds),
+      storedDocs: (objectIds) => repos.objectDocs.getMany(objectIds),
       getIncomingRelations: (objectId) => repos.relations.findIncoming(objectId),
       getObjectTags: (objectId) => repos.tags.tagsForObject(objectId),
       getContextualSections: async (objectId) => {

@@ -10,11 +10,26 @@ Home's summary counts them. Annoto reads any calendar that has an ICS link, with
 - **Outlook** — Settings → Calendar → Shared calendars → Publish → ICS
 
 **Notes** fills the Meeting note's **People** with the attendees Annoto is sure of: an email you
-confirmed before, or a full name that matches exactly one of your Person notes. The rest wait in
+confirmed before or that one of your Person notes holds (its **Email**), or a full name that
+matches exactly one of your Person notes. The rest wait in
 the field: **Alex Morgan ?** when it is unsure, **Zoe ?** for someone with no note yet,
 and on notes made earlier **+ Sam Lee** for someone known but not added. A click settles it
 (**Yes**, **No**, **Someone else…**), and Annoto remembers the answer by email, inside its own
 database: never in a note, never shown to the AI.
+
+## Prep
+
+A meeting still to come shows **Prep** when you have something from before with its people: the
+next meeting of the day has it open. It lists what the last meeting with them decided (its
+recording's summary and the decisions you chose), the open to-dos that name them or came out of
+their meetings, and the earlier meetings and notes that link to them; a click opens each. A
+Meeting note shows the same in its side column until the meeting is over, when the recording
+takes its place. A meeting with no one you know, or nothing from before, shows nothing.
+
+Prep works offline and without a model: it reads your notes and to-dos as they are, matches the
+people the same way as **People** above, and gives a first name ("Send Ada the draft") only when
+no other Person note shares it. Your AI can read the same with `get_meeting_prep`
+([Connect an AI](ai.md)).
 
 Annoto fetches each calendar at launch, every 15 minutes while its window is shown, and on ↻, and
 keeps the meetings from 90 days back to a year ahead in its database so your day shows offline.

@@ -255,7 +255,7 @@ export function ObjectView({ target }: ObjectViewProps) {
         <div className="app-tabs-wrap">
           <Tabs variant="segmented" tabs={tabs} value={tab} onChange={setTab} />
         </div>
-        {tab === 'content' && (isMeeting ? <MeetingGrid noteId={active.id} recording={recording}>{content}</MeetingGrid> : content)}
+        {tab === 'content' && (isMeeting ? <MeetingGrid note={active} recording={recording}>{content}</MeetingGrid> : content)}
         {tab === 'props' && (
           <>
             <PropertyPanel object={active} />

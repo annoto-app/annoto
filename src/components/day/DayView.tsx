@@ -26,6 +26,7 @@ import { Button } from '../ui/Button';
 import { LinkedRow } from './LinkedRow';
 import { DayHabits } from './DayHabits';
 import { TypePicker } from '../sidebar/TypePicker';
+import { rowKey, useAgendaPreps } from '../meeting/useMeetingPrep';
 
 const NO_OCCURRENCES: Occurrence[] = [];
 
@@ -129,12 +130,12 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const canRecord = useListenSelector((s) => s.supported);
   // A ref, not state: a second click in the same tick must see the first one.
   const creatingNote = useRef(false);
+  const date = target.date;
+  const calendar = dayMeetings(calendarDays[date] ?? NO_OCCURRENCES, calendars, date, now);
+  const preps = useAgendaPreps(calendar.meetings, date);
 
   if (data.kind !== 'day') return null;
 
-  const date = target.date;
-  const occurrences = calendarDays[date] ?? NO_OCCURRENCES;
-  const calendar = dayMeetings(occurrences, calendars, date, now);
   // A note that belongs to a meeting is reached from its meeting, not listed again.
   // Only timed meetings of calendars still listed carry notes; all-day events have no Notes.
   const attached = attachedNotes(calendar.meetings.map((m) => m.occ), date, objects, objectTypes, noteLinks);
@@ -237,6 +238,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             onNotes={(occ) => void openNotes(occ)}
             openExternal={openExternal}
             onJoin={canRecord ? (occ) => void join(occ) : undefined}
+            prepOf={(row) => preps[rowKey(row)]}
           />
           <DayHabits dayIso={date} />
         </aside>

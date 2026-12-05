@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { WorkspaceStore } from '../../stores/useWorkspaceStore';
 import type { FeedStore } from '../../stores/useFeedStore';
 import type { FeedRepo } from '../db/FeedRepo';
+import type { CalendarStore } from '../../stores/useCalendarStore';
 import { todayIso } from '../date/day';
 import { mcpReady, mcpReply } from '../ai/client';
 import { handleMcpMessage, type McpScope, type McpSession } from './protocol';
@@ -24,10 +25,10 @@ export function parseMcpRequest(payload: unknown): McpRequest | null {
 const session: McpSession = { clientName: null };
 
 /** Answer MCP requests forwarded by the Rust endpoint (`mcp://request` → `mcp_reply`). No-op outside Tauri. */
-export function useMcpBridge(workspace: WorkspaceStore, feed: FeedStore, feedRepo: FeedRepo): void {
+export function useMcpBridge(workspace: WorkspaceStore, feed: FeedStore, feedRepo: FeedRepo, calendar: CalendarStore): void {
   useEffect(() => {
     if (!('__TAURI_INTERNALS__' in window)) return;
-    const deps = { workspace, feed, feedRepo, today: todayIso };
+    const deps = { workspace, feed, feedRepo, calendar, today: todayIso };
     const unlisten = listen<unknown>('mcp://request', async ({ payload }) => {
       const req = parseMcpRequest(payload);
       if (!req) return;
@@ -43,5 +44,5 @@ export function useMcpBridge(workspace: WorkspaceStore, feed: FeedStore, feedRep
     // Tell Rust only once the listener exists, so no request is emitted into the void.
     void unlisten.then(() => mcpReady());
     return () => { void unlisten.then((f) => f()); };
-  }, [workspace, feed, feedRepo]);
+  }, [workspace, feed, feedRepo, calendar]);
 }

@@ -33,7 +33,23 @@ export function attendeeKey(a: Attendee): string {
   return a.email ?? `name:${nameKey(a.name)}`;
 }
 
-export type Match = { kind: 'sure'; personId: string } | { kind: 'doubt'; candidates: string[] } | { kind: 'new' } | { kind: 'none' };
+/**
+ * Address → the one Person note holding it in a property (the starter type's Email), lower-case.
+ * An address two notes hold is left out: that is a doubt, not a match.
+ */
+function emailHolders(persons: AnnotoObject[]): Map<string, string> {
+  const seen = new Map<string, string | null>();
+  for (const p of persons) {
+    for (const v of Object.values(p.properties ?? {})) {
+      if (typeof v !== 'string' || !v.includes('@')) continue;
+      const email = v.trim().toLowerCase();
+      seen.set(email, seen.has(email) && seen.get(email) !== p.id ? null : p.id);
+    }
+  }
+  return new Map([...seen].filter((e): e is [string, string] => e[1] !== null));
+}
+
+export type Match ={ kind: 'sure'; personId: string } | { kind: 'doubt'; candidates: string[] } | { kind: 'new' } | { kind: 'none' };
 
 /** One Match per attendee, in order. `persons` are the Person notes. */
 export function matchAttendees(attendees: Attendee[], persons: AnnotoObject[], memory: AttendeeMemory): Match[] {
@@ -42,12 +58,15 @@ export function matchAttendees(attendees: Attendee[], persons: AnnotoObject[], m
   const titles = new Map(persons.map((p) => [p.id, nameKey(p.title)]));
   const sameName = new Map<string, number>();
   for (const a of attendees) sameName.set(nameKey(a.name), (sameName.get(nameKey(a.name)) ?? 0) + 1);
+  const holders = emailHolders(persons);
 
   const first = attendees.map((a): Match => {
     const key = attendeeKey(a);
     const refused = new Set(memory.refused[key] ?? []);
     const remembered = memory.is[key];
     if (remembered && ids.has(remembered) && !refused.has(remembered)) return { kind: 'sure', personId: remembered };
+    const holder = a.email ? holders.get(a.email) : undefined;
+    if (holder && !refused.has(holder)) return { kind: 'sure', personId: holder };
 
     const name = nameKey(a.name);
     const pool = oldestFirst.filter((p) => !refused.has(p.id));

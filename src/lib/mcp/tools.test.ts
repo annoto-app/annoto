@@ -6,6 +6,7 @@ import { addDays, todayIso } from '../date/day';
 import { getSchema } from '@tiptap/core';
 import { richDocExtensions } from '../editor/extensions';
 import type { ProseMirrorJSON } from '../../types/domain';
+import { PREP_DAY, seedPrep } from '../calendar/prepFixtures';
 
 describe('MCP tools', () => {
   it('home_set_items then home_get_items round-trips and includes rules', async () => {
@@ -442,6 +443,34 @@ describe('MCP tools', () => {
       expect(byName('get_object').description).toContain('toggle blocks');
       expect((await tool('get_writing_guide')).guide).toMatch(/- toggle: /);
     });
+  });
+
+  it('get_meeting_prep gives each meeting of the day its prep, with attendee names but never their addresses', async () => {
+    const { tool, workspace, calendar, repos } = await makeMcpDeps();
+    const s = await seedPrep(workspace);
+    const at = (h: number) => new Date(2026, 9, 19, h).toISOString();
+    await repos.calendar.replace('work', [{
+      key: 'w1', calendarId: 'work', start: at(15), end: at(16), allDay: false, title: 'Weekly sync', location: null, description: null, videoUrl: null,
+      attendees: [{ name: 'Ada L.', email: 'ada@example.com' }, { name: 'Me', email: 'me@example.com' }],
+    }], new Date().toISOString());
+    calendar.setState({ calendars: [{ id: 'work', name: 'Work', color: 'blue', host: 'example.com', address: 'me@example.com' }] });
+
+    const res = await tool('get_meeting_prep', { date: PREP_DAY });
+    expect(res.date).toBe(PREP_DAY);
+    expect(res.meetings).toHaveLength(1);
+    const [m] = res.meetings;
+    expect(m).toMatchObject({ title: 'Weekly sync', start: at(15), end: at(16), note_id: s.own, attendees: ['Ada L.'], people: [{ id: s.ada, title: 'Ada Lovelace' }] });
+    expect(m.earlier_meetings.map((x: { id: string }) => x.id)).toEqual([s.weekly, s.kickoff]);
+    expect(m.last_time).toEqual({ note_id: s.weekly, title: 'Weekly sync', date: '2026-10-12', summary: 'Ship on Friday. Ada writes the release notes.', decisions: ['Pricing: Tiered'] });
+    expect(m.open_todos.map((t: { text: string }) => t.text).sort()).toEqual(['Draft the release notes', 'Send Ada the slides']);
+    expect(m.notes).toEqual([{ id: s.roadmap, title: 'Roadmap' }]);
+    expect(JSON.stringify(res)).not.toContain('@example.com');
+  });
+
+  it('get_meeting_prep: a day without meetings has none; a malformed date is refused', async () => {
+    const { tool } = await makeMcpDeps();
+    expect(await tool('get_meeting_prep', {})).toEqual({ date: todayIso(), meetings: [] });
+    expect(await tool('get_meeting_prep', { date: 'tomorrow' })).toMatchObject({ isError: true });
   });
 
   it('get_writing_guide serves the guide, and the server instructions point to it within the client limit', async () => {

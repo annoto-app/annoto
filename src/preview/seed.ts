@@ -5,6 +5,7 @@ import { createWorkspaceStore } from '../stores/useWorkspaceStore';
 import { toNodes } from '../lib/mcp/blocks';
 import { newId } from '../lib/db/ids';
 import { todayIso } from '../lib/date/day';
+import { ensureMeetingType } from '../lib/calendar/meetingNotes';
 import type { PropertyDef } from '../types/domain';
 
 /** A day `n` from today, YYYY-MM-DD in local time. */
@@ -157,6 +158,27 @@ export async function seedPreview(): Promise<void> {
     { type: 'paragraph', text: 'Sam Lee offered to book the train tickets once the place is set.' },
   ]);
   await write(sam, [{ type: 'paragraph', text: 'Prefers async updates. Working on [[Website relaunch]] and [[Kitchen renovation]].' }]);
+
+  // Last week's Design sync, with its summary: today's meetings with Ada and Sam show it as Prep.
+  const meeting = await ensureMeetingType(s);
+  const meetingNote = async (title: string, on: string, people: string[]) => {
+    const id = await make(meeting.id, title);
+    await st().setPropertyValue(id, meeting.properties.find((p) => p.kind === 'date')!.id, on);
+    await st().setPropertyValue(id, meeting.properties.find((p) => p.kind === 'object')!.id, people);
+    return id;
+  };
+  await write(await meetingNote('Relaunch kickoff', day(-21), [ada, maya]), [{ type: 'paragraph', text: 'Scope, owners and the spring deadline.' }]);
+  const lastSync = await meetingNote('Design sync', day(-7), [ada, sam]);
+  await st().saveDoc(lastSync, { type: 'doc', content: [
+    { type: 'meetingRecording', attrs: {
+      recordingId: 'rec-preview', attachmentId: null, title: 'Design sync', duration: 1680, peaks: null, startedAt: null, lines: null, moments: null,
+      summary: 'The homepage keeps one call to action. Ada sends the final hero mockups by Thursday; Sam starts the redirects once they are in.',
+    } },
+    ...toNodes([
+      { type: 'decision', name: 'Navigation', options: [{ title: 'Mega menu' }, { title: 'Five top links' }], chosen: 'Five top links', why: 'Fewer choices on small screens.' },
+      { type: 'tasks', items: [{ text: 'Send Sam the final hero mockups', due: day(1) }, { text: 'Share the analytics plan', state: 'done' }] },
+    ], ctx).nodes,
+  ] });
 
   await st().saveDaily(todayIso(), { type: 'doc', content: toNodes([
     { type: 'paragraph', text: 'Quiet morning. Prep for the [[Website relaunch]] review at 5.' },

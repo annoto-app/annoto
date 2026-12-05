@@ -3,6 +3,8 @@ import { runMigrations } from '../db/migrations';
 import { createRepos } from '../db/index';
 import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { createFeedStore } from '../../stores/useFeedStore';
+import { createCalendarStore } from '../../stores/useCalendarStore';
+import type { CalendarClient } from '../calendar/client';
 import { todayIso } from '../date/day';
 import { handleMcpMessage, type McpDeps, type McpScope, type McpSession } from './protocol';
 
@@ -17,7 +19,11 @@ export async function makeMcpDeps() {
   await workspace.getState().loadObjectTypes();
   await workspace.getState().loadTasks();
   const feed = createFeedStore(repos.feed, { captureBlock: workspace.getState().captureBlock, loadTasks: workspace.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
-  const deps: McpDeps = { feed, feedRepo: repos.feed, workspace, today: todayIso };
+  // No calendar links in tests: occurrences go straight into repos.calendar, calendars into the store's state.
+  const offline = async (): Promise<never> => { throw new Error('No calendar links in tests'); };
+  const client: CalendarClient = { list: async () => [], probe: offline, add: offline, update: offline, remove: offline, fetch: offline };
+  const calendar = createCalendarStore(repos.calendar, client, { now: () => new Date() });
+  const deps: McpDeps = { feed, feedRepo: repos.feed, workspace, calendar, today: todayIso };
   const session: McpSession = { clientName: null };
   let id = 0;
 
@@ -34,5 +40,5 @@ export async function makeMcpDeps() {
     return res.result.structuredContent;
   }
 
-  return { deps, session, rpc, tool, workspace, feed, repos };
+  return { deps, session, rpc, tool, workspace, feed, calendar, repos };
 }
