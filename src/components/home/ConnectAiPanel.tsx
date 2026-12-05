@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
+import { Input, Textarea } from '../ui/Input';
 import { SettingRow, StatusMark, type Tone } from '../settings/SettingRow';
 import { getAiSettings, regenerateTokens, setAiSettings, type AiSettingsView } from '../../lib/ai/client';
 import { currentPlatform, DEFAULT_REFRESH_INTERVAL_MIN, mcpSnippets, refreshPreset } from '../../lib/ai/snippets';
@@ -175,15 +175,9 @@ export function ConnectAiSettings(): ReactElement {
 
   const refreshBody = refreshShown ? (
     <div className="setup-row__more">
-      <div className="an-field">
-        <label className="an-field__label" htmlFor="connect-ai-command">Refresh command</label>
-        <textarea id="connect-ai-command" className="connect-ai__command" rows={3} spellCheck={false} value={command}
-          placeholder="Empty — refresh by asking your AI" aria-describedby="connect-ai-command-hint" onChange={(e) => setCommand(e.target.value)} />
-        <span id="connect-ai-command-hint" className="an-field__hint">
-          Any AI command-line tool that takes a prompt and MCP servers. Annoto runs it while its window is open, at most
-          this often, and right away when you come back to an old list.
-        </span>
-      </div>
+      <Textarea id="connect-ai-command" className="connect-ai__command" label="Refresh command" rows={3} spellCheck={false}
+        value={command} placeholder="Empty — refresh by asking your AI" onChange={(e) => setCommand(e.target.value)}
+        hint="Any AI command-line tool that takes a prompt and MCP servers. Annoto runs it while its window is open, at most this often, and right away when you come back to an old list." />
       <div className="setup-row__actions">
         <Button variant="secondary" size="sm" onClick={() => {
           setCommand(refreshPreset(currentPlatform(), claudePath));

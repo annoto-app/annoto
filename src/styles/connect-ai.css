@@ -13,11 +13,8 @@
 .connect-ai__snippet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); background: var(--surface-sunken); font: var(--text-xs) var(--font-sans); color: var(--text-secondary); }
 .connect-ai__snippet pre { margin: 0; padding: var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); }
 .connect-ai__label, .connect-ai__unit { font: var(--text-sm) var(--font-sans); color: var(--text-secondary); }
-/* No textarea primitive yet: the command field wears the Input's edge, hover and focus. */
-.connect-ai__command { display: block; width: 100%; padding: var(--space-2) var(--space-3); resize: vertical; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
-.connect-ai__command:hover { border-color: var(--border-strong); }
-.connect-ai__command:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-halo); }
-.connect-ai__command::placeholder { color: var(--text-tertiary); }
+/* The shared Textarea, in the code font: a command. Two classes: the Textarea's own rule is injected after this file. */
+.an-textarea.connect-ai__command { font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); }
 .connect-ai__interval { width: 5ch; font-variant-numeric: tabular-nums; }
 .connect-ai__fine { margin: 0; max-width: 72ch; font: var(--text-xs)/var(--leading-relaxed) var(--font-sans); color: var(--text-tertiary); }
 .connect-ai__fine code { font: var(--text-xs) var(--font-mono); color: var(--text-secondary); }
