@@ -142,6 +142,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-wiki-menu__q { color: var(--text-primary); font-weight: var(--weight-semibold); }
 /* `!` date menu reuses the wiki-menu rows; its chip wears the due-pill colours */
 .doc-date-menu__ic { color: var(--accent); background: var(--accent-soft); }
+/* Fits a short window: the list scrolls, the pill menu's field stays on top. */
+.doc-date-menu ul { max-height: min(480px, 40vh); overflow-y: auto; }
 .doc-date-menu .doc-wiki-menu__sec:not(:first-child) { margin-top: var(--space-1); padding-top: 8px; border-top: 1px solid var(--border-subtle); }
 .doc-slash-menu button[aria-selected="true"],
 .doc-wiki-menu button[aria-selected="true"] { background: var(--surface-selected); }
@@ -245,6 +247,11 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .due-pill--repeat { gap: 4px; }
 .due-pill--repeat svg { flex: none; }
 /* A finished task is never late: its date goes quiet. */
+/* A pill in an editable note opens the date menu on click (DatePillMenu). */
+.ProseMirror[contenteditable="true"] .due-pill { cursor: pointer; }
+.doc-date-menu__field { display: block; width: 100%; height: 32px; margin: 0 0 var(--space-1); padding: 0 var(--space-2); border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; outline: 0; background: transparent; font: var(--type-ui); color: var(--text-primary); caret-color: var(--accent); }
+.doc-date-menu__field::placeholder { color: var(--text-tertiary); }
+.doc-date-menu__empty { margin: 0; padding: 6px var(--space-2); font: var(--type-ui); color: var(--text-tertiary); }
 li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: var(--text-tertiary); }
 .linked-references { margin-top: 28px; border-top: 1px solid var(--border-default); padding-top: var(--space-4); }
 .linked-references h2 { display: flex; align-items: center; gap: 6px; }

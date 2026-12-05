@@ -30,6 +30,8 @@ the phone run the version your server serves, so update the server image too
   adds the next one below, due on the next date, and keeps the done one; unchecking or ⌘Z takes it
   back. The pill and the task lists show a repeat mark. `!` in a to-do now replaces its date
   instead of adding a second one, and **Don't repeat** stops the rule.
+- **Click a date pill to change it**: the `!` menu opens under the pill, with a field to type a
+  date or a rule such as `every Monday`. Arrows and ↵ pick, Esc closes.
 - **Unlinked mentions**: under Linked references, the notes that name an object in plain text,
   folded with their count. Link turns a mention into a link to the object in one click.
 - **Outline**: a note with three headings or more lists them to the right of the text when the

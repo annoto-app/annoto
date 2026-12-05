@@ -8,6 +8,7 @@ import { fromEditorDoc, toEditorDoc } from '../../lib/editor/unknownContent';
 import { createSlashCommand } from './SlashCommand';
 import { createWikiLinkSuggestion } from './WikiLinkSuggestion';
 import { createDateSuggestion } from './DateSuggestion';
+import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
 import { BlockToolbar } from './BlockToolbar';
 import { NoteOutline } from './NoteOutline';
@@ -119,6 +120,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
         getTypes: () => allTypesRef.current ?? [],
       }),
       createDateSuggestion(),
+      DatePillClick,
       FindInDoc,
     ],
     content,

@@ -51,7 +51,8 @@ click the box to go from to do, to doing, to done.
 
 Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, or a date such as
 `Dec 3`. The date shows as a pill: red when it is late, highlighted when it is today. A to-do has
-one date: picking another with `!` replaces it.
+one date: picking another with `!` replaces it. Click the pill to change it with the mouse: the same
+menu opens, with a field on top where you can type a date or a rule as after `!`.
 
 ### Repeating to-dos
 
@@ -75,8 +76,8 @@ next date is the first one after today, so a missed week does not pile up. On th
 31st, a shorter month uses its last day.
 
 Changed your mind? Uncheck it, or press ⌘Z: the next one goes away again while you have not
-touched it. To change the rule, type `!` in the to-do and pick another; to stop it, pick
-**Don't repeat**, which keeps the date.
+touched it. To change the rule, click the pill or type `!` in the to-do, and pick another; to stop
+it, pick **Don't repeat**, which keeps the date.
 
 Checking the to-do in **Tasks**, **Overdue** or **Due** works the same way. Two devices that check
 the same to-do end up with one next to-do once they sync.

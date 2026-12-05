@@ -1,6 +1,6 @@
 import { Extension, type Editor, type Range } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { PluginKey, type EditorState } from '@tiptap/pm/state';
+import { PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@tiptap/suggestion';
 import { ReactRenderer } from '@tiptap/react';
 import { parseNaturalDate, type ParsedDate } from '../../lib/tasks/dates';
@@ -109,12 +109,13 @@ function todoAt(doc: PMNode, pos: number): { item: PMNode; pos: number } | null 
 }
 
 /**
- * Everything the menu offers at the cursor. Inside a to-do it adds repeat picks, anchored on the to-do's date when
- * that is still ahead; a to-do that repeats already gets "Don't repeat" too, and its repeat picks come first.
+ * Everything the menu offers at `pos` (the cursor by default). Inside a to-do it adds repeat picks, anchored on the
+ * to-do's date when that is still ahead; a to-do that repeats already gets "Don't repeat" too, and its repeat picks
+ * come first.
  */
-export function suggestionItems(query: string, state: EditorState, today: string): DateItem[] {
+export function suggestionItems(query: string, state: EditorState, today: string, pos = state.selection.from): DateItem[] {
   const dates = dateSuggestionItems(query, today);
-  const todo = todoAt(state.doc, state.selection.from);
+  const todo = todoAt(state.doc, pos);
   if (!todo) return dates;
   const at = pillPos(todo.item, todo.pos);
   const pill = at === null ? null : state.doc.nodeAt(at);
@@ -157,6 +158,29 @@ export function insertDueDate(editor: Editor, range: { from: number; to: number 
         const end = tr.doc.textBetween(at + 1, Math.min(at + 2, tr.doc.content.size)) === ' ' ? at + 2 : at + 1;
         tr.delete(at, end);
       }
+      return true;
+    })
+    .run();
+}
+
+/** The caret right after the date pill at `pos`, so the next key types beside it instead of replacing a selected pill. */
+export function caretAfterPill(editor: Editor, pos: number): void {
+  editor.chain().focus().command(({ tr }) => {
+    tr.setSelection(TextSelection.create(tr.doc, Math.min(pos + 1, tr.doc.content.size)));
+    return true;
+  }).run();
+}
+
+/** Change the date pill at `pos` to the pick: a new date or rule, or "Don't repeat" (keeps the date, drops the rule). */
+export function setPillDate(editor: Editor, pos: number, item: DateItem): void {
+  editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      const pill = tr.doc.nodeAt(pos);
+      if (pill?.type.name !== 'dueDate') return false;
+      tr.setNodeMarkup(pos, undefined, item.stop ? withoutRuleAttrs(pill.attrs) : pillAttrs(item.date, item.label, parseRule(item.repeat)));
+      tr.setSelection(TextSelection.create(tr.doc, pos + 1));
       return true;
     })
     .run();
