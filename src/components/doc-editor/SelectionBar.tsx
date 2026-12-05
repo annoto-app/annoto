@@ -6,7 +6,7 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import { linkSelectionToObject } from '../../lib/editor/linkSelection';
 import { Strikethrough, Highlighter, AtSign, Type, AudioLines, Sparkles } from 'lucide-react';
 import { RewritePanel } from './RewritePanel';
-import { useCanRewrite } from '../../hooks/useCanRewrite';
+import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { DICTATE_EVENT } from '../../lib/dictation/targets';
 import { isMac, shortcutLabel } from '../settings/keys';
@@ -46,7 +46,7 @@ function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactEle
 export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor; rewrite?: boolean }): ReactElement {
   const [linking, setLinking] = useState<string | null>(null);
   const [rewriting, setRewriting] = useState(rewrite);
-  const canRewrite = useCanRewrite();
+  const canRewrite = useWritingModel();
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({

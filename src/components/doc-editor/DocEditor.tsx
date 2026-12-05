@@ -13,7 +13,7 @@ import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
-import { useCanRewrite } from '../../hooks/useCanRewrite';
+import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
 import { NoteOutline } from './NoteOutline';
@@ -182,7 +182,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     setBarFor({ from, to });
   };
   // ⌘J on a text selection opens the bar on Rewrite.
-  const canRewrite = useCanRewrite();
+  const canRewrite = useWritingModel();
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!editor || !canRewrite || comboOf(e.nativeEvent) !== REWRITE_COMBO || !(e.target as Element).closest('.ProseMirror')) return;
     const { from, to, empty } = editor.state.selection;
