@@ -3,6 +3,7 @@ import { Editor } from '@tiptap/core';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { richDocExtensions } from './extensions';
 import { fromEditorDoc, toEditorDoc } from './unknownContent';
+import { templateSlashItems } from './slashItems';
 
 const text = (t: string, marks?: ProseMirrorJSON['marks']): ProseMirrorJSON => ({ type: 'text', text: t, ...(marks && { marks }) });
 /** A paragraph as the editor saves it. */
@@ -125,6 +126,31 @@ describe('content from a newer Annoto', () => {
     expect(second).toEqual(first);
     expect(JSON.stringify(second)).not.toMatch(/unknown/);
     expect(second.content?.[1]).not.toHaveProperty('attrs');
+  });
+
+  it('a template from a newer Annoto, inserted from the / menu, keeps what this version does not know', () => {
+    const misplaced = { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'heading', attrs: { level: 2 }, content: [text('Title')] }] }] };
+    const todo = { type: 'taskItem', attrs: { checked: false, id: 'old', state: 'open', repeat: 'weekly' }, content: [p(text('Water plants'))] };
+    const template = doc(
+      p(text('Review of {{title}}')),
+      chart,
+      { type: 'taskList', content: [todo] },
+      p(text('Ask '), { type: 'futureMention', attrs: { id: 'u1' } }),
+      misplaced,
+    );
+    const e = open(doc(p(text('Notes'))));
+    const [insert] = templateSlashItems([{ id: 't1', name: 'Review', doc: template }], () => ({ date: '2026-12-05', time: '09:00', title: 'Q4' }));
+
+    insert.run(e);
+
+    expect(e.view.dom.textContent).toContain('This block needs a newer Annoto');
+    const out = saved(e).content!;
+    expect(out.find((n) => n.type === 'paragraph' && n.content?.[0].text === 'Review of Q4')).toBeDefined();
+    expect(out.map((n) => JSON.stringify(n))).toEqual(expect.arrayContaining([JSON.stringify(chart), JSON.stringify(misplaced)]));
+    const items = out.find((n) => n.type === 'taskList')!.content!;
+    expect(items[0].attrs).toMatchObject({ repeat: 'weekly' });
+    expect(items[0].attrs?.id).not.toBe('old'); // a fresh copy, as for any template
+    expect(out).toContainEqual(p(text('Ask '), { type: 'futureMention', attrs: { id: 'u1' } }));
   });
 
   it('a pasted placeholder brings its block back, and one with damaged data is not a placeholder', () => {
