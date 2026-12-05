@@ -28,7 +28,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-more-men
 .an-more { position: relative; display: inline-flex; }
 /* Same menu recipe as app.css's "Menus & popovers" block. */
 .an-more__pop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-popover); min-width: 200px;
+  position: absolute; top: calc(100% + var(--popover-offset)); right: 0; z-index: var(--z-popover); min-width: var(--popover-min-width);
   display: flex; flex-direction: column; padding: var(--space-1);
   background: var(--surface-raised); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);

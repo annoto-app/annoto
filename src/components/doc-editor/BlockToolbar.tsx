@@ -7,6 +7,7 @@ import { Copy, Repeat2 } from 'lucide-react';
 import { ArrowDown, ArrowUp, Trash2 } from '../../lib/icons/ui';
 import { SLASH_ITEMS } from '../../lib/editor/slashItems';
 import { activeBlock, deleteBlock, duplicateBlock, moveBlock, selectedBlock, type TopBlock } from '../../lib/editor/blockOps';
+import { POPOVER_OFFSET_PX } from './suggestionMenu';
 
 const TURN_INTO = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'toggle', 'codeBlock']
   .map((k) => SLASH_ITEMS.find((i) => i.key === k)!);
@@ -28,8 +29,10 @@ function TurnIntoMenu({ editor, block, anchor, onClose }: { editor: Editor; bloc
     const el = ref.current;
     if (!el) return;
     const h = el.offsetHeight;
-    const below = anchor.bottom + 6;
-    el.style.top = `${below + h <= window.innerHeight - 8 ? below : Math.max(8, anchor.top - h - 6)}px`;
+    const below = anchor.bottom + POPOVER_OFFSET_PX;
+    const fitsBelow = below + h <= window.innerHeight - 8;
+    el.style.top = `${fitsBelow ? below : Math.max(8, anchor.top - h - POPOVER_OFFSET_PX)}px`;
+    el.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows from the toolbar either way
     el.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [anchor]);
   useEffect(() => {

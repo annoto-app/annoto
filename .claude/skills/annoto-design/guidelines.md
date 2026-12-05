@@ -100,6 +100,10 @@ Headings are bold with tight tracking.
   `SettingRow`s in a `setup-list`; any later group starts with an eyebrow (`settings__sub`). A row's control is
   `sm`; a form with fields keeps `md` fields and buttons. A status is a `StatusMark` (done, working, needs you,
   not started; a numbered step shows its number). A destructive action asks first, inside its row.
+- **Menus and popovers:** the "Menus & popovers" recipe in `app.css` (surface, rows, layer). They sit
+  `--popover-offset` from what opened them and are at least `--popover-min-width` wide. A menu opened with
+  a click joins the entrance rule there (it grows from the corner nearest its trigger, `--dur-fast`); one
+  opened by typing, on hover or from the keyboard appears at once, and every menu leaves at once.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
   between views or sections is `Tabs` (arrow keys move between tabs).
 

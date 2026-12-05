@@ -35,6 +35,11 @@
   --topbar-height:      48px;
   --row-height:         34px;    /* list rows, sidebar items */
 
+  /* Floating menus and popovers: the gap to what opened them, and the narrowest they get
+     (suggestionMenu.ts POPOVER_OFFSET_PX mirrors the gap for menus placed by script). */
+  --popover-offset:    6px;
+  --popover-min-width: 220px;
+
   /* Control heights — buttons and text fields share them, so a field and its button line up */
   --control-sm: 28px;
   --control-md: 34px;

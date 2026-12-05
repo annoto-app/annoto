@@ -321,7 +321,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
               {() => <SortBody reg={reg} sort={sort} onSort={(s) => patchView({ sort: s })} />}
             </QPopButton>
             {GROUP_CONTROL.includes(surface) && (
-              <QPopButton label="Group" icon={<Rows3 size={14} />} badge={group.length} width={180}>
+              <QPopButton label="Group" icon={<Rows3 size={14} />} badge={group.length}>
                 {(close) => (
                   <GroupBody reg={reg} group={group} onGroup={(g) => patchView({ group: g })} close={close} />
                 )}

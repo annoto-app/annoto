@@ -3,10 +3,17 @@
 
 let keyboard = false;
 
+/** Also mirrored on <html data-input="keyboard|pointer">, so CSS can keep a menu's entrance for the pointer. */
+function setKeyboard(next: boolean): void {
+  if (next === keyboard && document.documentElement.dataset.input) return;
+  keyboard = next;
+  document.documentElement.dataset.input = next ? 'keyboard' : 'pointer';
+}
+
 if (typeof window !== 'undefined') {
   // Capture phase, so the flag is set before any handler that opens or closes something runs.
-  window.addEventListener('keydown', (e) => { if (!isModifierOnly(e)) keyboard = true; }, true);
-  window.addEventListener('pointerdown', () => { keyboard = false; }, true);
+  window.addEventListener('keydown', (e) => { if (!isModifierOnly(e)) setKeyboard(true); }, true);
+  window.addEventListener('pointerdown', () => setKeyboard(false), true);
 }
 
 /** A held Shift or ⌘ before a click is still a click. */
