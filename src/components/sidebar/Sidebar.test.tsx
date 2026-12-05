@@ -9,6 +9,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav, useLayout } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { Sidebar } from './Sidebar';
+import { runToastAction, useToasts } from '../toast/toastStore';
 import { createListenStore, type ListenStore } from '../../stores/useListenStore';
 import { ListenProvider } from '../../stores/ListenContext';
 import { SyncControllerContext } from '../../stores/syncController';
@@ -235,6 +236,19 @@ describe('Sidebar', () => {
     await waitFor(() =>
       expect(store.getState().collectionDefs.some((d) => d.name === 'Trash Me')).toBe(false),
     );
+  });
+
+  it('a deleted collection comes back with Undo, with its id, so embeds of it work again', async () => {
+    const store = await renderSidebar();
+    const id = await store.getState().createCollectionDef('Undo Me');
+    fireEvent.click(await screen.findByRole('button', { name: 'More for Undo Me' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete collection' }));
+    await waitFor(() => expect(useToasts.getState().toasts.some((t) => t.text === 'Deleted “Undo Me”')).toBe(true));
+    expect(store.getState().collectionDefs.some((d) => d.id === id)).toBe(false);
+    const toast = useToasts.getState().toasts.find((t) => t.text === 'Deleted “Undo Me”')!;
+    expect(toast.action?.label).toBe('Undo');
+    act(() => { runToastAction(toast.id); });
+    await waitFor(() => expect(store.getState().collectionDefs.some((d) => d.id === id && d.name === 'Undo Me')).toBe(true));
   });
 
   it('navigates home after deleting the currently-open collection', async () => {

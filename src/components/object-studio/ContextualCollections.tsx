@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { FilterBuilder } from '../collection/builder/FilterBuilder';
 import { ReadChips } from '../collection/builder/ReadChips';
+import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { propRegistry } from '../../lib/collections/registry';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -23,7 +24,7 @@ export function ContextualCollections({ type }: Props) {
   const getContextualDefs = useWorkspaceSelector((s) => s.getContextualDefs);
   const createCollectionDef = useWorkspaceSelector((s) => s.createCollectionDef);
   const updateCollectionDef = useWorkspaceSelector((s) => s.updateCollectionDef);
-  const deleteCollectionDef = useWorkspaceSelector((s) => s.deleteCollectionDef);
+  const deleteCollection = useDeleteCollection();
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
 
   const [list, setList] = useState<CollectionDef[]>([]);
@@ -51,7 +52,7 @@ export function ContextualCollections({ type }: Props) {
   }
 
   async function remove(id: string) {
-    await deleteCollectionDef(id);
+    await deleteCollection(id, () => void refresh());
     if (editingId === id) setEditingId(null);
     await refresh();
   }

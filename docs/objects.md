@@ -226,7 +226,8 @@ tag or delete it.
 ## Collections
 
 A collection is a saved filter over your objects. **+** next to **Collections** in the sidebar
-makes one; its **⋯** there opens it in a new tab or deletes it. Show it in any of six views:
+makes one; its **⋯** there opens it in a new tab or deletes it, and **Undo** in the toast that
+follows brings it back. Deleting a collection never deletes its objects. Show it in any of six views:
 
 - **List**, **Table** and **Board**, which can also be grouped
 - **Agenda**, by date

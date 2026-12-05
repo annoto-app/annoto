@@ -6,6 +6,7 @@ import { Collapse } from '../ui/Collapse';
 import { useSidebarWidth } from '../../hooks/useSidebarWidth';
 import { SidebarResizer } from './SidebarResizer';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { useNav, useLayout } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { todayIso } from '../../lib/date/day';
@@ -53,7 +54,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const tags = useWorkspaceSelector((s) => s.tags);
   const collectionDefs = useWorkspaceSelector((s) => s.collectionDefs);
   const createCollectionDef = useWorkspaceSelector((s) => s.createCollectionDef);
-  const deleteCollectionDef = useWorkspaceSelector((s) => s.deleteCollectionDef);
+  const deleteCollection = useDeleteCollection();
   const tasks = useWorkspaceSelector((s) => s.tasks);
   const inboxObjects = useWorkspaceSelector((s) => s.inboxObjects);
   const trashCount = useWorkspaceSelector((s) => s.trash.length);
@@ -92,9 +93,11 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const newCollection = () =>
     void createCollectionDef().then((id) => { if (id) openTarget({ kind: 'collection', collectionId: id }); });
   const removeCollection = (id: string) => {
-    void deleteCollectionDef(id);
+    const wasOpen = currentTarget.kind === 'collection' && currentTarget.collectionId === id;
+    // Undo opens it again when it was open.
+    void deleteCollection(id, wasOpen ? (back) => openTarget({ kind: 'collection', collectionId: back }) : undefined);
     // Leaving the open collection on-screen after its def is gone would render a dead route.
-    if (currentTarget.kind === 'collection' && currentTarget.collectionId === id) openTarget({ kind: 'home' });
+    if (wasOpen) openTarget({ kind: 'home' });
   };
 
   return (
