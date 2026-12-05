@@ -32,6 +32,9 @@ All notable changes to Annoto are documented here. Format follows
 ### Fixed
 
 - A link pasted into a note keeps pointing at its object.
+- **The Home opens fast in large workspaces.** Projects in motion read every note again for each
+  project: with 20,000 notes and 300 projects that took about a second each time the Home showed.
+  It now reads them once, in about 40 ms.
 
 ## [0.2.2] — 2026-12-01
 
