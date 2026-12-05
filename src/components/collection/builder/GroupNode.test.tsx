@@ -36,7 +36,7 @@ describe("GroupNode", () => {
     expect(props[1]).toHaveValue("rank");
   });
 
-  it("clicking OR connector calls onTree; applying the updater sets op=or (immutable)", () => {
+  it("choosing Any calls onTree; applying the updater sets op=or (immutable)", () => {
     const onTree = vi.fn();
     render(
       <GroupNode
@@ -49,7 +49,8 @@ describe("GroupNode", () => {
         newGroup={newGroup}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /^or$/i }));
+    expect(screen.getByRole("radiogroup", { name: "Match" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Any" }));
     expect(onTree).toHaveBeenCalledOnce();
 
     const updater = onTree.mock.calls[0][0] as (t: Group) => Group;
@@ -61,7 +62,7 @@ describe("GroupNode", () => {
     expect(baseNode.op).toBe("and");
   });
 
-  it("clicking AND connector when already and is a no-op (op stays and)", () => {
+  it("All is chosen for an AND group, and choosing it again writes nothing", () => {
     const onTree = vi.fn();
     render(
       <GroupNode
@@ -74,11 +75,9 @@ describe("GroupNode", () => {
         newGroup={newGroup}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /^and$/i }));
-    expect(onTree).toHaveBeenCalledOnce();
-    const updater = onTree.mock.calls[0][0] as (t: Group) => Group;
-    const result = updater(baseNode);
-    expect(result.op).toBe("and");
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(onTree).not.toHaveBeenCalled();
   });
 
   it("'+ Condition' calls onTree; applying the updater adds a third rule", () => {

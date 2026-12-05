@@ -9,6 +9,7 @@ import {
 } from '../../lib/types/typeConversion';
 import { Button } from '../ui/Button';
 import { Dialog, useDialog } from '../ui/Dialog';
+import { Select } from '../ui/Select';
 
 interface Props {
   object: AnnotoObject;
@@ -61,26 +62,30 @@ export function ConvertTypeDialog({ object, onClose }: Props) {
       }
     >
       <label className="convert-target">
-        Target type
-        <select className="an-field" aria-label="Target type" value={toTypeId} onChange={(e) => pickTarget(e.target.value)}>
+        <span className="convert-target__label">Target type</span>
+        <Select aria-label="Target type" value={toTypeId} onChange={(e) => pickTarget(e.target.value)}>
           <option value="">Select a type…</option>
           {targets.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {toType && (
-        <>
-          <div className="convert-mapping">
-            {toType.properties.length === 0 ? (
-              <p className="muted">This type has no properties.</p>
-            ) : (
-              toType.properties.map((np) => (
+        toType.properties.length === 0 ? (
+          <p className="convert-hint">{toType.name} has no properties.</p>
+        ) : (
+          <>
+            <p className="convert-hint">Each property of {toType.name} takes its value from:</p>
+            <div className="convert-mapping">
+              {toType.properties.map((np) => (
                 <div key={np.id} className="convert-row">
-                  <span>{np.name || 'Untitled'} <em>({np.kind})</em></span>
-                  <select
-                    className="an-field"
+                  <span className="convert-row__name">
+                    {np.name || 'Untitled'}
+                    <span className="convert-row__kind">{np.kind}</span>
+                  </span>
+                  <Select
+                    size="sm"
                     aria-label={`Source for ${np.name || 'Untitled'}`}
                     value={mapping[np.id] ?? ''}
                     onChange={(e) => {
@@ -88,27 +93,23 @@ export function ConvertTypeDialog({ object, onClose }: Props) {
                       setMapping((m) => ({ ...m, [np.id]: sourceId }));
                     }}
                   >
-                    <option value="">— (leave empty)</option>
+                    <option value="">Leave empty</option>
                     {compatibleSources(np, fromProps).map((op) => (
                       <option key={op.id} value={op.id}>{op.name || 'Untitled'}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
-              ))
-            )}
-          </div>
-
-          {dropped.length > 0 && (
-            <div className="convert-dropped">
-              <h3>Values that will be dropped</h3>
-              <ul>
-                {dropped.map((p) => (
-                  <li key={p.id}>{p.name || 'Untitled'}</li>
-                ))}
-              </ul>
+              ))}
             </div>
-          )}
-        </>
+          </>
+        )
+      )}
+
+      {dropped.length > 0 && (
+        <div className="convert-dropped" role="note">
+          <span className="convert-dropped__title">Values that will be dropped</span>
+          <span>{dropped.map((p) => p.name || 'Untitled').join(', ')}</span>
+        </div>
       )}
     </Dialog>
   );

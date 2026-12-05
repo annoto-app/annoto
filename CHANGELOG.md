@@ -82,6 +82,13 @@ All notable changes to Annoto are documented here. Format follows
   the corner nearest the button. Opened from the keyboard, by typing (`/`, `[[`, `@`, `!`, tags) or on
   hover, a menu appears at once, and every menu closes at once.
   They all sit the same small distance from what opened them and share one minimum width.
+- **The filter builder and Convert type look like the rest of the app.** Filter's conditions sit on
+  one line each, with the property, the operator and the value the same height and the remove button
+  lined up at the end; a group now reads **Match All / Any of these**, chosen like the theme in
+  Settings (arrow keys move it), instead of a solid AND / OR switch. Sort's levels, the From picker
+  and the type checkboxes use the same fields and checkboxes as everywhere else. Convert type shows
+  each property of the new type with its kind, picks its value with the same field, says **Leave
+  empty** instead of a dash, and lists the values that would be dropped in a quiet warning.
 
 ### Fixed
 

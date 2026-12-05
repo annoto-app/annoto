@@ -1,4 +1,7 @@
-import { X, Plus } from '../../lib/icons/ui';
+import { X, Plus, ArrowDown, ArrowUp } from '../../lib/icons/ui';
+import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
+import { Select } from '../ui/Select';
 import { MRow } from './builder/Drop';
 import type { PropMeta } from '../../lib/collections/types';
 
@@ -47,7 +50,7 @@ export interface SortBodyProps {
   onSort: (s: SortLevel[]) => void;
 }
 
-/** Multi-level sort editor (reuses the existing `.qb-sortpanel` styling). */
+/** Multi-level sort editor: a row per level (property, direction, remove), all 28px. */
 export function SortBody({ reg, sort, onSort }: SortBodyProps): React.ReactElement {
   const keys = Object.keys(reg);
   const first = keys[0] ?? '';
@@ -55,7 +58,9 @@ export function SortBody({ reg, sort, onSort }: SortBodyProps): React.ReactEleme
     <div className="qb-sortpanel">
       {sort.map((l, i) => (
         <div className="qb-sortrow" key={i}>
-          <select
+          <Select
+            size="sm"
+            className="qb-sortrow__prop"
             aria-label={`Sort level ${i + 1} property`}
             value={l.prop}
             onChange={(e) => onSort(sort.map((x, j) => (j === i ? { ...x, prop: e.target.value } : x)))}
@@ -63,24 +68,25 @@ export function SortBody({ reg, sort, onSort }: SortBodyProps): React.ReactEleme
             {keys.map((k) => (
               <option key={k} value={k}>{reg[k].label}</option>
             ))}
-          </select>
-          <button
-            type="button"
-            aria-label={`Sort level ${i + 1} direction`}
+          </Select>
+          <IconButton
+            size="sm"
+            label={l.dir === 'asc' ? 'Ascending' : 'Descending'}
+            aria-label={`Sort level ${i + 1} direction: ${l.dir === 'asc' ? 'ascending' : 'descending'}`}
             onClick={() =>
               onSort(sort.map((x, j) => (j === i ? { ...x, dir: x.dir === 'asc' ? 'desc' : 'asc' } : x)))
             }
           >
-            {l.dir === 'asc' ? '↑' : '↓'}
-          </button>
-          <button type="button" title="Remove sort" onClick={() => onSort(sort.filter((_, j) => j !== i))}>
-            <X size={12} />
-          </button>
+            {l.dir === 'asc' ? <ArrowUp /> : <ArrowDown />}
+          </IconButton>
+          <IconButton size="sm" label="Remove sort" onClick={() => onSort(sort.filter((_, j) => j !== i))}>
+            <X />
+          </IconButton>
         </div>
       ))}
-      <button className="qb-sortadd" type="button" onClick={() => onSort([...sort, { prop: first, dir: 'asc' }])}>
-        <Plus size={12} /> Add sort
-      </button>
+      <Button variant="ghost" size="sm" className="qb-sortadd" leadingIcon={<Plus />} onClick={() => onSort([...sort, { prop: first, dir: 'asc' }])}>
+        Add sort
+      </Button>
     </div>
   );
 }
