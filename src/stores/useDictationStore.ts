@@ -62,6 +62,8 @@ export interface DictationState {
   /** Esc: drops the dictation, keeping nothing. */
   cancel(): void;
   dismiss(): void;
+  /** Typed rewrite of a selection (the selection bar): `text` changed as `instruction` says, by the writing model. */
+  rewrite(text: string, instruction: string): Promise<string>;
 }
 
 export type DictationStore = ReturnType<typeof createDictationStore>;
@@ -303,6 +305,10 @@ export function createDictationStore(client: DictationClient, overrides: Partial
 
       dismiss() {
         set({ error: null, leftover: null, notice: null });
+      },
+
+      rewrite(text, instruction) {
+        return client.edit(text, instruction);
       },
     };
   });

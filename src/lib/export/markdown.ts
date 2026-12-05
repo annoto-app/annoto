@@ -282,13 +282,18 @@ function timePrefix(attrs: Record<string, unknown>): string {
   return time ? `⏰ ${time} ` : '';
 }
 
+/** A date pill as Markdown: `⏰ 09:30 📅 2026-12-10 🔁 every week`, which parseMarkdown reads back. */
+export function dueDateText(attrs: Record<string, unknown>): string | null {
+  return typeof attrs.date === 'string' && attrs.date ? `${timePrefix(attrs)}📅 ${attrs.date}${repeatSuffix(attrs)}` : null;
+}
+
 function inlinePiece(node: Node, ctx: MarkdownContext, singleLine: boolean): string | null {
   const a = node.attrs ?? {};
   switch (node.type) {
     case 'text': return (node.marks ?? []).some((m) => m.type === 'code') ? (node.text ?? '') : escape(node.text ?? '');
     case 'hardBreak': return singleLine ? ' ' : '\\\n';
     case 'wikilink': return `[[${ctx.link(typeof a.targetId === 'string' ? a.targetId : null, str(a.label))}]]`;
-    case 'dueDate': return typeof a.date === 'string' && a.date ? `${timePrefix(a)}📅 ${a.date}${repeatSuffix(a)}` : null;
+    case 'dueDate': return dueDateText(a);
     default: return node.content?.length ? inline(node.content, ctx, singleLine) : null;
   }
 }
