@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createLayoutStore, activeTarget } from './useLayoutStore';
+import { createLayoutStore, activeTarget, activeTab, HISTORY_LIMIT } from './useLayoutStore';
 import type { ViewTarget } from '../lib/nav/target';
 
 const obj = (id: string): ViewTarget => ({ kind: 'object', objectId: id });
@@ -105,5 +105,62 @@ describe('useLayoutStore', () => {
     store.getState().openInNewTab(obj('b'));
     const ids = store.getState().tabs.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+  describe('back and forward', () => {
+    it('Back returns to where the tab was, Forward undoes it', () => {
+      const store = createLayoutStore();
+      store.getState().openTarget(obj('a'));
+      store.getState().openTarget(obj('b'));
+      store.getState().goBack();
+      expect(activeTarget(store.getState())).toEqual(obj('a'));
+      store.getState().goBack();
+      expect(activeTarget(store.getState())).toEqual({ kind: 'home' });
+      store.getState().goBack(); // nothing before Home: stays
+      expect(activeTarget(store.getState())).toEqual({ kind: 'home' });
+      store.getState().goForward();
+      store.getState().goForward();
+      expect(activeTarget(store.getState())).toEqual(obj('b'));
+      store.getState().goForward(); // nothing ahead: stays
+      expect(activeTarget(store.getState())).toEqual(obj('b'));
+    });
+
+    it('going somewhere new after Back drops what was ahead', () => {
+      const store = createLayoutStore();
+      store.getState().openTarget(obj('a'));
+      store.getState().goBack();
+      store.getState().openTarget(obj('c'));
+      expect(activeTab(store.getState())?.forward).toEqual([]);
+      store.getState().goBack();
+      expect(activeTarget(store.getState())).toEqual({ kind: 'home' });
+    });
+
+    it('each tab keeps its own history; a new tab starts with none', () => {
+      const store = createLayoutStore();
+      store.getState().openTarget(obj('a'));
+      store.getState().openInNewTab(obj('b'));
+      expect(activeTab(store.getState())?.back).toEqual([]);
+      store.getState().goBack();
+      expect(activeTarget(store.getState())).toEqual(obj('b'));
+      store.getState().selectIndex(0);
+      store.getState().goBack();
+      expect(activeTarget(store.getState())).toEqual({ kind: 'home' });
+    });
+
+    it('selecting a place open in another tab, or moving within one, adds no step', () => {
+      const store = createLayoutStore({ kind: 'settings', section: 'general' });
+      store.getState().openTarget({ kind: 'settings', section: 'ai' });
+      expect(activeTab(store.getState())?.back).toEqual([]);
+      store.getState().openInNewTab(obj('a'));
+      store.getState().openTarget({ kind: 'settings', section: 'sync' });
+      expect(store.getState().tabs.every((t) => t.back.length === 0)).toBe(true);
+    });
+
+    it(`remembers the last ${HISTORY_LIMIT} places`, () => {
+      const store = createLayoutStore();
+      for (let i = 0; i < HISTORY_LIMIT + 10; i++) store.getState().openTarget(obj(`o${i}`));
+      const back = activeTab(store.getState())!.back;
+      expect(back).toHaveLength(HISTORY_LIMIT);
+      expect(back[back.length - 1]).toEqual(obj(`o${HISTORY_LIMIT + 8}`));
+    });
   });
 });

@@ -159,3 +159,7 @@ text to today's note or to the Inbox.
 Objects open in tabs. ⌘T opens a new one, ⌘W closes it, and ⌘1 to ⌘9 jump to a tab (Ctrl on
 Windows and Linux). ⌘-click or middle-click an item in the sidebar to open it in a new tab.
 Annoto starts on the Home with one tab.
+
+Each tab remembers where it has been. The arrows left of the tabs, ⌘[ and ⌘], or the mouse's back
+and forward buttons go back and forward, as in a browser: follow a link, then come back to the
+note you were in.

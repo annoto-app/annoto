@@ -815,6 +815,8 @@ button.q-rl:focus-visible { outline: 2px solid var(--border-focus); outline-offs
 .app-tab:focus-within .app-tab__close,
 .app-tab.is-active .app-tab__close { opacity: 1; }
 .app-tabstrip__new { flex: none; margin-left: 2px; }
+.app-tabstrip__history { display: flex; flex: none; gap: 0; margin-right: 4px; }
+.app-tabstrip__tabs { display: flex; align-items: center; gap: 2px; flex: none; }
 
 /* Pane column: tab strip + the active view. */
 .app-pane {

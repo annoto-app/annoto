@@ -109,4 +109,29 @@ describe('tabs integration', () => {
     fireEvent.click(within(dialog).getByRole('option', { name: 'Task' }));
     await waitFor(() => expect(store.getState().objects.map((o) => o.title)).toContain('Ship it'));
   });
+  it('Back and Forward, from the buttons, the shortcut and the mouse, move the tab through its places', async () => {
+    const store = await renderShell();
+    await seedRoadmap(store);
+    const back = () => screen.getByRole('button', { name: 'Back' });
+    const forward = () => screen.getByRole('button', { name: 'Forward' });
+    expect(back()).toBeDisabled();
+    expect(forward()).toBeDisabled();
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Objects' })).getByRole('button', { name: /^Tasks/ }));
+    expect(await tabStrip().findByRole('tab', { name: /Tasks/ })).toBeInTheDocument();
+    fireEvent.click(back());
+    expect(await tabStrip().findByRole('tab', { name: /Home/ })).toBeInTheDocument();
+    expect(forward()).toBeEnabled();
+
+    fireEvent.keyDown(window, { key: ']', code: 'BracketRight', ctrlKey: true });
+    expect(await tabStrip().findByRole('tab', { name: /Tasks/ })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: '[', code: 'BracketLeft', ctrlKey: true });
+    expect(await tabStrip().findByRole('tab', { name: /Home/ })).toBeInTheDocument();
+
+    fireEvent.mouseUp(window, { button: 4 });
+    expect(await tabStrip().findByRole('tab', { name: /Tasks/ })).toBeInTheDocument();
+    fireEvent.mouseUp(window, { button: 3 });
+    expect(await tabStrip().findByRole('tab', { name: /Home/ })).toBeInTheDocument();
+    expect(tabStrip().getAllByRole('tab')).toHaveLength(1);
+  });
 });

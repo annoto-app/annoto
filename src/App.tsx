@@ -35,7 +35,7 @@ import { tauriCalendarClient, webCalendarClient } from './lib/calendar/client';
 import { adoptCalendarEventProperty } from './lib/calendar/meetingNotes';
 import { workerParser } from './lib/calendar/workerParser';
 import { todayIso } from './lib/date/day';
-import { NavProvider, useNav, useLayout } from './stores/NavContext';
+import { NavProvider, useNav, useLayout, useHistoryNav } from './stores/NavContext';
 import { useLauncherBridge } from './lib/launcher/useLauncherBridge';
 import { useMcpBridge } from './lib/mcp/useMcpBridge';
 import { useAiEvents } from './lib/ai/useAiEvents';
@@ -82,6 +82,9 @@ type Boot =
 const CALENDAR_REFRESH_MS = 15 * 60_000;
 /** How often the recording's auto-stop rule is checked. */
 const LISTEN_TICK_MS = 30_000;
+/** MouseEvent.button of the mouse's side buttons. */
+const MOUSE_BACK = 3;
+const MOUSE_FORWARD = 4;
 
 let bootPromise: Promise<Boot> | null = null;
 
@@ -213,6 +216,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
 export function WorkspaceShell() {
   const { closeTab, selectIndex, activeTabId } = useLayout();
   const { openTarget } = useNav();
+  const { goBack, goForward } = useHistoryNav();
   const store = useWorkspaceStoreApi();
   useLauncherBridge(store, openTarget);
   // First launch on an empty workspace: the wizard instead of the app, decided once at mount.
@@ -243,11 +247,25 @@ export function WorkspaceShell() {
       if (combo === keysFor('newTab')) { e.preventDefault(); setSearch({ mode: 'new-tab', view: 'search' }); }
       else if (combo === keysFor('newObject')) { e.preventDefault(); newObject(); }
       else if (combo === keysFor('closeTab')) { e.preventDefault(); closeTab(activeTabId); }
+      else if (combo === keysFor('back')) { e.preventDefault(); goBack(); }
+      else if (combo === keysFor('forward')) { e.preventDefault(); goForward(); }
       else if (tab) { e.preventDefault(); selectIndex(Number(tab[1]) - 1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeTab, selectIndex, activeTabId, search, newObject, onboarding]);
+  }, [closeTab, selectIndex, activeTabId, search, newObject, onboarding, goBack, goForward]);
+
+  // The mouse's back and forward buttons (3 and 4), as in a browser.
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      if (onboarding || search || (e.button !== MOUSE_BACK && e.button !== MOUSE_FORWARD)) return;
+      e.preventDefault();
+      if (e.button === MOUSE_BACK) goBack();
+      else goForward();
+    };
+    window.addEventListener('mouseup', onMouse);
+    return () => window.removeEventListener('mouseup', onMouse);
+  }, [onboarding, search, goBack, goForward]);
 
   if (onboarding) return <OnboardingWizard onDone={() => { markOnboarded(browserStorage()); setOnboarding(false); }} />;
 
