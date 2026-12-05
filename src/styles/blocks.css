@@ -340,3 +340,14 @@
 .doc-find__field input::placeholder { color: var(--text-tertiary); }
 .doc-find__count { min-width: 64px; padding: 0 6px; text-align: right; font: var(--text-xs) var(--font-mono);
   font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+
+/* what a newer Annoto wrote and this one does not know (UnknownNodes.ts): kept as it is, read-only. A dashed edge
+   tells it apart from the cards you can edit. */
+.doc-editor .ProseMirror .unknown-block { margin: 6px 0 20px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-sunken); font-family: var(--font-sans); cursor: default; user-select: none; }
+.doc-editor .ProseMirror .unknown-block.ProseMirror-selectednode { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.doc-editor .ProseMirror .unknown-block p { margin: 0; }
+.unknown-block__title { font: var(--weight-semibold) var(--text-sm)/1.4 var(--font-sans); color: var(--text-primary); }
+.unknown-block__line { font: var(--type-caption); color: var(--text-tertiary); }
+.doc-editor .ProseMirror .unknown-block .unknown-block__words { margin-top: 6px; font: var(--text-sm)/1.5 var(--font-sans); color: var(--text-secondary); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.doc-editor .ProseMirror .unknown-inline { padding: 0 4px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); font-size: 0.9em; cursor: default; }
+.doc-editor .ProseMirror .unknown-inline.ProseMirror-selectednode { outline: 2px solid var(--border-focus); outline-offset: 1px; }

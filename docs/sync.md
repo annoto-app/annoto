@@ -39,6 +39,11 @@ Annoto on this device**. Its notes and the changes it has not synced yet stay on
 updated. Annoto 0.2.2 and older stop syncing as soon as one device runs a newer version: they open a note
 with a table as empty, so syncing on would lose the table.
 
+Versions after 0.2.2 keep what a newer Annoto wrote: a block they don't know shows as **This block needs a
+newer Annoto**, with the block's words. The block stays in the note exactly as it was, also when you
+edit the rest of the note, and syncs back unchanged. The same goes for formatting and settings the device
+does not know.
+
 ## Stop
 
 - **Lock this browser** (Settings › Sync) deletes that browser's copy of the notes, any changes it has

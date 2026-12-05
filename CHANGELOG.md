@@ -46,6 +46,10 @@ the phone run the version your server serves, so update the server image too
   under the table and the `/` menu add and delete rows and columns and turn the header row on or
   off. Columns can be dragged wider. Tables pasted from a web page or a document stay tables, sync
   like the rest of the note, and export as Markdown tables.
+- **Notes keep what a newer Annoto wrote**: a block this version does not know shows as "This
+  block needs a newer Annoto", with its words, and stays in the note exactly as it was when you
+  edit the rest, here and on every synced device. Formatting and settings it does not know stay
+  too. Before, such a note opened empty, and an edit saved it empty.
 - **Find in the note**: ⌘F (Ctrl+F on Windows and Linux) highlights every match in the open note,
   counts them, and steps through them with Enter and ⇧Enter. **Replace** swaps one match or all of
   them, undone with one ⌘Z. Before, ⌘F did nothing in the desktop app on macOS and Linux.
