@@ -2,13 +2,23 @@ import { X, Plus, ArrowDown, ArrowUp } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Select } from '../ui/Select';
-import { MRow } from './builder/Drop';
+import { Check } from 'lucide-react';
 import type { PropMeta } from '../../lib/collections/types';
 
 type SortLevel = { prop: string; dir: 'asc' | 'desc' };
 
 /** Kinds that make sense to group by (a finite set of bucket keys). */
 const GROUPABLE_KINDS = new Set<string>(['label', 'relation', 'tags', 'object']);
+
+/** A row of the Group menu: its label, and a check when it is the current choice. */
+function MRow({ on, onClick, children }: { on?: boolean; onClick: () => void; children: React.ReactNode }): React.ReactElement {
+  return (
+    <button className={`qb-mrow${on ? ' on' : ''}`} onClick={onClick} type="button">
+      {children}
+      {on && <Check size={12} />}
+    </button>
+  );
+}
 
 export interface GroupBodyProps {
   reg: Record<string, PropMeta>;

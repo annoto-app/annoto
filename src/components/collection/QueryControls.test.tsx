@@ -20,6 +20,8 @@ describe('GroupBody', () => {
     expect(screen.getByText('Project')).toBeTruthy(); // object-relation props are groupable
     // text-kind props are not groupable
     expect(screen.queryByText('Title')).toBeNull();
+    expect(screen.getByText('Status').closest('button')).toHaveClass('on');
+    expect(screen.getByText('None').closest('button')).not.toHaveClass('on');
   });
 
   it('selects a group prop and closes', () => {
