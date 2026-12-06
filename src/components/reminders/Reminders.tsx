@@ -7,8 +7,11 @@ import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { createReminderScheduler, type ReminderScheduler } from '../../lib/reminders/scheduler';
 import type { Reminder, ReminderNote } from '../../lib/reminders/schedule';
 import {
-  markRemindersIntroduced, remindersOn, setRemindersOn, useRemindersIntroduced, useRemindersOn,
+  markRemindersIntroduced, remindersOn, setRemindersOn, useHomeNudgeAt, useHomeNudgeOn, useRemindersIntroduced, useRemindersOn,
 } from '../../lib/reminders/prefs';
+import { HOME_NUDGE, homeNudges } from '../../lib/reminders/homeNudge';
+import { useOptionalFeedStore } from '../../stores/FeedContext';
+import { todayIso } from '../../lib/date/day';
 import { revealTodo } from '../../lib/editor/revealTodo';
 
 /** src-tauri/src/reminders.rs: what the person did with a notification. */
@@ -26,18 +29,33 @@ function notify(note: ReminderNote): void {
 }
 
 /**
- * Reminders (desktop app): a notification at each open to-do's time, from the tasks index. A click opens the note
- * at the to-do, or Tasks for a summary; Snooze reminds again later. Shows the first-use explanation.
+ * Reminders (desktop app): a notification at each open to-do's time, from the tasks index, and the Home's morning
+ * nudge, from the feed (lib/reminders/homeNudge). A click opens the note at the to-do, the Home for the nudge, or
+ * Tasks for a summary; Snooze reminds again later. Shows the first-use explanation.
  */
 export function Reminders(): ReactElement | null {
   const store = useWorkspaceStoreApi();
   const { openTarget } = useNav();
+  const feed = useOptionalFeedStore();
+  const nudgeOn = useHomeNudgeOn();
+  const nudgeAt = useHomeNudgeAt();
   const on = useRemindersOn();
   const introduced = useRemindersIntroduced();
   const [next, setNext] = useState<Reminder | null>(null);
   // Desktop app only; it starts nothing until it gets the tasks.
   const [scheduler] = useState<ReminderScheduler | null>(() =>
     isTauri() ? createReminderScheduler({ notify, storage: localStorage, enabled: remindersOn(), onNext: setNext }) : null);
+
+  // The morning nudge follows the Home's rows; turned off, it is simply not there. Before the tasks: the first
+  // setTasks tells what came due while Annoto was closed, a missed nudge included.
+  useEffect(() => {
+    if (!scheduler || !feed) return;
+    const set = (items: Parameters<typeof homeNudges>[0]) => scheduler.setExtra(nudgeOn ? homeNudges(items, todayIso(), nudgeAt) : []);
+    set(feed.getState().items);
+    return feed.subscribe((state, prev) => {
+      if (state.items !== prev.items) set(state.items);
+    });
+  }, [scheduler, feed, nudgeOn, nudgeAt]);
 
   useEffect(() => {
     if (!scheduler) return;
@@ -58,6 +76,7 @@ export function Reminders(): ReactElement | null {
     const off = listen<ReminderAction>(ACTION_EVENT, ({ payload }) => {
       const { action, taskId, objectId } = payload;
       if (taskId && SNOOZE_MINUTES[action]) scheduler.snooze(taskId, SNOOZE_MINUTES[action]);
+      else if (action === 'tap' && taskId === HOME_NUDGE) openTarget({ kind: 'home' });
       else if (action === 'tap' && taskId && objectId) {
         openTarget({ kind: 'object', objectId });
         revealTodo(objectId, taskId);
@@ -82,10 +101,12 @@ export function RemindersIntro({ next }: { next: Reminder }): ReactElement {
   };
   return (
     <div className="reminders-intro" role="dialog" aria-labelledby="reminders-intro-title" aria-describedby="reminders-intro-about">
-      <p id="reminders-intro-title" className="reminders-intro__title">Get a reminder at a to-do&apos;s time</p>
+      <p id="reminders-intro-title" className="reminders-intro__title">{next.taskId === HOME_NUDGE ? 'Get a nudge on the days that need you' : "Get a reminder at a to-do's time"}</p>
       <p id="reminders-intro-about" className="reminders-intro__about">
-        Annoto will send a notification for “{next.text}” at {next.due}, and for every to-do with a time. If this
-        computer asks, allow notifications from Annoto.
+        {next.taskId === HOME_NUDGE
+          ? <>Annoto will send a notification at {next.due} about what needs you that day (“{next.text}”), and for every to-do with a time.</>
+          : <>Annoto will send a notification for “{next.text}” at {next.due}, and for every to-do with a time.</>}
+        {' '}If this computer asks, allow notifications from Annoto.
       </p>
       <div className="reminders-intro__actions">
         <Button variant="ghost" size="sm" onClick={turnOff}>Turn off</Button>

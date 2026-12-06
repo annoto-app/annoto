@@ -8,6 +8,8 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { TaskItem } from '../../lib/tasks/types';
 import type { ViewTarget } from '../../lib/nav/target';
+import { createFeedStore } from '../../stores/useFeedStore';
+import { FeedProvider } from '../../stores/FeedContext';
 
 const invoke = vi.fn(async (..._args: unknown[]) => undefined);
 let onAction: ((e: { payload: unknown }) => void) | null = null;
@@ -35,18 +37,22 @@ function Where() {
   return null;
 }
 
-async function mount(tasks: TaskItem[]) {
+async function mount(tasks: TaskItem[], asks: unknown[] = []) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
   const store = createWorkspaceStore(repos, pageTypeId);
   store.setState({ tasks });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  if (asks.length) await feed.getState().setItems('slack', asks, null);
   render(
     <NavProvider>
       <WorkspaceProvider store={store}>
-        <Reminders />
-        <Where />
+        <FeedProvider store={feed}>
+          <Reminders />
+          <Where />
+        </FeedProvider>
       </WorkspaceProvider>
     </NavProvider>,
   );
@@ -105,5 +111,32 @@ describe('Reminders', () => {
     act(() => onAction!({ payload: { action: 'snooze-10', taskId: 't1', objectId: 'o1' } }));
     act(() => { vi.advanceTimersByTime(10 * 60_000); });
     expect(invoke).toHaveBeenCalledWith('reminders_notify', expect.objectContaining({ title: 'Call the dentist' }));
+  });
+
+  describe('the Home’s morning nudge', () => {
+    const due = [{ kind: 'ask', external_id: 'a', who: 'Maya Chen', ask: 'Send the final headcount', due: TODAY }];
+
+    it('at the set time, one notification says what is due; its click opens the Home', async () => {
+      prefs.markRemindersIntroduced();
+      prefs.setHomeNudgeAt('08:30');
+      await mount([], due);
+      act(() => { vi.advanceTimersByTime(30 * 60_000); });
+      expect(invoke).toHaveBeenCalledWith('reminders_notify', expect.objectContaining({ title: '1 thing due today', body: 'Send the final headcount (Maya Chen)', taskId: 'home-nudge' }));
+      act(() => onAction!({ payload: { action: 'tap', taskId: 'home-nudge', objectId: '' } }));
+      expect(target).toEqual({ kind: 'home' });
+    });
+
+    it('first use, with the nudge next: the explanation says what the nudge is', async () => {
+      await mount([], due);
+      expect(screen.getByRole('dialog').textContent).toContain('about what needs you that day (“1 thing due today”)');
+    });
+
+    it('turned off in Settings › Home, it stays quiet', async () => {
+      prefs.markRemindersIntroduced();
+      prefs.setHomeNudgeOn(false);
+      await mount([], due);
+      act(() => { vi.advanceTimersByTime(2 * 60 * 60_000); });
+      expect(invoke).not.toHaveBeenCalled();
+    });
   });
 });

@@ -8,6 +8,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Morning nudge** from the Home: once a day (9:00 by default), one notification when something
+  needs you that day: what is due, and anyone you have waited on for 3 days (again a week later,
+  not every day). Click it to open the Home; Snooze works as on a reminder. Change the time or turn
+  it off in Settings › Home ([The Home](docs/home.md#morning-nudge)).
+
 - **Not relevant** on the Home: in **More actions** (or **N**), hide a row and the same person's
   rows about the same thing, or mute everything from someone in one source. Your AI is told
   through `home_get_items` (`muted`) and stops sending them; promises found in your notes follow
