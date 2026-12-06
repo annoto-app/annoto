@@ -6,6 +6,20 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-06
+
+**What's new at a glance.** The Home follows your promises: it finds what you promised in your
+meetings and notes, lists what people owe you under **Waiting on others**, learns from what you mark
+**Not relevant**, and can send one nudge in the morning. A meeting still to come shows its **Prep**,
+the **Weekly review** reads your week back, **Related** lists the notes most like the one you are
+reading, and ⌘K takes a question **by voice**. Across the app, a consistency pass: one design scale,
+shared buttons, fields and menus, the same dialogs, popovers and empty states everywhere, one row for
+every object in a list, and cleaner unlinked mentions.
+
+**Nothing to do to update.** Devices still on 0.3.0 keep syncing; what you mark Not relevant reaches them
+once they are updated. The browser and the phone run the version your sync server serves, so update
+the server image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
 - **Promises from your Daily note**, if you turn it on in Settings › Home: once a day, when Annoto
