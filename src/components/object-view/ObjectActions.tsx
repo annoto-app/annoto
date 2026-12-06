@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { Copy, FileDown, History, LayoutTemplate, Repeat2 } from 'lucide-react';
+import { Copy, FileDown, Handshake, History, LayoutTemplate, Repeat2 } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import type { AnnotoObject } from '../../types/domain';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -11,6 +11,8 @@ import { Check } from '../../lib/icons/ui';
 import { comboOf, keysFor, useKeymap } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
 import { useObjectMenuItems } from './useObjectMenuItems';
+import { useFindPromises } from '../home/useFindPromises';
+import { useWritingModel } from '../../hooks/useWritingModel';
 
 /** How long "Link copied" stays in the top bar. */
 const STATUS_MS = 1600;
@@ -30,6 +32,9 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
   const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
   const duplicateObject = useWorkspaceSelector((s) => s.duplicateObject);
   const { openTarget } = useNav();
+  // Where this computer has the writing model and there is a Home to put them on, as in ⌘K.
+  const findPromisesIn = useFindPromises();
+  const canFind = useWritingModel() && findPromisesIn !== null;
   useKeymap(); // the menu's ⌘L hint follows Settings › Keyboard
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -69,6 +74,7 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
     { id: 'convert', label: 'Convert type…', icon: <Repeat2 />, onSelect: onConvert },
     ...(onSaveAsTemplate ? [{ id: 'template', label: 'Save as template', icon: <LayoutTemplate />, onSelect: onSaveAsTemplate }] : []),
     ...(onExport ? [{ id: 'export', label: 'Export as Markdown…', icon: <FileDown />, onSelect: onExport }] : []),
+    ...(canFind ? [{ id: 'promises', label: 'Find promises', icon: <Handshake />, onSelect: () => void findPromisesIn?.(object.id) }] : []),
     { id: 'history', label: 'Version history…', icon: <History />, onSelect: () => openVersionHistory(object.id) },
     shared.trash,
   ];

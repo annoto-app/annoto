@@ -8,6 +8,7 @@ import { FeedProvider } from '../../stores/FeedContext';
 import { todayIso } from '../../lib/date/day';
 import { HomeSection } from './HomeSection';
 import { homeNudgeAt, homeNudgeOn, setRemindersOn } from '../../lib/reminders/prefs';
+import { promisesAfterMeetings } from '../../lib/home/prefs';
 
 async function setup() {
   const db = createTestClient();
@@ -65,5 +66,16 @@ describe('Settings › Home', () => {
       expect(screen.getByRole('switch', { name: 'Nudge me about the day' })).toBeDisabled();
       expect(screen.getByText(/turn them on in General first/)).toBeInTheDocument();
     });
+  });
+
+  it('promise finding after meetings is on by default and can be turned off', async () => {
+    const feed = await setup();
+    render(<FeedProvider store={feed}><HomeSection /></FeedProvider>);
+    const toggle = screen.getByRole('switch', { name: 'Find promises after a meeting' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(promisesAfterMeetings.get()).toBe(false);
+    expect(screen.getByText(/only when you choose Find promises on a note/)).toBeInTheDocument();
+    localStorage.clear();
   });
 });

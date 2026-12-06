@@ -1,0 +1,41 @@
+import { useSyncExternalStore } from 'react';
+
+// The Home's settings on this device (settings stay per device): each is a switch in Settings › Home.
+
+interface LocalFlag {
+  get(): boolean;
+  set(on: boolean): void;
+  use(): boolean;
+}
+
+/** A switch kept in localStorage under `key`; `fallback` until the person sets it, or when storage refuses. */
+function localFlag(key: string, fallback: boolean): LocalFlag {
+  const listeners = new Set<() => void>();
+  const subscribe = (cb: () => void) => {
+    listeners.add(cb);
+    return () => { listeners.delete(cb); };
+  };
+  const get = (): boolean => {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v === '1';
+    } catch {
+      return fallback;
+    }
+  };
+  return {
+    get,
+    set(on) {
+      try {
+        localStorage.setItem(key, on ? '1' : '0');
+      } catch (e) {
+        console.warn('Annoto could not save a Home setting.', e);
+      }
+      listeners.forEach((l) => l());
+    },
+    use: () => useSyncExternalStore(subscribe, get),
+  };
+}
+
+/** Promises from your meetings (docs/home.md#promises-from-your-meetings): read each new meeting summary for them. */
+export const promisesAfterMeetings = localFlag('annoto.home.promisesAfterMeetings', true);

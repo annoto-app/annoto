@@ -12,6 +12,7 @@ import { Switch } from '../ui/Switch';
 import { useIsWebBuild } from '../../stores/syncController';
 import { FOLLOW_UP_DAYS } from '../../lib/reminders/homeNudge';
 import { setHomeNudgeAt, setHomeNudgeOn, useHomeNudgeAt, useHomeNudgeOn, useRemindersOn } from '../../lib/reminders/prefs';
+import { promisesAfterMeetings } from '../../lib/home/prefs';
 
 /** One mute as the list says it: what it hides, then whose, from where and since when. */
 function muteText(m: FeedMute): { name: string; about: string } {
@@ -46,8 +47,26 @@ function NudgeRows(): ReactElement {
   );
 }
 
+/** Promise finding (desktop app): whether a new meeting summary is read for promises by itself. */
+function PromiseRows(): ReactElement {
+  const on = promisesAfterMeetings.use();
+  return (
+    <>
+      <h3 className="settings__sub">Promises</h3>
+      <ul className="setup-list">
+        <SettingRow name="Find promises after a meeting"
+          about={on
+            ? 'When a recorded meeting’s summary is written, the writing model on this computer looks for what was promised. Nothing leaves this computer'
+            : 'Off: Annoto looks only when you choose Find promises on a note'}>
+          <Switch checked={on} onChange={(e) => promisesAfterMeetings.set(e.target.checked)} aria-label="Find promises after a meeting" />
+        </SettingRow>
+      </ul>
+    </>
+  );
+}
+
 /**
- * Home: the morning nudge (desktop app, this device's setting) and what the person marked Not relevant on the Home,
+ * Home: the morning nudge and promise finding (desktop app, this device's settings), and what the person marked Not relevant on the Home,
  * newest first, each with Show again. That list syncs, like the Home's rows, so it is the same on every device.
  */
 export function HomeSection(): ReactElement {
@@ -57,7 +76,7 @@ export function HomeSection(): ReactElement {
   return (
     <>
       <h2 className="settings__title">Home</h2>
-      {web ? null : <NudgeRows />}
+      {web ? null : <><NudgeRows /><PromiseRows /></>}
       <h3 className="settings__sub">Not relevant</h3>
       <p className="settings__text">Rows you marked Not relevant stay off the Home, and your AI is told not to send them again.</p>
       {mutes.length ? (
