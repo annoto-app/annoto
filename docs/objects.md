@@ -259,6 +259,9 @@ Go through it with the keyboard:
 | N | capture something new |
 | ⌘Z / Ctrl+Z | undo |
 
+In **File as…**, 1 to 9 pick the type on that row. In **Link to…**, what you type filters the notes,
+digits too; ⌘1 to ⌘9 (Ctrl on Windows and Linux) pick a row, as do ↑, ↓ and ↵.
+
 Undo, or **Undo** in the message that follows, takes the last step back whole: the item returns to
 the Inbox with its type and properties as they were, and a link from another note leaves that note.
 

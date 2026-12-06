@@ -9,6 +9,7 @@ import { NavProvider } from '../../stores/NavContext';
 import { InboxView } from './InboxView';
 import { Toaster } from '../toast/Toaster';
 import { useToasts } from '../toast/toastStore';
+import { isMac } from '../../lib/keymap/keymap';
 
 async function setup() {
   const db = createTestClient();
@@ -218,6 +219,49 @@ describe('InboxView', () => {
     await waitFor(() => {
       expect(screen.queryByText('Link to…')).not.toBeInTheDocument();
     });
+  }, 10000);
+
+  it('a digit types in the link filter instead of picking a row; ⌘1–9 picks, the app behind keeps its tabs', async () => {
+    const s = await setup();
+    await act(async () => {
+      await s.getState().captureToInbox('Link me');
+      await s.getState().createObjectTitled('Room 2 plans');
+    });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Link me')).toBeInTheDocument();
+    await act(async () => { fireEvent.keyDown(window, { key: 'l' }); });
+    const filter = await screen.findByRole('textbox', { name: 'Filter objects' });
+    const mod = isMac() ? { metaKey: true } : { ctrlKey: true };
+    expect(screen.getByRole('option', { name: /Room 2 plans/ })).toHaveTextContent(isMac() ? '⌘1' : 'Ctrl+1');
+
+    // The digit is left to the field: not prevented, nothing picked.
+    expect(fireEvent.keyDown(filter, { key: '2', code: 'Digit2' })).toBe(true);
+    fireEvent.change(filter, { target: { value: '2' } });
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(screen.getByRole('dialog', { name: /link to/i })).toBeInTheDocument();
+    expect(filter).toHaveValue('2');
+    expect(screen.getByText('Link me')).toBeInTheDocument();
+
+    // ⌘1 picks the first row, and stops there (⌘1 would switch tabs behind the dialog).
+    const appKeys = vi.fn();
+    window.addEventListener('keydown', appKeys);
+    expect(fireEvent.keyDown(filter, { key: '1', code: 'Digit1', ...mod })).toBe(false);
+    window.removeEventListener('keydown', appKeys);
+    expect(appKeys).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('Link me')).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.getByText('Linked to Room 2 plans')).toBeInTheDocument();
+  }, 10000);
+
+  it('in File as…, which has no filter, a plain digit still picks the type', async () => {
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('Type me'); });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Type me')).toBeInTheDocument();
+    await act(async () => { fireEvent.keyDown(window, { key: 't' }); });
+    const first = (await screen.findAllByRole('option'))[0];
+    expect(first).toHaveTextContent('1');
+    await act(async () => { fireEvent.keyDown(window, { key: '1', code: 'Digit1' }); });
+    await waitFor(() => expect(screen.queryByText('Type me')).not.toBeInTheDocument(), { timeout: 3000 });
   }, 10000);
 
   it('Undo after a link filing takes the link out of the other note', async () => {
