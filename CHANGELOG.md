@@ -8,6 +8,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Not relevant** on the Home: in **More actions** (or **N**), hide a row and the same person's
+  rows about the same thing, or mute everything from someone in one source. Your AI is told
+  through `home_get_items` (`muted`) and stops sending them; promises found in your notes follow
+  the same list. Settings › Home lists what you hid, with **Show again**. The list syncs between
+  your devices ([The Home](docs/home.md#not-relevant)).
+
 - **Promises** in the Weekly review: the promises you still have to keep, with when they are due,
   the ones you kept that week, and what others still owe you, each a click from its note or thread
   ([Weekly review](docs/weekly-review.md#what-it-shows)).

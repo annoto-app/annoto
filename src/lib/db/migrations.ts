@@ -357,6 +357,19 @@ const MIGRATION_018 = [
   )`,
 ];
 
+// Home rows marked Not relevant (lib/feed/mutes.ts). Synced (lib/sync/tables.ts): a row hidden on one device is hidden
+// on all, and every device's MCP tells its AI clients. Rows are only added or deleted, never edited.
+const MIGRATION_019 = [
+  `CREATE TABLE IF NOT EXISTS feed_mutes (
+    id TEXT PRIMARY KEY,
+    scope TEXT NOT NULL,
+    who TEXT NOT NULL,
+    source TEXT NOT NULL,
+    title TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+];
+
 /** sync_meta: the version of the per-object heals this database has had. Bump it when one is added or changed. */
 const OBJECT_HEALS_KEY = 'object_heals';
 const OBJECT_HEALS_VERSION = '1';
@@ -364,7 +377,7 @@ const OBJECT_HEALS_VERSION = '1';
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
   // First: a database a newer Annoto wrote stops here, before this version writes anything (dataFormat.ts).
   await stampDataFormat(db);
-  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017, ...MIGRATION_018, ...VERSION_TABLES]) {
+  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017, ...MIGRATION_018, ...MIGRATION_019, ...VERSION_TABLES]) {
     await db.execute(stmt);
   }
   await ensureColumn(db, 'object_types', 'properties', 'TEXT');

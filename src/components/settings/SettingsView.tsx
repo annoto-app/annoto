@@ -18,6 +18,7 @@ import { useDesktopSync, useSyncController } from '../../stores/syncController';
 import { DesktopOnlySection, type DesktopOnly } from './DesktopOnlySection';
 import { DictationSection } from './DictationSection';
 import { ExportSection } from './ExportSection';
+import { HomeSection } from './HomeSection';
 import { ImportSection } from './ImportSection';
 import type { SyncController } from '../../lib/sync/lock';
 import type { DesktopSync } from '../../lib/sync/desktopSync';
@@ -28,6 +29,7 @@ const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: 'calendars', label: 'Calendars' },
   { id: 'recording', label: 'Meeting recording' },
   { id: 'dictation', label: 'Dictation' },
+  { id: 'home', label: 'Home' },
   { id: 'ai', label: 'AI' },
   { id: 'keyboard', label: 'Keyboard' },
   { id: 'import', label: 'Import' },
@@ -60,6 +62,7 @@ function Body({ section, target, sync, desktop }: BodyProps): ReactElement {
   if (section === 'general') return <GeneralSection />;
   if (section === 'calendars') return <CalendarsSettings />;
   if (section === 'ai') return <ConnectAiSettings />;
+  if (section === 'home') return <HomeSection />;
   // Keyed on the place asked for: a new "Save as template" opens on its template even when Types is showing.
   if (section === 'types') return <TypesStudio key={`${target.typeId}:${target.templateId}`} typeId={target.typeId} templateId={target.templateId} />;
   if (section === 'keyboard') return <KeyboardSection />;

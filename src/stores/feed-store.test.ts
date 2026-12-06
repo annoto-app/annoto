@@ -241,5 +241,57 @@ describe('feed store', () => {
       expect((await todaysTodos(ws)).find((t) => t.text.startsWith('Send the budget draft'))?.date).toBe(due);
       expect((await repos.links.findBacklinks(meeting.id)).map((b) => b.sourceObjectTitle)).toEqual([todayIso()]);
     });
+
+    it('a promise like one marked Not relevant stays off the Home, and out of what proposePromises says it showed', async () => {
+      const { feed } = await setup();
+      await feed.getState().proposePromises(note('m1'), [mine('Sara', 'Send the budget draft')]);
+      await feed.getState().mute(local(feed.getState().items)[0].id, 'similar');
+      const shown = await feed.getState().proposePromises(note('m2'), [mine('Sara', 'Send Sara the budget draft'), mine('Sara', 'Book the venue')]);
+      expect(shown.map((p) => p.what)).toEqual(['Book the venue']);
+      expect(local(feed.getState().items).map((i) => i.title)).toEqual(['Book the venue']);
+    });
+  });
+
+  describe('Not relevant', () => {
+    const threads = [
+      { kind: 'ask', external_id: 'p', who: 'Jordan Reyes', ask: 'Join the Friday lunch poll', url: 'https://slack.com/p' },
+      { kind: 'ask', external_id: 'q', who: 'Jordan Reyes', ask: 'Review the Q1 budget draft', url: 'https://slack.com/q' },
+    ];
+    const titles = (feed: Awaited<ReturnType<typeof setup>>['feed']) => feed.getState().items.map((i) => i.title);
+
+    it('similar hides the row and the same person’s rows about the same thing from any source; Undo brings them back', async () => {
+      const { feed, repos } = await setup();
+      await feed.getState().setItems('slack', threads, null);
+      await feed.getState().setItems('gmail', [{ kind: 'ask', external_id: 'g', who: 'Jordan Reyes', ask: 'Answer the Friday lunch poll', url: 'https://mail.google.com/g' }], null);
+      const poll = feed.getState().items.find((i) => i.externalId === 'p')!;
+      await feed.getState().mute(poll.id, 'similar');
+      expect(titles(feed)).toEqual(['Review the Q1 budget draft']);
+      expect(feed.getState().lastDone).toMatchObject({ id: poll.id, who: 'Jordan Reyes', mute: { scope: 'similar', source: 'slack', title: 'Join the Friday lunch poll' } });
+      // Hidden, not closed: the row is still open underneath, so taking the mute back shows it as it was.
+      expect((await repos.feed.all()).find((i) => i.id === poll.id)!.status).toBe('open');
+      await feed.getState().undoDone();
+      expect(titles(feed)).toHaveLength(3);
+      expect(await repos.feed.mutes()).toEqual([]);
+    });
+
+    it('person hides everything from them in that source only; unmute shows it again', async () => {
+      const { feed } = await setup();
+      await feed.getState().setItems('slack', threads, null);
+      await feed.getState().setItems('gmail', [{ kind: 'ask', external_id: 'g', who: 'Jordan Reyes', ask: 'Sign the contract', url: 'https://mail.google.com/g' }], null);
+      await feed.getState().mute(feed.getState().items.find((i) => i.externalId === 'p')!.id, 'person');
+      expect(titles(feed)).toEqual(['Sign the contract']);
+      await feed.getState().unmute(feed.getState().mutes[0].id);
+      expect(titles(feed)).toHaveLength(3);
+    });
+
+    it('a muted row closed earlier does not count as kept', async () => {
+      const { feed } = await setup();
+      await feed.getState().setItems('slack', threads, null);
+      const poll = feed.getState().items.find((i) => i.externalId === 'p')!;
+      await feed.getState().dismiss(poll.id);
+      await feed.getState().setItems('slack', [...threads, { kind: 'ask', external_id: 'r', who: 'Jordan Reyes', ask: 'Vote in the Friday lunch poll', url: 'https://slack.com/r' }], null);
+      await feed.getState().mute(feed.getState().items.find((i) => i.externalId === 'r')!.id, 'similar');
+      expect(feed.getState().closed.map((i) => i.externalId)).not.toContain('p');
+    });
   });
 });

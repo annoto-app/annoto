@@ -199,6 +199,20 @@ describe('HomeView', () => {
       expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
     });
 
+    it('N marks the ask Not relevant: it goes, the mute is kept, ⌘Z takes both back', async () => {
+      const { feed } = await setup(true);
+      await screen.findByRole('button', { name: /^Sam/ });
+      key('j');
+      key('n');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
+      await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('Sam · not relevant');
+      expect(feed.getState().mutes).toEqual([expect.objectContaining({ who: 'Sam', scope: 'similar', title: 'Give me GitHub access' })]);
+      key('z', { ctrlKey: true });
+      expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+      expect(feed.getState().mutes).toEqual([]);
+    });
+
     it("T puts the ask in today's note; R opens the thread", async () => {
       const { s } = await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });

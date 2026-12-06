@@ -35,13 +35,14 @@ export function useFindPromises(): ((objectId: string) => Promise<void>) | null 
     showToast({ key: KEY, tone: 'info', text: `Looking for promises in “${label}”…`, duration: null });
     try {
       const found = await findPromises(text, note);
-      await feed.getState().proposePromises(note, found);
-      const mine = found.filter((p) => p.direction === 'mine').length;
-      const theirs = found.length - mine;
+      // Those the person marked Not relevant stay off the Home, and out of the count.
+      const shown = await feed.getState().proposePromises(note, found);
+      const mine = shown.filter((p) => p.direction === 'mine').length;
+      const theirs = shown.length - mine;
       const parts = [mine ? plural(mine, 'promise of yours', 'promises of yours') : '', theirs ? plural(theirs, 'promise to you', 'promises to you') : ''].filter(Boolean);
-      showToast(found.length
+      showToast(shown.length
         ? { key: KEY, tone: 'done', text: `${parts.join(' and ')} on the Home`, action: { label: 'Open Home', run: () => openTarget({ kind: 'home' }) } }
-        : { key: KEY, tone: 'info', text: `No promises in “${label}”` });
+        : { key: KEY, tone: 'info', text: found.length ? `Only promises you marked Not relevant in “${label}”` : `No promises in “${label}”` });
     } catch (e) {
       showToast({ key: KEY, tone: 'error', text: `Couldn't look for promises: ${e instanceof Error ? e.message : String(e)}` });
     }

@@ -34,7 +34,7 @@ export function notePromiseText(doc: ProseMirrorJSON): string {
 export interface AfterSummaryDeps {
   note(noteId: string): PromiseNote | null;
   find(text: string, note: PromiseNote): Promise<FoundPromise[]>;
-  propose(note: PromiseNote, found: FoundPromise[]): Promise<void>;
+  propose(note: PromiseNote, found: FoundPromise[]): Promise<unknown>;
 }
 
 /**

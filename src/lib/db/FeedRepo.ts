@@ -2,6 +2,7 @@ import type { SqlClient } from './SqlClient';
 import { nowIso } from './ids';
 import { CLOSED_KEEP_DAYS, planSnapshot } from '../feed/snapshot';
 import type { FeedData, FeedItem, FeedItemInput, FeedKind, FeedStatus, FeedSync, FeedUrgency } from '../feed/types';
+import type { FeedMute, MuteScope } from '../feed/mutes';
 
 /** Home feed rows written by an external AI (spec 2026-10-18 §6.2). */
 export interface FeedRepo {
@@ -19,6 +20,10 @@ export interface FeedRepo {
   reopen(id: string, now?: string): Promise<void>;
   /** Snooze an open item until `until` (ISO), or wake it with null. It stays open. */
   snooze(id: string, until: string | null, now?: string): Promise<void>;
+  /** What the person marked Not relevant, the newest first. */
+  mutes(): Promise<FeedMute[]>;
+  addMute(mute: FeedMute): Promise<void>;
+  removeMute(id: string): Promise<void>;
 }
 
 interface Row {
@@ -89,6 +94,18 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
     },
     async snooze(id, until, now = nowIso()) {
       await db.execute('UPDATE feed_items SET snoozed_until = ?, updated_at = ? WHERE id = ?', [until, now, id]);
+    },
+    async mutes() {
+      const rows = await db.select<{ id: string; scope: string; who: string; source: string; title: string; created_at: string }>(
+        'SELECT * FROM feed_mutes ORDER BY created_at DESC, id',
+      );
+      return rows.map((r) => ({ id: r.id, scope: (r.scope === 'person' ? 'person' : 'similar') as MuteScope, who: r.who, source: r.source, title: r.title, createdAt: r.created_at }));
+    },
+    async addMute(m) {
+      await db.execute('INSERT OR IGNORE INTO feed_mutes (id, scope, who, source, title, created_at) VALUES (?, ?, ?, ?, ?, ?)', [m.id, m.scope, m.who, m.source, m.title, m.createdAt]);
+    },
+    async removeMute(id) {
+      await db.execute('DELETE FROM feed_mutes WHERE id = ?', [id]);
     },
     async close(id, status, convertedRef, now = nowIso()) {
       await db.execute('UPDATE feed_items SET status = ?, converted_ref = ?, closed_at = ?, updated_at = ? WHERE id = ?', [status, convertedRef, now, now, id]);

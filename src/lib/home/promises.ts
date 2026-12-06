@@ -6,6 +6,7 @@ import { isThread, type FeedItem, type FeedItemInput } from '../feed/types';
 import { findMeetingType, findPersonType, peopleDefOf } from '../calendar/meetingNotes';
 import { nameKey } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
+import { sameWords } from '../feed/mutes';
 
 /** The feed source of what Annoto finds in the person's notes. No AI client may write it (lib/mcp/tools.ts). */
 export const LOCAL_SOURCE = 'annoto';
@@ -37,9 +38,6 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function noteOf(item: FeedItem): string | null {
   return item.source === LOCAL_SOURCE && isThread(item.data) ? item.data.noteId : null;
 }
-/** Two wordings of one promise share at least this share of their words. */
-const SAME_WORDS = 0.5;
-
 const idsIn = (value: unknown): string[] => (Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
 
 /** A note as promises are looked for in it: a Meeting note's day is its Date, its people its People; a Daily note's day its title. */
@@ -78,23 +76,12 @@ export function fullName(who: string, people: string[]): string | null {
   return firsts.length === 1 ? firsts[0] : null;
 }
 
-const wordSet = (s: string): Set<string> => new Set(nameKey(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
-
-/** Most of their words in common: the same promise, worded again by a second run. */
-function sameWords(a: string, b: string): boolean {
-  const [x, y] = [wordSet(a), wordSet(b)];
-  const shared = [...x].filter((w) => y.has(w)).length;
-  const all = new Set([...x, ...y]).size;
-  return all > 0 && shared / all >= SAME_WORDS;
-}
-
 const fromNote = (i: FeedItem, noteId: string): boolean => noteOf(i) === noteId;
 
 /**
  * Feed items for the promises found in `note`: what the person promised someone is an ask from them (Waiting on
  * you), what someone promised the person is owed by them (Waiting on others). A promise found again, though worded
  * otherwise (a second summary of the meeting), keeps its stored id: one marked done stays done.
- * ponytail: words in common, not meaning; a promise reworded beyond half its words comes back as new.
  */
 export function promiseInputs(found: FoundPromise[], note: PromiseNote, stored: FeedItem[], now: string, makeId: () => string): FeedItemInput[] {
   const left = stored.filter((i) => fromNote(i, note.id));

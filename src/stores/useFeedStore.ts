@@ -7,6 +7,7 @@ import { feedTodoBlock, type NoteLink } from '../lib/feed/todo';
 import { askProject } from '../lib/home/askProject';
 import { LOCAL_SOURCE, localSnapshot, promiseInputs, type FoundPromise, type PromiseNote } from '../lib/home/promises';
 import { nextMorning } from '../lib/feed/snooze';
+import { isMuted, withoutMuted, type FeedMute, type MuteScope } from '../lib/feed/mutes';
 import { newId, nowIso } from '../lib/db/ids';
 import { DEFAULT_REFRESH_INTERVAL_MIN } from '../lib/ai/snippets';
 import type { WorkspaceState } from './useWorkspaceStore';
@@ -38,8 +39,10 @@ export interface FeedState {
   syncs: FeedSync[];
   /** Last failed row action, shown to the user; cleared by the next action. */
   error: string | null;
-  /** The ask just marked done, or snoozed `until` an instant, so it can be undone for a few seconds; null when there is none. */
-  lastDone: { id: string; title: string; who: string | null; until?: string } | null;
+  /** What the person marked Not relevant (lib/feed/mutes): rows it matches are left out of `items` and `closed`. */
+  mutes: FeedMute[];
+  /** The ask just marked done, snoozed `until` an instant, or muted, so it can be undone for a few seconds; null when there is none. */
+  lastDone: { id: string; title: string; who: string | null; until?: string; mute?: FeedMute } | null;
   refresh: RefreshStatus;
   /** The user's refresh command ('' = none): when set, Annoto asks that AI itself. */
   refreshCommand: string;
@@ -49,8 +52,13 @@ export interface FeedState {
   load(): Promise<void>;
   setItems(source: string, raw: unknown, clientName: string | null): Promise<SetItemsResult>;
   dismiss(id: string): Promise<void>;
-  /** Promises found in `note` (lib/home/promises) replace the ones found there before, as rows of the local source. */
-  proposePromises(note: PromiseNote, found: FoundPromise[]): Promise<void>;
+  /** Promises found in `note` (lib/home/promises) replace the ones found there before, as rows of the local source.
+   *  Resolves to the ones the Home shows: those no mute hides. */
+  proposePromises(note: PromiseNote, found: FoundPromise[]): Promise<FoundPromise[]>;
+  /** Not relevant: hides this row and, for `similar`, the same person's rows about the same thing; for `person`,
+   *  everything from them in this row's source. Undo takes it back for a few seconds; Settings › Home later. */
+  mute(id: string, scope: MuteScope): Promise<void>;
+  unmute(muteId: string): Promise<void>;
   /** Out of sight until tomorrow morning, still open and not a to-do (Linear's snooze). */
   snooze(id: string): Promise<void>;
   undoDone(): Promise<void>;
@@ -99,6 +107,7 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       closed: [],
       syncs: [],
       error: null,
+      mutes: [],
       lastDone: null,
       refresh: { state: 'idle', at: null, error: null },
       refreshCommand: '',
@@ -106,8 +115,9 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       claudePath: null,
       load: async () => {
         // Promises from the person's notes are no AI client: they never say when "your AI" last wrote.
-        const all = await repo.all();
-        set({ items: sortFeed(all), closed: all.filter((i) => i.status !== 'open'), syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
+        const mutes = await repo.mutes();
+        const all = withoutMuted(await repo.all(), mutes);
+        set({ items: sortFeed(all), closed: all.filter((i) => i.status !== 'open'), mutes, syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
       },
       proposePromises: (note, found) => {
         const run = promising.then(async () => {
@@ -116,8 +126,10 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
           const incoming = promiseInputs(found, note, stored, now, newId);
           await repo.applySnapshot(LOCAL_SOURCE, localSnapshot(stored, note.id, incoming), null, now);
           await get().load();
+          // incoming is found, in order, with the full names rows are filed under.
+          return found.filter((_, at) => !isMuted({ ...incoming[at], source: LOCAL_SOURCE }, get().mutes));
         });
-        promising = run.catch(() => undefined);
+        promising = run.then(() => undefined, () => undefined);
         return run;
       },
       setItems: async (source, raw, clientName) => {
@@ -147,10 +159,23 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         set({ lastDone: item ? { id, title: item.title, who: item.who, until } : null });
         await get().load();
       }),
+      mute: (id, scope) => guard(async () => {
+        const item = get().items.find((i) => i.id === id);
+        if (!item?.who) return;
+        const mute: FeedMute = { id: newId(), scope, who: item.who, source: item.source, title: item.title, createdAt: nowIso() };
+        await repo.addMute(mute);
+        set({ lastDone: { id, title: item.title, who: item.who, mute } });
+        await get().load();
+      }),
+      unmute: (muteId) => guard(async () => {
+        await repo.removeMute(muteId);
+        await get().load();
+      }),
       undoDone: () => guard(async () => {
         const done = get().lastDone;
         if (!done) return;
-        if (done.until) await repo.snooze(done.id, null);
+        if (done.mute) await repo.removeMute(done.mute.id);
+        else if (done.until) await repo.snooze(done.id, null);
         else await repo.reopen(done.id);
         set({ lastDone: null });
         await get().load();
