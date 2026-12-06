@@ -13,7 +13,7 @@ import { todayIso } from '../../lib/date/day';
 import { ObjectListItem } from './ObjectListItem';
 import { FavoritesSection, FAVORITES_SECTION } from './FavoritesSection';
 import { IconButton } from '../ui/IconButton';
-import { MoreMenu } from '../ui/MoreMenu';
+import { SidebarRow } from './SidebarRow';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { SidebarItem } from '../ui/SidebarItem';
 import { AppLogo } from '../ui/AppLogo';
@@ -185,7 +185,10 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
             <IconButton label="New collection" size="sm" onClick={newCollection}><DsIcon name="Plus" size={15} /></IconButton>
           </div>
           {userCollections.map((d) => (
-            <div key={d.id} className="sidebar-row">
+            <SidebarRow key={d.id} menuLabel={`More for ${d.name}`} items={[
+              { id: 'new-tab', label: 'Open in new tab', icon: <SquareArrowOutUpRight />, onSelect: () => openInNewTab({ kind: 'collection', collectionId: d.id }) },
+              { id: 'delete', label: 'Delete collection', icon: <DsIcon name="Trash" />, danger: true, separated: true, onSelect: () => removeCollection(d.id) },
+            ]}>
               <SidebarItem
                 icon={d.icon ? resolveTypeIcon(d.icon) : <DsIcon name="Grid" />}
                 color={asTypeColor(d.color)}
@@ -193,11 +196,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
                 active={currentTarget.kind === 'collection' && currentTarget.collectionId === d.id}
                 {...nav({ kind: 'collection', collectionId: d.id })}
               />
-              <MoreMenu size="sm" label={`More for ${d.name}`} items={[
-                { id: 'new-tab', label: 'Open in new tab', icon: <SquareArrowOutUpRight />, onSelect: () => openInNewTab({ kind: 'collection', collectionId: d.id }) },
-                { id: 'delete', label: 'Delete collection', icon: <DsIcon name="Trash" />, danger: true, separated: true, onSelect: () => removeCollection(d.id) },
-              ]} />
-            </div>
+            </SidebarRow>
           ))}
         </div>
 

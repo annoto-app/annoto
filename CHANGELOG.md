@@ -109,6 +109,9 @@ All notable changes to Annoto are documented here. Format follows
   Trash, and **Undo** puts it back as it was, with its views, and with every `/` Collection view of
   it in your notes working again. A collection only saves a filter, so its objects never went
   anywhere; it skips the Trash.
+- **Right-click a sidebar row for its menu.** A right-click on an object or a collection in the
+  sidebar opens the same menu as its **⋯**, where you clicked, instead of the system's menu.
+  From the keyboard, Shift+F10 or the menu key opens it on the row you are on.
 - **Tabs answer the arrow keys.** In a note (Content, Properties, Backlinks), the Calendar views and
   Version history, ← and → move between tabs, and Tab skips past the rest of the row.
 - **Every dialog is built the same way.** Convert type, Version history, the shortcut sheet, the

@@ -32,7 +32,8 @@ or deleted, but you can change their templates. A type that still has objects ca
 type a title if you like, pick its type, then its template when the type has more than one. It all
 works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists your
 objects by type, with how many each type has. Point at one, or reach it with Tab, and its **⋯**
-button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**.
+button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
+right-click on the row opens the same menu, and so do Shift+F10 and the menu key.
 
 An object page has three tabs:
 
