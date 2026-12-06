@@ -23,6 +23,12 @@ describe('homeSummary', () => {
     expect(homeSummary({ events: 2, meetings: 0, nextAt: null, tasks: 0, overdue: 0, people: 0 })).toBe('2 events.');
   });
 
+  it('counts the promises due today, saying how many are late, before the people waiting', () => {
+    expect(homeSummary({ events: 0, tasks: 2, overdue: 0, people: 3, promises: 1 })).toBe('2 tasks, 1 promise due today and 3 people waiting on you.');
+    expect(homeSummary({ events: 0, tasks: 0, overdue: 0, people: 0, promises: 2, latePromises: 1 })).toBe('2 promises due (1 late).');
+    expect(summaryParts({ events: 0, tasks: 0, overdue: 0, people: 0, promises: 1 })).toEqual([{ text: '1 promise due today', opens: 'waiting' }]);
+  });
+
   it("says where each part leads: meetings, events and tasks to today's note, people to the waiting list", () => {
     expect(summaryParts({ events: 0, meetings: 2, nextAt: '09:30', tasks: 3, overdue: 1, people: 2 })).toEqual([
       { text: '2 meetings (next at 09:30)', opens: 'day' },

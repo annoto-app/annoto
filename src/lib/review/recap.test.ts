@@ -32,6 +32,17 @@ describe('the recap', () => {
     expect(recapNotes(input())).toEqual([]);
   });
 
+  it('reads the week’s promises as one note, after the meetings', () => {
+    const notes = recapNotes(input({
+      meetings: [{ title: 'Budget review', when: 'Thu', summary: null }],
+      people: ['Maya Chen'],
+      promises: { open: ['Send the final headcount to Maya Chen, due Sat, Dec 7'], kept: ['Share the slides to Ines'], owed: ['Book the train from Sam Lee'] },
+    }));
+    expect(notes.map((n) => n.title)).toEqual(['Meetings this week', 'Promises', 'People met this week']);
+    expect(notes[1].text).toBe('- Still mine to keep: Send the final headcount to Maya Chen, due Sat, Dec 7\n- Kept: Share the slides to Ines\n- Still owed to me: Book the train from Sam Lee');
+    expect(recapQuestion('Nov 30 – Dec 6, 2026')).toContain('which promises were kept');
+  });
+
   it('stays inside what the model takes: long lists counted, long sections split, eight notes at most', () => {
     const many = Array.from({ length: 30 }, (_, i) => task(`To-do ${i}`));
     const [done] = recapNotes(input({ tasks: { done: many.map((t) => ({ task: t, times: 1 })), overdue: [], open: [] } }));

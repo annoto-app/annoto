@@ -5,7 +5,8 @@ import { docPlainText } from '../editor/doc';
 import { titleLookup, withLiveLabels } from '../editor/wikilink';
 import { sortFeed } from '../feed/sort';
 import { noteTitled, todoBlock } from '../feed/todo';
-import { LOCAL_SOURCE } from '../home/promises';
+import { LOCAL_SOURCE, noteOf } from '../home/promises';
+import { isThread } from '../feed/types';
 import { mutedForClients, withoutMuted } from '../feed/mutes';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoState } from '../editor/doc';
@@ -41,6 +42,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SOURCE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const SEARCH_LIMIT = 20;
 const TASK_FILTERS = ['open', 'doing', 'done', 'not_done'] as const;
+const PROMISE_FILTERS = ['open', 'closed', 'all'] as const;
 
 function text(args: Args, key: string, max: number): string {
   const v = typeof args[key] === 'string' ? (args[key] as string).trim() : '';
@@ -277,6 +279,33 @@ export const TOOLS: ToolDef[] = [
         tasks: deps.workspace.getState().tasks
           .filter((t) => matches(t.state) && (!before || (t.date !== null && t.date < before)))
           .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, time: t.time ?? null, repeat: describeStoredRule(t.repeat), source_title: t.sourceTitle, object_id: t.objectId })),
+      };
+    },
+  },
+  {
+    name: 'list_promises',
+    description: 'Commitments Annoto found in the person\'s own notes and meetings with the model on their computer, each with the note it came from: what the person promised someone (direction "mine") and what someone promised the person ("theirs"). Rows the person marked Not relevant are left out.',
+    scope: 'full',
+    inputSchema: obj({ status: { type: 'string', enum: [...PROMISE_FILTERS], description: 'open (default): still to keep, or still owed; closed: done or made a to-do, remembered 30 days; all.' } }),
+    async run(args, deps) {
+      const status = args.status ?? 'open';
+      if (!PROMISE_FILTERS.includes(status as (typeof PROMISE_FILTERS)[number])) throw new ToolInputError(`status must be one of ${PROMISE_FILTERS.join(', ')}`);
+      const objects = deps.workspace.getState().objects;
+      const rows = withoutMuted(await deps.feedRepo.all(), await deps.feedRepo.mutes())
+        .filter((i) => noteOf(i) !== null && (status === 'all' || (status === 'open') === (i.status === 'open')))
+        .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.occurredAt.localeCompare(b.occurredAt));
+      return {
+        promises: rows.map((i) => {
+          const noteId = noteOf(i)!;
+          return {
+            direction: i.data.kind === 'ask' ? 'mine' : 'theirs', who: i.who, what: i.title, due: i.due,
+            status: i.status === 'open' ? 'open' : i.status === 'converted' ? 'todo' : 'done',
+            snoozed_until: i.snoozedUntil, found_at: i.occurredAt, closed_at: i.closedAt,
+            quote: isThread(i.data) ? i.data.excerpt : null,
+            // The note's title now; the one it had when the promise was found, if it is gone.
+            note: { id: noteId, title: objects.find((o) => o.id === noteId)?.title ?? i.where },
+          };
+        }),
       };
     },
   },

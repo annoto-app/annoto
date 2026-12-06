@@ -157,6 +157,31 @@ describe('MCP tools', () => {
     expect(got.rules).toContain('"muted"');
   });
 
+  it('list_promises reads the promises found in notes, with their note, and leaves out the muted and the AI’s asks', async () => {
+    const { tool, feed, workspace } = await makeMcpDeps();
+    const st = workspace.getState();
+    const meeting = await st.createObject(st.pageTypeId, 'Budget call');
+    await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Jordan Reyes', ask: 'Review the deck' }], null);
+    await feed.getState().proposePromises({ id: meeting, title: 'Budget call', day: '2026-12-03', people: [] }, [
+      { direction: 'mine', who: 'Maya Chen', what: 'Send the final headcount', due: '2026-12-07', quote: 'You send Maya the final headcount' },
+      { direction: 'theirs', who: 'Sam Lee', what: 'Book the train', due: null, quote: null },
+      { direction: 'mine', who: 'Noor Haddad', what: 'Vote in the lunch poll', due: null, quote: null },
+    ]);
+    const poll = feed.getState().items.find((i) => i.title === 'Vote in the lunch poll')!;
+    await feed.getState().mute(poll.id, 'similar');
+    await feed.getState().dismiss(feed.getState().items.find((i) => i.title === 'Book the train')!.id);
+
+    const open = await tool('list_promises', {});
+    expect(open.promises).toEqual([expect.objectContaining({
+      direction: 'mine', who: 'Maya Chen', what: 'Send the final headcount', due: '2026-12-07', status: 'open',
+      quote: 'You send Maya the final headcount', note: { id: meeting, title: 'Budget call' },
+    })]);
+    expect((await tool('list_promises', { status: 'closed' })).promises).toEqual([expect.objectContaining({ direction: 'theirs', who: 'Sam Lee', status: 'done' })]);
+    expect((await tool('list_promises', { status: 'all' })).promises).toHaveLength(2);
+    expect(await tool('list_promises', { status: 'late' })).toMatchObject({ isError: true });
+    expect(await tool('list_promises', {}, 'feed')).toMatchObject({ rpcError: expect.anything() });
+  });
+
   it('home_get_items lists known ClickUp projects for reuse', async () => {
     const { tool } = await makeMcpDeps();
     await tool('home_set_items', { source: 'clickup', items: [

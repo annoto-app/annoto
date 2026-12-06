@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { askData, feed, obj, type } from './fixtures';
-import { fullName, localSnapshot, LOCAL_SOURCE, noteOf, promiseInputs, promiseNote, type FoundPromise, type PromiseNote } from './promises';
+import { fullName, localSnapshot, LOCAL_SOURCE, noteOf, promiseInputs, promiseNote, promisesDue, type FoundPromise, type PromiseNote } from './promises';
 
 const meetingType = type('meeting', 'Meeting', [{ id: 'date', name: 'Date', kind: 'date' }, { id: 'people', name: 'People', kind: 'object' }]);
 const personType = type('person', 'Person');
@@ -101,5 +101,23 @@ describe('noteOf', () => {
   it('the note of a promise row; nothing for an ask from an AI', () => {
     expect(noteOf(local('a', 'm1', 'Sara', 'x'))).toBe('m1');
     expect(noteOf(feed('s', askData({ noteId: 'm1' })))).toBeNull();
+  });
+});
+
+describe('promisesDue', () => {
+  const p = (id: string, extra: Parameters<typeof feed>[2]) => feed(id, askData(), { source: LOCAL_SOURCE, ...extra });
+  it('counts open promises of yours due today or before, not snoozed, and the late ones', () => {
+    const today = '2026-12-05';
+    const now = new Date(`${today}T10:00:00`);
+    const items = [
+      p('a', { due: today }),
+      p('b', { due: '2026-12-03' }),
+      p('c', { due: '2026-12-06' }),
+      p('d', { due: today, status: 'dismissed' }),
+      p('e', { due: today, snoozedUntil: new Date(`${today}T12:00:00`).toISOString() }),
+      feed('f', askData(), { due: today }),
+      feed('g', askData({ kind: 'owed' }), { source: LOCAL_SOURCE, due: today }),
+    ];
+    expect(promisesDue(items, today, now)).toEqual({ due: 2, late: 1 });
   });
 });

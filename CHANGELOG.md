@@ -8,6 +8,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Promises in more places**: the Home's briefing counts the promises due today ("1 promise due
+  today"), the Weekly review's recap reads the Promises section, and AI clients can read your
+  promises with the note each came from through the new `list_promises` tool
+  ([The Home](docs/home.md#the-briefing), [Connect an AI](docs/ai.md#notes-your-ai-writes)).
+
 - **Find promises** in a note's **⋯** menu, next to the ⌘K entry. **Settings › Home › Find
   promises after a meeting** turns off reading meeting summaries by itself; asking on a note still
   works ([The Home](docs/home.md#in-any-note)).

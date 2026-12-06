@@ -8,19 +8,20 @@ The AI you already use can fill the rest.
 
 At the top: the date, the week number and one sentence that sums up the day. For example:
 
-> 2 meetings (next at 14:00), 3 tasks (1 overdue) and 2 people waiting on you.
+> 2 meetings (next at 14:00), 3 tasks (1 overdue), 1 promise due today and 2 people waiting on you.
 
 It counts today's meetings from your [calendars](calendars.md), the tasks due today or overdue
-from your notes (see [Daily notes and tasks](daily-and-tasks.md)), and the people in
-**Waiting on you**. When one project is behind, its name follows in red, with how many of its
+from your notes (see [Daily notes and tasks](daily-and-tasks.md)), your
+[promises](#promises-from-your-meetings) due today ("2 promises due (1 late)" when some are past
+their day), and the people in **Waiting on you**. When one project is behind, its name follows in red, with how many of its
 tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting."
 
 On Fridays, **Review this week** sits beside the week number, and on Mondays **Review last week**:
 both open the [Weekly review](weekly-review.md).
 
 Each part of the sentence is a link to where it is listed. The meetings and the tasks open today's
-Daily note, which lists them with their times and checkboxes. The people waiting move to the
-first row of **Waiting on you**. The project that is behind opens that project.
+Daily note, which lists them with their times and checkboxes. The promises and the people waiting
+move to the first row of **Waiting on you**. The project that is behind opens that project.
 
 ## Waiting on you
 

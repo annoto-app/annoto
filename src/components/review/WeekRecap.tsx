@@ -7,13 +7,16 @@ import { Button } from '../ui/Button';
 import type { RecapState, WeekRecapApi } from './useWeekRecap';
 import type { WeekReview } from './useWeekReview';
 import { recapInput, titleLookup } from './reviewInputs';
+import { useOptionalFeedStore } from '../../stores/FeedContext';
+import { weekPromises } from '../../lib/review/promises';
 
 /**
  * A short paragraph about the week by the writing model on this computer, written when asked. In the desktop app
  * only, where the model runs; until it is downloaded, it says what it needs.
  */
-export function WeekRecap({ range, review, recap }: { range: string; review: WeekReview; recap: WeekRecapApi }): ReactElement | null {
+export function WeekRecap({ start, range, review, recap }: { start: string; range: string; review: WeekReview; recap: WeekRecapApi }): ReactElement | null {
   const canWrite = useWritingModel();
+  const feed = useOptionalFeedStore();
   const model = useListenSelector((s) => s.summaryModel);
   const objects = useWorkspaceSelector((s) => s.objects);
   const { state, write } = recap;
@@ -32,7 +35,12 @@ export function WeekRecap({ range, review, recap }: { range: string; review: Wee
       {state.status === 'failed' && <p className="review-recap__error" role="alert">Not written: {state.message}</p>}
       <div className="review-recap__row">
         <Button variant="secondary" size="sm" leadingIcon={<Sparkles size={14} />} aria-disabled={writing || undefined}
-          onClick={() => { if (!writing) write(recapInput(review, range, title)); }}>
+          onClick={() => {
+            if (writing) return;
+            // The Promises section as it is now, read when asked: the recap names what was kept and what is still owed.
+            const promises = feed ? weekPromises(feed.getState().items, feed.getState().closed, start) : null;
+            write(recapInput(review, range, title, promises));
+          }}>
           {label}
         </Button>
         {note && (

@@ -51,6 +51,11 @@ not, its due date, and a time on that date, such as 09:30. The desktop app remin
 ([Reminders](daily-and-tasks.md#reminders)). A time with no date goes on today. `list_tasks` gives
 each to-do's date and time, so your AI can see what is already set.
 
+It can read the promises Annoto found in your notes and meetings (`list_promises`): what you
+promised someone and what someone promised you, with who, when it is due, the words it was found in
+and the note it came from. By default it lists the open ones; `status` `closed` or `all` adds the
+ones you kept in the last 30 days. Rows you marked [Not relevant](home.md#not-relevant) are left out.
+
 It can read the prep for the day's meetings (`get_meeting_prep`, today or a date): for each one,
 its time, the attendees by name, the earlier meetings and notes with them, the open to-dos that
 name them and what the last meeting decided ([Prep](calendars.md#prep)). Attendee addresses and

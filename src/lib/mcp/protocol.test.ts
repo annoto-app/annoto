@@ -46,7 +46,7 @@ describe('handleMcpMessage', () => {
   it('full scope lists every tool with an input schema', async () => {
     const { rpc } = await makeMcpDeps();
     const tools = (await rpc('tools/list')).result.tools as { name: string; inputSchema: { type: string } }[];
-    expect(tools.map((t) => t.name)).toEqual(['home_get_items', 'home_set_items', 'search', 'get_object', 'list_tasks', 'get_daily', 'add_todo', 'capture_inbox', 'create_object', 'update_object', 'update_task', 'get_meeting_prep', 'get_writing_guide']);
+    expect(tools.map((t) => t.name)).toEqual(['home_get_items', 'home_set_items', 'search', 'get_object', 'list_tasks', 'list_promises', 'get_daily', 'add_todo', 'capture_inbox', 'create_object', 'update_object', 'update_task', 'get_meeting_prep', 'get_writing_guide']);
     expect(tools.every((t) => t.inputSchema.type === 'object')).toBe(true);
   });
 
