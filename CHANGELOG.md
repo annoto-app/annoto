@@ -8,6 +8,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Promises from your Daily note**, if you turn it on in Settings › Home: once a day, when Annoto
+  is idle, the writing model on this computer reads yesterday's Daily note and puts its promises on
+  the Home. Off by default; it does not start while you record or dictate
+  ([The Home](docs/home.md#from-your-daily-note)).
+
 - **Promises in more places**: the Home's briefing counts the promises due today ("1 promise due
   today"), the Weekly review's recap reads the Promises section, and AI clients can read your
   promises with the note each came from through the new `list_promises` tool

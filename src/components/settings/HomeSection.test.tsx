@@ -8,7 +8,7 @@ import { FeedProvider } from '../../stores/FeedContext';
 import { todayIso } from '../../lib/date/day';
 import { HomeSection } from './HomeSection';
 import { homeNudgeAt, homeNudgeOn, setRemindersOn } from '../../lib/reminders/prefs';
-import { promisesAfterMeetings } from '../../lib/home/prefs';
+import { dailyPromisePass, promisesAfterMeetings } from '../../lib/home/prefs';
 
 async function setup() {
   const db = createTestClient();
@@ -76,6 +76,11 @@ describe('Settings › Home', () => {
     fireEvent.click(toggle);
     expect(promisesAfterMeetings.get()).toBe(false);
     expect(screen.getByText(/only when you choose Find promises on a note/)).toBeInTheDocument();
+    // Reading yesterday's Daily note is off until turned on.
+    const daily = screen.getByRole('switch', { name: 'Find promises in yesterday’s Daily note' });
+    expect(daily).not.toBeChecked();
+    fireEvent.click(daily);
+    expect(dailyPromisePass.get()).toBe(true);
     localStorage.clear();
   });
 });
