@@ -22,6 +22,8 @@ export interface TaskItem {
   repeat?: string | null;
   /** Its time of day, 'HH:MM' (lib/tasks/time); absent or null when it has none. */
   time?: string | null;
+  /** Its length in minutes, when it has a time and a length of its own (DEFAULT_DURATION otherwise, lib/tasks/time). */
+  duration?: number | null;
   kind: 'todo' | 'object';
   sourceTitle: string;
   sourceTypeId: string;

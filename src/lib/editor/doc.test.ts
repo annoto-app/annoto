@@ -114,8 +114,8 @@ describe('extractTodos', () => {
       ],
     };
     expect(extractTodos(doc)).toEqual([
-      { taskId: 't1', text: 'done thing', state: 'done', date: null, repeat: null, time: null },
-      { taskId: 't2', text: 'open thing', state: 'open', date: null, repeat: null, time: null },
+      { taskId: 't1', text: 'done thing', state: 'done', date: null, repeat: null, time: null, duration: null },
+      { taskId: 't2', text: 'open thing', state: 'open', date: null, repeat: null, time: null, duration: null },
     ]);
   });
 

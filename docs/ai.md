@@ -47,9 +47,15 @@ again. Before it writes, it reads Annoto's writing guide (`get_writing_guide`): 
 plain sentences, a native block only where it adds a function.
 
 It can add a to-do to today's daily note (`add_todo`) and change any to-do (`update_task`): done or
-not, its due date, and a time on that date, such as 09:30. The desktop app reminds you at that time
-([Reminders](daily-and-tasks.md#reminders)). A time with no date goes on today. `list_tasks` gives
-each to-do's date and time, so your AI can see what is already set.
+not, its due date, a time on that date, such as 09:30, and how long it takes from then, in minutes
+(`duration`). The desktop app reminds you at that time ([Reminders](daily-and-tasks.md#reminders)).
+A time with no date goes on today. `list_tasks` gives each to-do's date, time and duration (30
+minutes when a to-do with a time has none of its own), so your AI can see what is already set.
+
+With a date, a time and a duration a to-do is a block on your day, so your AI can plan it: ask it to
+fit today's open to-dos around your meetings, and it moves each one to a free time with `update_task`.
+A duration needs a time: a to-do without one gets an error until the same call gives it a time.
+Taking the time off (`time: null`) takes the duration with it.
 
 It can read the promises Annoto found in your notes and meetings (`list_promises`): what you
 promised someone and what someone promised you, with who, when it is due, the words it was found in

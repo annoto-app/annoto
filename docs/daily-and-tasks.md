@@ -59,6 +59,11 @@ Add a time after the date: `!tomorrow 9am`, `!fri at 5pm`, `!Dec 3 14:30`. A tim
 `9:30` or `at 9`. The pill and the task lists show the time after the day. Picking another date
 keeps the time; **No time** takes it off.
 
+A to-do with a time can also have a length: the pill then shows when it starts and ends, such as
+*Today 9:00 – 9:45 AM*. Your AI sets it ([Notes your AI writes](ai.md#notes-your-ai-writes)). A
+to-do with a time and no length counts as 30 minutes. Picking another date or time keeps the length;
+**No time** takes it off with the time. A repeating to-do's next one keeps its time and length.
+
 ### Repeating to-dos
 
 In a to-do, the `!` menu also offers **Repeat**: every day, every weekday, every week or every

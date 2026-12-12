@@ -203,12 +203,19 @@ describe('repeat picks', () => {
     editor.destroy();
   });
 
+  it('picking another date or time keeps the to-do\'s length', () => {
+    const editor = todoEditor('fri 2pm', pillAttrs('2026-12-10', '', null, '09:00', 45));
+    insertDueDate(editor, rangeOf(editor, 'fri 2pm'), suggestionItems('fri 2pm', editor.state, TODAY)[0]);
+    expect(extractTodos(editor.getJSON() as ProseMirrorJSON)[0]).toMatchObject({ time: '14:00', duration: 45 });
+    editor.destroy();
+  });
+
   it('picking replaces the to-do\'s date, so it keeps one', () => {
     const editor = todoEditor('every mon', pillAttrs('2026-12-10', 'Dec 10', null));
     // Anchored on the to-do's Dec 10: the first Monday from then.
     insertDueDate(editor, rangeOf(editor, 'every mon'), suggestionItems('every mon', editor.state, TODAY).find((i) => i.repeat)!);
     const todos = extractTodos(editor.getJSON() as ProseMirrorJSON);
-    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: null }]);
+    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: null, duration: null }]);
     const pills = JSON.stringify(editor.getJSON()).match(/"dueDate"/g) ?? [];
     expect(pills).toHaveLength(1);
     editor.destroy();

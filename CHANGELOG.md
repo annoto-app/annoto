@@ -6,6 +6,18 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A length for a timed to-do**: a to-do with a time can say how long it takes, and its pill then
+  shows when it starts and ends (*Today 9:00 – 9:45 AM*). Without one it counts as 30 minutes. Your
+  AI reads and sets it: `list_tasks` reports each to-do's `duration`, and `add_todo` and
+  `update_task` take one, so an AI client can plan your day around your meetings
+  ([Notes your AI writes](docs/ai.md#notes-your-ai-writes)). A repeating to-do's next one keeps its
+  length, Markdown export writes it as `⏰ 09:30-10:15` and import reads it back
+  ([Daily notes and tasks](docs/daily-and-tasks.md#to-dos)). Devices on 0.3.0 and 0.4.0 show the
+  to-do's date and time as before and keep the length when they edit the note; changing the to-do's
+  date or time there sets it back to 30 minutes.
+
 ## [0.4.0] — 2026-12-06
 
 **What's new at a glance.** The Home follows your promises: it finds what you promised in your

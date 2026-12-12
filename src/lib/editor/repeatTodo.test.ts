@@ -157,10 +157,10 @@ describe('a to-do\'s time on its date pill', () => {
 
   it('writes the time and a copy in the label, as RRULE parts after the rule', () => {
     expect(pillAttrs('2026-12-07', 'Dec 7', MONDAYS, '09:30')).toEqual({
-      date: '2026-12-07', label: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: '09:30',
+      date: '2026-12-07', label: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=30', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: '09:30', duration: null,
     });
     expect(pillAttrs('2026-12-07', 'Dec 7', null, '18:05').label).toBe('BYHOUR=18;BYMINUTE=5');
-    expect(pillAttrs('2026-12-07', 'Dec 7', null, null)).toEqual({ date: '2026-12-07', label: 'Dec 7', repeat: null, time: null });
+    expect(pillAttrs('2026-12-07', 'Dec 7', null, null)).toEqual({ date: '2026-12-07', label: 'Dec 7', repeat: null, time: null, duration: null });
   });
 
   it('reads the time and rule an older version kept only in the label', () => {

@@ -41,8 +41,8 @@ function richDoc(adaId: string, imageId: string): ProseMirrorJSON {
       { type: 'taskList', content: [
         todo('open', t('Draft '), { type: 'dueDate', attrs: { date: '2026-12-10', label: '' } }),
         todo('doing', t('Review')),
-        todo('open', t('Water '), { type: 'dueDate', attrs: { date: '2026-12-10', label: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', repeat: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', time: null } }),
-        todo('open', t('Call '), { type: 'dueDate', attrs: { date: '2026-12-10', label: 'BYHOUR=9;BYMINUTE=30', repeat: null, time: '09:30' } }),
+        todo('open', t('Water '), { type: 'dueDate', attrs: { date: '2026-12-10', label: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', repeat: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', time: null, duration: null } }),
+        todo('open', t('Call '), { type: 'dueDate', attrs: { date: '2026-12-10', label: 'BYHOUR=9;BYMINUTE=30', repeat: null, time: '09:30', duration: null } }),
         todo('done', t('Pick')),
       ] },
       { type: 'blockquote', content: [p(t('Quoted'))] },

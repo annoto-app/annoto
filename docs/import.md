@@ -63,7 +63,7 @@ day's text as a list (`- mood: 7`), so nothing is lost. `aliases` find links and
 has no aliases; `cssclasses` only styles a note in Obsidian.
 
 The text keeps headings, bullet, numbered and task lists (`- [ ]`, `- [/]` doing, `- [x]` done, a
-`📅 2026-12-04` due date, a `⏰ 09:30` time before it, a `🔁 every Monday` repeat), quotes, code blocks, dividers, tables,
+`📅 2026-12-04` due date, a `⏰ 09:30` time or a `⏰ 09:30-10:15` time and end before it, a `🔁 every Monday` repeat), quotes, code blocks, dividers, tables,
 `<details>` (a toggle, its `<summary>` the first line), bold, italic, strikethrough, `code`,
 `==highlight==`, underline and links. A line break stays a line break, as in Obsidian.
 

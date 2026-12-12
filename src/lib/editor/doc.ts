@@ -3,7 +3,8 @@ import { emptyDoc } from './content';
 import { newId } from '../db/ids';
 import type { TaskState } from '../tasks/types';
 import { asTaskState } from '../tasks/types';
-import { applyRepeat, pillRule, pillTime, todoPill } from './repeatTodo';
+import { applyRepeat, pillDuration, pillRule, pillTime, todoPill, withDue, type TodoDue } from './repeatTodo';
+import { formatDueLabel } from '../tasks/format';
 import { formatRule } from '../tasks/repeat';
 
 type PMNode = ProseMirrorJSON;
@@ -59,6 +60,8 @@ export interface DocTodo {
   repeat: string | null;
   /** Its time of day, 'HH:MM' (lib/tasks/time); null when its date has none. */
   time: string | null;
+  /** Its length in minutes when it has a time and a length of its own; null otherwise (lib/tasks/time DEFAULT_DURATION). */
+  duration: number | null;
 }
 
 /** Walk the doc for taskItem nodes (recurses into nested taskLists). */
@@ -79,6 +82,7 @@ export function extractTodos(doc: PMNode): DocTodo[] {
         date: typeof d === 'string' && d.length > 0 ? d : null,
         repeat: rule ? formatRule(rule) : null,
         time: typeof d === 'string' && d.length > 0 ? pillTime(pill?.attrs) : null,
+        duration: typeof d === 'string' && d.length > 0 ? pillDuration(pill?.attrs) : null,
       });
     }
   });
@@ -295,6 +299,16 @@ export function setTodoState(doc: PMNode, taskId: string, state: TaskState, toda
   };
   const next = map(doc);
   return prev === null ? next : applyRepeat(next, taskId, prev, state, today);
+}
+
+/** A new doc with to-do `taskId` due as `due` says (see withDue); unchanged if not found. */
+export function setTodoDue(doc: PMNode, taskId: string, due: TodoDue, today: string): PMNode {
+  const label = due.date ? formatDueLabel(due.date, today) : '';
+  const map = (node: PMNode): PMNode => {
+    if (node.type === 'taskItem' && node.attrs?.id === taskId) return withDue(node, due, label);
+    return node.content ? { ...node, content: node.content.map(map) } : node;
+  };
+  return map(doc);
 }
 
 /**
