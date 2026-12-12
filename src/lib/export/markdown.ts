@@ -1,7 +1,8 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 import { asTaskState, type TaskState } from '../tasks/types';
 import { describeRule } from '../tasks/repeat';
-import { pillRule, pillTime } from '../editor/repeatTodo';
+import { pillDuration, pillRule, pillTime } from '../editor/repeatTodo';
+import { minutesOf, timeAt } from '../tasks/time';
 
 type Node = ProseMirrorJSON;
 type Mark = NonNullable<Node['marks']>[number];
@@ -276,13 +277,16 @@ function repeatSuffix(attrs: Record<string, unknown>): string {
   return ` 🔁 ${words.charAt(0).toLowerCase()}${words.slice(1)}`;
 }
 
-/** '⏰ 09:00 ' for a timed pill, before the date so the Tasks plugin still reads the date and rule at the end. */
+/** '⏰ 09:00 ' for a timed pill ('⏰ 09:00-09:45 ' with a length), before the date so the Tasks plugin still reads
+ *  the date and rule at the end. */
 function timePrefix(attrs: Record<string, unknown>): string {
   const time = pillTime(attrs);
-  return time ? `⏰ ${time} ` : '';
+  if (!time) return '';
+  const duration = pillDuration(attrs);
+  return duration ? `⏰ ${time}-${timeAt(minutesOf(time) + duration)} ` : `⏰ ${time} `;
 }
 
-/** A date pill as Markdown: `⏰ 09:30 📅 2026-12-10 🔁 every week`, which parseMarkdown reads back. */
+/** A date pill as Markdown: `⏰ 09:30-10:00 📅 2026-12-10 🔁 every week`, which parseMarkdown reads back. */
 export function dueDateText(attrs: Record<string, unknown>): string | null {
   return typeof attrs.date === 'string' && attrs.date ? `${timePrefix(attrs)}📅 ${attrs.date}${repeatSuffix(attrs)}` : null;
 }

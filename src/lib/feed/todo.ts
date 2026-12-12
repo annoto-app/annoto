@@ -17,7 +17,7 @@ export interface NoteLink { id: string; title: string }
  * Without a date the todo inherits its daily note's day (spec §3.5).
  */
 export function todoBlock(
-  input: { text: string; url: string | null; date: string | null; time?: string | null },
+  input: { text: string; url: string | null; date: string | null; time?: string | null; duration?: number | null },
   todayStr: string,
   id: string = newId(),
 ): ProseMirrorJSON {
@@ -25,7 +25,7 @@ export function todoBlock(
     ? { type: 'text', text: input.text, marks: [{ type: 'link', attrs: { href: input.url } }] }
     : { type: 'text', text: input.text };
   const label = input.date ? formatDueLabel(input.date, todayStr) : '';
-  const attrs = input.date && input.time ? pillAttrs(input.date, label, null, input.time) : { date: input.date, label };
+  const attrs = input.date && input.time ? pillAttrs(input.date, label, null, input.time, input.duration ?? null) : { date: input.date, label };
   const inline: ProseMirrorJSON[] = input.date ? [text, { type: 'text', text: ' ' }, { type: 'dueDate', attrs }] : [text];
   return {
     type: 'taskList',

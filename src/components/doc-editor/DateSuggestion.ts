@@ -5,7 +5,7 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { ReactRenderer } from '@tiptap/react';
 import { parseNaturalDate, type ParsedDate } from '../../lib/tasks/dates';
 import { describeRule, firstOccurrence, formatRule, parseRepeatText, parseRule } from '../../lib/tasks/repeat';
-import { pillAttrs, pillRule, pillTime, withTimeAttrs, withoutRuleAttrs } from '../../lib/editor/repeatTodo';
+import { pillAttrs, pillDuration, pillRule, pillTime, withTimeAttrs, withoutRuleAttrs } from '../../lib/editor/repeatTodo';
 import { splitTime } from '../../lib/tasks/time';
 import { formatDueLabel } from '../../lib/tasks/format';
 import { pillPos } from '../../lib/editor/TodoRepeat';
@@ -142,11 +142,12 @@ export function suggestionItems(query: string, state: EditorState, today: string
   return rule ? [...repeats, ...dates, ...noTime] : [...dates, ...noTime, ...repeats];
 }
 
-/** The attributes a pick gives the pill that had `old`: a new date and rule keep its time unless the pick has one. */
+/** The attributes a pick gives the pill that had `old`: a new date and rule keep its time unless the pick has one,
+ *  and its length either way. */
 export function pickedPillAttrs(item: DateItem, old: Record<string, unknown> | undefined): Record<string, unknown> {
   if (item.stop) return withoutRuleAttrs(old);
   if (item.noTime) return withTimeAttrs(old, null);
-  return pillAttrs(item.date, item.label, parseRule(item.repeat), item.time ?? pillTime(old));
+  return { ...old, ...pillAttrs(item.date, item.label, parseRule(item.repeat), item.time ?? pillTime(old), pillDuration(old)) };
 }
 
 // ── Insertion helper ──────────────────────────────────────────────────────────

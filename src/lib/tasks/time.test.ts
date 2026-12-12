@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dueMoment, formatTime, isTime, parseTimeText, splitTime } from './time';
+import { dueMoment, durationBetween, formatTime, formatTimeRange, isDuration, isTime, minutesOf, parseTimeText, splitTime, timeAt } from './time';
 
 describe('parseTimeText', () => {
   it.each([
@@ -42,5 +42,31 @@ describe('time values', () => {
 
   it('formatTime shows hours and minutes as this computer does', () => {
     expect(formatTime('21:05')).toMatch(/(9|21).05/);
+  });
+});
+
+describe('durations', () => {
+  it('takes whole minutes from one to a day', () => {
+    expect([1, 30, 1440].every(isDuration)).toBe(true);
+    expect([0, -15, 1441, 22.5, '30', null, undefined, Number.NaN].some(isDuration)).toBe(false);
+  });
+
+  it('turns times into minutes and back, wrapping past midnight', () => {
+    expect(minutesOf('09:45')).toBe(585);
+    expect(timeAt(585)).toBe('09:45');
+    expect(timeAt(1500)).toBe('01:00');
+    expect(timeAt(-15)).toBe('23:45');
+  });
+
+  it('counts an end at or before the start as the next day', () => {
+    expect(durationBetween('09:00', '09:45')).toBe(45);
+    expect(durationBetween('23:00', '01:00')).toBe(120);
+    expect(durationBetween('09:00', '09:00')).toBe(1440);
+  });
+
+  it('shows a range on this computer\'s clock', () => {
+    const range = formatTimeRange('09:00', 45);
+    expect(range).toContain(formatTime('09:00').replace(/\s?[AP]M$/i, ''));
+    expect(range).toMatch(/45/);
   });
 });

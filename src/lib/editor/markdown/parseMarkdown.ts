@@ -1,7 +1,7 @@
 import type { ProseMirrorJSON } from '../../../types/domain';
 import { parseRepeatText } from '../../tasks/repeat';
 import { pillAttrs } from '../repeatTodo';
-import { isTime } from '../../tasks/time';
+import { durationBetween, isTime } from '../../tasks/time';
 
 /*
  * Markdown text → editor nodes, for pasting (markdownPaste.ts) and for importing notes (lib/import). Covers what chat
@@ -58,8 +58,9 @@ const REPEAT_WORDS = String.raw`[^\n📅⏳🛫✅⏫🔼🔽🔺]*?[^\s📅⏳�
 const DEST = String.raw`(<[^>\n]*>|[^)\s]+)(?:\s+"[^"\n]*")?`;
 /** Text between two delimiters: no space just inside them (`** a **` is not bold), escapes kept for the inner pass. */
 const EDGED = String.raw`(?:\\.|[^\s\\])(?:(?:\\.|[^\\])*?(?:\\.|[^\s\\]))?`;
-/** Annoto's export writes a to-do's time right before its date: `⏰ 09:30 📅 2026-12-10`. */
-const TIME_BEFORE_DATE = /⏰[ \t]?(\d{2}:\d{2})[ \t]+$/u;
+/** Annoto's export writes a to-do's time, and when it has one its end, right before its date: `⏰ 09:30 📅 2026-12-10`,
+ *  `⏰ 09:30-10:15 📅 2026-12-10`. */
+const TIME_BEFORE_DATE = /⏰[ \t]?(\d{2}:\d{2})(?:-(\d{2}:\d{2}))?[ \t]+$/u;
 
 const INLINE = new RegExp([
   String.raw`\\(\n|[!-\/:-@\[-\x60{-~])`, // 1 a backslash escape or a hard break
@@ -116,7 +117,8 @@ export function parseInline(value: string, ctx: MarkdownReadContext = {}): Node[
     const whole = m[0];
     const before = value.slice(last, m.index);
     const timed = m[18] !== undefined || m[23] !== undefined ? TIME_BEFORE_DATE.exec(before) : null;
-    const time = timed && isTime(timed[1]) ? timed[1] : null;
+    const time = timed && isTime(timed[1]) && (timed[2] === undefined || isTime(timed[2])) ? timed[1] : null;
+    const duration = time && timed?.[2] ? durationBetween(time, timed[2]) : null;
     plain(time && timed ? before.slice(0, timed.index) : before);
     last = m.index + whole.length;
     if (m[1] !== undefined) {
@@ -156,7 +158,7 @@ export function parseInline(value: string, ctx: MarkdownReadContext = {}): Node[
       const words = m[19] ?? m[22];
       // Read from the date: `every week` repeats on its weekday.
       const rule = words ? parseRepeatText(words, date) : null;
-      out.push({ type: 'dueDate', attrs: rule || time ? pillAttrs(date, '', rule, time) : { date, label: '' } });
+      out.push({ type: 'dueDate', attrs: rule || time ? pillAttrs(date, '', rule, time, duration) : { date, label: '' } });
       if (words && !rule) plain(` 🔁 ${words}`);
     } else if (m[20] !== undefined) {
       ctx.tag?.(m[20]);

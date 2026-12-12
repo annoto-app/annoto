@@ -9,11 +9,9 @@ import { LOCAL_SOURCE, noteOf } from '../home/promises';
 import { isThread } from '../feed/types';
 import { mutedForClients, withoutMuted } from '../feed/mutes';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
-import { setTodoState } from '../editor/doc';
-import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
+import { setTodoDue, setTodoState } from '../editor/doc';
 import { describeRule, parseRule } from '../tasks/repeat';
-import { formatDueLabel } from '../tasks/format';
-import { isTime, TIME_RE } from '../tasks/time';
+import { DEFAULT_DURATION, isDuration, isTime, MAX_DURATION, TIME_RE } from '../tasks/time';
 import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
 import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toggleBlocks, toNodes } from './blocks';
@@ -67,6 +65,14 @@ function optTime(args: Args, key: string): string | null {
   const v = args[key];
   if (v === undefined || v === null || v === '') return null;
   if (!isTime(v)) throw new ToolInputError(`${key} must be HH:MM, 24-hour (e.g. 09:30)`);
+  return v;
+}
+
+/** A length in whole minutes (1 to a day), or null when absent. */
+function optDuration(args: Args, key: string): number | null {
+  const v = args[key];
+  if (v === undefined || v === null) return null;
+  if (!isDuration(v)) throw new ToolInputError(`${key} must be whole minutes, 1 to ${MAX_DURATION}`);
   return v;
 }
 
@@ -135,26 +141,13 @@ function describeStoredRule(raw: string | null | undefined): string | null {
   return rule ? describeRule(rule) : null;
 }
 
-/** The todo's due pill set to `date` and `time` (undefined keeps its time; it keeps its rule), or removed when `date`
- *  is null. Other todos untouched. */
-function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, time: string | null | undefined, today: string): ProseMirrorJSON {
-  const map = (n: ProseMirrorJSON): ProseMirrorJSON => {
-    if (n.type === 'taskItem' && n.attrs?.id === taskId) {
-      const [first, ...rest] = n.content ?? [];
-      const kept = (first?.content ?? []).filter((c) => c.type !== 'dueDate');
-      const old = todoPill(n)?.attrs;
-      const keptTime = time === undefined ? pillTime(old) : time;
-      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), pillRule(old), keptTime) }] : [];
-      return { ...n, content: [{ ...(first ?? { type: 'paragraph' }), content: [...kept, ...pill] }, ...rest] };
-    }
-    return n.content ? { ...n, content: n.content.map(map) } : n;
-  };
-  return map(doc);
-}
-
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const str = (description: string) => ({ type: 'string', description });
 const day = (description: string) => ({ type: 'string', pattern: DAY_RE.source, description });
+const minutes = (description: string, nullable = false) =>
+  ({ type: nullable ? ['integer', 'null'] : 'integer', minimum: 1, maximum: MAX_DURATION, description });
+/** A timed todo's length as list_tasks and update_task report it: its own, else the default; null without a time. */
+const lengthOf = (time: string | null | undefined, duration: number | null | undefined) => (time ? duration ?? DEFAULT_DURATION : null);
 const has = (args: Args, key: string): boolean => Object.prototype.hasOwnProperty.call(args, key);
 
 export const TOOLS: ToolDef[] = [
@@ -266,7 +259,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_tasks',
-    description: 'Tasks (todos and task objects), optionally filtered by state and by a due date before a day.',
+    description: `Tasks (todos and task objects), optionally filtered by state and by a due date before a day. A todo planned at a time has \`time\` (when it starts, HH:MM) and \`duration\` (minutes; ${DEFAULT_DURATION} when it has no length of its own): the block it takes on the person's calendar.`,
     scope: 'full',
     inputSchema: obj({ state: { type: 'string', enum: [...TASK_FILTERS] }, due_before: day('Only tasks due strictly before this day.') }),
     async run(args, deps) {
@@ -278,7 +271,7 @@ export const TOOLS: ToolDef[] = [
       return {
         tasks: deps.workspace.getState().tasks
           .filter((t) => matches(t.state) && (!before || (t.date !== null && t.date < before)))
-          .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, time: t.time ?? null, repeat: describeStoredRule(t.repeat), source_title: t.sourceTitle, object_id: t.objectId })),
+          .map((t) => ({ id: t.taskId, text: t.text, state: t.state, date: t.date, time: t.time ?? null, duration: lengthOf(t.time, t.duration), repeat: describeStoredRule(t.repeat), source_title: t.sourceTitle, object_id: t.objectId })),
       };
     },
   },
@@ -323,22 +316,25 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'add_todo',
-    description: 'Append a todo to today\'s daily note, optionally due on a day, at a time (the desktop app reminds then), and linking to a URL.',
+    description: 'Append a todo to today\'s daily note, optionally due on a day, at a time (the desktop app reminds then) for a length of time (its block on the calendar), and linking to a URL.',
     scope: 'full',
     inputSchema: obj({
       text: str('The todo.'),
       date: day('Due day.'),
       time: { type: 'string', pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock: the desktop app reminds then. Without date, today.' },
+      duration: minutes(`How long it takes from its time, in minutes: its block on the calendar (${DEFAULT_DURATION} without it). Needs time.`),
       url: str('https link.'),
     }, ['text']),
     async run(args, deps) {
       const value = text(args, 'text', 500);
       const time = optTime(args, 'time');
+      const duration = optDuration(args, 'duration');
+      if (duration !== null && !time) throw new ToolInputError('A duration goes with a time: give time too');
       const date = optDay(args, 'date') ?? (time ? deps.today() : null); // a time needs a day: the daily note's
       const url = optHttps(args, 'url');
       const id = newId();
       const st = deps.workspace.getState();
-      await st.captureBlock('today', value, todoBlock({ text: value, url, date, time }, deps.today(), id));
+      await st.captureBlock('today', value, todoBlock({ text: value, url, date, time, duration }, deps.today(), id));
       await st.loadTasks();
       return { id };
     },
@@ -414,13 +410,14 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'update_task',
-    description: 'Change a todo (from list_tasks): its state, its due day (null removes the day and its time) and/or its time (null removes the time).',
+    description: 'Change a todo (from list_tasks): its state, its due day (null removes the day and its time), its time (null removes the time and its duration) and/or its duration. With a due day, a time and a duration, the todo is a block on the person\'s calendar: this is how to plan their day.',
     scope: 'full',
     inputSchema: obj({
       id: str('Task id from list_tasks.'),
       state: { type: 'string', enum: [...TASK_STATES] },
       due: { type: ['string', 'null'], pattern: DAY_RE.source, description: 'Due day YYYY-MM-DD, or null to remove it.' },
       time: { type: ['string', 'null'], pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock (the desktop app reminds then), or null to remove it. Goes on the due day: a todo without one needs due too.' },
+      duration: minutes(`How long it takes from its time, in minutes, or null for the default (${DEFAULT_DURATION}). Needs a time: the todo's, or time in the same call.`, true),
     }, ['id']),
     async run(args, deps) {
       const st = deps.workspace.getState();
@@ -433,15 +430,20 @@ export const TOOLS: ToolDef[] = [
       if (state !== null && !TASK_STATES.includes(state as (typeof TASK_STATES)[number])) throw new ToolInputError(`state must be one of ${TASK_STATES.join(', ')}`);
       const hasDue = has(args, 'due');
       const hasTime = has(args, 'time');
+      const hasDuration = has(args, 'duration');
       const due = hasDue ? optDay(args, 'due') : task.date;
       const time = hasTime ? optTime(args, 'time') : undefined;
-      if (state === null && !hasDue && !hasTime) throw new ToolInputError('Give state, due and/or time');
+      const duration = hasDuration ? optDuration(args, 'duration') : undefined;
+      if (state === null && !hasDue && !hasTime && !hasDuration) throw new ToolInputError('Give state, due, time and/or duration');
       if (time && !due) throw new ToolInputError('A time goes on the due day, and this todo has none: give due too');
+      const timeAfter = due ? (time === undefined ? task.time ?? null : time) : null;
+      if (duration && !timeAfter) throw new ToolInputError('A duration goes with a time, and this todo has none: give time too');
       let doc = await st.getDoc(task.objectId);
       if (state !== null) doc = setTodoState(doc, id, state as (typeof TASK_STATES)[number], deps.today());
-      if (hasDue || hasTime) doc = setTodoDue(doc, id, due, time, deps.today());
+      if (hasDue || hasTime || hasDuration) doc = setTodoDue(doc, id, { date: due, time, duration }, deps.today());
       await must(deps, st.replaceDoc(task.objectId, doc));
-      return { id, state: state ?? task.state, due, time: due ? (time === undefined ? task.time ?? null : time) : null };
+      const durationAfter = duration === undefined ? (hasTime && !time ? null : task.duration) : duration;
+      return { id, state: state ?? task.state, due, time: timeAfter, duration: lengthOf(timeAfter, durationAfter) };
     },
   },
   {

@@ -3,12 +3,14 @@
  * Kept separate so both TasksView and DailyTasks can import without creating
  * a circular dependency through the component tree.
  */
-import { formatTime, isTime } from './time';
+import { formatTime, formatTimeRange, isDuration, isTime } from './time';
 
-/** Format a yyyy-mm-dd date as "Today", or "Mon DD" (e.g. "Jun 13"); with a time, "Today 9:00 AM". */
-export function formatDueLabel(iso: string, todayStr: string, time?: string | null): string {
+/** Format a yyyy-mm-dd date as "Today", or "Mon DD" (e.g. "Jun 13"); with a time, "Today 9:00 AM"; with a time and
+ *  a length, "Today 9:00 – 9:45 AM". */
+export function formatDueLabel(iso: string, todayStr: string, time?: string | null, duration?: number | null): string {
   const day = iso === todayStr ? 'Today' : dayLabel(iso);
-  return isTime(time) ? `${day} ${formatTime(time)}` : day;
+  if (!isTime(time)) return day;
+  return `${day} ${isDuration(duration) ? formatTimeRange(time, duration) : formatTime(time)}`;
 }
 
 function dayLabel(iso: string): string {

@@ -54,3 +54,39 @@ export function dueMoment(date: string, time: string): Date {
   const [h, mi] = time.split(':').map(Number);
   return new Date(y, mo - 1, d, h, mi);
 }
+
+// A to-do's length: whole minutes from its time, the block it takes on the calendar. Only a to-do with a time has one.
+
+/** The length of a timed to-do that has none of its own, in minutes. */
+export const DEFAULT_DURATION = 30;
+/** The longest a to-do can last: a whole day. */
+export const MAX_DURATION = 24 * 60;
+
+/** A length in whole minutes, 1 to a day. */
+export const isDuration = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_DURATION;
+
+/** Minutes since midnight of 'HH:MM'. */
+export function minutesOf(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** 'HH:MM' for `minutes` since midnight, on a 24-hour clock (1500 → '01:00'). */
+export function timeAt(minutes: number): string {
+  const m = ((Math.round(minutes) % MAX_DURATION) + MAX_DURATION) % MAX_DURATION;
+  return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+}
+
+/** The minutes from `start` to `end` ('HH:MM'); an end at or before the start is the next day's. */
+export function durationBetween(start: string, end: string): number {
+  const d = minutesOf(end) - minutesOf(start);
+  return d > 0 ? d : d + MAX_DURATION;
+}
+
+/** '9:00 – 9:45 AM' or '09:00–09:45', as this computer shows times. */
+export function formatTimeRange(time: string, duration: number): string {
+  const start = minutesOf(time);
+  const at = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).formatRange(at(start), at(start + duration));
+}

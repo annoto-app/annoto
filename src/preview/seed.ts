@@ -8,6 +8,7 @@ import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
 import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
 import { pillAttrs } from '../lib/editor/repeatTodo';
+import { extractTodos, setTodoDue } from '../lib/editor/doc';
 import type { FeedRepo } from '../lib/db/FeedRepo';
 import { LOCAL_SOURCE, promiseInputs } from '../lib/home/promises';
 
@@ -115,6 +116,7 @@ export async function seedPreview(): Promise<void> {
     { type: 'tracker', name: 'Pages migrated', value: 7, goal: 12 },
     { type: 'link', url: 'https://example.com/brand-guidelines', title: 'Brand guidelines', desc: 'Colours, type and logo usage' },
   ]);
+  await plan(st, web, 'Review the new navigation', day(0), '11:00', 60);
   await write(kitchen, [
     { type: 'paragraph', text: 'Budget is fixed; timeline is not. Start after the holidays.' },
     { type: 'checklist', name: 'Before demolition', items: ['Measure the window', { text: 'Call the plumber', due: day(-1) }, { text: 'Pick tiles for the backsplash', due: day(4) }] },
@@ -218,6 +220,13 @@ export async function seedPreview(): Promise<void> {
 }
 
 type Store = ReturnType<typeof createWorkspaceStore>;
+
+/** The to-do of note `id` that starts with `text`, planned on `date` at `time` for `duration` minutes. */
+async function plan(st: () => ReturnType<Store['getState']>, id: string, text: string, date: string, time: string, duration: number): Promise<void> {
+  const doc = await st().getDoc(id);
+  const todo = extractTodos(doc).find((t) => t.text.startsWith(text));
+  if (todo) await st().saveDoc(id, setTodoDue(doc, todo.taskId, { date, time, duration }, todayIso()));
+}
 type Ctx = Parameters<typeof toNodes>[1];
 
 /** The last to-do of `nodes`, repeating every day from its date. */

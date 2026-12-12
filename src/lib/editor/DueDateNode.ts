@@ -3,8 +3,9 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { dueTone, formatDueLabel } from '../tasks/format';
 import { describeRule } from '../tasks/repeat';
 import { isoDayOf } from '../date/day';
+import { isDuration } from '../tasks/time';
 import { dsIconElement } from '../icons/dsIconDom';
-import { pillRule, pillTime } from './repeatTodo';
+import { pillDuration, pillRule, pillTime } from './repeatTodo';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const REPEAT_ICON_PX = 11;
@@ -22,7 +23,7 @@ function paint(dom: HTMLElement, node: PMNode): void {
     return;
   }
   const today = isoDayOf(new Date());
-  const text = formatDueLabel(date, today, pillTime(node.attrs));
+  const text = formatDueLabel(date, today, pillTime(node.attrs), pillDuration(node.attrs));
   dom.className = `due-pill due-pill--${dueTone(date, today)}${rule ? ' due-pill--repeat' : ''}`;
   if (rule) {
     const words = describeRule(rule);
@@ -62,6 +63,15 @@ export const DueDate = Node.create({
         default: null,
         parseHTML: (el) => el.getAttribute('data-time'),
         renderHTML: (a) => (a.time ? { 'data-time': a.time as string } : {}),
+      },
+      // How long it lasts from its time, in minutes (lib/tasks/time), or null. `label` holds a copy for older versions.
+      duration: {
+        default: null,
+        parseHTML: (el) => {
+          const minutes = Number(el.getAttribute('data-duration'));
+          return isDuration(minutes) ? minutes : null;
+        },
+        renderHTML: (a) => (a.duration ? { 'data-duration': String(a.duration) } : {}),
       },
     };
   },

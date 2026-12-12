@@ -72,6 +72,27 @@ describe('DueDate pill', () => {
     editor.destroy();
   });
 
+  it('says its time range when it has a length, also from the label copy, and pastes it back', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 10, 9));
+    const editor = new Editor({
+      extensions: [StarterKit, DueDate],
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [
+        { type: 'dueDate', attrs: { date: '2026-06-10', label: 'BYHOUR=9;BYMINUTE=0;DURATION=PT45M', time: '09:00', duration: 45 } },
+        { type: 'dueDate', attrs: { date: '2026-06-12', label: 'BYHOUR=14;BYMINUTE=0;DURATION=PT90M' } },
+      ] }] },
+    });
+    const [today, later] = editor.view.dom.querySelectorAll<HTMLElement>('[data-due-date]');
+    expect(today.textContent).toMatch(/^Today 0?9.00\s?(AM)?\s?–\s?0?9.45/);
+    expect(later.textContent).toMatch(/^Jun 12 (2|14).00\s?(PM)?\s?–\s?(3|15).30/);
+    const html = editor.getHTML();
+    expect(html).toContain('data-duration="45"');
+    const pasted = new Editor({ extensions: [StarterKit, DueDate], content: html });
+    expect(JSON.stringify(pasted.getJSON())).toContain('"duration":45');
+    pasted.destroy();
+    editor.destroy();
+  });
+
   it('a plain pill has no glyph', () => {
     expect(pillFor('2026-06-12', 'Friday').querySelector('svg')).toBeNull();
   });

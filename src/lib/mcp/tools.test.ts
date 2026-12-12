@@ -76,6 +76,27 @@ describe('MCP tools', () => {
     expect(tasks.find((t: { id: string }) => t.id === today.id)).toMatchObject({ date: todayIso(), time: '15:00' });
   });
 
+  it('add_todo plans a block: a time and a duration, which list_tasks reports (30 minutes without one)', async () => {
+    const { tool } = await makeMcpDeps();
+    const tomorrow = addDays(todayIso(), 1);
+    const block = await tool('add_todo', { text: 'Write the review', date: tomorrow, time: '10:00', duration: 90 });
+    const plain = await tool('add_todo', { text: 'Call the bank', date: tomorrow, time: '09:30' });
+    const undated = await tool('add_todo', { text: 'Someday' });
+    const { tasks } = await tool('list_tasks', {});
+    const find = (id: string) => tasks.find((t: { id: string }) => t.id === id);
+    expect(find(block.id)).toMatchObject({ date: tomorrow, time: '10:00', duration: 90 });
+    expect(find(plain.id)).toMatchObject({ time: '09:30', duration: 30 });
+    expect(find(undated.id)).toMatchObject({ time: null, duration: null });
+  });
+
+  it('add_todo refuses a duration without a time, or one that is not whole minutes of a day', async () => {
+    const { tool } = await makeMcpDeps();
+    expect(await tool('add_todo', { text: 'x', duration: 30 })).toMatchObject({ isError: true, text: expect.stringContaining('time') });
+    for (const duration of [0, 1441, 22.5, '30']) {
+      expect(await tool('add_todo', { text: 'x', time: '09:00', duration })).toMatchObject({ isError: true, text: expect.stringContaining('minutes') });
+    }
+  });
+
   it('add_todo refuses a time that is not HH:MM, 24-hour', async () => {
     const { tool } = await makeMcpDeps();
     for (const time of ['9am', '9:30', '24:00', '12:60']) {
@@ -319,6 +340,28 @@ describe('MCP tools', () => {
       expect(await tool('update_task', { id: 'bins', due: '2030-01-14', time: '08:00' })).toMatchObject({ due: '2030-01-14', time: '08:00' });
       expect(await tool('update_task', { id: 'bins', time: null })).toMatchObject({ due: '2030-01-14', time: null });
       expect(await listed()).toMatchObject({ date: '2030-01-14', time: null, repeat: 'Every Monday' });
+    });
+
+    it('update_task plans a todo as a block, resizes it, moves it and clears its duration, keeping the rest', async () => {
+      const { tool } = await makeMcpDeps();
+      const { task_ids: [id] } = await tool('create_object', { type_name: 'Page', title: 'T', blocks: [{ type: 'tasks', items: ['Write the review'] }] });
+      const listed = async () => (await tool('list_tasks', {})).tasks.find((t: { id: string }) => t.id === id);
+      expect(await tool('update_task', { id, due: '2030-01-07', time: '09:00', duration: 60 })).toMatchObject({ due: '2030-01-07', time: '09:00', duration: 60 });
+      expect(await listed()).toMatchObject({ date: '2030-01-07', time: '09:00', duration: 60 });
+      expect(await tool('update_task', { id, duration: 45 })).toMatchObject({ time: '09:00', duration: 45 });
+      expect(await tool('update_task', { id, due: '2030-01-08', time: '14:00' })).toMatchObject({ due: '2030-01-08', time: '14:00', duration: 45 });
+      expect(await tool('update_task', { id, duration: null })).toMatchObject({ time: '14:00', duration: 30 });
+      expect(await tool('update_task', { id, duration: 120 })).toMatchObject({ duration: 120 });
+      expect(await tool('update_task', { id, time: null })).toMatchObject({ due: '2030-01-08', time: null, duration: null });
+      expect(await listed()).toMatchObject({ date: '2030-01-08', time: null, duration: null });
+    });
+
+    it('update_task refuses a duration on a todo without a time', async () => {
+      const { tool } = await makeMcpDeps();
+      const { task_ids } = await tool('create_object', { type_name: 'Page', title: 'T', blocks: [{ type: 'tasks', items: [{ text: 'dated', due: '2030-01-07' }] }] });
+      expect(await tool('update_task', { id: task_ids[0], duration: 60 })).toMatchObject({ isError: true, text: expect.stringContaining('time') });
+      expect(await tool('update_task', { id: task_ids[0], time: null, duration: 60 })).toMatchObject({ isError: true });
+      expect(await tool('update_task', { id: task_ids[0], time: '09:00', duration: 0 })).toMatchObject({ isError: true, text: expect.stringContaining('minutes') });
     });
 
     it('update_task refuses a time on a todo with no due day, or with the due day removed', async () => {
