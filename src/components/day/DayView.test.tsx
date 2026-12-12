@@ -361,4 +361,11 @@ describe('DayView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Week 49' }));
     expect(captured).toEqual({ kind: 'week', start: '2026-11-30' });
   });
+
+  it('its "Plan the day" opens that day in the Calendar\'s Day view, to plan its to-dos', async () => {
+    const { store } = await setup();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: '2026-12-03' }} /></WorkspaceProvider></NavProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan the day' }));
+    expect(captured).toEqual({ kind: 'calendar', mode: 'day', date: '2026-12-03' });
+  });
 });

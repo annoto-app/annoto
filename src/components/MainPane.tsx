@@ -37,7 +37,7 @@ export function MainPane() {
     case 'inbox': return <InboxView />;
     case 'trash': return <TrashView />;
     case 'tasks': return <CollectionRoute defId="tasks" />;
-    case 'calendar': return <CalendarView />;
+    case 'calendar': return <CalendarView target={currentTarget} />;
     case 'settings': return <SettingsView target={currentTarget} />;
     case 'day': return <DayView target={currentTarget} />;
     case 'week': return <WeekReviewView target={currentTarget} />;

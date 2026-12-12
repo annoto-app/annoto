@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 
 const cssPath = resolve(dirname(new URL(import.meta.url).pathname), 'app.css');
-const css = readFileSync(cssPath, 'utf8') + readFileSync(resolve(dirname(cssPath), 'blocks.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'home.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'connect-ai.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'calendars.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'recording.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'history.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'review.css'), 'utf8');
+const css = readFileSync(cssPath, 'utf8') + readFileSync(resolve(dirname(cssPath), 'blocks.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'home.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'connect-ai.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'calendars.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'recording.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'history.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'review.css'), 'utf8') + readFileSync(resolve(dirname(cssPath), 'plan.css'), 'utf8');
 const tokensDir = resolve(dirname(cssPath), 'annoto/tokens');
 const tokenCss = readdirSync(tokensDir).map((f) => readFileSync(resolve(tokensDir, f), 'utf8')).join('\n');
 

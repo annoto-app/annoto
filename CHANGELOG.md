@@ -8,6 +8,15 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Plan the day**: the Calendar's new **Day** view, and its **3 days** and **Week** views, show the
+  day hour by hour, your meetings and your to-dos as blocks of time. Beside them, **To plan** lists
+  the open to-dos with no time. Drag one onto the day, or press it for the next free time; drag a
+  block to move it, its bottom edge to make it longer, back onto the list to take it off the day; tick
+  it from the block. Overlapping blocks sit side by side, a red line marks now, and everything works
+  from the keyboard (arrows, ⇧ and arrows, ↵, ⌫). Open it with **⌘K › Plan the day**, from the Home
+  or from a Daily note ([Plan the day](docs/plan.md)). The 3-day and week views keep your dated
+  objects under each date, and still move them by drag.
+
 - **A length for a timed to-do**: a to-do with a time can say how long it takes, and its pill then
   shows when it starts and ends (*Today 9:00 – 9:45 AM*). Without one it counts as 30 minutes. Your
   AI reads and sets it: `list_tasks` reports each to-do's `duration`, and `add_todo` and

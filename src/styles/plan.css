@@ -1,0 +1,180 @@
+/* The Calendar's Day, 3-day and week views (components/calendar/PlanDays): the days hour by hour, the to-dos planned
+   on them as blocks, and the To plan list beside them. */
+
+.plan {
+  --plan-hour: 48px;
+  --plan-gutter: 52px;
+  --plan-panel: 300px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--plan-panel);
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  padding: 14px 18px 18px;
+  box-sizing: border-box;
+}
+.plan--solo { grid-template-columns: minmax(0, 1fr); }
+
+/* The day columns head the grid and stay on top while the hours scroll under them. */
+.app-cal.app-cal--plan { padding: 0; min-height: 0; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.app-cal--plan .app-cal-cols {
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  grid-template-columns: var(--plan-gutter) repeat(var(--_n), minmax(0, 1fr));
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  overflow: visible;
+  background: var(--surface-raised);
+}
+.app-cal--plan .app-cal-col > .app-cell__events { flex: none; max-height: 76px; overflow-y: auto; padding: 0 6px 6px; gap: 3px; }
+.app-cal--plan .app-cal-col__head { border-bottom: 0; padding: 8px 10px 6px; }
+.app-cal--plan .app-event { padding: 2px 6px; }
+.app-cal--plan .app-event__lb { font-size: var(--text-2xs); -webkit-line-clamp: 1; }
+.app-event--ro { cursor: default; }
+.plan-lead { border-right: 1px solid var(--border-subtle); }
+
+/* Hours: a gutter of labels, then one column per day with a line every hour and a dotted one every half. */
+.plan-grid { flex: none; position: relative; display: grid; grid-template-columns: var(--plan-gutter) repeat(var(--_n), minmax(0, 1fr)); height: calc(var(--plan-hour) * 24); }
+.plan-grid__gutter { position: relative; border-right: 1px solid var(--border-subtle); }
+.plan-grid__hour {
+  position: absolute;
+  top: calc(var(--_t) * var(--plan-hour));
+  right: 8px;
+  transform: translateY(-50%);
+  font: var(--weight-medium) var(--text-2xs) var(--font-mono);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.plan-day {
+  position: relative;
+  min-width: 0;
+  border-right: 1px solid var(--border-subtle);
+  background-image:
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, transparent calc(var(--plan-hour) / 2), var(--surface-hover) calc(var(--plan-hour) / 2), var(--surface-hover) calc(var(--plan-hour) / 2 + 1px), transparent calc(var(--plan-hour) / 2 + 1px));
+  background-size: 100% var(--plan-hour);
+  touch-action: none;
+}
+.plan-day:last-child { border-right: 0; }
+.plan-day.is-today { background-color: var(--surface-app); }
+
+/* A meeting (read only) or a planned to-do: placed by --_t (start, hours) and --_h (length, hours); side by side by
+   --_l (its lane) of --_w (lanes). */
+.plan-ev, .plan-block {
+  position: absolute;
+  top: calc(var(--_t) * var(--plan-hour) + 1px);
+  height: calc(var(--_h) * var(--plan-hour) - 2px);
+  left: calc(var(--_l, 0) * (100% - 4px) / var(--_w, 1) + 2px);
+  width: calc((100% - 4px) / var(--_w, 1) - 2px);
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  min-width: 0;
+}
+.plan-ev {
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 7px;
+  background: var(--surface-sunken);
+  border-left: 3px solid var(--_s);
+  color: var(--text-secondary);
+}
+.plan-ev > *, .plan-block__body > * { flex: none; }
+.plan-ev__t { font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-ev__time { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); white-space: nowrap; }
+
+.plan-block {
+  z-index: 1;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 7px 4px;
+  /* The tint over the card colour: a dark theme's tints are see-through, and the hour lines must not show. */
+  background: linear-gradient(var(--_b), var(--_b)), var(--surface-raised);
+  border: 1px solid color-mix(in oklch, var(--_s) 35%, transparent);
+  color: var(--_s);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard);
+}
+.plan-block:hover { box-shadow: var(--shadow-sm); }
+.plan-block:focus-visible { outline: var(--focus-ring); outline-offset: 1px; z-index: 2; }
+.plan-block.is-dragging { opacity: 0.4; }
+.plan-block.is-done { background: var(--surface-sunken); border-color: var(--border-subtle); color: var(--text-tertiary); }
+.plan-block.is-done .plan-block__t { text-decoration: line-through; color: var(--text-tertiary); }
+.plan-block--ghost { z-index: 3; cursor: grabbing; box-shadow: var(--shadow-md); border-style: dashed; pointer-events: none; }
+.plan-block__check { flex: none; display: inline-flex; margin-top: 1px; }
+.plan-block__check .an-check__box { width: 14px; height: 14px; }
+.plan-block__body { display: flex; flex-direction: column; min-width: 0; }
+.plan-block__t { font: var(--weight-semibold) var(--text-2xs) / var(--leading-snug) var(--font-sans); color: var(--text-primary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.plan-block__time { font: var(--text-2xs) var(--font-mono); color: var(--_s); white-space: nowrap; }
+.plan-block.is-short { padding-top: 1px; padding-bottom: 1px; align-items: center; }
+.plan-block.is-short .plan-block__body { flex-direction: row; gap: 6px; align-items: baseline; }
+.plan-block.is-short .plan-block__t { -webkit-line-clamp: 1; }
+/* A narrow block (a week, or beside a meeting) keeps its words: the box goes, Enter still ticks it. */
+.plan-block { container-type: inline-size; }
+@container (max-width: 88px) {
+  .plan-block__check { display: none; }
+  .plan-block__time { display: none; }
+}
+/* The bottom edge changes how long it takes. */
+.plan-block__grip { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize; }
+.plan-block__grip::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 18px; height: 2px; margin-left: -9px; border-radius: var(--radius-pill); background: currentColor; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.plan-block:hover .plan-block__grip::after { opacity: 0.45; }
+
+.plan-now { position: absolute; left: 0; right: 0; top: calc(var(--_t) * var(--plan-hour)); height: 0; border-top: 2px solid var(--status-danger); z-index: 3; pointer-events: none; }
+.plan-now::before { content: ''; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--status-danger); }
+
+/* To plan: the open to-dos with no time yet. */
+.plan-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  overflow: hidden;
+  transition: var(--transition-colors);
+}
+.plan-panel.is-drop { border-color: var(--accent); background: var(--accent-soft); }
+.plan-panel__head { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 8px; }
+.plan-panel__title { margin: 0; font: var(--type-h3); font-size: var(--text-base); color: var(--text-primary); }
+.plan-panel__count { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.plan-panel__drop { margin: 0 14px 8px; font: var(--text-xs) var(--font-sans); color: var(--accent); }
+.plan-panel__list { list-style: none; margin: 0; padding: 0 6px 10px; overflow-y: auto; min-height: 0; flex: 1; }
+.plan-panel .an-empty { margin: 8px 14px; }
+
+.plan-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: var(--radius-md); transition: var(--transition-colors); }
+.plan-row:hover { background: var(--surface-hover); }
+.plan-row.is-dragging { opacity: 0.4; }
+.plan-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 5px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+}
+.plan-row__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.plan-row__t { font: var(--type-ui); color: var(--text-primary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row__src { font: var(--text-2xs) var(--font-sans); color: var(--text-tertiary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row__open { opacity: 0; }
+.plan-row:hover .plan-row__open, .plan-row__open:focus-visible { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-block, .plan-panel, .plan-row { transition: none; }
+}

@@ -18,7 +18,8 @@ import { emptyDoc } from '../lib/editor/content';
 import {
   addTemplate, instantiateTemplate, isBlankDoc, objectFromTemplate, pickTemplate, shouldApplyTemplate, templateFromObject, templateVars,
 } from '../lib/editor/template';
-import { docPlainText, extractTodos, extractDatedLines, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
+import { docPlainText, extractTodos, extractDatedLines, setTodoDue, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
+import type { TodoDue } from '../lib/editor/repeatTodo';
 import { nextTaskState } from '../lib/tasks/types';
 import type { TaskItem, TaskState } from '../lib/tasks/types';
 import {
@@ -199,6 +200,9 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   cycleTodo(taskId: string): Promise<void>;
   /** Put a task straight into `state` (board drag between columns). Same paths as cycleTodo. */
   setTaskState(taskId: string, state: TaskState): Promise<void>;
+  /** Give doc to-do `taskId` the date, time and length in `due` (lib/editor/repeatTodo withDue): the Plan's drags and keys.
+   *  An editor open on its note reloads. */
+  setTodoDue(taskId: string, due: TodoDue): Promise<void>;
   promoteTodo(taskId: string, toTypeId: string): Promise<void>;
   searchObjects(query: string): Promise<AnnotoObject[]>;
   /** Create a titled object of `typeId` (defaults to Page); resolves to its id. */
@@ -883,6 +887,15 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         }),
 
       setTaskState: (taskId, state) => guard(() => applyTaskState(taskId, state)),
+      setTodoDue: (taskId, due) => guard(async () => {
+        const task = get().tasks.find((t) => t.taskId === taskId && t.kind === 'todo');
+        if (!task) throw new Error('That to-do is gone');
+        const doc = await repos.objectDocs.get(task.objectId);
+        if (!doc) throw new Error('That to-do is gone');
+        await repos.objectDocs.save(task.objectId, setTodoDue(doc, taskId, due, todayIso()));
+        await Promise.all([reindexObject(task.objectId), get().loadTasks()]);
+        bumpDocReplaced([task.objectId]);
+      }),
 
       promoteTodo: (taskId, toTypeId) =>
         guard(async () => {

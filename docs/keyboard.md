@@ -88,6 +88,31 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 | N | Not relevant: hide the row and the same person's rows about the same thing |
 | ⌘Z | Undo Done, Snooze or Not relevant, while Undo shows |
 
+## Calendar
+
+Single keys, with no ⌘, in the Calendar. They cannot be changed.
+
+| Key | Does |
+| --- | ---- |
+| D / 3 / W / M | Day, 3 days, Week or Month |
+| ← / → | The day, days, week or month before or after |
+| T | Today |
+| P | Show or hide **To plan** (Day, 3 days and Week) |
+| ⌘Z | Undo the last change, while Undo shows |
+
+On a planned to-do ([Plan the day](plan.md)):
+
+| Key | Does |
+| --- | ---- |
+| ↑ / ↓ | 15 minutes earlier or later |
+| ⇧↑ / ⇧↓ | 15 minutes shorter or longer |
+| ← / → | The day before or after |
+| ↵ or Space | Tick it |
+| ⌫ or Delete | Take it off the day |
+| O | Open its note |
+
+In the Month view and under each date, ⌥ and an arrow moves the focused object a day or a week.
+
 ## Weekly review
 
 Single keys, with no ⌘, in the [Weekly review](weekly-review.md). They cannot be changed.

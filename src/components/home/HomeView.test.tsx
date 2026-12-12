@@ -252,6 +252,12 @@ describe('HomeView', () => {
     });
   });
 
+  it('offers to plan the day: today in the Calendar\'s Day view', async () => {
+    await setup(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan the day' }));
+    expect(captured).toEqual({ kind: 'calendar', mode: 'day', date: todayIso() });
+  });
+
   it('offers this week’s review on a Friday', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {

@@ -245,6 +245,17 @@ describe('SearchPalette', () => {
     expect(screen.queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull();
   });
 
+  it('typing "plan" offers Plan the day, which opens the Calendar\'s Day view', async () => {
+    const s = await setup();
+    render(<NavProvider><WorkspaceProvider store={s}><Target /><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    const field = screen.getByLabelText(/search/i);
+    fireEvent.change(field, { target: { value: 'road' } });
+    expect(screen.queryByRole('option', { name: /Plan the day/ })).toBeNull();
+    fireEvent.change(field, { target: { value: 'plan my day' } });
+    fireEvent.click(screen.getByRole('option', { name: /Plan the day/ }));
+    expect(screen.getByTestId('obj').textContent).toBe('calendar');
+  });
+
   it('typing "weekly" or "review" offers the Weekly review of this week, and Enter opens it', async () => {
     const s = await setup();
     const onClose = vi.fn();

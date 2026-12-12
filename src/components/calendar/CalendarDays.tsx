@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject, type DragEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import type { AllDayChip } from '../../lib/calendar/today';
 import { asTypeColor } from '../../lib/typeColor';
 import { objectLabel } from '../../lib/objectLabel';
 import { addDays, shortDate } from '../../lib/date/day';
@@ -16,6 +17,8 @@ export interface DaysProps {
   dailyNoteTypeId: string | null;
   openTarget: (t: ViewTarget) => void;
   onMove: (o: AnnotoObject, type: ObjectType, from: string, to: string) => void;
+  /** All-day events from the person's calendars, by day: shown first, read only. */
+  allDay?: Map<string, AllDayChip[]>;
 }
 
 /** Drag state shared by every day: the item in flight and the day it hovers. */
@@ -84,9 +87,18 @@ function useDayDrag({ byDay, typeById, dailyNoteTypeId, onMove }: DaysProps, roo
 type Drag = ReturnType<typeof useDayDrag>;
 
 function DayItems({ day, props, drag }: { day: string; props: DaysProps; drag: Drag }): ReactElement {
-  const { byDay, typeById, openTarget } = props;
+  const { byDay, typeById, openTarget, allDay } = props;
   return (
     <div className="app-cell__events">
+      {(allDay?.get(day) ?? []).map(({ occ, color }) => {
+        const c = asTypeColor(color) ?? 'slate';
+        return (
+          <span key={occ.key} className="app-event app-event--ro" style={{ '--_s': `var(--type-${c}-solid)`, '--_b': `var(--type-${c}-soft)` } as CSSProperties}>
+            <span className="app-event__dot" aria-hidden="true" />
+            <span className="app-event__lb">{occ.title}</span>
+          </span>
+        );
+      })}
       {(byDay.get(day) ?? []).map((o) => {
         const color = asTypeColor(typeById.get(o.typeId)?.color ?? undefined);
         const style = color
@@ -139,13 +151,21 @@ export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: strin
   );
 }
 
-/** Week and 3-day views: one tall column per day, the same items the month grid shows. */
-export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): ReactElement {
+/** Day columns, one per day with the same items the month grid shows. With `children` (the Plan's time grid) the
+ *  columns are a header that stays on top while the grid under it scrolls, `lead` (the hours gutter) before them. */
+export function DayColumns({ days, children, lead, scrollRef, ...props }: DaysProps & {
+  days: string[];
+  children?: ReactNode;
+  lead?: ReactNode;
+  scrollRef?: (el: HTMLDivElement | null) => void;
+}): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const drag = useDayDrag(props, root);
+  const ref = (el: HTMLDivElement | null) => { root.current = el; scrollRef?.(el); };
   return (
-    <div className="app-cal app-cal--cols" ref={root}>
+    <div className={`app-cal app-cal--cols${children ? ' app-cal--plan' : ''}`} ref={ref}>
       <div className="app-cal-cols" style={{ '--_n': days.length } as CSSProperties}>
+        {lead}
         {days.map((iso) => (
           <div key={iso} className={`app-cal-col${iso === props.today ? ' today' : ''}${drag.dayClass(iso)}`} {...drag.dropTarget(iso)}>
             <button type="button" className="app-cal-col__head" aria-label={`Open ${shortDate(iso)}`} data-tooltip={`Open ${shortDate(iso)}`} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
@@ -156,6 +176,7 @@ export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): 
           </div>
         ))}
       </div>
+      {children}
     </div>
   );
 }
