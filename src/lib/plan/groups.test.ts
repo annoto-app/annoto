@@ -77,6 +77,13 @@ describe('groupsOf', () => {
     const late = task({ date: '2026-12-01' });
     expect(groupColor(late, 'due', ctx, colorMap(groupsOf(late, 'due', ctx)))).toBe('red');
   });
+
+  it('with no groups, gives each block its note\'s type colour', () => {
+    const page = task({});
+    const meeting = task({ objectId: 'sync', sourceTypeId: 'meeting' });
+    const colors = colorMap([page, meeting].flatMap((t) => groupsOf(t, 'none', ctx)));
+    expect([groupColor(page, 'none', ctx, colors), groupColor(meeting, 'none', ctx, colors)]).toEqual(['slate', 'teal']);
+  });
 });
 
 describe('colorMap', () => {

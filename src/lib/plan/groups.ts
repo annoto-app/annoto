@@ -137,9 +137,11 @@ export function groupsOf(task: TaskItem, by: GroupBy, ctx: GroupContext): GroupR
   }
 }
 
-/** The colour a block wears: its first group's. */
-export const groupColor = (task: TaskItem, by: GroupBy, ctx: GroupContext, colors: Map<string, TypeColor>): TypeColor | undefined =>
-  colors.get(groupsOf(task, by, ctx)[0]?.key ?? '');
+/** The colour a block wears: its first group's; with no groups, its note's type's. */
+export function groupColor(task: TaskItem, by: GroupBy, ctx: GroupContext, colors: Map<string, TypeColor>): TypeColor | undefined {
+  const ref = groupsOf(task, by, ctx)[0];
+  return by === 'none' ? ref?.color : colors.get(ref?.key ?? '');
+}
 
 /**
  * `toPlan` in groups, each with the minutes its to-dos have on the grid (`planned`, the blocks in view). A group with
