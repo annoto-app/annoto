@@ -482,6 +482,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
             repeat: t.repeat,
             time: t.time,
             duration: t.duration,
+            links: t.links,
             kind: 'todo',
             sourceTitle: sourceObj.title || 'Untitled',
             sourceTypeId: sourceObj.typeId,

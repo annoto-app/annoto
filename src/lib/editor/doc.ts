@@ -62,6 +62,20 @@ export interface DocTodo {
   time: string | null;
   /** Its length in minutes when it has a time and a length of its own; null otherwise (lib/tasks/time DEFAULT_DURATION). */
   duration: number | null;
+  /** The objects its first line links to (`[[...]]`), once each, in order. */
+  links: string[];
+}
+
+/** The targets of the wikilinks in `node`, once each, in order. */
+function linkTargets(node: PMNode | undefined): string[] {
+  const out: string[] = [];
+  const visit = (n: PMNode) => {
+    const id = n.type === 'wikilink' ? n.attrs?.targetId : null;
+    if (typeof id === 'string' && id && !out.includes(id)) out.push(id);
+    n.content?.forEach(visit);
+  };
+  if (node) visit(node);
+  return out;
 }
 
 /** Walk the doc for taskItem nodes (recurses into nested taskLists). */
@@ -83,6 +97,7 @@ export function extractTodos(doc: PMNode): DocTodo[] {
         repeat: rule ? formatRule(rule) : null,
         time: typeof d === 'string' && d.length > 0 ? pillTime(pill?.attrs) : null,
         duration: typeof d === 'string' && d.length > 0 ? pillDuration(pill?.attrs) : null,
+        links: linkTargets(node.content?.[0]),
       });
     }
   });

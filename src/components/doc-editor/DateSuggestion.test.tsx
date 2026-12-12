@@ -215,7 +215,7 @@ describe('repeat picks', () => {
     // Anchored on the to-do's Dec 10: the first Monday from then.
     insertDueDate(editor, rangeOf(editor, 'every mon'), suggestionItems('every mon', editor.state, TODAY).find((i) => i.repeat)!);
     const todos = extractTodos(editor.getJSON() as ProseMirrorJSON);
-    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: null, duration: null }]);
+    expect(todos).toEqual([{ taskId: 't1', text: 'Rent', state: 'open', date: '2026-12-14', repeat: 'FREQ=WEEKLY;BYDAY=MO', time: null, duration: null, links: [] }]);
     const pills = JSON.stringify(editor.getJSON()).match(/"dueDate"/g) ?? [];
     expect(pills).toHaveLength(1);
     editor.destroy();
