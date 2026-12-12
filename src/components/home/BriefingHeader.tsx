@@ -16,10 +16,12 @@ interface Props {
   /** On a Friday this week's review, on a Monday last week's (lib/review/week reviewableWeek); null on other days. */
   review: { text: string; onOpen: () => void } | null;
   onOpen(to: SummaryPart['opens']): void;
+  /** Opens today in the Calendar's Day view, with the to-dos to plan beside it. */
+  onPlan?: () => void;
 }
 
 /** Top of the Home: "Monday Oct 19 · week 43", then the day in one sentence whose parts lead to where they are listed. */
-export function BriefingHeader({ today, parts, calendars, alert, review, onOpen }: Props): ReactElement {
+export function BriefingHeader({ today, parts, calendars, alert, review, onOpen, onPlan }: Props): ReactElement {
   const date = new Date(`${today}T00:00:00Z`);
   return (
     <header className="home-head">
@@ -27,6 +29,7 @@ export function BriefingHeader({ today, parts, calendars, alert, review, onOpen 
         <h1 className="home-date">{WEEKDAY.format(date)} <span className="home-date__d">{MONTH_DAY.format(date)}</span></h1>
         <span className="home-eyebrow">week {isoWeek(today)}</span>
         {review && <button type="button" className="home-textlink home-review" onClick={review.onOpen}>{review.text}</button>}
+        {onPlan && <button type="button" className="home-textlink home-review" data-tooltip="Put today's to-dos on its hours, beside your meetings" aria-description="Put today's to-dos on its hours, beside your meetings" onClick={onPlan}>Plan the day</button>}
       </div>
       <p className="home-summary">
         {parts.length === 0 ? emptyDay(calendars) : (

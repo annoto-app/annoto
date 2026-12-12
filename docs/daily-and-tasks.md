@@ -63,6 +63,7 @@ A to-do with a time can also have a length: the pill then shows when it starts a
 *Today 9:00 – 9:45 AM*. Your AI sets it ([Notes your AI writes](ai.md#notes-your-ai-writes)). A
 to-do with a time and no length counts as 30 minutes. Picking another date or time keeps the length;
 **No time** takes it off with the time. A repeating to-do's next one keeps its time and length.
+[Plan the day](plan.md) sets both with the mouse: drag a to-do onto the day, then drag its bottom edge.
 
 ### Repeating to-dos
 

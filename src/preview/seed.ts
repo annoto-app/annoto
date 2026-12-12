@@ -139,6 +139,7 @@ export async function seedPreview(): Promise<void> {
     { type: 'heading', level: 2, text: 'What to change', icon: 'history' },
     { type: 'tasks', items: [{ text: 'Send the quarterly report', due: day(0) }, { text: 'Book the offsite venue', due: day(-4) }] },
   ]);
+  await plan(st, review, 'Send the quarterly report', day(0), '15:30', 45);
   // Long enough to scroll, with headings: shows the note outline.
   await write(offsite, [
     { type: 'paragraph', text: 'Two days away from the office in spring, for the whole team. [[Maya Chen]] collects ideas until the end of the month.' },
@@ -224,7 +225,7 @@ type Store = ReturnType<typeof createWorkspaceStore>;
 /** The to-do of note `id` that starts with `text`, planned on `date` at `time` for `duration` minutes. */
 async function plan(st: () => ReturnType<Store['getState']>, id: string, text: string, date: string, time: string, duration: number): Promise<void> {
   const doc = await st().getDoc(id);
-  const todo = extractTodos(doc).find((t) => t.text.startsWith(text));
+  const todo = extractTodos(doc).find((t) => t.state !== 'done' && t.text.startsWith(text));
   if (todo) await st().saveDoc(id, setTodoDue(doc, todo.taskId, { date, time, duration }, todayIso()));
 }
 type Ctx = Parameters<typeof toNodes>[1];

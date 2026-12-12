@@ -73,6 +73,10 @@ describe('viewDays', () => {
   it('3 days start at the anchor', () => {
     expect(viewDays('3day', '2026-12-04')).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
   });
+
+  it('a day is the anchor', () => {
+    expect(viewDays('day', '2026-12-04')).toEqual(['2026-12-04']);
+  });
 });
 
 describe('shiftAnchor', () => {
@@ -86,6 +90,7 @@ describe('shiftAnchor', () => {
     expect(shiftAnchor('week', '2026-12-04', 1)).toBe('2026-12-11');
     expect(shiftAnchor('week', '2026-12-04', -1)).toBe('2026-11-27');
     expect(shiftAnchor('3day', '2026-12-30', 1)).toBe('2027-01-02');
+    expect(shiftAnchor('day', '2026-12-31', 1)).toBe('2027-01-01');
   });
 });
 
@@ -96,6 +101,7 @@ describe('periodTitle', () => {
     expect(plain(periodTitle('week', '2026-12-04'))).toBe('Nov 29 – Dec 5, 2026');
     expect(plain(periodTitle('week', '2026-12-31'))).toBe('Dec 27, 2026 – Jan 2, 2027');
     expect(plain(periodTitle('3day', '2026-12-04'))).toBe('Dec 4 – 6, 2026');
+    expect(periodTitle('day', '2026-12-04')).toBe('Friday, Dec 4, 2026');
   });
 });
 

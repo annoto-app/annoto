@@ -17,6 +17,9 @@ and on notes made earlier **+ Sam Lee** for someone known but not added. A click
 (**Yes**, **No**, **Someone else…**), and Annoto remembers the answer by email, inside its own
 database: never in a note, never shown to the AI.
 
+The Calendar's **Day**, **3 days** and **Week** views show your meetings hour by hour, next to the
+to-dos you plan on the day ([Plan the day](plan.md)). They are read only there.
+
 ## Prep
 
 A meeting still to come shows **Prep** when you have something from before with its people: the

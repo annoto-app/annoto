@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Editor, getSchema, type Extensions } from '@tiptap/core';
 import type { ProseMirrorJSON } from '../../types/domain';
-import { extractTodos, setTodoDue, setTodoState } from './doc';
+import { extractTodos, setTodoDue, setTodoState, todoDueIn } from './doc';
 import { pillAttrs, pillDuration, pillRule, pillTime, successorTaskId, todoPill, withRuleAttrs, withTimeAttrs, withoutRuleAttrs } from './repeatTodo';
 import { richDocExtensions } from './extensions';
 import { DueDate } from './DueDateNode';
@@ -107,6 +107,18 @@ describe('setTodoDue', () => {
     const parent: Json = { ...item('a', text('Outer')), content: [...item('a', text('Outer')).content!, nested] };
     const doc = setTodoDue(docOf(parent, item('b', text('Other'))), 'a', { date: '2026-12-07', time: '09:00' }, TODAY);
     expect(extractTodos(doc).map((t) => [t.taskId, t.date, t.time])).toEqual([['a', '2026-12-07', '09:00'], ['child', '2026-12-01', null], ['b', null, null]]);
+  });
+});
+
+describe('todoDueIn', () => {
+  it('reads a to-do\'s own pill, for putting it back: no pill is no date', () => {
+    const doc = docOf(item('a', text('Write '), pill(pillAttrs('2026-12-07', '', null, '09:30', 45))), item('b', text('Read')));
+    expect(todoDueIn(doc, 'a')).toEqual({ date: '2026-12-07', time: '09:30', duration: 45 });
+    expect(todoDueIn(doc, 'b')).toEqual({ date: null, time: null, duration: null });
+    expect(todoDueIn(doc, 'gone')).toBeNull();
+    // Putting it back as read gives the same to-do.
+    const moved = setTodoDue(doc, 'b', { date: '2026-12-08', time: '10:00' }, TODAY);
+    expect(extractTodos(setTodoDue(moved, 'b', todoDueIn(doc, 'b')!, TODAY))[1]).toMatchObject({ date: null, time: null });
   });
 });
 

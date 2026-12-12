@@ -194,6 +194,10 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             <button type="button" className="home-textlink" data-tooltip="Open the week's review" aria-description="Open the week's review" onClick={() => openTarget({ kind: 'week', start: weekStart(date) })}>
               Week {isoWeek(date)}
             </button>
+            {' · '}
+            <button type="button" className="home-textlink" data-tooltip="Put this day's to-dos on its hours, beside your meetings" aria-description="Put this day's to-dos on its hours, beside your meetings" onClick={() => openTarget({ kind: 'calendar', mode: 'day', date })}>
+              Plan the day
+            </button>
           </p>
         </div>
         <nav className="day-head__nav" aria-label="Day navigation">

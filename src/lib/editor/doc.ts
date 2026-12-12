@@ -301,6 +301,18 @@ export function setTodoState(doc: PMNode, taskId: string, state: TaskState, toda
   return prev === null ? next : applyRepeat(next, taskId, prev, state, today);
 }
 
+/** When to-do `taskId` is due as its own pill says (no pill: date null), for putting it back; null when not found. */
+export function todoDueIn(doc: PMNode, taskId: string): TodoDue | null {
+  let found: TodoDue | null = null;
+  walk(doc, (node) => {
+    if (found || node.type !== 'taskItem' || node.attrs?.id !== taskId) return;
+    const attrs = todoPill(node)?.attrs;
+    const date = typeof attrs?.date === 'string' && attrs.date ? attrs.date : null;
+    found = { date, time: date ? pillTime(attrs) : null, duration: date ? pillDuration(attrs) : null };
+  });
+  return found;
+}
+
 /** A new doc with to-do `taskId` due as `due` says (see withDue); unchanged if not found. */
 export function setTodoDue(doc: PMNode, taskId: string, due: TodoDue, today: string): PMNode {
   const label = due.date ? formatDueLabel(due.date, today) : '';

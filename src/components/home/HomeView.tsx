@@ -93,7 +93,7 @@ export function HomeView() {
   return (
     <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
       <div className="home" ref={root}>
-        <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} review={review} onOpen={openPart} />
+        <BriefingHeader today={today} parts={parts} calendars={!web} alert={alert} review={review} onOpen={openPart} onPlan={() => openTarget({ kind: 'calendar', mode: 'day', date: today })} />
         <WaitingSection openExternal={openExternal} openNote={openNote} onConnect={openConnect} />
         <OthersSection {...openers} />
         <ProjectsSection rows={projects} openExternal={openExternal} />
