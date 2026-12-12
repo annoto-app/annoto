@@ -5,13 +5,17 @@ import { dayMeetings, type AllDayChip } from '../../lib/calendar/today';
 import type { Occurrence } from '../../lib/calendar/types';
 import { addDays } from '../../lib/date/day';
 import { revealTodo } from '../../lib/editor/revealTodo';
-import { blocksByDay, eventSpan, nextFreeStart, nudged, SNAP, stretched, WORKDAY_START, type Block, type Slot, type Span } from '../../lib/plan/grid';
+import { blocksByDay, eventSpan, freeMinutes, nextFreeStart, nudged, SNAP, stretched, WORKDAY_END, WORKDAY_START, type Block, type Slot, type Span } from '../../lib/plan/grid';
+import { colorMap, dueFilter, groupColor, groupsOf, groupTasks, matches, type GroupContext } from '../../lib/plan/groups';
+import { findProjectType } from '../../lib/home/projects';
+import { findPersonType } from '../../lib/calendar/meetingNotes';
 import { DEFAULT_DURATION } from '../../lib/tasks/time';
 import type { TaskItem } from '../../lib/tasks/types';
-import { asTypeColor, type TypeColor } from '../../lib/typeColor';
+import type { TypeColor } from '../../lib/typeColor';
 import { useNow } from '../home/useNow';
 import { DayColumns, type DaysProps } from './CalendarDays';
 import { PlanPanel } from './PlanPanel';
+import { usePanelView } from './usePanelView';
 import { TimeGrid, type GridEvent } from './TimeGrid';
 import { toPlan, type PlanVerb, type usePlan } from './usePlan';
 import { usePlanDrag, type PlanDrag } from './usePlanDrag';
@@ -34,6 +38,10 @@ export function PlanDays({ days, plan, showPanel, onFollow, ...days$ }: Props): 
   const { today, openTarget } = days$;
   const now = useNow(MINUTE_MS);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
+  const objects = useWorkspaceSelector((s) => s.objects);
+  const tags = useWorkspaceSelector((s) => s.tags);
+  const tagsOf = useWorkspaceSelector((s) => s.tagMembership);
+  const [view, setView, fold] = usePanelView();
   const calendars = useCalendarSelector((s) => s.calendars);
   const occurrences = useCalendarSelector((s) => s.days);
   const loadDay = useCalendarSelector((s) => s.loadDay);
@@ -62,8 +70,28 @@ export function PlanDays({ days, plan, showPanel, onFollow, ...days$ }: Props): 
 
   const blocks = useMemo(() => blocksByDay(plan.tasks, days), [plan.tasks, days]);
   const list = useMemo(() => toPlan(plan.tasks), [plan.tasks]);
-  const typeColor = useMemo(() => new Map(objectTypes.map((t) => [t.id, asTypeColor(t.color)])), [objectTypes]);
-  const colorOf = useCallback((task: TaskItem): TypeColor | undefined => typeColor.get(task.sourceTypeId), [typeColor]);
+  const ctx = useMemo((): GroupContext => ({
+    today,
+    objectsById: new Map(objects.map((o) => [o.id, o])),
+    typesById: new Map(objectTypes.map((t) => [t.id, t])),
+    tagsOf,
+    tags,
+    projectTypeId: findProjectType(objectTypes)?.id ?? null,
+    personTypeId: findPersonType(objectTypes)?.id ?? null,
+  }), [today, objects, objectTypes, tagsOf, tags]);
+  // The list as filtered, in groups; blocks wear their group's colour, given out over every group so a filter does not
+  // change them.
+  const planned = useMemo(() => [...blocks.values()].flat(), [blocks]);
+  const colors = useMemo(
+    () => colorMap([...list, ...planned.map((b) => b.task)].flatMap((t) => groupsOf(t, view.groupBy, ctx))),
+    [list, planned, view.groupBy, ctx],
+  );
+  const groups = useMemo(() => {
+    const last = days[days.length - 1];
+    const kept = list.filter((t) => dueFilter(t, view.show, today, last) && matches(t, groupsOf(t, view.groupBy, ctx), view.query));
+    return groupTasks(kept, planned, view.groupBy, ctx, colors);
+  }, [list, planned, days, view.show, view.query, view.groupBy, today, ctx, colors]);
+  const colorOf = useCallback((task: TaskItem): TypeColor | undefined => groupColor(task, view.groupBy, ctx, colors), [view.groupBy, ctx, colors]);
 
   /** Puts `task` at `slot` and keeps it in view and in focus. */
   const put = useCallback((task: TaskItem, slot: Slot, verb: PlanVerb, focus = true) => {
@@ -88,6 +116,21 @@ export function PlanDays({ days, plan, showPanel, onFollow, ...days$ }: Props): 
     const next = addDays(day, 1);
     put(task, { day: next, start: nextFreeStart(busyOn(next, task.taskId), DEFAULT_DURATION, WORKDAY_START) ?? WORKDAY_START, duration: DEFAULT_DURATION }, 'Planned');
   }, [days, today, now, busyOn, put]);
+
+  // Planned and free time on the days in view: free between 9:00 and 18:00, from now on today, none on a day gone.
+  const summary = useMemo(() => {
+    const nowAt = now.getHours() * 60 + now.getMinutes();
+    let planned = 0;
+    let free = 0;
+    for (const day of days) {
+      const dayBlocks = blocks.get(day) ?? [];
+      planned += dayBlocks.reduce((sum, b) => sum + b.duration, 0);
+      if (day < today) continue;
+      const busy = [...(events.get(day) ?? []), ...dayBlocks.map((b) => ({ start: b.start, end: b.start + b.duration }))];
+      free += freeMinutes(busy, day === today ? Math.max(nowAt, WORKDAY_START) : WORKDAY_START, WORKDAY_END);
+    }
+    return { planned, free, days };
+  }, [days, blocks, events, today, now]);
 
   const onDrop = useCallback((d: PlanDrag) => {
     if (d.overPanel && d.from) return void plan.unplan(d.task);
@@ -157,7 +200,21 @@ export function PlanDays({ days, plan, showPanel, onFollow, ...days$ }: Props): 
           onOpen={open}
         />
       </DayColumns>
-      {showPanel && <PlanPanel tasks={list} today={today} drag={drag} panelEl={drag.panelEl} onPlan={planNext} onOpen={open} />}
+      {showPanel && (
+        <PlanPanel
+          groups={groups}
+          total={list.length}
+          today={today}
+          summary={summary}
+          view={view}
+          onView={setView}
+          onFold={fold}
+          drag={drag}
+          panelEl={drag.panelEl}
+          onPlan={planNext}
+          onOpen={open}
+        />
+      )}
     </div>
   );
 }

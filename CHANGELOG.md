@@ -17,6 +17,12 @@ All notable changes to Annoto are documented here. Format follows
   or from a Daily note ([Plan the day](docs/plan.md)). The 3-day and week views keep your dated
   objects under each date, and still move them by drag.
 
+- **To plan in groups**: group the to-dos to plan by due date, project, link, tag, type or person,
+  filter them by words or by when they are due, and fold a group. Each group says how much of its time
+  is planned on the days in view, the day says how much is planned and how much is still free
+  (9:00 to 18:00), and the blocks on the day take their group's color
+  ([Group and filter To plan](docs/plan.md#group-and-filter-to-plan)).
+
 - **A length for a timed to-do**: a to-do with a time can say how long it takes, and its pill then
   shows when it starts and ends (*Today 9:00 – 9:45 AM*). Without one it counts as 30 minutes. Your
   AI reads and sets it: `list_tasks` reports each to-do's `duration`, and `add_todo` and

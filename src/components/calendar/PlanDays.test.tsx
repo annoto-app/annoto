@@ -178,3 +178,90 @@ describe('the Plan', () => {
     expect(screen.getByRole('complementary', { name: 'To plan' })).toBeInTheDocument();
   });
 });
+
+describe('To plan in groups', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useToasts.setState({ toasts: [] });
+  });
+
+  async function grouped() {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+    const store = createWorkspaceStore(repos, pageTypeId);
+    await store.getState().loadObjectTypes();
+    const projectType = await store.getState().createType({ name: 'Project', color: 'orange' });
+    const atlas = await store.getState().createObject(projectType, 'Atlas');
+    const page = await store.getState().createObject(pageTypeId, 'Notes');
+    const link: ProseMirrorJSON = { type: 'wikilink', attrs: { targetId: atlas, label: 'Atlas' } };
+    await store.getState().replaceDoc(page, { type: 'doc', content: [{ type: 'taskList', content: [
+      { ...todo('deck', 'Send the deck for '), content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Send the deck for ' }, link] }] },
+      todo('tax', 'Pay the tax', { date: addDays(DAY, -3), label: '' }),
+      todo('call', 'Call Ada about ', pillAttrs(DAY, '', null, '10:00', 60)),
+    ] }] });
+    const callDoc = await store.getState().getDoc(page);
+    // The planned call links to Atlas too: its hour counts for the group.
+    const withLink = JSON.parse(JSON.stringify(callDoc).replace('"Call Ada about "}', `"Call Ada about "},${JSON.stringify(link)}`));
+    await store.getState().replaceDoc(page, withLink);
+    await store.getState().loadObjects();
+    await store.getState().loadTasks();
+    render(
+      <NavProvider>
+        <WorkspaceProvider store={store}>
+          <CalendarView target={{ kind: 'calendar', mode: 'day', date: DAY }} />
+          <Toaster />
+        </WorkspaceProvider>
+      </NavProvider>,
+    );
+    return { store };
+  }
+
+  const groupHead = (name: RegExp) => within(list()).getByRole('button', { name });
+
+  it('groups by due date first, and says the time planned and free on the day', async () => {
+    await grouped();
+    await screen.findByRole('group', { name: /^Call Ada about/ });
+    expect(groupHead(/^Overdue/)).toHaveAttribute('aria-expanded', 'true');
+    expect(groupHead(/^No date/)).toBeInTheDocument();
+    expect(within(list()).getByText(/Tomorrow:/).closest('p')).toHaveTextContent('Tomorrow: 1 h planned · 8 h free');
+  });
+
+  it('groups by project, with the hour planned for it; folds a group and keeps it folded', async () => {
+    await grouped();
+    fireEvent.change(await within(list()).findByLabelText('Group by'), { target: { value: 'project' } });
+    const atlas = groupHead(/^Atlas/);
+    expect(atlas).toHaveTextContent('1 h planned');
+    expect(groupHead(/^No project/)).toBeInTheDocument();
+    expect(within(list()).getByRole('button', { name: /Send the deck/ })).toBeInTheDocument();
+    fireEvent.click(atlas);
+    expect(groupHead(/^Atlas/)).toHaveAttribute('aria-expanded', 'false');
+    expect(within(list()).queryByRole('button', { name: /Send the deck/ })).toBeNull();
+    expect(JSON.parse(localStorage.getItem('annoto-plan-list')!)).toMatchObject({ groupBy: 'project', folded: ['project:' + (atlas.id.split(':')[1] ?? '')] });
+  });
+
+  it('a block wears its group\'s colour', async () => {
+    await grouped();
+    await screen.findByRole('group', { name: /^Call Ada about/ });
+    fireEvent.change(within(list()).getByLabelText('Group by'), { target: { value: 'project' } });
+    const dot = groupHead(/^Atlas/).querySelector<HTMLElement>('.plan-group__dot')!;
+    expect(block(/^Call Ada about/).style.getPropertyValue('--_s')).toBe(dot.style.getPropertyValue('--_s'));
+    expect(dot.style.getPropertyValue('--_s')).not.toBe('var(--type-slate-solid)');
+  });
+
+  it('filters by words and by when it is due', async () => {
+    await grouped();
+    fireEvent.change(await within(list()).findByLabelText('Filter to-dos'), { target: { value: 'atlas' } });
+    // By the group's name too: the deck links to Atlas only in its words' link.
+    fireEvent.change(within(list()).getByLabelText('Group by'), { target: { value: 'project' } });
+    expect(within(list()).getByRole('button', { name: /Send the deck/ })).toBeInTheDocument();
+    expect(within(list()).queryByRole('button', { name: /Pay the tax/ })).toBeNull();
+    fireEvent.change(within(list()).getByLabelText('Filter to-dos'), { target: { value: '' } });
+    fireEvent.change(within(list()).getByLabelText('Show'), { target: { value: 'late' } });
+    expect(within(list()).getByRole('button', { name: /Pay the tax/ })).toBeInTheDocument();
+    expect(within(list()).queryByRole('button', { name: /Send the deck/ })).toBeNull();
+    fireEvent.change(within(list()).getByLabelText('Filter to-dos'), { target: { value: 'nothing like it' } });
+    expect(within(list()).getByText('No to-dos match')).toBeInTheDocument();
+  });
+});

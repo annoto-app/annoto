@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TaskItem } from '../tasks/types';
-import { blocksByDay, DAY_MINUTES, dayWords, eventSpan, fitDuration, fitStart, layOut, lengthText, minuteAt, nextFreeStart, nudged, snap, stretched } from './grid';
+import { blocksByDay, DAY_MINUTES, dayWords, freeMinutes, eventSpan, fitDuration, fitStart, layOut, lengthText, minuteAt, nextFreeStart, nudged, snap, stretched } from './grid';
 
 const task = (over: Partial<TaskItem>): TaskItem => ({
   taskId: 't', objectId: 'o', text: 'Write', state: 'open', date: '2026-12-10', time: '09:00', kind: 'todo', sourceTitle: 'Notes', sourceTypeId: 'page', ...over,
@@ -108,5 +108,14 @@ describe('lengthText', () => {
 describe('dayWords', () => {
   it('says today, tomorrow and yesterday, else the date', () => {
     expect(['2026-12-10', '2026-12-11', '2026-12-09', '2026-12-14'].map((d) => dayWords(d, '2026-12-10'))).toEqual(['Today', 'Tomorrow', 'Yesterday', 'Mon, Dec 14']);
+  });
+});
+
+describe('freeMinutes', () => {
+  it('counts what no meeting or block covers, overlaps once', () => {
+    expect(freeMinutes([], 540, 1080)).toBe(540);
+    expect(freeMinutes([{ start: 600, end: 660 }, { start: 630, end: 690 }, { start: 1050, end: 1200 }], 540, 1080)).toBe(540 - 90 - 30);
+    expect(freeMinutes([{ start: 480, end: 570 }], 540, 1080)).toBe(510);
+    expect(freeMinutes([{ start: 600, end: 660 }], 1100, 1080)).toBe(0);
   });
 });

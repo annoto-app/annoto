@@ -10,6 +10,8 @@ export const DAY_MINUTES = 24 * 60;
 export const SNAP = 15;
 /** A free slot is looked for from this time on a day that is not today (9:00). */
 export const WORKDAY_START = 9 * 60;
+/** Free time is counted until here (18:00). ponytail: fixed 9:00 to 18:00; a setting when someone's day differs. */
+export const WORKDAY_END = 18 * 60;
 
 /** A stretch of a day, in minutes since midnight; `end` is exclusive. */
 export interface Span { start: number; end: number }
@@ -126,4 +128,18 @@ export function dayWords(day: string, today: string): string {
   if (day === today) return 'Today';
   if (day === addDays(today, 1)) return 'Tomorrow';
   return day === addDays(today, -1) ? 'Yesterday' : dateLabel(day, today);
+}
+
+/** The minutes from `from` to `until` that none of `busy` covers. */
+export function freeMinutes(busy: Span[], from: number, until: number): number {
+  let free = 0;
+  let at = from;
+  for (const span of [...busy].sort((a, b) => a.start - b.start)) {
+    if (at >= until) break;
+    if (span.end <= at) continue;
+    if (span.start >= until) break;
+    if (span.start > at) free += span.start - at;
+    at = Math.max(at, span.end);
+  }
+  return free + Math.max(0, until - at);
 }

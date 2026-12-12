@@ -24,6 +24,8 @@ export interface TaskItem {
   time?: string | null;
   /** Its length in minutes, when it has a time and a length of its own (DEFAULT_DURATION otherwise, lib/tasks/time). */
   duration?: number | null;
+  /** The objects a to-do's line links to (`[[...]]`); absent for task objects. */
+  links?: string[];
   kind: 'todo' | 'object';
   sourceTitle: string;
   sourceTypeId: string;

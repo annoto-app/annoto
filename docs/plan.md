@@ -49,10 +49,37 @@ focus. Then, on a block:
 | ⌫ or Delete | Take it off the day: back to **To plan** |
 | O | Open its note at the to-do |
 
+## Group and filter To plan
+
+The first menu groups **To plan**, and the blocks on the day take the color of their group, so the
+day reads at a glance:
+
+| By | Groups |
+| -- | ------ |
+| Due date | Overdue, Today, This week (to Sunday), Later, No date. The first choice |
+| Project | The Project notes the to-do links to; else its note, when that is a Project; else the projects its note points to in its properties (a meeting's **Project**) |
+| Link | The notes the to-do links to with `[[...]]`; else the note it lives in |
+| Tag | The tags of the note it lives in |
+| Type | The type of the note it lives in: Daily note, Meeting, Page… |
+| Person | The people the to-do links to; else the people of its note (a meeting's **People**) |
+| No groups | One list; blocks take the color of the note they live in |
+
+A to-do that links to two projects, or whose note has two tags, shows in both groups. A group's
+header says how many to-dos it has to plan and how much of its time is already on the days in view
+(*1 h 30 min planned*). Click a header to fold the group; Annoto remembers which ones on this
+computer, with the grouping and the second menu.
+
+The second menu shows to-dos due at **Any date**, **Due by then** (late, or due by the last day in
+view), only the **Overdue** ones, or those with **No date**. The field under them keeps the to-dos
+whose words, note or group have every word you type.
+
+Under **To plan**, the line such as *Today: 2 h 30 min planned · 3 h 15 min free* adds up the blocks on
+the days in view, and the time still free between 9:00 and 18:00 around your meetings and blocks
+(from now, on today).
+
 ## What shows
 
-- **Blocks** are the to-dos with a date and a time, in any note. A block takes the color of the note
-  it lives in.
+- **Blocks** are the to-dos with a date and a time, in any note.
 - **To plan** lists the open to-dos with no time, late ones first, then by date, the ones with no date
   last. Each says the note it lives in.
 - **Meetings** come from your calendars and cannot be moved here. All-day events and the objects of

@@ -114,9 +114,21 @@ describe('extractTodos', () => {
       ],
     };
     expect(extractTodos(doc)).toEqual([
-      { taskId: 't1', text: 'done thing', state: 'done', date: null, repeat: null, time: null, duration: null },
-      { taskId: 't2', text: 'open thing', state: 'open', date: null, repeat: null, time: null, duration: null },
+      { taskId: 't1', text: 'done thing', state: 'done', date: null, repeat: null, time: null, duration: null, links: [] },
+      { taskId: 't2', text: 'open thing', state: 'open', date: null, repeat: null, time: null, duration: null, links: [] },
     ]);
+  });
+
+  it('lists the objects a to-do\'s own line links to, once each, not those of its notes or nested to-dos', () => {
+    const link = (id: string) => ({ type: 'wikilink', attrs: { targetId: id, label: id } });
+    const doc = { type: 'doc', content: [{ type: 'taskList', content: [
+      { type: 'taskItem', attrs: { id: 't1', state: 'open' }, content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Ask ' }, link('ada'), { type: 'text', text: ' about ' }, link('atlas'), link('ada')] },
+        { type: 'paragraph', content: [link('notes')] },
+        { type: 'taskList', content: [{ type: 'taskItem', attrs: { id: 't2', state: 'open' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Inner ' }, link('sam')] }] }] },
+      ] },
+    ] }] };
+    expect(extractTodos(doc).map((t) => [t.taskId, t.links])).toEqual([['t1', ['ada', 'atlas']], ['t2', ['sam']]]);
   });
 
   it('maps legacy checked=true to state done', () => {
