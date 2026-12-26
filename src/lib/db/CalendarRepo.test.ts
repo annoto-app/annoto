@@ -67,6 +67,14 @@ describe('CalendarRepo', () => {
     expect(await repo.onDay('2026-10-21')).toEqual([]);
   });
 
+  it('reads a range of days at once, with what only reaches into it', async () => {
+    const { repo } = await setup();
+    await repo.replace('c1', [
+      occ('before', at(17, 9), at(17, 10)), occ('trip', '2026-10-16', '2026-10-20', { allDay: true }), occ('in', at(20, 9), at(20, 10)), occ('after', at(22, 9), at(22, 10)),
+    ], NOW);
+    expect((await repo.between('2026-10-19', '2026-10-21')).map((o) => o.key)).toEqual(['trip', 'in']);
+  });
+
   it('stores thousands of occurrences', async () => {
     const { repo } = await setup();
     await repo.replace('c1', Array.from({ length: 3000 }, (_, i) => occ(`k${i}`, at(19, 9), at(19, 10))), NOW);

@@ -50,10 +50,24 @@ function calendarIcs(): string {
   ].join('\r\n');
 }
 
+/** A second calendar, in its own color: an evening and an all-day event. */
+function personalIcs(): string {
+  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`; };
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Annoto preview//EN',
+    'BEGIN:VEVENT', 'UID:p1', `DTSTAMP:${icsAt(0, 8, 0)}`, `DTSTART:${icsAt(1, 18, 30)}`, `DTEND:${icsAt(1, 19, 30)}`, 'SUMMARY:Choir practice', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:p2', `DTSTAMP:${icsAt(0, 8, 0)}`, `DTSTART;VALUE=DATE:${day(3)}`, `DTEND;VALUE=DATE:${day(5)}`, 'SUMMARY:Visit to Porto', 'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+}
+
 const params = new URLSearchParams(location.search);
 let seeded = false;
 
-const CALENDARS = [{ id: 'cal-work', name: 'Work', color: 'blue', host: 'calendar.example.com', address: null }];
+const CALENDARS = [
+  { id: 'cal-work', name: 'Work', color: 'blue', host: 'calendar.example.com', address: null },
+  { id: 'cal-home', name: 'Personal', color: 'green', host: 'calendar.example.com', address: null },
+];
 
 function answer(cmd: string, args: Args): unknown {
   switch (cmd) {
@@ -63,7 +77,7 @@ function answer(cmd: string, args: Args): unknown {
     case 'plugin:sql|select':
       return seeded && params.has('newerdata') && args?.query === 'PRAGMA user_version' ? [{ user_version: 999 }] : sql('select', args);
     case 'calendars_list': return CALENDARS;
-    case 'calendar_fetch': return calendarIcs();
+    case 'calendar_fetch': return args?.id === 'cal-home' ? personalIcs() : calendarIcs();
     case 'ai_settings_get': case 'ai_regenerate_tokens':
       return { endpoint: 'http://127.0.0.1:47821/mcp', fullToken: 'preview-full-token', feedToken: 'preview-feed-token', refreshCommand: '', intervalMin: 60 };
     case 'ai_refresh_status': case 'ai_detect_claude': return null;

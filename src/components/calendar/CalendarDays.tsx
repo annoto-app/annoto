@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
-import { asTypeColor } from '../../lib/typeColor';
-import { objectLabel } from '../../lib/objectLabel';
+import type { DayContents } from '../../lib/calendar/dayContents';
 import { addDays, shortDate } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import type { ViewTarget } from '../../lib/nav/target';
+import { DayItems, type ItemActions } from './DayItems';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const weekdayName = (iso: string): string => WEEKDAY.format(new Date(`${iso}T00:00:00Z`));
@@ -12,15 +11,14 @@ const NUDGE: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -
 
 export interface DaysProps {
   today: string;
-  byDay: Map<string, AnnotoObject[]>;
+  contents: ReadonlyMap<string, DayContents>;
   typeById: Map<string, ObjectType>;
-  dailyNoteTypeId: string | null;
-  openTarget: (t: ViewTarget) => void;
+  actions: ItemActions;
   onMove: (o: AnnotoObject, type: ObjectType, from: string, to: string) => void;
 }
 
 /** Drag state shared by every day: the item in flight and the day it hovers. */
-function useDayDrag({ byDay, typeById, dailyNoteTypeId, onMove }: DaysProps, root: RefObject<HTMLDivElement | null>) {
+function useDayDrag({ contents, typeById, onMove }: DaysProps, root: RefObject<HTMLDivElement | null>) {
   const [dragging, setDragging] = useState<{ o: AnnotoObject; from: string } | null>(null);
   const [overDay, setOverDay] = useState<string | null>(null);
   // The item a keyboard move should focus once it shows on its new day.
@@ -28,16 +26,16 @@ function useDayDrag({ byDay, typeById, dailyNoteTypeId, onMove }: DaysProps, roo
 
   useEffect(() => {
     if (!focusKey.current) return;
-    const el = [...(root.current?.querySelectorAll<HTMLElement>('[data-item]') ?? [])].find((e) => e.dataset.item === focusKey.current);
+    const day = focusKey.current.split('@')[1];
+    const el = [...(root.current?.querySelectorAll<HTMLElement>('[data-item]') ?? [])].find((e) => e.dataset.item === focusKey.current)
+      // Moved to a crowded day: it is among the ones "+3 more" stands for.
+      ?? root.current?.querySelector<HTMLElement>(`[data-more="${day}"]`);
     if (el) { el.focus(); focusKey.current = null; }
-  }, [byDay, root]);
+  }, [contents, root]);
 
   const end = () => { setDragging(null); setOverDay(null); };
-  // Daily notes are their date: only an object a date property places can move.
-  const typeOf = (o: AnnotoObject) => (o.typeId === dailyNoteTypeId ? undefined : typeById.get(o.typeId));
-
   const itemDrag = (o: AnnotoObject, day: string) => {
-    const type = typeOf(o);
+    const type = typeById.get(o.typeId);
     if (!type) return {};
     return {
       draggable: true,
@@ -72,7 +70,7 @@ function useDayDrag({ byDay, typeById, dailyNoteTypeId, onMove }: DaysProps, roo
       e.preventDefault();
       const d = dragging;
       end();
-      const type = d && typeOf(d.o);
+      const type = d && typeById.get(d.o.typeId);
       if (d && type) onMove(d.o, type, d.from, day);
     },
   });
@@ -82,43 +80,27 @@ function useDayDrag({ byDay, typeById, dailyNoteTypeId, onMove }: DaysProps, roo
   return { itemDrag, dropTarget, dayClass, isDragging };
 }
 
-type Drag = ReturnType<typeof useDayDrag>;
-
-function DayItems({ day, props, drag }: { day: string; props: DaysProps; drag: Drag }): ReactElement {
-  const { byDay, typeById, openTarget } = props;
-  return (
-    <div className="app-cell__events">
-      {(byDay.get(day) ?? []).map((o) => {
-        const color = asTypeColor(typeById.get(o.typeId)?.color ?? undefined);
-        const style = color
-          ? ({ '--_s': `var(--type-${color}-solid)`, '--_b': `var(--type-${color}-soft)` } as CSSProperties)
-          : undefined;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            data-item={`${o.id}@${day}`}
-            className={`app-event${drag.isDragging(o, day) ? ' is-dragging' : ''}`}
-            style={style}
-            onClick={() => openTarget({ kind: 'object', objectId: o.id })}
-            {...drag.itemDrag(o, day)}
-          >
-            <span className="app-event__dot" aria-hidden="true" />
-            {/* the day number already says the date: a daily note just says what it is */}
-            <span className="app-event__lb">{o.title === day ? 'Daily note' : objectLabel(o.title)}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
+/** The button that opens a day, on its number; a dot beside it says the day has a Daily note. */
+function dayButton(iso: string, props: DaysProps) {
+  const hasNote = props.contents.get(iso)?.hasNote ?? false;
+  return {
+    type: 'button' as const,
+    'data-tooltip': hasNote ? `Open the note of ${shortDate(iso)}` : `Open ${shortDate(iso)}`,
+    'aria-description': hasNote ? 'Has a Daily note' : undefined,
+    'data-note': hasNote || undefined,
+    onClick: () => props.actions.openDay(iso),
+  };
 }
+
+/** Lines a day of the month has room for: past them, the last one counts the rest. */
+const MONTH_LINES = 4;
 
 /** The month grid: the weeks the month touches; their days outside `month` are muted. */
 export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: string[][]; month: number }): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const drag = useDayDrag(props, root);
   return (
-    <div className="app-cal" ref={root}>
+    <div className="app-cal app-cal--month" ref={root}>
       <div className="app-cal-grid app-cal-dow">
         {weeks[0].map((iso) => <div key={iso} className="app-dow">{weekdayName(iso)}</div>)}
       </div>
@@ -128,10 +110,10 @@ export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: strin
           const cls = `app-cell${inMonth ? '' : ' muted'}${iso === props.today ? ' today' : ''}${drag.dayClass(iso)}`;
           return (
             <div key={iso} className={cls} {...drag.dropTarget(iso)}>
-              <button type="button" className="app-cell__n" aria-label={`Open ${iso}`} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
+              <button {...dayButton(iso, props)} className="app-cell__n" aria-label={`Open ${iso}`}>
                 {Number(iso.split('-')[2])}
               </button>
-              <DayItems day={iso} props={props} drag={drag} />
+              <DayItems day={iso} items={props.contents.get(iso)?.items ?? []} cap={MONTH_LINES} typeById={props.typeById} actions={props.actions} drag={drag} />
             </div>
           );
         })}
@@ -149,11 +131,11 @@ export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): 
       <div className="app-cal-cols" style={{ '--_n': days.length } as CSSProperties}>
         {days.map((iso) => (
           <div key={iso} className={`app-cal-col${iso === props.today ? ' today' : ''}${drag.dayClass(iso)}`} {...drag.dropTarget(iso)}>
-            <button type="button" className="app-cal-col__head" aria-label={`Open ${shortDate(iso)}`} data-tooltip={`Open ${shortDate(iso)}`} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
+            <button {...dayButton(iso, props)} className="app-cal-col__head" aria-label={`Open ${shortDate(iso)}`}>
               <span className="app-cal-col__w">{weekdayName(iso)}</span>
               <span className="app-cal-col__n">{Number(iso.split('-')[2])}</span>
             </button>
-            <DayItems day={iso} props={props} drag={drag} />
+            <DayItems day={iso} items={props.contents.get(iso)?.items ?? []} typeById={props.typeById} actions={props.actions} drag={drag} />
           </div>
         ))}
       </div>

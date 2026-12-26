@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useCalendarSelector } from '../../stores/CalendarContext';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { monthGrid, objectsByDay, periodTitle, shiftAnchor, viewDays, type CalendarMode } from '../../lib/date/calendar';
@@ -11,6 +12,11 @@ import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { MonthGrid, DayColumns } from './CalendarDays';
 import { useReschedule } from './useReschedule';
+import { dayContents } from '../../lib/calendar/dayContents';
+import { runHomeUndo } from '../home/undoToast';
+import { useTodoActions } from '../home/useTodoActions';
+import { useMeetingActions } from '../meeting/useMeetingActions';
+import type { ItemActions } from './DayItems';
 import { isTyping } from '../../lib/keymap/isTyping';
 import { weekOf } from '../../lib/review/week';
 
@@ -35,6 +41,11 @@ export function CalendarView() {
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
+  const tasks = useWorkspaceSelector((s) => s.tasks);
+  const occurrences = useCalendarSelector((s) => s.days);
+  const loadDays = useCalendarSelector((s) => s.loadDays);
+  const calendars = useCalendarSelector((s) => s.calendars);
+  const links = useCalendarSelector((s) => s.noteLinks);
   const { openTarget } = useNav();
 
   const today = useToday();
@@ -42,23 +53,43 @@ export function CalendarView() {
   const [mode, setModeState] = useState<CalendarMode>(readMode);
   // The day the view is about: its month, the week holding it, or the first of the 3 days.
   const [anchor, setAnchor] = useState(today);
-  const { shown, move, undo } = useReschedule(objects, today);
+  const { shown, move } = useReschedule(objects, today);
 
   const byDay = useMemo(() => objectsByDay(shown, objectTypes, dailyNoteTypeId), [shown, objectTypes, dailyNoteTypeId]);
   const typeById = useMemo(() => new Map(objectTypes.map((t) => [t.id, t])), [objectTypes]);
   const current = MODES.find((m) => m.id === mode) ?? MODES[0];
+  const [year, month] = anchor.split('-').map(Number);
+  const weeks = useMemo(() => (mode === 'month' ? monthGrid(year, month, first) : [viewDays(mode, anchor, first)]), [mode, year, month, anchor, first]);
+  const days = useMemo(() => weeks.flat(), [weeks]);
+  useEffect(() => { void loadDays(days); }, [days, loadDays]);
+
+  // Done here, a to-do keeps its place, crossed out: a wrong tick is one click from undone.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  const contents = useMemo(
+    () => dayContents({ days, byDay, objects: shown, types: objectTypes, dailyNoteTypeId, tasks, ticked, occurrences, calendars, links }),
+    [days, byDay, shown, objectTypes, dailyNoteTypeId, tasks, ticked, occurrences, calendars, links],
+  );
+  const todos = useTodoActions(today);
+  const { openNotes } = useMeetingActions(today);
+  const itemActions: ItemActions = {
+    openObject: (objectId) => openTarget({ kind: 'object', objectId }),
+    openDay: (date) => openTarget({ kind: 'day', date }),
+    openMeeting: (occ, day) => void openNotes(occ, day),
+    tick: (task) => { setTicked((held) => new Set(held).add(task.taskId)); void todos.cycle(task); },
+    openTask: todos.open,
+  };
 
   function setMode(next: CalendarMode) {
     setModeState(next);
     try { localStorage.setItem(MODE_KEY, next); } catch { /* the view holds until the app closes */ }
   }
 
-  // M / W / 3 pick the view, T is today, ←/→ step, ⌘Z undoes the last move while its toast shows.
+  // M / W / 3 pick the view, T is today, ←/→ step, ⌘Z undoes the last move or done to-do while its toast shows.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        if (undo()) e.preventDefault();
+        if (runHomeUndo()) e.preventDefault();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -72,7 +103,7 @@ export function CalendarView() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, today, undo]);
+  }, [mode, today]);
 
   const actions = (
     <>
@@ -97,14 +128,13 @@ export function CalendarView() {
     </>
   );
 
-  const days = { today, byDay, typeById, dailyNoteTypeId, openTarget, onMove: (...args: Parameters<typeof move>) => void move(...args) };
-  const [year, month] = anchor.split('-').map(Number);
+  const grid = { today, contents, typeById, actions: itemActions, onMove: (...args: Parameters<typeof move>) => void move(...args) };
 
   return (
     <ViewShell label="Calendar" title={periodTitle(mode, anchor, first)} actions={actions}>
       {mode === 'month'
-        ? <MonthGrid {...days} weeks={monthGrid(year, month, first)} month={month} />
-        : <DayColumns {...days} days={viewDays(mode, anchor, first)} />}
+        ? <MonthGrid {...grid} weeks={weeks} month={month} />
+        : <DayColumns {...grid} days={days} />}
     </ViewShell>
   );
 }

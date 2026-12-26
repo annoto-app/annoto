@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { CalendarRepo, CalendarStatus } from '../lib/db/CalendarRepo';
+import { occurrenceDays, type CalendarRepo, type CalendarStatus } from '../lib/db/CalendarRepo';
 import type { CalendarClient, CalendarPatch, CalendarView } from '../lib/calendar/client';
 import type { Occurrence } from '../lib/calendar/types';
 import { EMPTY_MEMORY, type AttendeeMemory } from '../lib/calendar/meetingPeople';
@@ -28,6 +28,8 @@ export interface CalendarState {
   leaveOut(noteId: string, key: string): Promise<void>;
   load(): Promise<void>;
   loadDay(day: string): Promise<void>;
+  /** The days a view shows, read at once. */
+  loadDays(days: readonly string[]): Promise<void>;
   refresh(id: string): Promise<void>;
   refreshAll(): Promise<void>;
   /** Refresh when a calendar was never fetched or not for `maxAgeMs` (the window coming back). */
@@ -67,11 +69,18 @@ export function createCalendarStore(repo: CalendarRepo, client: CalendarClient, 
       }
     }
 
+    /** The occurrences of each of `days`, from one query over them all. */
+    async function readDays(days: readonly string[]): Promise<Record<string, Occurrence[]>> {
+      if (days.length === 0) return {};
+      const sorted = [...days].sort();
+      const found = (await repo.between(sorted[0], sorted[sorted.length - 1])).map((occ) => ({ occ, span: occurrenceDays(occ) }));
+      return Object.fromEntries(days.map((day) => [day, found.filter(({ span }) => span[0] <= day && span[1] >= day).map(({ occ }) => occ)]));
+    }
+
     /** Statuses and every day already on screen, read again from the cache; days loaded meanwhile stay. */
     async function reread(): Promise<void> {
       const statuses = Object.fromEntries((await repo.statuses()).map((s) => [s.calendarId, s]));
-      const shown = Object.keys(get().days);
-      const reloaded = Object.fromEntries(await Promise.all(shown.map(async (d) => [d, await repo.onDay(d)] as const)));
+      const reloaded = await readDays(Object.keys(get().days));
       set((s) => ({ statuses, days: { ...s.days, ...reloaded } }));
     }
 
@@ -110,6 +119,10 @@ export function createCalendarStore(repo: CalendarRepo, client: CalendarClient, 
       loadDay: async (day) => {
         const occurrences = await repo.onDay(day);
         set((s) => ({ days: { ...s.days, [day]: occurrences } }));
+      },
+      loadDays: async (days) => {
+        const read = await readDays(days);
+        set((s) => ({ days: { ...s.days, ...read } }));
       },
       refresh: async (id) => {
         await fetchOne(id);

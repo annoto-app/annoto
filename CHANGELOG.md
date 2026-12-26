@@ -20,6 +20,10 @@ All notable changes to Annoto are documented here. Format follows
 - **Rewrite shows what it changed**: the new words in green and the ones that went struck through, in the text, with a
   bar that names any number or name left out or added ("Left out 250 mg"). Keep it, undo it, or write on. The same
   after an edit by voice ([Rewrite](docs/rewrite.md#see-what-changed)).
+- **Your meetings in the Calendar**, in the month, the week and the 3 days: by time, in their calendar's color.
+  Click one for its Meeting note, or to make it ([Calendars](docs/calendars.md#in-the-calendar)).
+- **Due to-dos in the Calendar**, on their day, to tick right there, with Undo.
+- **+3 more** on a crowded day of the month opens that day.
 - **Weeks start on Monday or Sunday**, your choice in Settings › General: one setting for the Calendar, the
   date picker and the Weekly review ([Weekly review](docs/weekly-review.md)).
 
@@ -30,7 +34,8 @@ All notable changes to Annoto are documented here. Format follows
 - Version history shows neighbouring changes in a line as one, old words then new, in place of word by word.
 - **Weeks start on Monday** in the Calendar and the date picker too, as the week numbers and the Weekly review
   always did; choose Sunday in Settings › General to have it back.
-- The Calendar's month draws only the weeks it needs, not always six.
+- The Calendar's month draws only the weeks it needs, not always six, and fills the window.
+- **A Daily note is a quiet dot** by the day's number in the Calendar, not a red chip on every day you wrote.
 
 ### Fixed
 
@@ -40,6 +45,8 @@ All notable changes to Annoto are documented here. Format follows
   Version history first; before, text from the last few minutes could be gone.
 - **Cancel** in Settings › Import, pressed just as the reading ended, now cancels.
 - Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
+- With the focus on a to-do's box, the page's single keys work (**N** in Tasks, ← and → in the Weekly review);
+  before, they did nothing there.
 
 ## [0.5.0] — 2026-12-27
 

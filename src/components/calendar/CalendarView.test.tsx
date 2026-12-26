@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
@@ -11,6 +11,11 @@ import type { ViewTarget } from '../../lib/nav/target';
 import { addDays, firstOfWeek, todayIso } from '../../lib/date/day';
 import { setFirstWeekday } from '../../lib/date/firstWeekday';
 import { weekOf } from '../../lib/review/week';
+import type { CalendarClient } from '../../lib/calendar/client';
+import type { Occurrence } from '../../lib/calendar/types';
+import { toNodes } from '../../lib/mcp/blocks';
+import { CalendarProvider } from '../../stores/CalendarContext';
+import { createCalendarStore } from '../../stores/useCalendarStore';
 import { CalendarView } from './CalendarView';
 import { Toaster } from '../toast/Toaster';
 import { useToasts } from '../toast/toastStore';
@@ -32,7 +37,7 @@ async function setup() {
   await store.getState().renameObject(bookId, 'Dune');
   await store.getState().setPropertyValue(bookId, 'due', todayIso()); // dated to today → in the current grid
   await store.getState().loadObjects();
-  return { store, bookId };
+  return { store, repos, bookId };
 }
 
 describe('CalendarView', () => {
@@ -47,12 +52,14 @@ describe('CalendarView', () => {
     await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: bookId }));
   });
 
-  it("names a day's own daily note 'Daily note', not by its date again", async () => {
+  it('marks a day with a Daily note by its number, not with an item', async () => {
     const { store } = await setup();
     await store.getState().saveDaily(todayIso(), { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hi' }] }] });
     await store.getState().loadObjects();
     render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
-    expect(await screen.findByRole('button', { name: 'Daily note' })).toBeInTheDocument();
+    expect(await screen.findByLabelText(`Open ${todayIso()}`)).toHaveAccessibleDescription('Has a Daily note');
+    expect(document.querySelectorAll('[data-note]')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Daily note' })).toBeNull();
   });
 
   it('clicking a day opens the Day view for that day', async () => {
@@ -199,15 +206,6 @@ describe('CalendarView rescheduling', () => {
     expect(dueOf(store, bookId)).toBe(todayIso());
   });
 
-  it('a daily note is not draggable', async () => {
-    const { store } = await setup();
-    await store.getState().saveDaily(todayIso(), { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hi' }] }] });
-    await store.getState().loadObjects();
-    render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
-    expect(await screen.findByRole('button', { name: 'Daily note' })).not.toHaveAttribute('draggable');
-    expect(screen.getByRole('button', { name: 'Dune' })).toHaveAttribute('draggable', 'true');
-  });
-
   it('Alt+Right moves the focused item a day later', async () => {
     const { store, bookId } = await renderView();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Dune' }), { key: 'ArrowRight', altKey: true });
@@ -216,5 +214,111 @@ describe('CalendarView rescheduling', () => {
     expect(within(column(tomorrow())).getByRole('button', { name: 'Dune' })).toHaveFocus();
     // the arrow did not also move the view
     expect(column(todayIso())).not.toBeNull();
+  });
+});
+
+/** A calendar holding `occurrences`, and the workspace's to-dos `blocks` in a note called Plan. */
+async function renderFull(occurrences: Occurrence[], blocks: unknown[] = []) {
+  captured = null;
+  const { store, repos, bookId } = await setup();
+  const plan = await store.getState().createObjectTitled('Plan');
+  if (blocks.length) await store.getState().saveDoc(plan, { type: 'doc', content: toNodes(blocks, { today: todayIso(), findNote: () => null }).nodes });
+  await store.getState().loadTasks();
+  await repos.calendar.replace('work', occurrences, new Date().toISOString());
+  const client: CalendarClient = {
+    list: async () => [{ id: 'work', name: 'Work', color: 'green', host: 'calendar.example.com', address: null }],
+    probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+  };
+  const calendar = createCalendarStore(repos.calendar, client, { now: () => new Date() });
+  await calendar.getState().load();
+  render(
+    <NavProvider><NavProbe /><WorkspaceProvider store={store}><CalendarProvider store={calendar}><CalendarView /><Toaster /></CalendarProvider></WorkspaceProvider></NavProvider>,
+  );
+  await screen.findByRole('button', { name: 'Dune' });
+  return { store, plan, bookId };
+}
+const today = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const occ = (key: string, h: number, extra: Partial<Occurrence> = {}): Occurrence => ({
+  key, calendarId: 'work', start: today(h), end: today(h, 30), allDay: false, title: key, location: null, description: null, attendees: [], videoUrl: null, ...extra,
+});
+const lines = () => [...column(todayIso()).querySelectorAll('.app-cell__events > *')].map((el) => el.textContent);
+const due = (text: string) => ({ text, due: todayIso() });
+
+describe('CalendarView meetings and to-dos', () => {
+  // A Wednesday in the middle of a month: the days around it are drawn in every view.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 12));
+    localStorage.clear();
+    useToasts.setState({ toasts: [] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it.each(['Month', 'Week', '3 days'])('%s: meetings in time order, then objects, then due to-dos', async (view) => {
+    await renderFull([occ('Review', 17), occ('Standup', 9)], [{ type: 'tasks', items: [due('Send the report')] }]);
+    fireEvent.click(screen.getByRole('tab', { name: view }));
+    await waitFor(() => expect(lines()).toEqual(['09:00 Standup', '17:00 Review', 'Dune', 'Send the report']));
+    expect((screen.getByRole('button', { name: '09:00 Standup' }) as HTMLElement).style.getPropertyValue('--_s')).toBe('var(--type-green-solid)');
+  });
+
+  it("a click on a meeting makes its note, dated that day; the next one opens it again", async () => {
+    const { store } = await renderFull([occ('Standup', 9)]);
+    const meeting = await screen.findByRole('button', { name: '09:00 Standup' });
+    expect(meeting).toHaveAccessibleDescription('09:00–09:30 · Make its note');
+    fireEvent.click(meeting);
+    await waitFor(() => expect(captured?.kind).toBe('object'));
+    const first = captured;
+    const note = store.getState().objects.find((o) => o.title === 'Standup');
+    expect(captured).toEqual({ kind: 'object', objectId: note?.id });
+    expect(Object.values(note?.properties ?? {})).toContain(todayIso());
+    // Listed with its meeting only, which now opens it.
+    expect(screen.getAllByText('Standup')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '09:00 Standup' })).toHaveAccessibleDescription('09:00–09:30 · Open its note');
+    captured = null;
+    fireEvent.click(screen.getByRole('button', { name: '09:00 Standup' }));
+    await waitFor(() => expect(captured).toEqual(first));
+    expect(store.getState().objects.filter((o) => o.title === 'Standup')).toHaveLength(1);
+  });
+
+  it('an all-day event is text: it has no note to open', async () => {
+    await renderFull([occ('Fair', 0, { allDay: true, start: todayIso(), end: tomorrow() })]);
+    expect(await screen.findByText('Fair')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fair' })).toBeNull();
+  });
+
+  it('a to-do goes to doing, then done in place, and Undo opens it again; its words open its note', async () => {
+    const { store, plan } = await renderFull([], [{ type: 'tasks', items: [due('Send the report'), due('Order seeds')] }]);
+    const state = () => store.getState().tasks.find((t) => t.text === 'Send the report')?.state;
+    const box = () => screen.getByRole('checkbox', { name: 'Send the report' });
+    fireEvent.click(box());
+    await waitFor(() => expect(state()).toBe('doing'));
+    fireEvent.click(box());
+    await waitFor(() => expect(state()).toBe('done'));
+    expect(lines()).toEqual(['Dune', 'Send the report', 'Order seeds']);
+    expect(box()).toBeChecked();
+    // From the box, where a click leaves the focus: the page's keys still work there.
+    fireEvent.keyDown(box(), { key: 'z', ctrlKey: true });
+    await waitFor(() => expect(state()).toBe('doing'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send the report' }));
+    expect(captured).toEqual({ kind: 'object', objectId: plan });
+  });
+
+  it('a crowded day of the month says how many more, and opens the day; the week shows them all', async () => {
+    await renderFull([occ('Standup', 9), occ('Review', 17)], [{ type: 'tasks', items: [due('One'), due('Two')] }]);
+    await waitFor(() => expect(lines()).toEqual(['09:00 Standup', '17:00 Review', 'Dune', '+2 more']));
+    fireEvent.click(screen.getByRole('button', { name: /^\+2 more on/ }));
+    expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    fireEvent.keyDown(window, { key: 'w' });
+    expect(lines()).toHaveLength(5);
+  });
+
+  it('an object moved by key to a crowded day leaves the focus on its "more"', async () => {
+    const at = (h: number) => { const d = new Date(today(h)); d.setDate(d.getDate() + 1); return d.toISOString(); };
+    const crowd = [8, 9, 10, 11].map((h) => occ(`M${h}`, h, { start: at(h), end: at(h + 1) }));
+    const { store, bookId } = await renderFull(crowd);
+    await waitFor(() => expect(within(column(tomorrow())).getByText('M8')).toBeInTheDocument());
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Dune' }), { key: 'ArrowRight', altKey: true });
+    await waitFor(() => expect(dueOf(store, bookId)).toBe(tomorrow()));
+    expect(within(column(tomorrow())).getByRole('button', { name: /^\+2 more on/ })).toHaveFocus();
   });
 });

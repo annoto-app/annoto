@@ -3,7 +3,8 @@ import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { datePropsOn } from '../../lib/date/calendar';
 import { dateLabel } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
+import { undoToast } from '../home/undoToast';
+import { showToast } from '../toast/toastStore';
 
 /** One reschedule: the date properties of an object that go from one day to another. */
 interface Move { objectId: string; defIds: string[]; from: string; to: string }
@@ -19,8 +20,6 @@ interface Pending { token: number; values: Record<string, string> }
 export function useReschedule(objects: AnnotoObject[], today: string) {
   const store = useWorkspaceStoreApi();
   const [pending, setPending] = useState<ReadonlyMap<string, Pending>>(new Map());
-  // The toast of the last move: ⌘Z runs its Undo while it is on screen.
-  const lastToast = useRef<string | null>(null);
   const token = useRef(0);
 
   /** Write `value` into the move's properties; false when the store reports an error. */
@@ -44,7 +43,7 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
   }, [store]);
 
   const fail = useCallback(() => {
-    lastToast.current = showToast({ key: 'calendar', tone: 'error', text: "Couldn't move it. Try again." });
+    showToast({ key: 'calendar', tone: 'error', text: "Couldn't move it. Try again." });
   }, []);
 
   const move = useCallback(async (o: AnnotoObject, type: ObjectType, from: string, to: string) => {
@@ -53,16 +52,8 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
     const m: Move = { objectId: o.id, defIds, from, to };
     if (!(await write(m, to))) return fail();
     const putBack = async () => { if (!(await write(m, m.from))) fail(); };
-    lastToast.current = showToast({
-      key: 'calendar',
-      tone: 'done',
-      text: `Moved to ${dateLabel(to, today)}`,
-      action: { label: 'Undo', hint: undoKeyHint(), run: () => void putBack() },
-    });
+    undoToast(`Moved to ${dateLabel(to, today)}`, () => void putBack());
   }, [write, fail, today]);
-
-  /** Undoes the last move if its toast still shows; says whether it did. */
-  const undo = useCallback(() => (lastToast.current ? runToastAction(lastToast.current) : false), []);
 
   // The objects as they will be once the pending writes land.
   const shown = useMemo(
@@ -73,5 +64,5 @@ export function useReschedule(objects: AnnotoObject[], today: string) {
     [objects, pending],
   );
 
-  return { shown, move, undo };
+  return { shown, move };
 }

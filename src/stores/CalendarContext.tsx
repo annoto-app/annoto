@@ -9,7 +9,7 @@ const none = async () => {};
 /** No provider (a test, a view rendered on its own): no calendars, nothing to do. */
 const EMPTY: CalendarStore = createStore<CalendarState>(() => ({
   calendars: [], statuses: {}, days: {}, noteLinks: {}, memory: EMPTY_MEMORY,
-  load: none, loadDay: none, refresh: none, refreshAll: none, refreshIfStale: none, linkNote: none,
+  load: none, loadDay: none, loadDays: none, refresh: none, refreshAll: none, refreshIfStale: none, linkNote: none,
   rememberPerson: none, refuseProposal: none, leaveOut: none,
   probe: async () => { throw new Error('No calendars here'); },
   add: none, update: none, remove: none, nextColor: () => 'blue',
