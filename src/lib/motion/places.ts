@@ -26,13 +26,22 @@ const dropped = new Map<string, { box: DOMRect; done: () => void }>();
 /** How long it waits for that before it settles back. */
 const DROP_WAIT_MS = 1000;
 
-const named = (root: Element): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(NAMED)];
+/** Everything that wears a name, by it. One row can show twice (grouped by a label it has two of): the second is another. */
+function named(root: Element): Map<string, HTMLElement> {
+  const all = new Map<string, HTMLElement>();
+  for (const el of root.querySelectorAll<HTMLElement>(NAMED)) {
+    let name = el.dataset.move!;
+    while (all.has(name)) name += ' again';
+    all.set(name, el);
+  }
+  return all;
+}
 const onScreen = (b: DOMRect): boolean => b.height > 1 && b.bottom > 0 && b.top < window.innerHeight;
 /** Screen pixels to a CSS pixel here: the Home is drawn 12% larger (`zoom`), and what we write is scaled again. */
 const scaleOf = (el: HTMLElement, box: DOMRect): number => (el.offsetWidth ? box.width / el.offsetWidth : 1);
 
 export function placesOf(root: Element): Places {
-  return new Map(named(root).map((el) => [el.dataset.move!, { el, box: el.getBoundingClientRect(), parent: el.parentElement!, width: el.offsetWidth }]));
+  return new Map([...named(root)].map(([name, el]) => [name, { el, box: el.getBoundingClientRect(), parent: el.parentElement!, width: el.offsetWidth }]));
 }
 
 /** Draws `el`, laid out at `own`, off its place by (x, y) screen pixels, and brings it home. */
@@ -64,26 +73,25 @@ export function letGo(el: HTMLElement, box: DOMRect, moves: boolean, done: () =>
 
 export function moveFrom(root: Element, was: Places): void {
   const now = named(root);
-  for (const el of now) running.get(el)?.cancel();
+  for (const el of now.values()) running.get(el)?.cancel();
   // Every measure first, then every animation: the page is laid out once.
-  const boxes = new Map(now.map((el) => [el, el.getBoundingClientRect()]));
-  const names = new Set(now.map((el) => el.dataset.move));
-  const gone = [...was].filter(([name]) => !names.has(name)).map(([, place]) => place);
+  const boxes = new Map([...now].map(([name, el]) => [el as Element, { name, to: el.getBoundingClientRect() }]));
+  const gone = [...was].filter(([name]) => !now.has(name)).map(([, place]) => place);
   const arrived: HTMLElement[] = [];
   let moved = false;
 
   const shift = (el: Element | null | undefined): { x: number; y: number } => {
-    const to = el && boxes.get(el as HTMLElement);
-    const from = to && was.get((el as HTMLElement).dataset.move!)?.box;
-    return from && to ? { x: from.left - to.left, y: from.top - to.top } : { x: 0, y: 0 };
+    const at = el && boxes.get(el);
+    const from = at && was.get(at.name)?.box;
+    return from ? { x: from.left - at.to.left, y: from.top - at.to.top } : { x: 0, y: 0 };
   };
 
-  for (const el of now) {
-    const to = boxes.get(el)!;
-    const from = was.get(el.dataset.move!);
-    const hand = dropped.get(el.dataset.move!);
+  for (const [name, el] of now) {
+    const { to } = boxes.get(el)!;
+    const from = was.get(name);
+    const hand = dropped.get(name);
     if (hand) {
-      dropped.delete(el.dataset.move!);
+      dropped.delete(name);
       hand.done();
       moved = glide(el, to, hand.box.left - to.left, hand.box.top - to.top, 'settle') || moved;
       continue;

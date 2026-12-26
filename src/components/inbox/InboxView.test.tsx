@@ -118,6 +118,19 @@ describe('InboxView', () => {
     expect(archive).toHaveBeenCalledOnce(); // no timer ran: nothing waits for an animation
   }, 10000);
 
+  it('files each of two captures filed in quick succession', async () => {
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('First'); await s.getState().captureToInbox('Second'); });
+    const archive = vi.fn(s.getState().inboxArchive);
+    s.setState({ inboxArchive: archive });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('First')).toBeInTheDocument();
+    const press = (key: string) => act(() => { fireEvent.keyDown(window, { key }); });
+    press('e'); press('ArrowDown'); press('e');
+    expect(new Set(archive.mock.calls.map(([id]) => id)).size).toBe(2);
+    await waitFor(() => expect(screen.getByText('Inbox zero')).toBeInTheDocument(), { timeout: 3000 });
+  }, 10000);
+
   it('⌘Z undoes the last step while its toast shows', async () => {
     const s = await setup();
     await act(async () => { await s.getState().captureToInbox('Undo me'); });

@@ -100,6 +100,14 @@ describe('things that change place', () => {
     expect(moved()).toEqual({ b: '0px 40px', second: '0px 40px' }); // c rides on its section
   });
 
+  it('that show twice are two things: neither goes to the other\'s place', () => {
+    const ul = list('a', 'b', 'a');
+    const was = placesOf(ul);
+    ul.children[1].remove(); // a a
+    moveFrom(ul, was);
+    expect(runs.filter((r) => r.frames[0].translate).map((r) => [r.el, r.frames[0].translate])).toEqual([[ul.children[2], '0px 40px']]); // [0] is the picture of b
+  });
+
   it('take over from a run that is still going', () => {
     const ul = list('a', 'b');
     const was = placesOf(ul);
