@@ -12,6 +12,11 @@ All notable changes to Annoto are documented here. Format follows
   **Undo**, which keeps what you typed since. When it changes the page you are looking at, a note says so, with Undo
   ([Connect an AI](docs/ai.md#changes-by-your-ai)).
 
+- **Ask your notes shows the lines behind its answer**: under each note, the words that say it, so you can check at a
+  glance; a note opens at that line. It says when your notes only come close. Annoto finds the lines itself, so they
+  are there with the smaller writing model too, whose answers named no note
+  ([Ask your notes](docs/ask.md#check-the-answer)).
+
 ### Fixed
 
 - **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its

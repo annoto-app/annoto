@@ -28,6 +28,7 @@ import { refMeta } from '../object-chip/refMeta';
 import { listsFor, newOfType, pagesFor, sectionsFor, startsWords, type Place } from './places';
 import { useAskNotes } from './useAskNotes';
 import { AskAnswer } from './AskAnswer';
+import { revealLine } from '../../lib/editor/reveal';
 import { IconButton } from '../ui/IconButton';
 import { fieldTarget } from '../../lib/dictation/targets';
 import { useDictationSelector, useDictationStoreApi } from '../../stores/DictationContext';
@@ -51,8 +52,9 @@ interface Props {
 }
 
 type Entry =
-  /** `snippet`: the note's words around the match, when the title alone doesn't say why it was found. */
-  | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType; meta?: string; snippet?: string }
+  /** `snippet`: the note's words around the match, when the title alone doesn't say why it was found. `answer`: in Ask,
+   *  the lines of the note behind the answer. */
+  | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType; meta?: string; snippet?: string; answer?: { lines: string[]; words: string[] } }
   /** A page, a day, a Settings section, a tag or a collection to open. */
   | { key: string; kind: 'place'; place: Place }
   /** "new book Dune": a Book titled Dune. */
@@ -112,10 +114,10 @@ function PlaceIcon({ place }: { place: Place }) {
   return <TintedIcon color={place.color}>{place.icon ? resolveTypeIcon(place.icon) : <DsIcon name={glyph} />}</TintedIcon>;
 }
 
-/** The note's words around what was typed, those in bold. */
-function Snippet({ text, query }: { text: string; query: string }) {
+/** The note's words around what was typed, those in bold; `whole`, a line to read to its end. */
+function Snippet({ text, query, whole }: { text: string; query: string; whole?: boolean }) {
   return (
-    <span className="app-palette__snip">
+    <span className={`app-palette__snip${whole ? ' app-palette__snip--whole' : ''}`}>
       {matchPieces(text, query).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}
     </span>
   );
@@ -260,9 +262,11 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     }
     if (view === 'ask') {
       if (askState.status !== 'answered') return [];
-      const cites = askState.cited.length > 0;
-      const notes = cites ? askState.cited : askState.read;
-      return [{ label: cites ? 'From your notes' : 'Notes it read', entries: notes.map((n) => objectEntry(n.objectId, n.title)) }];
+      if (askState.notes.length === 0) return [];
+      return [{
+        label: askState.backed ? 'From your notes' : 'Closest in your notes',
+        entries: askState.notes.map((n) => ({ ...objectEntry(n.objectId, n.title), answer: { lines: n.lines, words: n.words } })),
+      }];
     }
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
@@ -323,7 +327,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const openMode: OpenMode = newTab ? 'new-tab' : mode;
     const leave = () => { movedOn.current = true; onClose(); };
     switch (entry.kind) {
-      case 'object': go({ kind: 'object', objectId: entry.objectId }, newTab); leave(); return;
+      case 'object':
+        go({ kind: 'object', objectId: entry.objectId }, newTab);
+        // From an answer, the note opens at the line it came from.
+        if (entry.answer?.lines.length) revealLine(entry.type?.id === dailyNoteTypeId ? `day:${entry.title}` : entry.objectId, entry.answer.lines[0]);
+        leave();
+        return;
       case 'place': go(entry.place.target, newTab); leave(); return;
       case 'theme': onClose(); toggleTheme(); return;
       case 'newOf':
@@ -370,7 +379,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'object': return (
         <>
           <TypeIcon type={entry.type} />
-          <span className="app-palette__t">{objectLabel(entry.title)}{entry.snippet ? <Snippet text={entry.snippet} query={title} /> : null}</span>
+          <span className="app-palette__t">{objectLabel(entry.title)}{entry.snippet ? <Snippet text={entry.snippet} query={title} /> : null}
+            {entry.answer?.lines.map((line) => <Snippet key={line} text={line} query={entry.answer!.words.join(' ')} whole />)}</span>
           {entry.meta ? <span className="app-palette__ty">{entry.meta}</span> : null}
         </>
       );
