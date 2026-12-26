@@ -16,10 +16,12 @@ export function SurfaceCheck({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: Su
 
 export function SurfaceTitle({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: SurfaceCtx }): ReactElement {
   const cls = 'app-srow__t' + (d.done ? ' done' : '');
+  // The line that runs through a row just done follows its words, not the whole cell.
+  const text = d.done && ctx.leaving?.has(row.id) ? <span className="app-srow__x">{d.title}</span> : d.title;
   if (ctx.onNavigate && d.navable) {
-    return <button type="button" className={cls + ' link'} onClick={() => ctx.onNavigate!(row)}>{d.title}</button>;
+    return <button type="button" className={cls + ' link'} onClick={() => ctx.onNavigate!(row)}>{text}</button>;
   }
-  return <span className={cls}>{d.title}</span>;
+  return <span className={cls}>{text}</span>;
 }
 
 export { DueBadge } from '../../ui/DueBadge';

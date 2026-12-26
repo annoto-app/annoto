@@ -705,7 +705,37 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-srow { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); font: var(--text-sm) var(--font-sans); color: var(--text-primary); transition: background var(--dur-fast) var(--ease-standard); }
 .app-list .app-srow:last-child, .app-table .app-srow:last-child { border-bottom: 0; }
 .app-srow:hover { background: var(--surface-hover); }
-.app-srow--leave { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-standard); }
+/* A to-do just ticked (useLeavingTasks, LEAVE_MS): the tick draws, a line runs through the words, then the row folds
+   away. Under Reduce Motion it stays for the same moment, ticked and struck, and then is gone. */
+.app-srow--leave, .app-carry--leave { overflow: hidden; animation: task-leave var(--dur-base) var(--ease-standard) 700ms forwards; }
+.app-srow--leave .app-srow__t.done, .app-carry--leave .app-todo-text.done { text-decoration: none; }
+.app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span { background: linear-gradient(currentColor, currentColor) 0 55% / 100% 1px no-repeat; animation: task-strike var(--dur-slow) var(--ease-out); }
+.app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { stroke-dasharray: 12; animation: task-tick var(--dur-base) var(--ease-out); } /* 12 ≈ length of the check */
+@keyframes task-leave { from { max-height: 80px; } to { opacity: 0; min-height: 0; max-height: 0; } }
+@keyframes task-strike { from { background-size: 0 1px; } }
+@keyframes task-tick { from { stroke-dashoffset: 12; } }
+/* A to-do just added: its row wears the selection tint for a moment. */
+.app-srow--added { animation: task-added 1.4s var(--ease-standard); }
+@keyframes task-added { from, 40% { background: var(--surface-selected); } }
+@media (prefers-reduced-motion: reduce) {
+  .app-srow--leave, .app-carry--leave, .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span,
+  .app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { animation: none; }
+}
+
+/* Tasks: the field to add one, and the line that says today is clear. */
+.tasks-add { padding: var(--space-4) 18px 0; }
+.tasks-add__end { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--text-secondary); }
+.tasks-add__end > svg { color: var(--status-success); }
+.tasks-add .an-input-wrap:focus-within .tasks-add__key { visibility: hidden; }
+.tasks-clear { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0 18px var(--space-4); font: var(--type-ui-medium); color: var(--text-secondary); }
+.tasks-clear__ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--status-success-soft); color: var(--status-success); }
+.tasks-clear--now { animation: zero-rise var(--dur-slow) var(--ease-out) both; }
+.tasks-clear--now .tasks-clear__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
+.tasks-clear--now .tasks-clear__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .tasks-clear--now, .tasks-clear--now .tasks-clear__ic { animation-name: zero-fade; }
+  .tasks-clear--now .tasks-clear__ic path { animation: none; }
+}
 /* Title button inside a row */
 .app-srow__t { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: default; }
 .app-srow__t.link { cursor: pointer; }

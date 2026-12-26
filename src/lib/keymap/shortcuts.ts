@@ -102,6 +102,24 @@ const GROUPS: readonly Group[] = [
     ],
   },
   {
+    title: 'Calendar',
+    about: 'Single keys in the Calendar.',
+    rows: [
+      { what: 'Month, week or 3 days', combos: ['KeyM', 'KeyW', 'Digit3'] },
+      { what: 'Before', combos: ['ArrowLeft'] },
+      { what: 'After', combos: ['ArrowRight'] },
+      { what: 'Today', combos: ['KeyT'] },
+      { what: 'Move the selected item', combos: ['Alt+Arrows'], about: 'A day sideways, a week up or down' },
+    ],
+  },
+  {
+    title: 'Tasks',
+    about: 'A single key in Tasks.',
+    rows: [
+      { what: 'Add a to-do', combos: ['KeyN'] },
+    ],
+  },
+  {
     title: 'Inbox',
     about: 'Single keys in the Inbox.',
     rows: [

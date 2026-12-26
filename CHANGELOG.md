@@ -43,6 +43,11 @@ All notable changes to Annoto are documented here. Format follows
   remembers ([The Home](docs/home.md#fold-what-you-do-not-need)).
 - After you mark two rows from the same person in the same source **Not relevant**, the Home offers to mute
   them there, once ([The Home](docs/home.md#not-relevant)).
+- **Add a to-do on the Tasks page**: press **N**, type it and press ↵; it goes in today's Daily note. A
+  date, a time or a rule after `!` works as in a note: `Call Ada !friday 9am`
+  ([Tasks](docs/daily-and-tasks.md#tasks)).
+- **Nothing left for today**: the Tasks agenda says when nothing is overdue or due today.
+- The shortcut sheet (⌘/) lists the Calendar's and Tasks' keys.
 
 ### Changed
 
@@ -65,6 +70,9 @@ All notable changes to Annoto are documented here. Format follows
 - The sentence at the top of the Home counts the meetings that are left, not the ones already over.
 - **Connect an AI** no longer stays beside Waiting on you once your AI fills the list. **Refresh** shows when
   Annoto can ask your AI itself; otherwise an old list offers **Refresh on its own…**.
+- A to-do you check in Tasks or in a Daily note's **Overdue** and **Due** stays in its place for a moment
+  while a line runs through it, then goes: time to see it done, and to click again after a mistake.
+- Tasks counts what is still to do, as its row in the sidebar does, and an empty Tasks says how to add one.
 
 ### Fixed
 
@@ -79,6 +87,8 @@ All notable changes to Annoto are documented here. Format follows
   before their age.
 - A to-do whose day an AI changes again and again no longer gains a space before its date each time, and
   a date in the middle of the line stays there.
+- **Tasks** can no longer be deleted or renamed from its **⋯** menu. Deleting it left the sidebar's row
+  opening "Collection not found" until the next start.
 
 ## [0.4.0] — 2026-12-06
 

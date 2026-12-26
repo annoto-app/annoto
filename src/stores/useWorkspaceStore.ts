@@ -1,3 +1,4 @@
+import { isBuiltinCollection } from '../lib/collections/collectionSeeds';
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 import type { Repos } from '../lib/db/index';
@@ -683,6 +684,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         }),
 
       deleteCollectionDef: async (id) => {
+        // Tasks and the Inbox are pages of the app: without their def the sidebar's row opens nothing.
+        if (isBuiltinCollection(id)) return null;
         let removed: RemovedCollectionDef | null = null;
         await guard(async () => {
           removed = await repos.collectionDefs.delete(id);

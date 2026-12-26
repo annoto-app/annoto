@@ -18,6 +18,8 @@ import { ReadChips } from './builder/ReadChips';
 import { CollectionSurface } from './surfaces/CollectionSurface';
 import type { SurfaceCtx } from './surfaces/surfaceTypes';
 import { buildRowLookups, isBlockRow } from './surfaces/rowLookups';
+import { toDisplayRow } from './surfaces/rowDisplay';
+import { DsIcon } from '../../lib/icons/DsIcon';
 import { runCollection, sortRows } from '../../lib/collections/engine';
 import { groupTree } from '../../lib/collections/grouping';
 import { nextSort } from '../../lib/collections/columnSort';
@@ -27,6 +29,10 @@ import { taskItemsToRows } from '../../lib/collections/blockSource';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { todayIso } from '../../lib/date/day';
+import { TASKS_ID, isBuiltinCollection } from '../../lib/collections/collectionSeeds';
+import { AddTodo } from '../tasks/AddTodo';
+import { TodayClear } from '../tasks/TodayClear';
+import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
 
 const ALL_SURFACES: Surface[] = ['list', 'table', 'board', 'agenda', 'timeline', 'gallery'];
@@ -116,12 +122,23 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
 
   const lookups = useMemo(() => buildRowLookups(types, objects, today), [types, objects, today]);
 
+  const isTasks = def.id === TASKS_ID;
+  const builtin = isBuiltinCollection(def.id);
+  const [added, setAdded] = useState<string | null>(null);
+  const agenda = surface === 'agenda';
   const taskIdOf = (row: Row) => (isBlockRow(row) ? row.id : 'obj:' + row.id);
+  // Keyed on the row's id, as the surfaces are.
+  const { leaving, tick } = useLeavingTasks((rowId) => {
+    const row = rows.find((r) => r.id === rowId);
+    if (row) void cycleTodo(taskIdOf(row));
+  });
   const ctx: SurfaceCtx = {
     onNavigate: (row) => openTarget({ kind: 'object', objectId: isBlockRow(row) ? row.objectId : row.id }),
-    onToggle: (row) => void cycleTodo(taskIdOf(row)),
+    // Only the agenda moves a done row away (to Done), so only there does it leave.
+    onToggle: (row) => (agenda ? tick(row.id) : void cycleTodo(taskIdOf(row))),
     onMove: (row, state) => void setTaskState(taskIdOf(row), state),
-    leaving: null,
+    leaving: agenda ? leaving : undefined,
+    added,
     sort,
     onSort: (prop) => patchView({ sort: nextSort(sort, prop) }),
     // onSetField (inline cell edit + undo) deferred — needs real property persistence.
@@ -227,12 +244,23 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const tint = tc
     ? ({ '--_s': `var(--type-${tc}-solid)`, '--_b': `var(--type-${tc}-soft)` } as CSSProperties)
     : undefined;
-  const crumb = (
+  const crumb = builtin ? undefined : (
     <span className="app-crumb-tag" style={tint}>
       {resolveTypeIcon(icon || null)} Collection
     </span>
   );
-  const titleNode = (
+  // Tasks counts what is still to do, as its row in the sidebar does.
+  const shownRows = isTasks ? rows.map((row) => toDisplayRow(row, lookups)) : [];
+  const openCount = shownRows.filter((d) => !d.done).length;
+  // The rows still animating out count as left: the line comes once the list is still.
+  const dueNow = shownRows.filter((d) => d.due !== null && d.due <= today && (!d.done || leaving.has(d.id))).length;
+  const doneToday = shownRows.filter((d) => d.done && d.due === today).length;
+  const titleNode = builtin ? (
+    <>
+      {def.name}
+      <span className="app-count">{isTasks ? openCount : rows.length}</span>
+    </>
+  ) : (
     <>
       <input
         className="cv-name"
@@ -260,14 +288,18 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
           <Plus size={15} />
         </IconButton>
       )}
-      <QPopButton iconOnly align="end" label="Collection options" icon={<MoreHorizontal size={15} />} width={248}>
+      <QPopButton iconOnly align="end" label={builtin ? 'View options' : 'Collection options'} icon={<MoreHorizontal size={15} />} width={248}>
         {(close) => (
           <div className="cv-menu">
-            <h4 className="cv-menu__h">Appearance</h4>
-            <CollectionSettings icon={icon} color={color} onIcon={onIcon} onColor={onColor} />
+            {!builtin && (
+              <>
+                <h4 className="cv-menu__h">Appearance</h4>
+                <CollectionSettings icon={icon} color={color} onIcon={onIcon} onColor={onColor} />
+              </>
+            )}
             {view && (
               <>
-                <div className="cv-menu__sep" role="separator" />
+                {!builtin && <div className="cv-menu__sep" role="separator" />}
                 <h4 className="cv-menu__h">This view</h4>
                 <ViewOptions
                   name={view.name}
@@ -280,16 +312,20 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
                 />
               </>
             )}
-            <div className="cv-menu__sep" role="separator" />
-            <Button
-              variant="ghost"
-              size="sm"
-              leadingIcon={<Trash2 size={14} />}
-              onClick={() => { deleteCollection(); close(); }}
-              className="cv-menu__del"
-            >
-              Delete collection
-            </Button>
+            {!builtin && (
+              <>
+                <div className="cv-menu__sep" role="separator" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leadingIcon={<Trash2 size={14} />}
+                  onClick={() => { deleteCollection(); close(); }}
+                  className="cv-menu__del"
+                >
+                  Delete collection
+                </Button>
+              </>
+            )}
           </div>
         )}
       </QPopButton>
@@ -297,8 +333,9 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   );
 
   return (
-    <ViewShell label="Collection" crumb={crumb} title={titleNode} actions={tabsNode}>
+    <ViewShell label={isTasks ? 'Tasks' : 'Collection'} crumb={crumb} title={titleNode} actions={tabsNode}>
       <div className="cv">
+        {isTasks && <AddTodo onAdded={setAdded} />}
         <div className="kit-query-bar">
           <div className="q-toolbtns">
             <QPopButton
@@ -349,6 +386,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
           )}
         </div>
 
+        {isTasks && agenda && rows.length > 0 && <TodayClear left={dueNow} done={doneToday} />}
         {rows.length === 0 ? (
           ruleCount > 0 ? (
             <EmptyState size="page" icon={<SearchX />} title="No items match this filter" action={
@@ -356,6 +394,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
                 Clear filters
               </Button>
             } />
+          ) : isTasks ? (
+            <EmptyState size="page" icon={<DsIcon name="CheckSq" />} title="No to-dos yet" hint="Add one above, or type [ ] at the start of a line in any note. They all gather here." />
           ) : (
             <EmptyState size="page" icon={<Inbox />} title="This collection is empty" hint="Objects that match its rules show here." />
           )

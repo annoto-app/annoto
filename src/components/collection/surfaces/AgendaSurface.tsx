@@ -27,7 +27,8 @@ interface Bucket {
 }
 
 /* Done wins over the due buckets — a completed task lands in the trailing Done
-   section (spec §3.5 agenda "+ Done"), never back in Overdue. */
+   section (spec §3.5 agenda "+ Done"), never back in Overdue. One just ticked (ctx.leaving)
+   stays in its due bucket until it has animated out. */
 function makeBuckets(today: string): Bucket[] {
   return [
     { key: 'overdue',  label: 'Overdue',  ov: true,  test: (d) => !d.done && d.due != null && d.due < today },
@@ -44,7 +45,10 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
   const groups = buckets
     .map((b) => ({
       ...b,
-      rows: rows.filter((row) => b.test(toDisplayRow(row, lookups))),
+      rows: rows.filter((row) => {
+        const d = toDisplayRow(row, lookups);
+        return b.test(ctx.leaving?.has(row.id) ? { ...d, done: false } : d);
+      }),
     }))
     .filter((g) => g.rows.length > 0);
 
@@ -63,11 +67,11 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
           <ul className="app-list">
             {g.rows.map((row) => {
               const d = toDisplayRow(row, lookups);
-              const leaving = ctx.leaving === row.id;
+              const leaving = d.done && ctx.leaving?.has(row.id);
               return (
                 <li
                   key={row.id}
-                  className={'app-srow' + (leaving ? ' app-srow--leave' : '')}
+                  className={'app-srow' + (leaving ? ' app-srow--leave' : '') + (ctx.added === row.id ? ' app-srow--added' : '')}
                 >
                   <SurfaceCheck row={row} d={d} ctx={ctx} />
                   <SurfaceTitle row={row} d={d} ctx={ctx} />

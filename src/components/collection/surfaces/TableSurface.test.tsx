@@ -148,7 +148,7 @@ describe('TableSurface', () => {
       <TableSurface
         rows={[objectRow]}
         view={view}
-        ctx={{ leaving: 'obj-1' }}
+        ctx={{ leaving: new Set(['obj-1']) }}
         lookups={lookups}
         today={today}
       />

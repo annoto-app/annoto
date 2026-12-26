@@ -37,7 +37,8 @@ describe('CollectionRoute', () => {
     const store = await setup();
     renderRoute(store, 'inbox');
     expect(screen.getByRole('main', { name: /collection/i })).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Inbox')).toBeInTheDocument();
+    // Annoto's own page: its name is not a field.
+    expect(document.querySelector('.app-crumb-cur')).toHaveTextContent('Inbox');
   });
 
   it('shows a graceful empty state when the def id is unknown', async () => {

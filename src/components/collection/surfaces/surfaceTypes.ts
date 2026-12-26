@@ -32,7 +32,8 @@ export interface SurfaceCtx {
   onToggle?: (row: Row) => void;         // cycle a block row's todo state
   onMove?: (row: Row, state: TaskState) => void; // put a row straight into a state (board drag)
   onSetField?: (row: Row, field: string, value: string | null) => void; // inline cell edit (table)
-  leaving?: string | null;               // row id currently animating out (filter no longer matches)
+  leaving?: ReadonlySet<string>;         // rows just done, held where they were while they animate out
+  added?: string | null;                 // the row just added, marked as it arrives
 }
 
 export interface SurfaceProps {

@@ -4,6 +4,8 @@ import type { CollectionDef } from './types';
  *  Inbox filters the stored `inbox` flag (single source of truth); Tasks queries ALL todo blocks —
  *  surfaces do the state grouping (agenda's trailing Done section, board's Done column), so done
  *  tasks stay reachable instead of vanishing. Per-type collections are built on demand (not seeded). */
+export const TASKS_ID = 'tasks';
+
 export const BUILTIN_COLLECTIONS: CollectionDef[] = [
   {
     id: 'inbox', name: 'Inbox', icon: 'inbox', color: null,
@@ -25,3 +27,6 @@ export const BUILTIN_COLLECTIONS: CollectionDef[] = [
     ],
   },
 ];
+
+/** Annoto's own pages on the collections engine: they can be filtered and sorted, never renamed or deleted. */
+export const isBuiltinCollection = (id: string): boolean => BUILTIN_COLLECTIONS.some((c) => c.id === id);
