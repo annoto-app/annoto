@@ -40,6 +40,8 @@ import { mergeDoc } from '../lib/sync/mergeDoc';
 import { objectQuickActions, type ObjectQuickActions } from './objectQuickActions';
 import { mentionActions, type MentionActions } from './mentionActions';
 import { inboxUndo, type InboxUndo } from './inboxUndo';
+import { paragraph } from '../lib/capture/blocks';
+import { isWebLink } from '../lib/webLink';
 import { importActions, type ImportActions } from './importActions';
 import { versionActions, type VersionActions } from './versionActions';
 import type { VersionReason } from '../lib/db/VersionRepo';
@@ -402,11 +404,10 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       showInbox: () => get().loadInbox(),
 
       captureToInbox: (text) => guard(async () => {
-        if (!text.trim()) return;
-        const obj = await repos.objects.create({ typeId: get().pageTypeId, title: text.trim(), inbox: true });
-        set({ objects: await repos.objects.findAll() });
-        await reindexObject(obj.id);
-        await get().loadInbox();
+        const words = text.trim();
+        if (!words) return;
+        // A link's page holds it as a link to click, as the launcher's and a dropped one do.
+        await get().captureBlock('inbox', words, isWebLink(words) ? paragraph(words, words) : null);
       }),
 
       inboxArchive: (objectId) => guard(async () => {
