@@ -171,7 +171,7 @@ describe('ProjectsSection', () => {
       await ws.getState().createObjectTitled('Old garden', typeId);
       render(<NavProvider><WorkspaceProvider store={ws}><ProjectsSection rows={[]} openExternal={vi.fn()} /></WorkspaceProvider></NavProvider>);
       expect(document.querySelector('.an-empty')).toHaveTextContent('No project moved in the last 14 days');
-      expect(screen.queryByRole('button')).toBeNull();
+      expect(document.querySelector('.an-empty button')).toBeNull();
     });
 
     it('from the keyboard, adding the type moves focus on to "New project"', async () => {

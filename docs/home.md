@@ -25,6 +25,12 @@ Each part of the sentence is a link to where it is listed. The meetings open tod
 which lists them with their times. The tasks move to the first row of **Today**, the promises and the
 people waiting to the first row of **Waiting on you**. The project that is behind opens that project.
 
+## Fold what you do not need
+
+Click a section's title (Today, Waiting on you, Waiting on others, Projects in motion) to fold it to one
+line with its count, and again to open it. Each computer remembers what you folded. A link in the sentence
+at the top opens the section it leads to.
+
 ## The meeting now or next
 
 A card with the one meeting to think about: the one under way, or the next one today. It says when
@@ -123,8 +129,9 @@ shrinks it to one line on this device; the line still links to the setup. [Conne
 explains the setup.
 
 The line beside the heading tells you how fresh the list is ("Updated 5 min ago") and which AI
-filled it. **Refresh** asks your AI to look again. With a refresh command set, Annoto also
-refreshes by itself while its window is open, at most once an hour by default.
+filled it. With a refresh command set, **Refresh** asks your AI to look again, and Annoto also
+refreshes by itself while its window is open, at most once an hour by default. Without one, you ask your
+AI yourself; when the list is a few hours old, **Refresh on its own…** opens Settings to set the command.
 
 ## Waiting on others
 
@@ -210,6 +217,9 @@ on any row of Waiting on you or Waiting on others:
 - **Mute** *name* **in** *source* hides everything from that person in that source, for example a
   colleague whose Slack messages are always just for your information. Rows from them elsewhere
   still show. Rows from your own notes do not offer it.
+
+After the second row from the same person in the same source, the Home offers to mute them there. **No, keep
+them** ends the matter for that person on this computer.
 
 **Undo** brings it back for 5 seconds. After that, Settings › Home lists everything you hid,
 newest first, each with **Show again**. A hidden row is not closed: when you show it again, it is

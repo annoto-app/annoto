@@ -2,6 +2,9 @@
 export type FeedUrgency = 'now' | 'today' | 'later';
 export type FeedStatus = 'open' | 'dismissed' | 'converted';
 
+/** The feed source of what Annoto finds in the person's notes (lib/home/promises). No AI client may write it (lib/mcp/tools.ts). */
+export const LOCAL_SOURCE = 'annoto';
+
 /** What an item is (spec 2026-10-18 LifeOS §5): someone asking, someone owing the person, a ClickUp task, a ClickUp project. */
 export type FeedKind = ThreadKind | 'task' | 'project';
 /** A thread between the person and someone: `ask` = they wait on the person; `owed` = the person waits on them. */

@@ -43,6 +43,7 @@ async function calendarWith(repos: Repos, meetings: { title: string; from: [numb
 }
 
 async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith>[1]) {
+  localStorage.clear();
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -224,6 +225,7 @@ describe('HomeView', () => {
       fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
       fireEvent.click(within(menu()!).getByRole('button', { name: 'Pick a date…' }));
       expect(menu()).toBeInTheDocument();
+      expect(menu()!.closest('.an-collapse')).toBeNull(); // which would clip the last row's menu
       fireEvent.click(within(menu()!).getByRole('button', { name: /^Today/ }));
       expect(menu()).toBeNull();
       await waitFor(() => expect(dueOf(s)).toBe(todayIso()));
@@ -309,6 +311,23 @@ describe('HomeView', () => {
       fireEvent.click(screen.getByRole('button', { name: /APP-7.*Review the checkout copy.*Orion Pro/ }));
       expect(opened).toContain('https://tracker.example.com/APP-7');
     });
+  });
+
+  it('a folded section opens when the sentence or A leads into it; its rows are out of J and K', async () => {
+    await setup(true);
+    const title = await screen.findByRole('button', { name: /^Today/ });
+    fireEvent.click(title);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Book the movers/ })).toBeNull());
+    title.blur();
+    key('j');
+    expect(focused()).toMatch(/^Sam/);
+    fireEvent.click(screen.getByRole('button', { name: '1 task (1 overdue)' }));
+    await waitFor(() => expect(focused()).toMatch(/^Book the movers/));
+    fireEvent.click(title);
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Add a to-do' })).toBeNull());
+    title.blur();
+    key('a');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Add a to-do' })));
   });
 
   describe('the end of the day', () => {

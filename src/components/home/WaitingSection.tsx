@@ -10,6 +10,8 @@ import type { FeedState } from '../../stores/useFeedStore';
 import { todayIso } from '../../lib/date/day';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
+import { FoldSection } from './FoldSection';
+import { MuteOffer } from './MuteOffer';
 import { Person } from './PersonRow';
 import { useNow } from './useNow';
 import { dismissToast } from '../toast/toastStore';
@@ -137,27 +139,24 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
   const open: Openers = { openExternal, openNote };
 
   return (
-    <section ref={section} className="home-sec" aria-labelledby="home-waiting">
-      <div className="home-sec__h">
-        <h2 id="home-waiting" className="home-sec__title" tabIndex={-1}>
-          Waiting on you{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
-        </h2>
-        {/* Never synced: the empty card below carries the one call to action, so no second set up here. */}
-        {sync.tone !== 'never' ? (
-          <div className="home-sync">
-            <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p>
-            {/* No command: Annoto has no AI to ask yet, so ↻ leads to setting one up. Neither works on the web. */}
-            {web ? null : (
-              <>
-                <IconButton size="sm" label="Refresh" disabled={sync.tone === 'running'} onClick={refreshCommand ? refreshNow : onConnect}>
-                  <RefreshCw size={14} />
-                </IconButton>
-                <Button variant="ghost" size="sm" leadingIcon={<Plug size={14} />} onClick={onConnect}>Connect an AI</Button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </div>
+    <FoldSection
+      ref={section}
+      id="waiting"
+      title="Waiting on you"
+      count={rows.length}
+      // Never synced: the empty card below carries the one call to action, so no second set up here.
+      end={sync.tone !== 'never' ? (
+        <div className="home-sync">
+          <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p>
+          {/* Neither works on the web. No command: Annoto has no AI to ask, so a list gone stale offers to set one up. */}
+          {web ? null : refreshCommand ? (
+            <IconButton size="sm" label="Refresh" disabled={sync.tone === 'running'} onClick={refreshNow}><RefreshCw size={14} /></IconButton>
+          ) : sync.tone === 'stale' ? (
+            <Button variant="ghost" size="sm" onClick={onConnect}>Refresh on its own…</Button>
+          ) : null}
+        </div>
+      ) : null}
+    >
       {sync.tone === 'error' && refresh.error ? (
         <details className="home-sync__details">
           <summary>Details</summary>
@@ -166,6 +165,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       ) : null}
       {error ? <p className="home-alert" role="alert">Couldn't update the list: {error}</p> : null}
 
+      <MuteOffer now={now} />
       {/* Promises from the person's notes come without an AI: they show before the card that offers one. */}
       {rows.length > 0 ? (
         <ul className="home-list home-people">
@@ -191,7 +191,6 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       ) : rows.length === 0 && syncs.length > 0 ? (
         <EmptyState icon={<UserCheck />} title="Nobody is waiting on you" />
       ) : null}
-
-    </section>
+    </FoldSection>
   );
 }

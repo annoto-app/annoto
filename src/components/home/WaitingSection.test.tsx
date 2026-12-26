@@ -279,13 +279,65 @@ describe('WaitingSection', () => {
     }
   });
 
-  it('↻ without a command opens Connect AI; so does the Connect action', async () => {
+  it('without a refresh command: nothing to press while the list is fresh; once it is old, the way to refresh on its own', async () => {
     const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
     const { onConnect } = show(feed);
-    fireEvent.click(screen.getByRole('button', { name: /^refresh$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /connect an ai/i }));
-    expect(onConnect).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/^Updated just now/)).toBeInTheDocument();
+    for (const name of [/^refresh/i, /connect an ai/i]) expect(screen.queryByRole('button', { name })).toBeNull();
+    act(() => feed.setState((s) => ({ syncs: s.syncs.map((x) => ({ ...x, lastSyncedAt: hoursAgo(5.5) })) })));
+    expect(screen.getByText('Not updated for 5 h')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh on its own…' }));
+    expect(onConnect).toHaveBeenCalledTimes(1);
     expect(runRefresh).not.toHaveBeenCalled();
+  });
+
+  it('folds to its title, with the count, and stays folded on the next visit', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    show(feed);
+    fireEvent.click(screen.getByRole('button', { name: /^Waiting on you/ }));
+    await waitFor(() => expect(screen.queryByText('Ask a')).toBeNull());
+    expect(screen.queryByText(/^Updated just now/)).toBeNull();
+    cleanup();
+    show(feed);
+    const title = screen.getByRole('button', { name: /^Waiting on you/ });
+    expect(title).toHaveAttribute('aria-expanded', 'false');
+    expect(title).toHaveTextContent('1');
+    expect(screen.queryByText('Ask a')).toBeNull();
+    fireEvent.click(title);
+    expect(screen.getByText('Ask a')).toBeInTheDocument();
+  });
+
+  describe('after two Not relevant for the same person in one source', () => {
+    const twice = async () => {
+      const s = await setup([ask('a', 'Noor Haddad', { ask: 'Join the lunch poll' }), ask('b', 'Noor Haddad', { ask: 'Read the release digest' }), ask('c', 'Noor Haddad', { ask: 'Approve the budget' })]);
+      show(s.feed);
+      const mute = (title: string) => act(() => s.feed.getState().mute(s.feed.getState().items.find((i) => i.title === title)!.id, 'similar'));
+      await mute('Join the lunch poll');
+      expect(screen.queryByText(/^You marked/)).toBeNull();
+      await mute('Read the release digest');
+      return s;
+    };
+
+    it('offers to mute them there; Undo takes it back', async () => {
+      const { feed } = await twice();
+      expect(screen.getByText('You marked 2 rows from Noor Haddad Not relevant.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Mute Noor in Slack' }));
+      await waitFor(() => expect(screen.queryByText('Approve the budget')).toBeNull());
+      expect(screen.queryByText(/^You marked/)).toBeNull();
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('Noor Haddad in Slack · muted');
+      await act(() => feed.getState().undoDone());
+      expect(screen.getByText('Approve the budget')).toBeInTheDocument();
+    });
+
+    it('takes no for an answer, for good', async () => {
+      const { feed } = await twice();
+      fireEvent.click(screen.getByRole('button', { name: 'No, keep them' }));
+      expect(screen.queryByText(/^You marked/)).toBeNull();
+      cleanup();
+      show(feed);
+      expect(screen.getByText('Approve the budget')).toBeInTheDocument();
+      expect(screen.queryByText(/^You marked/)).toBeNull();
+    });
   });
 
   describe('on the web build (no MCP server, no refresh command)', () => {
@@ -299,11 +351,11 @@ describe('WaitingSection', () => {
       const { feed } = await setup();
       showWeb(feed);
       expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you')).toBeInTheDocument();
-      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Not now']);
+      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Waiting on you', 'Not now']); // the first folds the section
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
       expect(document.querySelector('[data-home-setup]')).toBeNull();
       expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you').closest('.an-empty')).not.toHaveClass('an-empty--framed');
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Waiting on you']);
     });
 
     it("the desktop app's list shows, without Refresh or Connect AI", async () => {

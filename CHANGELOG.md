@@ -36,10 +36,13 @@ All notable changes to Annoto are documented here. Format follows
   **Prep** in place. It says when someone in the meeting is waiting on you, or you on them, and lists
   what for in Prep. The rest of the day is one line below
   ([The Home](docs/home.md#the-meeting-now-or-next)).
-
 - **The end of the day** on the Home: **5 done** counts and lists the to-dos and asks done today, and from 17:00,
   after your last meeting, **Move 3 to tomorrow** moves what is left in one click, with Undo, and one line
   says what tomorrow holds ([The Home](docs/home.md#the-end-of-the-day)).
+- **Fold a section of the Home**: click its title to keep only the title and the count. Each computer
+  remembers ([The Home](docs/home.md#fold-what-you-do-not-need)).
+- After you mark two rows from the same person in the same source **Not relevant**, the Home offers to mute
+  them there, once ([The Home](docs/home.md#not-relevant)).
 
 ### Changed
 
@@ -60,6 +63,8 @@ All notable changes to Annoto are documented here. Format follows
 - On the Home, **E**, **S**, **R**, **T** and ⌘Z also work on to-dos
   ([Keyboard shortcuts](docs/keyboard.md#home)).
 - The sentence at the top of the Home counts the meetings that are left, not the ones already over.
+- **Connect an AI** no longer stays beside Waiting on you once your AI fills the list. **Refresh** shows when
+  Annoto can ask your AI itself; otherwise an old list offers **Refresh on its own…**.
 
 ### Fixed
 

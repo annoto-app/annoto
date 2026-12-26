@@ -3,6 +3,7 @@ import { useFeedSelector } from '../../stores/FeedContext';
 import { todayIso } from '../../lib/date/day';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
+import { FoldSection } from './FoldSection';
 import { Person } from './PersonRow';
 import { useNow } from './useNow';
 
@@ -19,15 +20,10 @@ export function OthersSection(open: Openers): ReactElement | null {
   if (rows.length === 0) return null;
   const today = todayIso();
   return (
-    <section className="home-sec" aria-labelledby="home-others">
-      <div className="home-sec__h">
-        <h2 id="home-others" className="home-sec__title" tabIndex={-1}>
-          Waiting on others<span className="home-sec__count">{rows.length}</span>
-        </h2>
-      </div>
+    <FoldSection id="others" title="Waiting on others" count={rows.length}>
       <ul className="home-list home-people">
         {rows.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} open={open} />)}
       </ul>
-    </section>
+    </FoldSection>
   );
 }

@@ -1,7 +1,7 @@
 // Not relevant (docs/home.md#not-relevant): what the person told the Home to stop showing. A mute hides matching
 // rows on every device (feed_mutes syncs), and home_get_items hands the list to AI clients so they stop sending them.
 import { nameKey } from '../calendar/meetingPeople';
-import { isThread, type FeedItem } from './types';
+import { isThread, LOCAL_SOURCE, type FeedItem } from './types';
 
 /** `similar` = this person's rows about the same thing, from any source; `person` = everything from them in one source. */
 export type MuteScope = 'similar' | 'person';
@@ -48,4 +48,28 @@ export function withoutMuted(items: FeedItem[], mutes: readonly FeedMute[]): Fee
 /** The mute list as AI clients read it in home_get_items. */
 export function mutedForClients(mutes: readonly FeedMute[]): { who: string; source?: string; about?: string }[] {
   return mutes.map((m) => (m.scope === 'person' ? { who: m.who, source: m.source } : { who: m.who, about: m.title }));
+}
+
+/** Not relevant this many times for one person in one source reads as "not from them, here". */
+const OFFER_AFTER = 2;
+/** Only while it is fresh: an old pair of rows is no reason to ask today. */
+const OFFER_DAYS = 14;
+const DAY_MS = 86_400_000;
+
+export const muteKey = (m: Pick<FeedMute, 'who' | 'source'>): string => `${nameKey(m.who)}|${m.source}`;
+
+export interface MuteOffer { who: string; source: string; title: string; times: number }
+
+/**
+ * Whom to offer to mute: someone with `OFFER_AFTER` rows from one source marked Not relevant lately, not muted there
+ * yet and not `declined`; the most recent first. Never the person's own notes, which have no one to tune out.
+ */
+export function suggestMute(mutes: readonly FeedMute[], declined: readonly string[], now: Date): MuteOffer | null {
+  const settled = new Set([...declined, ...mutes.filter((m) => m.scope === 'person').map(muteKey)]);
+  const recent = mutes
+    .filter((m) => m.scope === 'similar' && m.source !== LOCAL_SOURCE && !settled.has(muteKey(m)) && now.getTime() - Date.parse(m.createdAt) < OFFER_DAYS * DAY_MS)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const times = (m: FeedMute): number => recent.filter((x) => muteKey(x) === muteKey(m)).length;
+  const found = recent.find((m) => times(m) >= OFFER_AFTER);
+  return found ? { who: found.who, source: found.source, title: found.title, times: times(found) } : null;
 }

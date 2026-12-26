@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMuted, mutedForClients, sameWords, withoutMuted, type FeedMute } from './mutes';
+import { isMuted, mutedForClients, muteKey, sameWords, suggestMute, withoutMuted, type FeedMute } from './mutes';
 import { askData, feed, projectData } from '../home/fixtures';
 
 const mute = (over: Partial<FeedMute>): FeedMute => ({
@@ -42,5 +42,23 @@ describe('mutes', () => {
       { who: 'Jordan Reyes', about: 'Join the Friday lunch poll' },
       { who: 'Jordan Reyes', source: 'slack' },
     ]);
+  });
+});
+
+describe('suggestMute', () => {
+  const NOW = new Date('2026-12-02T09:00:00Z');
+  const again = mute({ id: 'm2', who: 'jordan  reyes', title: 'Read the release digest', createdAt: '2026-12-02T08:00:00Z' });
+
+  it('offers someone with two rows from one source marked Not relevant, by the latest', () => {
+    expect(suggestMute([mute({})], [], NOW)).toBeNull();
+    expect(suggestMute([mute({}), again], [], NOW)).toEqual({ who: 'jordan  reyes', source: 'slack', title: 'Read the release digest', times: 2 });
+  });
+
+  it('never from two sources, the person\'s own notes, someone already muted there or declined, or long ago', () => {
+    expect(suggestMute([mute({}), { ...again, source: 'gmail' }], [], NOW)).toBeNull();
+    expect(suggestMute([mute({ source: 'annoto' }), { ...again, source: 'annoto' }], [], NOW)).toBeNull();
+    expect(suggestMute([mute({}), again, mute({ id: 'm3', scope: 'person' })], [], NOW)).toBeNull();
+    expect(suggestMute([mute({}), again], [muteKey(again)], NOW)).toBeNull();
+    expect(suggestMute([mute({}), again], [], new Date('2027-01-10T09:00:00Z'))).toBeNull();
   });
 });
