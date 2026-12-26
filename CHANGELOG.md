@@ -6,6 +6,21 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
+**What's new at a glance.** The Home is a page to act on: **Today** lists the to-dos that need you, to
+tick, move or add in place; one card shows the **meeting now or next**, with Join, Notes and Prep; the
+**end of the day** says what got done and moves the rest to tomorrow; and it adapts, with sections that
+fold. **⌘K goes anywhere**: pages, days, tags, collections, settings. **Tabs survive a restart**, each type
+has **a page of its own** and the sidebar stays short. Properties have **pickers** that read dates in words,
+and resting on **a link shows what it leads to**. You can **add a to-do on the Tasks page**, **drop images,
+audio and links on the Inbox**, and **undo a deleted tag**. Settings come in three groups. And small
+things: a shortcut on each row of the / menu, a tick on Copy, a quiet line on what got done at the end of the day.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.4.0
+keep syncing. The browser and the phone run the version your sync server serves, so update the server
+image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
 - **⌘K goes anywhere**: type a page (`calendar`, `inbox`, `settings`), a day (`tomorrow`, `dec 12`), a
@@ -99,7 +114,7 @@ All notable changes to Annoto are documented here. Format follows
   own, with **Try again**. Before, both were a line of plain text in the corner.
 - **The / menu teaches its shortcuts**: each row ends with what makes that block without the menu (`##`,
   `[ ]`, `>`). When nothing matches, it says "No block matches" instead of closing in silence
-  ([Keyboard shortcuts](docs/keyboard.md#editor)).
+  ([Keyboard shortcuts](docs/keyboard.md#writing)).
 - **Copy says so on the button**: the icon turns into a tick for a moment, in Settings › AI, Version
   history, dictation and the recovery key.
 - **The outline follows you**: one marker slides to the section on screen, and a long outline scrolls to
