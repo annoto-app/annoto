@@ -23,6 +23,7 @@ const GROUPS: readonly Group[] = [
       { action: 'newObject' },
       { action: 'newTab' },
       { action: 'closeTab' },
+      { action: 'reopenTab' },
       { action: 'copyLink' },
       { action: 'back', about: "Or the mouse's back button" },
       { action: 'forward', about: "Or the mouse's forward button" },

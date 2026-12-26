@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ChevronRight } from '../../lib/icons/ui';
+import { useScrollMemory } from './useScrollMemory';
 
 interface Props {
   /** Landmark aria-label for the `<main>` (e.g. "Object", "Calendar"). */
@@ -23,6 +24,8 @@ interface Props {
  * column; full-width views (calendar, query board) leave it off.
  */
 export function ViewShell({ label, crumb, title, actions, doc = false, className, children }: Props) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useScrollMemory(scroller);
   return (
     <main className={className ? `app-view ${className}` : 'app-view'} aria-label={label}>
       <div className="app-topbar">
@@ -33,7 +36,7 @@ export function ViewShell({ label, crumb, title, actions, doc = false, className
         </div>
         {actions ? <div className="app-topbar__actions">{actions}</div> : null}
       </div>
-      <div className="app-scroll">
+      <div className="app-scroll" ref={scroller}>
         {doc ? <div className="app-doc">{children}</div> : children}
       </div>
     </main>

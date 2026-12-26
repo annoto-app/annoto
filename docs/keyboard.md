@@ -17,11 +17,13 @@ close from the keyboard appears and goes at once.
 | ⌘N | New object | yes |
 | ⌘T | New tab | yes |
 | ⌘W | Close the tab | yes |
+| ⌘⇧T | Reopen the last closed tab | yes |
 | ⌘[ | Go back in the tab (or the mouse's back button) | yes |
 | ⌘] | Go forward in the tab (or the mouse's forward button) | yes |
 | ⌘L | Copy a link to the open object | yes |
 | ⌘/ | Show every shortcut | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
+| ← / → on a tab | Previous or next tab; with ⌥, move the tab | no |
 | ⌘↵ in search | Open the result in a new tab | no |
 | Shift+F10 on a sidebar row | Open its **⋯** menu (the menu key or a right-click too) | no |
 

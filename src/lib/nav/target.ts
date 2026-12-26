@@ -1,5 +1,6 @@
 /** The Settings page's sections (settings spec §3), in their order. */
-export type SettingsSection = 'general' | 'types' | 'calendars' | 'recording' | 'dictation' | 'home' | 'ai' | 'keyboard' | 'import' | 'export' | 'sync';
+export const SETTINGS_SECTIONS = ['general', 'types', 'calendars', 'recording', 'dictation', 'home', 'ai', 'keyboard', 'import', 'export', 'sync'] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export type ViewTarget =
   | { kind: 'object'; objectId: string }

@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, useEffect, useCallback, ty
 import { useStore } from 'zustand';
 import type { ViewTarget } from '../lib/nav/target';
 import { targetKey } from '../lib/nav/target';
-import { createLayoutStore, activeTarget, activeTab, type LayoutStore, type Tab } from './useLayoutStore';
+import { createLayoutStore, activeTarget, activeTab, type LayoutState, type LayoutStore, type OpenTabs, type Tab } from './useLayoutStore';
 
 interface NavContextValue {
   store: LayoutStore;
@@ -14,10 +14,14 @@ export function NavProvider({
   children,
   initial = { kind: 'home' } as ViewTarget,
   onNavigate,
+  onTabs,
 }: {
   children: ReactNode;
-  initial?: ViewTarget;
+  /** One place, or the tabs to open with (lib/nav/savedTabs). */
+  initial?: ViewTarget | OpenTabs;
   onNavigate?: (t: ViewTarget) => void;
+  /** Told of the open tabs after each change. */
+  onTabs?: (tabs: OpenTabs) => void;
 }) {
   // One layout store per provider instance (test isolation; mirrors createWorkspaceStore).
   // useState's lazy initializer creates it exactly once, without a ref read in render.
@@ -41,6 +45,13 @@ export function NavProvider({
     });
   }, [store]);
 
+  const tabsRef = useRef(onTabs);
+  useEffect(() => { tabsRef.current = onTabs; }, [onTabs]);
+  useEffect(() => store.subscribe(({ tabs, activeTabId }, prev) => {
+    if (tabs === prev.tabs && activeTabId === prev.activeTabId) return;
+    tabsRef.current?.({ targets: tabs.map((t) => t.target), active: tabs.findIndex((t) => t.id === activeTabId) });
+  }), [store]);
+
   return <NavCtx.Provider value={{ store }}>{children}</NavCtx.Provider>;
 }
 
@@ -57,6 +68,11 @@ export function useNav(): { currentTarget: ViewTarget; openTarget: (t: ViewTarge
   return { currentTarget, openTarget };
 }
 
+/** The layout store itself, for what must not re-render; null outside a NavProvider. */
+export function useOptionalLayoutStore(): LayoutStore | null {
+  return useContext(NavCtx)?.store ?? null;
+}
+
 export function useLayout(): {
   tabs: Tab[];
   activeTabId: string;
@@ -64,12 +80,18 @@ export function useLayout(): {
   closeTab: (id: string) => void;
   selectTab: (id: string) => void;
   selectIndex: (n: number) => void;
+  closeTabs: LayoutState['closeTabs'];
+  moveTab: LayoutState['moveTab'];
+  reopenTab: LayoutState['reopenTab'];
+  /** Whether ⌘⇧T has a tab to bring back. */
+  canReopen: boolean;
 } {
   const store = useNavStore();
   const tabs = useStore(store, (s) => s.tabs);
   const activeTabId = useStore(store, (s) => s.activeTabId);
-  const { openInNewTab, closeTab, selectTab, selectIndex } = store.getState();
-  return { tabs, activeTabId, openInNewTab, closeTab, selectTab, selectIndex };
+  const canReopen = useStore(store, (s) => s.closed.length > 0);
+  const { openInNewTab, closeTab, selectTab, selectIndex, closeTabs, moveTab, reopenTab } = store.getState();
+  return { tabs, activeTabId, openInNewTab, closeTab, selectTab, selectIndex, closeTabs, moveTab, reopenTab, canReopen };
 }
 
 /** Back and forward in the active tab, and whether each has somewhere to go. */

@@ -164,3 +164,87 @@ describe('useLayoutStore', () => {
     });
   });
 });
+
+describe('the strip: closing, bringing back and moving tabs', () => {
+  const obj = (objectId: string) => ({ kind: 'object' as const, objectId });
+  const names = (s: ReturnType<typeof createLayoutStore>) => s.getState().tabs.map((t) => (t.target.kind === 'object' ? t.target.objectId : t.target.kind));
+  const front = (s: ReturnType<typeof createLayoutStore>) => names(s)[s.getState().tabs.findIndex((t) => t.id === s.getState().activeTabId)];
+  const open = (active = 0) => createLayoutStore({ targets: [{ kind: 'home' }, obj('a'), obj('b'), obj('c')], active });
+  const idOf = (s: ReturnType<typeof createLayoutStore>, i: number) => s.getState().tabs[i].id;
+
+  it('opens on the tabs it is given', () => {
+    const s = open(2);
+    expect(names(s)).toEqual(['home', 'a', 'b', 'c']);
+    expect(front(s)).toBe('b');
+    expect(names(createLayoutStore({ targets: [], active: 0 }))).toEqual(['home']);
+  });
+
+  it('brings closed tabs back where they were, last first, with their history', () => {
+    const s = open(1);
+    s.getState().openTarget(obj('a2'));
+    s.getState().closeTab(idOf(s, 1));
+    s.getState().closeTab(idOf(s, 2));
+    expect(names(s)).toEqual(['home', 'b']);
+    s.getState().reopenTab();
+    expect(names(s)).toEqual(['home', 'b', 'c']);
+    s.getState().reopenTab();
+    expect(names(s)).toEqual(['home', 'a2', 'b', 'c']);
+    expect(front(s)).toBe('a2');
+    s.getState().goBack();
+    expect(front(s)).toBe('a');
+    s.getState().reopenTab(); // nothing left
+    expect(names(s)).toHaveLength(4);
+  });
+
+  it('skips a closed tab whose object is gone, and selects one open again elsewhere', () => {
+    const s = open();
+    s.getState().closeTab(idOf(s, 1));
+    s.getState().closeTab(idOf(s, 1));
+    s.getState().reopenTab((t) => t.kind !== 'object' || t.objectId !== 'b');
+    expect(names(s)).toEqual(['home', 'a', 'c']);
+    s.getState().closeTab(idOf(s, 1));
+    s.getState().openInNewTab(obj('a'));
+    s.getState().selectIndex(0);
+    s.getState().reopenTab();
+    expect(names(s)).toEqual(['home', 'c', 'a']);
+    expect(front(s)).toBe('a');
+  });
+
+  it('a lone Home closed again leaves nothing to bring back', () => {
+    const s = createLayoutStore();
+    s.getState().closeTab(idOf(s, 0));
+    expect(s.getState().closed).toEqual([]);
+  });
+
+  it('closes the others, or the ones after it', () => {
+    const s = open(3);
+    s.getState().closeTabs(idOf(s, 1), 'after');
+    expect([names(s), front(s)]).toEqual([['home', 'a'], 'a']);
+    s.getState().reopenTab();
+    s.getState().reopenTab();
+    expect(names(s)).toEqual(['home', 'a', 'b', 'c']);
+    s.getState().closeTabs(idOf(s, 2), 'others');
+    expect([names(s), front(s)]).toEqual([['b'], 'b']);
+  });
+
+  it('moves a tab, held inside the strip', () => {
+    const s = open(1);
+    s.getState().moveTab(idOf(s, 1), 3);
+    expect(names(s)).toEqual(['home', 'b', 'c', 'a']);
+    s.getState().moveTab(idOf(s, 3), -4);
+    expect(names(s)).toEqual(['a', 'home', 'b', 'c']);
+    expect(front(s)).toBe('a');
+  });
+
+  it('remembers the scroll of each place, and forgets it for a new visit', () => {
+    const s = createLayoutStore(obj('a'));
+    s.getState().rememberScroll(400);
+    s.getState().openTarget(obj('b'));
+    expect(s.getState().scrollTop()).toBe(0);
+    s.getState().rememberScroll(90);
+    s.getState().goBack();
+    expect(s.getState().scrollTop()).toBe(400);
+    s.getState().openTarget(obj('b'));
+    expect(s.getState().scrollTop()).toBe(0);
+  });
+});
