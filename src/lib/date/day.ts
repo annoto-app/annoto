@@ -7,6 +7,13 @@ export function addDays(iso: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+// Add (or subtract) whole months: the same day of the month, or its last day when the month is shorter.
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))).toISOString().slice(0, 10);
+}
+
 // Long, human label for an ISO date, e.g. 'Friday, June 6, 2026'.
 export function formatDayLong(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);

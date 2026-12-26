@@ -67,7 +67,8 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .object-title:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .object-title[data-empty]::before { content: attr(data-placeholder); color: var(--text-tertiary); pointer-events: none; }
 /* Task-object title row: TriCheckbox + title; done state strikes through */
-.app-task-head { display: flex; align-items: center; gap: 10px; }
+.app-task-head { display: flex; align-items: flex-start; gap: 10px; }
+.app-task-head > .an-tri { flex: none; align-items: center; height: 1lh; font: var(--type-h1); } /* on the title's first line, however many it has */
 .app-task-head[data-done="true"] .object-title { color: var(--text-tertiary); text-decoration: line-through; }
 
 /* Block editor */
@@ -116,7 +117,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
    Every floating menu, picker and suggestion list shares surface, edge, radius,
    shadow and layer; their rows share height, radius, type and hover.
    (MoreMenu injects the same values from ui/MoreMenu.tsx.) */
-.home-menu, .qb-pop, .slash-menu, .wikilink-suggest, .type-picker, .object-picker-results, .block-menu, .bk-pop {
+.home-menu, .qb-pop, .slash-menu, .wikilink-suggest, .type-picker, .object-picker-results, .block-menu, .bk-pop, .an-pop {
   z-index: var(--z-popover); margin: 0; padding: var(--space-1); list-style: none; min-width: var(--popover-min-width);
   background: var(--surface-raised); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);
@@ -124,13 +125,14 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 /* Opened with a click, a menu grows out of the corner nearest its trigger (--dur-fast). Opened from the keyboard,
    on hover or by typing (the slash, [[ and tag menus, suggestions) it appears at once, and every menu leaves at
    once: the choice is made, nothing should fade over its result. Reduced motion keeps only the fade. */
-:root:not([data-input="keyboard"]) :is(.home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop, .an-more__pop, .doc-suggestion-floating--click > *) {
+:root:not([data-input="keyboard"]) :is(.home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop, .an-pop, .an-more__pop, .doc-suggestion-floating--click > *) {
   transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
 @starting-style {
-  :root:not([data-input="keyboard"]) :is(.home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop, .an-more__pop, .doc-suggestion-floating--click > *) { opacity: 0; scale: var(--enter-scale); }
+  :root:not([data-input="keyboard"]) :is(.home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop, .an-pop, .an-more__pop, .doc-suggestion-floating--click > *) { opacity: 0; scale: var(--enter-scale); }
 }
-.qb-pop, .type-picker, .bk-pop, .doc-suggestion-floating--click > * { transform-origin: top left; }
+.qb-pop, .type-picker, .bk-pop, .an-pop, .doc-suggestion-floating--click > * { transform-origin: top left; }
+.an-pop[data-side="top"] { transform-origin: bottom left; }
 .home-menu, .an-more__pop, .qb-pop--end { transform-origin: top right; }
 .an-more__pop[data-side="top"] { transform-origin: bottom right; }
 .an-more__pop[data-anchor="point"] { transform-origin: top left; } /* a right-click: grows from the pointer */
@@ -148,6 +150,38 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 /* The keyboard row wears the selected tint, as in the slash menu and ⌘K, so it never reads as a stray hover. */
 :is(.home-menu__item, .qb-mrow, .slash-menu button, .wikilink-suggest button, .object-picker-results button, .block-menu__item):focus-visible { background: var(--surface-selected); outline: none; }
 .slash-menu, .wikilink-suggest { position: absolute; }
+/* A panel under its control (ui/Popover): a list to choose from, a date. */
+.an-pop { position: fixed; top: 0; left: 0; width: 264px; }
+.an-pop[data-align="end"] { transform-origin: top right; }
+.prop-anchor { display: inline-flex; }
+.an-pop__list { margin: var(--space-1) 0 0; padding: 0; list-style: none; max-height: min(320px, 40vh); overflow-y: auto; }
+.an-pop__list:empty { display: none; }
+.an-pop__row { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-2); border-radius: var(--radius-md); font: var(--type-ui); color: var(--text-primary); cursor: pointer; }
+.an-pop__row > svg { flex: none; color: var(--text-tertiary); }
+.an-pop__row[aria-selected="true"] { background: var(--surface-selected); }
+.an-pop__row--apart { margin-top: calc(var(--space-1) * 2 + 1px); }
+.an-pop__row--apart::before { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--space-1) * -1 - 1px); height: 1px; background: var(--border-subtle); }
+.an-pop__ic { display: inline-flex; flex: none; color: var(--text-tertiary); }
+.an-pop__ic svg { width: 15px; height: 15px; }
+.an-pop__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-pop__row > .an-pop__check { margin-left: auto; color: var(--accent); }
+.an-pop__empty { margin: 0; padding: var(--space-2); font: var(--type-ui); color: var(--text-tertiary); }
+
+/* A day: typed, or picked from a small month (ui/DatePicker). */
+.an-date { padding: var(--space-1); }
+.an-date__is { margin: var(--space-2) var(--space-1); font: var(--type-caption); color: var(--text-secondary); }
+.an-date__month { display: flex; align-items: center; gap: 2px; padding-left: var(--space-1); }
+.an-date__month > span { flex: 1; font: var(--type-ui-medium); color: var(--text-primary); }
+.an-date__grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: var(--space-1) 0; }
+.an-date__dow { padding: var(--space-1) 0; text-align: center; font: var(--type-caption); color: var(--text-tertiary); }
+.an-date__day { height: 30px; padding: 0; border: 0; border-radius: var(--radius-md); background: none; font: var(--text-xs) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-primary); cursor: pointer; transition: var(--transition-colors); }
+.an-date__day:hover { background: var(--surface-hover); }
+.an-date__day.is-out { color: var(--text-tertiary); }
+.an-date__day.is-today { color: var(--accent); font-weight: var(--weight-semibold); }
+.an-date__day.is-on { background: var(--accent); color: var(--accent-on); }
+.an-date__quick { display: flex; padding-top: var(--space-1); border-top: 1px solid var(--border-subtle); }
+.an-date__quick > .an-btn { --_px: 8px; }
+.an-date__clear { margin-left: auto; }
 
 /* Single-document editor: floating suggestion containers + selected state */
 .doc-suggestion-floating { position: absolute; z-index: var(--z-popover); max-width: 320px; }
@@ -437,10 +471,6 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .property-panel { display: flex; flex-direction: column; gap: 2px; margin: var(--space-2) 0 var(--space-4); padding: 4px 0 6px; }
 /* Read-only display value inside an inline-edit cell. */
 .property-display { font-size: var(--text-sm); color: var(--text-primary); }
-/* The label select is only mounted while editing; style it as a quiet DS control. */
-.an-prop__val select { font: var(--text-sm) var(--font-sans); color: var(--text-primary); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 4px 8px; transition: var(--transition-colors); }
-.an-prop__val select:hover { border-color: var(--border-strong); }
-.an-prop__val select:focus-visible { border-color: var(--border-focus); outline: none; box-shadow: var(--focus-halo); }
 /* "+ Add property" / "+ Add to collection" ghost affordance — kit .kit-add-task */
 .property-add, .app-add-prop { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: none; border: 0; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; padding: 2px 0; }
 .property-add:hover, .app-add-prop:hover { color: var(--text-secondary); }

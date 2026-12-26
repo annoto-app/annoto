@@ -15,7 +15,7 @@ Monday to Sunday, the same week the Daily note and the Home number.
   beside the week number.
 
 In the review, **←** and **→** go to the week before and after, **T** comes back to this week, and
-the date field in the top bar jumps to the week of any day.
+the calendar button in the top bar jumps to the week of any day, typed (`oct 15`) or picked.
 
 ## What it shows
 

@@ -20,6 +20,10 @@ All notable changes to Annoto are documented here. Format follows
   them in one table. Find one by its title, sort by a column, make a new one, or save the list as a
   collection ([A type's page](docs/objects.md#a-types-page)).
 - **Click a column's title to sort** a table, in collections too. Objects without a value come last.
+- **Dates in words, in more places**: `next friday`, `in 3 weeks`, `next month`, `3 December 2027` after
+  `!` in a to-do, and in a date property too ([To-dos](docs/daily-and-tasks.md#to-dos)).
+- Add a label's missing choice, or the missing person, project or book, right where you pick one
+  ([Changing a property](docs/objects.md#changing-a-property)).
 
 ### Changed
 
@@ -33,11 +37,22 @@ All notable changes to Annoto are documented here. Format follows
   A type's name now opens its page; the arrow beside it folds the list (← and → from the keyboard).
 - Meetings in the sidebar show their day, and the Daily note's icon shows today's date. The Daily note
   and the tags look selected when they are open.
+- **Properties have pickers of their own** in place of the system's: a label shows its choices as chips, a
+  date a field that reads words over a small month, and an object the last changed ones of its type. The
+  note no longer jumps when one opens.
+- The Weekly review jumps to a week with the same date picker.
 
 ### Fixed
 
 - A new object created with its title already typed opens with the cursor in its text, ready to write;
   before, nothing had the focus.
+- Properties can be changed from the keyboard: Tab did not reach them.
+- Esc in a text or number property shows the value there was; it went on showing what was typed, though
+  that was not saved.
+- Picking an object finds it however many others share its words. The list stopped at ten titles of any
+  type.
+- The checkbox of a long title sits on its first line, and the Weekly review's promises leave a space
+  before their age.
 
 ## [0.4.0] — 2026-12-06
 

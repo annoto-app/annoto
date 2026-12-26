@@ -1,11 +1,10 @@
-import { addDays } from '../date/day';
+import { addDays, addMonths } from '../date/day';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const MONTH_ABBR: Record<string, number> = {
-  jan: 1, feb: 2, mar: 3, apr: 4,  may: 5,  jun: 6,
-  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
-};
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+/** 1 to 12 from three letters of a month's name or more ('dec', 'sept', 'december'); 0 when it is none. */
+const monthOf = (word: string): number => (word.length < 3 ? 0 : MONTHS.findIndex((m) => m.startsWith(word)) + 1);
 
 // Days-of-week; index matches Date.getUTCDay() (0=Sun)
 const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -51,9 +50,11 @@ export interface ParsedDate {
  * Parse a natural-language date expression relative to `todayIso`.
  *
  * Supported forms (case-insensitive, trimmed):
- *   today · tomorrow · next week (+7d)
+ *   today · tomorrow · yesterday · next week (+7d) · next month
+ *   in 3 days · in 2 weeks · in a month
  *   weekday names (Monday … Sunday) — NEVER today; same weekday → +7
- *   Mon DD / DD Mon   (3-letter month; past date → next year)
+ *   next friday: the Friday of the week after this one (weeks start on Monday)
+ *   Mon DD / DD Mon, with a year or not   (a month's name or its start; past date without a year → next year)
  *   yyyy-mm-dd        (ISO passthrough, validated)
  *
  * Returns null for empty, whitespace-only, or unrecognised input.
@@ -77,6 +78,27 @@ export function parseNaturalDate(input: string, todayIso: string): ParsedDate | 
     return { date, label: 'Next week' };
   }
 
+  if (s === 'yesterday') return { date: addDays(todayIso, -1), label: 'Yesterday' };
+  if (s === 'next month') return { date: addMonths(todayIso, 1), label: 'Next month' };
+
+  // ── in 3 weeks ────────────────────────────────────────────────────────────
+  const away = /^in (an?|\d{1,3}) (day|week|month)s?$/.exec(s);
+  if (away) {
+    const n = /^\d/.test(away[1]) ? Number(away[1]) : 1;
+    const date = away[2] === 'month' ? addMonths(todayIso, n) : addDays(todayIso, away[2] === 'week' ? n * 7 : n);
+    return { date, label: capitalise(s) };
+  }
+
+  // ── next friday ───────────────────────────────────────────────────────────
+  const nextWeekday = /^next ([a-z]+)$/.exec(s);
+  const wanted = nextWeekday ? WEEKDAY_NAMES.indexOf(nextWeekday[1]) : -1;
+  if (wanted !== -1) {
+    const [y, m, d] = todayIso.split('-').map(Number);
+    const fromMonday = (dow: number) => (dow + 6) % 7;
+    const thisMonday = addDays(todayIso, -fromMonday(new Date(Date.UTC(y, m - 1, d)).getUTCDay()));
+    return { date: addDays(thisMonday, 7 + fromMonday(wanted)), label: `Next ${capitalise(WEEKDAY_NAMES[wanted])}` };
+  }
+
   // ── weekday names ─────────────────────────────────────────────────────────
   const weekdayIndex = WEEKDAY_NAMES.indexOf(s);
   if (weekdayIndex !== -1) {
@@ -93,8 +115,8 @@ export function parseNaturalDate(input: string, todayIso: string): ParsedDate | 
 
   // ── Mon DD  or  DD Mon ────────────────────────────────────────────────────
   const monthDayMatch =
-    /^([a-z]{3})\s+(\d{1,2})$/.exec(s) ||    // Mon DD
-    /^(\d{1,2})\s+([a-z]{3})$/.exec(s);        // DD Mon
+    /^([a-z]{3,})\s+(\d{1,2})(?:,?\s+(\d{4}))?$/.exec(s) ||    // Mon DD
+    /^(\d{1,2})\s+([a-z]{3,})(?:,?\s+(\d{4}))?$/.exec(s);        // DD Mon
 
   if (monthDayMatch) {
     let monthStr: string;
@@ -110,8 +132,12 @@ export function parseNaturalDate(input: string, todayIso: string): ParsedDate | 
       monthStr = monthDayMatch[2];
     }
 
-    const monthNum = MONTH_ABBR[monthStr];
+    const monthNum = monthOf(monthStr);
     if (!monthNum) return null;
+    if (monthDayMatch[3]) {
+      const exact = buildIso(Number(monthDayMatch[3]), monthNum, dayNum);
+      return exact ? { date: exact, label: `${monthDayLabel(monthNum, dayNum)}, ${monthDayMatch[3]}` } : null;
+    }
 
     const [todayYear] = todayIso.split('-').map(Number);
     let iso = buildIso(todayYear, monthNum, dayNum);

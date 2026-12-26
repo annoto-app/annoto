@@ -1,4 +1,5 @@
-import { useEffect, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { CalendarSearch } from 'lucide-react';
 import { useNav } from '../../stores/NavContext';
 import { addDays, todayIso } from '../../lib/date/day';
 import { weekSentence, weekStart, weekTitle } from '../../lib/review/week';
@@ -7,7 +8,8 @@ import { CalendarDays, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { Input } from '../ui/Input';
+import { DatePicker } from '../ui/DatePicker';
+import { Popover } from '../ui/Popover';
 import { EmptyState } from '../ui/EmptyState';
 import { useWeekReview, type WeekReview } from './useWeekReview';
 import { MeetingsSection, NotesSection, PeopleSection, TasksSection } from './WeekSections';
@@ -17,9 +19,6 @@ import { KeepWeekNote } from './KeepWeekNote';
 import { WeekPromises } from './WeekPromises';
 
 const WEEK = 7;
-
-/** A whole day in the date field: a year still being typed ('0002-…') is not one yet. */
-const isPickedDay = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1970';
 
 const sentence = (r: WeekReview): string => weekSentence({
   done: r.tasks.done.length, overdue: r.tasks.overdue.length, meetings: r.meetings.length, people: r.people.length, created: r.notes.created.length,
@@ -40,6 +39,8 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   const thisWeek = weekStart(today);
   const { week, range } = weekTitle(start);
   const quiet = isQuiet(review);
+  const [picking, setPicking] = useState(false);
+  const pickButton = useRef<HTMLButtonElement>(null);
   const goWeek = (iso: string) => openTarget({ kind: 'week', start: weekStart(iso) });
   const open = { object: (id: string) => openTarget({ kind: 'object', objectId: id }), day: (iso: string) => openTarget({ kind: 'day', date: iso }) };
 
@@ -67,11 +68,14 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   const actions = (
     <>
       <KeepWeekNote start={start} review={review} recap={recap.state} />
-      <label className="review-pick">
-        <span className="review-sr">Go to the week of</span>
-        <Input size="sm" type="date" value={start} data-tooltip="Go to the week of a day"
-          onChange={(e) => { if (isPickedDay(e.target.value)) goWeek(e.target.value); }} />
-      </label>
+      <span className="prop-anchor">
+        <IconButton ref={pickButton} label="Go to the week of a day" aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking((on) => !on)}><CalendarSearch size={16} /></IconButton>
+        {picking && (
+          <Popover align="end" label="Go to the week of a day" onClose={(refocus) => { setPicking(false); if (refocus) pickButton.current?.focus(); }}>
+            <DatePicker label="Day" value={null} onPick={(iso) => { setPicking(false); goWeek(iso); }} />
+          </Popover>
+        )}
+      </span>
       <Button variant="secondary" size="sm" data-tooltip="This week" data-tooltip-kbd="T" aria-keyshortcuts="T" onClick={() => goWeek(today)}>This week</Button>
       <IconButton label="Previous week" shortcut="←" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
       <IconButton label="Next week" shortcut="→" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>

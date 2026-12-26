@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import type { PropertyDef, AnnotoObject } from '../../types/domain';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { PropertyDef, AnnotoObject, ObjectType } from '../../types/domain';
 import { PropertyValueRow } from './PropertyValueRow';
 
 const textDef: PropertyDef = { id: 'p1', name: 'Author', kind: 'text' };
@@ -17,9 +17,9 @@ describe('PropertyValueRow', () => {
     const onSetValue = vi.fn();
     render(<PropertyValueRow def={textDef} value="" onSetValue={onSetValue} />);
     // Value is display-only until the cell is clicked into edit mode.
-    expect(screen.queryByLabelText(/Author/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Author'));
-    const input = screen.getByLabelText(/Author/);
+    const input = screen.getByRole('textbox', { name: 'Author' });
     fireEvent.change(input, { target: { value: 'Asimov' } });
     fireEvent.blur(input);
     expect(onSetValue).toHaveBeenCalledWith('p1', 'Asimov');
@@ -29,7 +29,7 @@ describe('PropertyValueRow', () => {
     const onSetValue = vi.fn();
     render(<PropertyValueRow def={numDef} value={null} onSetValue={onSetValue} />);
     fireEvent.click(screen.getByText('Pages'));
-    const input = screen.getByLabelText(/Pages/);
+    const input = screen.getByRole('spinbutton', { name: 'Pages' });
     fireEvent.change(input, { target: { value: '320' } });
     fireEvent.blur(input);
     expect(onSetValue).toHaveBeenCalledWith('p2', 320);
@@ -74,13 +74,73 @@ describe('PropertyValueRow', () => {
     expect(screen.getByText('Fantasy').closest('.an-badge')).not.toBeNull();
   });
 
-  it('reveals a label select on click with the choices and commits on change', () => {
+  it('picks a label from its choices, shown as chips', () => {
     const onSetValue = vi.fn();
-    render(<PropertyValueRow def={labelDef} value="" onSetValue={onSetValue} />);
-    fireEvent.click(screen.getByText('Genre'));
-    const select = screen.getByLabelText(/Genre/);
-    fireEvent.change(select, { target: { value: 'Fantasy' } });
+    render(<PropertyValueRow def={labelDef} value="Sci-Fi" onSetValue={onSetValue} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Genre Sci-Fi' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Sci-Fi', 'Fantasy', ' Clear']);
+    fireEvent.click(screen.getByRole('option', { name: 'Fantasy' }));
     expect(onSetValue).toHaveBeenCalledWith('p4', 'Fantasy');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Genre/ })).toHaveFocus();
+  });
+
+  it('finds a label choice from the keyboard, and adds one the property lacks', () => {
+    const onSetValue = vi.fn();
+    const onAddChoice = vi.fn();
+    render(<PropertyValueRow def={labelDef} value="" onSetValue={onSetValue} onAddChoice={onAddChoice} />);
+    const open = () => { fireEvent.click(screen.getByRole('button', { name: /^Genre/ })); return screen.getByRole('combobox', { name: 'Genre' }); };
+    let field = open();
+    fireEvent.change(field, { target: { value: 'fan' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onSetValue).toHaveBeenLastCalledWith('p4', 'Fantasy');
+    field = open();
+    fireEvent.change(field, { target: { value: 'Memoir' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onAddChoice).toHaveBeenCalledWith('p4', 'Memoir');
+    expect(onSetValue).toHaveBeenLastCalledWith('p4', 'Memoir');
+    field = open();
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(onSetValue).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears a label', () => {
+    const onSetValue = vi.fn();
+    render(<PropertyValueRow def={labelDef} value="Fantasy" onSetValue={onSetValue} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Genre/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Clear' }));
+    expect(onSetValue).toHaveBeenCalledWith('p4', ''); // how an empty label has always been stored
+  });
+
+  it('picks a date typed in words, or a day of the month', () => {
+    const onSetValue = vi.fn();
+    const due: PropertyDef = { id: 'p7', name: 'Due', kind: 'date' };
+    render(<PropertyValueRow def={due} value="2099-12-02" onSetValue={onSetValue} />);
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Due Dec 2, 2099' }));
+    open();
+    const field = () => screen.getByRole('textbox', { name: 'Due' });
+    fireEvent.change(field(), { target: { value: 'dec 24 2099' } });
+    expect(screen.getByText('Thursday, December 24, 2099')).toBeInTheDocument();
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(onSetValue).toHaveBeenLastCalledWith('p7', '2099-12-24');
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Monday, December 7, 2099' }));
+    expect(onSetValue).toHaveBeenLastCalledWith('p7', '2099-12-07');
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onSetValue).toHaveBeenLastCalledWith('p7', '');
+  });
+
+  it('Esc in a text value keeps what was there', () => {
+    const onSetValue = vi.fn();
+    render(<PropertyValueRow def={textDef} value="Asimov" onSetValue={onSetValue} />);
+    fireEvent.click(screen.getByText('Asimov'));
+    const input = screen.getByRole('textbox', { name: 'Author' });
+    fireEvent.change(input, { target: { value: 'typo' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onSetValue).not.toHaveBeenCalled();
+    expect(screen.getByText('Asimov')).toBeInTheDocument();
   });
 
   it('renders a chip per referenced object with the resolved title', () => {
@@ -90,7 +150,6 @@ describe('PropertyValueRow', () => {
         value={['a1']}
         onSetValue={vi.fn()}
         objects={[alice, bob]}
-        searchObjects={vi.fn().mockResolvedValue([])}
         onNavigate={vi.fn()}
       />,
     );
@@ -105,7 +164,6 @@ describe('PropertyValueRow', () => {
         value={['a1', 'b1']}
         onSetValue={onSetValue}
         objects={[alice, bob]}
-        searchObjects={vi.fn().mockResolvedValue([])}
         onNavigate={vi.fn()}
       />,
     );
@@ -115,22 +173,19 @@ describe('PropertyValueRow', () => {
 
   it('selecting a search result appends its id', async () => {
     const onSetValue = vi.fn();
-    const searchObjects = vi.fn().mockResolvedValue([bob]);
     render(
       <PropertyValueRow
         def={objDef}
         value={['a1']}
         onSetValue={onSetValue}
         objects={[alice, bob]}
-        searchObjects={searchObjects}
         onNavigate={vi.fn()}
       />,
     );
     expect(screen.queryByLabelText('Find People')).not.toBeInTheDocument(); // no idle search box
     fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
     fireEvent.change(screen.getByLabelText('Find People'), { target: { value: 'Bo' } });
-    const option = await screen.findByText('Bob');
-    fireEvent.click(option);
+    fireEvent.click(screen.getByText('Bob'));
     expect(onSetValue).toHaveBeenCalledWith('p5', ['a1', 'b1']);
   });
 
@@ -138,21 +193,33 @@ describe('PropertyValueRow', () => {
     const onSetValue = vi.fn();
     const personObjDef: PropertyDef = { id: 'p6', name: 'People', kind: 'object', targetTypeId: 'person' };
     const widget: AnnotoObject = { id: 'w1', typeId: 'gadget', title: 'Widget', properties: null, inbox: false, createdAt: '', updatedAt: '' };
-    const searchObjects = vi.fn().mockResolvedValue([bob, widget]);
     render(
       <PropertyValueRow
         def={personObjDef}
         value={[]}
         onSetValue={onSetValue}
         objects={[bob, widget]}
-        searchObjects={searchObjects}
         onNavigate={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
-    fireEvent.change(screen.getByLabelText('Find People'), { target: { value: 'x' } });
-    expect(await screen.findByText('Bob')).toBeInTheDocument();
+    // Before anything is typed: the last changed of the property's type.
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Bob']);
+    fireEvent.change(screen.getByLabelText('Find People'), { target: { value: 'widg' } });
     expect(screen.queryByText('Widget')).not.toBeInTheDocument();
+  });
+
+  it('makes the object that was missing and links it, from the keyboard', async () => {
+    const onSetValue = vi.fn();
+    const onCreateObject = vi.fn().mockResolvedValue('new-1');
+    const personType = { id: 'person', name: 'Person', icon: 'user', color: 'violet', properties: [] } as unknown as ObjectType;
+    render(<PropertyValueRow def={{ ...objDef, targetTypeId: 'person' }} value={['a1']} onSetValue={onSetValue} objects={[alice, bob]} objectTypes={[personType]} onCreateObject={onCreateObject} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
+    const field = screen.getByLabelText('Find People');
+    fireEvent.change(field, { target: { value: 'Carol' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onCreateObject).toHaveBeenCalledWith('Carol', 'person');
+    await waitFor(() => expect(onSetValue).toHaveBeenCalledWith('p5', ['a1', 'new-1']));
   });
 
   it('renders a missing reference as a muted, non-navigating chip', () => {
@@ -163,7 +230,6 @@ describe('PropertyValueRow', () => {
         value={['gone']}
         onSetValue={vi.fn()}
         objects={[alice]}
-        searchObjects={vi.fn().mockResolvedValue([])}
         onNavigate={onNavigate}
       />,
     );
