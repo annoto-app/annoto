@@ -9,6 +9,7 @@ import { currentPlatform, DEFAULT_REFRESH_INTERVAL_MIN, mcpSnippets, refreshPres
 import { ageText } from '../../lib/calendar/today';
 import { aiName, sourceLabel } from '../../lib/feed/syncLabel';
 import type { FeedSync, RefreshStatus } from '../../lib/feed/types';
+import type { AiChange } from '../../lib/db/AiChangeRepo';
 import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { useNow } from './useNow';
 
@@ -42,11 +43,12 @@ function Snippet({ title, label, text }: { title: string; label: string; text: s
 
 interface Step { tone: Tone; about: ReactNode }
 
-/** Step 1: the MCP server is up, and an AI has written the Home through it. */
-function connectStep(settings: AiSettingsView | null, newest: FeedSync | null, now: number): Step {
+/** Step 1: the MCP server is up, and an AI has written through it: the Home, or a note. */
+function connectStep(settings: AiSettingsView | null, newest: FeedSync | null, change: AiChange | undefined, now: number): Step {
   if (settings && !settings.endpoint) {
     return { tone: 'todo', about: "The MCP endpoint isn't running: another program may be using its port. Restart Annoto to try again." };
   }
+  if (change && (!newest || change.at > newest.lastSyncedAt)) return { tone: 'ok', about: `Connected · ${change.client ?? 'your AI'} changed a note ${ago(change.at, now)}` };
   if (newest) return { tone: 'ok', about: `Connected · ${newest.clientName ?? 'your AI'} wrote the Home ${ago(newest.lastSyncedAt, now)}` };
   return { tone: 'idle', about: 'Paste one of these into any client that supports MCP.' };
 }
@@ -74,7 +76,7 @@ type Failure = { where: 'load' | 'token' | 'save'; text: string } | null;
  * Settings › AI (spec 2026-10-18 §6.6): three numbered steps, each with its status. Add Annoto to any MCP client,
  * turn on the person's own connectors there, and optionally let Annoto run a refresh command itself.
  */
-export function ConnectAiSettings(): ReactElement {
+export function ConnectAiSettings({ newestChange }: { newestChange?: AiChange }): ReactElement {
   const feed = useFeedStoreApi();
   const claudePath = useFeedSelector((s) => s.claudePath);
   const syncs = useFeedSelector((s) => s.syncs);
@@ -132,7 +134,7 @@ export function ConnectAiSettings(): ReactElement {
 
   const newest = syncs.length ? syncs.reduce((a, b) => (a.lastSyncedAt > b.lastSyncedAt ? a : b)) : null;
   const snippets = settings?.endpoint ? mcpSnippets(settings.endpoint, settings.fullToken) : null;
-  const connect = connectStep(settings, newest, now);
+  const connect = connectStep(settings, newest, newestChange, now);
   const sources = sourcesStep(syncs);
   const auto = refreshStep(settings, refresh, now);
   const connected = connect.tone === 'ok';

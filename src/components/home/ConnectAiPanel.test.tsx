@@ -125,4 +125,14 @@ describe('ConnectAiSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(SETTINGS.endpoint!)).toBeInTheDocument();
   });
+
+  it('counts an AI that only wrote in the notes as connected', async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const feed = createFeedStore(createRepos(db).feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
+    const change = { id: 1, at: new Date(Date.now() - 5 * 60_000).toISOString(), client: 'Test client', action: 'append' as const, objectId: 'x', title: 'Garden plan', detail: null, undoneAt: null };
+    render(<FeedProvider store={feed}><ConnectAiSettings newestChange={change} /></FeedProvider>);
+    expect(await screen.findByText('Connected · Test client changed a note 5 min ago')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Connect another' })).toBeInTheDocument();
+  });
 });

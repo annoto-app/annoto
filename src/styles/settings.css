@@ -133,3 +133,7 @@
 /* The web build: a section only the desktop app can run (DesktopOnlySection) and its hint in the section list. */
 .settings__desktop-only { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-sunken); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); }
 .settings__nav-hint { display: inline-flex; color: var(--text-tertiary); }
+
+/* Changes by your AI: Undo is what the list is for, so it shows without pointing at the row. */
+.obj-rows.ai-changes .an-obj__actions { opacity: 1; }
+.ai-changes .an-btn[aria-disabled='true'] { opacity: 0.6; cursor: default; }

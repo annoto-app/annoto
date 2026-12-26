@@ -29,13 +29,15 @@ export interface AttachmentRepo {
 }
 
 // Every text a reference can sit in: notes, type templates, set-aside versions, objects in the Trash (their snapshot
-// holds their doc: they keep their recordings and images until they go for good). A reference is an `attachmentId`
+// holds their doc: they keep their recordings and images until they go for good), and notes as they were before an AI
+// client changed them (an Undo brings their images back). A reference is an `attachmentId`
 // attr, so texts without that word are left out. An id is a UUID: finding it in a text never mistakes one attachment
 // for another. The search runs in JS: its includes() is far faster than SQLite's instr() over the same text.
 const MEDIA_TEXTS = `SELECT doc AS text FROM object_docs WHERE instr(doc, 'attachmentId') > 0
   UNION ALL SELECT template FROM object_types WHERE instr(template, 'attachmentId') > 0
   UNION ALL SELECT payload FROM sync_conflicts WHERE instr(payload, 'attachmentId') > 0
-  UNION ALL SELECT snapshot FROM trash WHERE instr(snapshot, 'attachmentId') > 0`;
+  UNION ALL SELECT snapshot FROM trash WHERE instr(snapshot, 'attachmentId') > 0
+  UNION ALL SELECT before FROM ai_changes WHERE undone_at IS NULL AND instr(before, 'attachmentId') > 0`;
 /** Ids per DELETE, under SQLite's limit on bound parameters. */
 const DELETE_CHUNK = 500;
 

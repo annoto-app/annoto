@@ -195,8 +195,8 @@ Annoto keeps a version on its own:
 - when you change a note that has stood still for 5 minutes (when you come back to it, or another
   device's edit arrives after a pause), so each stretch of editing leaves one;
 - about once an hour while you keep editing without a pause;
-- always before a [sync](sync.md) merge, an [import](import.md) that adds text to a day, or a
-  restore changes the note.
+- always before a [sync](sync.md) merge, an [import](import.md) that adds text to a day, a restore, or
+  [your AI](ai.md#changes-by-your-ai) changes the note.
 
 Old versions thin out: every one from the last day stays, then one an hour for a week, one a day
 for a month, and one a week after; a note keeps at most 50. All versions together stay under 32 MB,

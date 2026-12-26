@@ -6,6 +6,18 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Changes by your AI** in Settings › AI: what a connected AI wrote in your notes in the last 30 days, each with
+  **Undo**, which keeps what you typed since. When it changes the page you are looking at, a note says so, with Undo
+  ([Connect an AI](docs/ai.md#changes-by-your-ai)).
+
+### Fixed
+
+- **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its
+  Version history first; before, text from the last few minutes could be gone.
+- Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
+
 ## [0.5.0] — 2026-12-27
 
 **What's new at a glance.** The Home is a page to act on: **Today** lists the to-dos that need you, to

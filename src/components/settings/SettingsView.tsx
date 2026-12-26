@@ -8,7 +8,7 @@ import { needsSetup } from '../../stores/useListenStore';
 import type { SettingsSection, ViewTarget } from '../../lib/nav/target';
 import { GeneralSection } from './GeneralSection';
 import { CalendarsSettings } from '../calendar/CalendarsPanel';
-import { ConnectAiSettings } from '../home/ConnectAiPanel';
+import { AiSection } from './AiSection';
 import { TypesStudio } from '../object-studio/ObjectStudio';
 import { RecordingSection } from './RecordingSection';
 import { KeyboardSection } from './KeyboardSection';
@@ -43,7 +43,7 @@ function Body({ section, target, sync, desktop }: BodyProps): ReactElement {
   if (sync && isDesktopOnly(section)) return <DesktopOnlySection section={section} />;
   if (section === 'general') return <GeneralSection />;
   if (section === 'calendars') return <CalendarsSettings />;
-  if (section === 'ai') return <ConnectAiSettings />;
+  if (section === 'ai') return <AiSection />;
   if (section === 'home') return <HomeSection />;
   // Keyed on the place asked for: a new "Save as template" opens on its template even when Types is showing.
   if (section === 'types') return <TypesStudio key={`${target.typeId}:${target.templateId}`} typeId={target.typeId} templateId={target.templateId} />;
