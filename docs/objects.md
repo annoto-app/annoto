@@ -246,6 +246,11 @@ from your other notes (a word in half your notes or more doesn't count). Notes i
 or that link to it, are left out. It starts folded, with a line of each note that shares the words.
 It is worked out on your device from the search index, with no model, when you open the note.
 
+**Rest on a link** in a text or a property to see what it leads to: its type and title, its first
+properties and how its text starts. Move onto the card and click to open it; a key, a scroll or moving
+away closes it. **⌘-click** (Ctrl-click on Windows and Linux) or a middle click opens any link to an
+object in a new tab, in the lists under a note too.
+
 ## Tags
 
 **Add tag** at the top of an object gives it a tag. Once you have tags, they show in the sidebar:

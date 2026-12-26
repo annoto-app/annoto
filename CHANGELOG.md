@@ -24,6 +24,9 @@ All notable changes to Annoto are documented here. Format follows
   `!` in a to-do, and in a date property too ([To-dos](docs/daily-and-tasks.md#to-dos)).
 - Add a label's missing choice, or the missing person, project or book, right where you pick one
   ([Changing a property](docs/objects.md#changing-a-property)).
+- **Rest on a link to see what it leads to**: a card with the object's type, title, first properties and how
+  its text starts ([Links](docs/objects.md#links)).
+- **⌘-click or middle-click any link to an object** to open it in a new tab.
 
 ### Changed
 

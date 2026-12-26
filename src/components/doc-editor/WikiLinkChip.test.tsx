@@ -60,12 +60,13 @@ describe('WikiLinkChip', () => {
     expect(await screen.findByRole('button', { name: /Renamed 🚀 target/ })).toBeInTheDocument();
   });
 
-  it('keeps a custom alias after a rename, and names the target in its tooltip', async () => {
+  it('keeps a custom alias after a rename, and names the target to screen readers and in its card', async () => {
     const { store, target } = await setup();
     renderChip(store, <WikiLinkChip {...chipProps(target.id, 'My Target', 'that thing')} />);
     await act(() => store.getState().renameObject(target.id, 'Renamed'));
     const chip = await screen.findByRole('button', { name: /that thing/ });
-    expect(chip).toHaveAttribute('data-tooltip', 'Renamed');
+    expect(chip).toHaveAttribute('aria-description', 'Renamed');
+    expect(chip).toHaveAttribute('data-peek'); // hovering it shows the target's card
     expect(chip).toHaveAccessibleDescription('Renamed');
   });
 

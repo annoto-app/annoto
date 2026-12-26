@@ -70,6 +70,9 @@ export function ObjectRefChip({ objectId, object, variant = 'inline', snippet, m
       actions={withMenu ? <>{actions}<ObjectRefMenu object={obj} /></> : actions}
       onContextMenu={withMenu ? openRowMenu : undefined}
       disabled={!obj && isRow}
+      objectId={obj?.id}
+      // A row shows the object's text already.
+      peek={!isRow}
       onClick={() => onSelect(objectId)}
     />
   );

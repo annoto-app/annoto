@@ -37,6 +37,7 @@ import { Dictation } from './components/dictation/Dictation';
 import { TrashToast } from './components/trash/TrashToast';
 import { VersionHistory } from './components/history/VersionHistory';
 import { Reminders } from './components/reminders/Reminders';
+import { ObjectLinks } from './components/peek/ObjectLinks';
 import { DailyPromisePass } from './components/home/DailyPromisePass';
 import { appendToNote, updateRecording } from './lib/listen/appendToNote';
 import { tauriCalendarClient, webCalendarClient } from './lib/calendar/client';
@@ -314,6 +315,7 @@ export function WorkspaceShell() {
       <TrashToast />
       <VersionHistory />
       <DailyPromisePass />
+      <ObjectLinks />
       {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}
       <div className="app-bottom-dock">
         <Toaster />
