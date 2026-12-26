@@ -21,6 +21,9 @@ function props(queryId: string | null, updateAttributes = vi.fn()): NodeViewProp
 let captured: ViewTarget | null = null;
 function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
 
+/** No filter over every object: it spans the types. */
+const EVERY_OBJECT = { source: { entity: 'object', typeIds: 'any' } } as const;
+
 async function setup() {
   const db = createTestClient();
   await runMigrations(db);
@@ -31,8 +34,8 @@ async function setup() {
   await store.getState().loadObjects();
   const pid = await store.getState().createObject(pageTypeId);
   await store.getState().renameObject(pid, 'Target');
-  // Blank collection (source any, empty filter) matches every object.
-  const defId = await store.getState().createCollectionDef('All pages');
+    const defId = await store.getState().createCollectionDef('All pages');
+  await store.getState().updateCollectionDef(defId, EVERY_OBJECT);
   return { store, defId };
 }
 
@@ -52,8 +55,8 @@ async function setupMultiType() {
   await store.getState().renameObject(pid1, 'Page One');
   const nid1 = await store.getState().createObject(noteType.id);
   await store.getState().renameObject(nid1, 'Note One');
-  // Blank collection (source any) spans both types.
   const defId = await store.getState().createCollectionDef('Mix');
+  await store.getState().updateCollectionDef(defId, EVERY_OBJECT);
   return { store, defId };
 }
 
@@ -109,8 +112,8 @@ describe('QueryEmbedNodeView', () => {
 
   it('renders a plain collection_def referenced directly by its id', async () => {
     const { store } = await setup(); // setup() created a Page object titled "Target"
-    // A blank collection (source any, empty filter) matches every object.
     const defId = await store.getState().createCollectionDef('Everything');
+    await store.getState().updateCollectionDef(defId, EVERY_OBJECT);
     render(
       <NavProvider>
         <NavProbe />

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -7,6 +7,7 @@ import { createWorkspaceStore, type WorkspaceStore } from '../../stores/useWorks
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import { CollectionDefView } from './CollectionDefView';
+import { CollectionRoute } from './CollectionRoute';
 import type { CollectionDef } from '../../lib/collections/types';
 
 async function setup() {
@@ -115,12 +116,56 @@ describe('CollectionDefView', () => {
     expect(screen.getByText(/this collection is empty/i)).toBeTruthy();
   });
 
-  it('adds a view of the next unused surface', async () => {
-    const { store, def } = await setup();
+  it('adds the kind of view picked in the + menu, and opens it', async () => {
+    const { store, def, repos } = await setup();
     renderView(store, def);
-    expect(screen.queryByRole('tab', { name: /board/i })).toBeNull();
-    fireEvent.click(screen.getByLabelText(/add view/i));
-    expect(screen.getByRole('tab', { name: /board/i })).toBeTruthy();
+    const add = (kind: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add view' }));
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['List', 'Table', 'Board', 'Agenda', 'Timeline', 'Gallery']);
+      fireEvent.click(screen.getByRole('menuitem', { name: kind }));
+    };
+    add('Gallery');
+    expect(screen.getByRole('tab', { name: 'Gallery' })).toHaveAttribute('aria-selected', 'true');
+    add('Board');
+    // A second of a kind it has: same surface, its own sort and grouping.
+    add('Table');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['List', 'Table', 'Gallery', 'Board', 'Table 2']);
+    const { views } = (await repos.collectionDefs.findById(def.id))!;
+    expect(views.find((v) => v.surface === 'board')?.group).toEqual(['type']);
+    expect(new Set(views.map((v) => v.id)).size).toBe(5);
+  });
+
+  it('a new collection asks what goes in it, its name ready to type over', async () => {
+    const { store, repos } = await setup();
+    const id = await store.getState().createCollectionDef();
+    render(
+      <WorkspaceProvider store={store}>
+        <NavProvider><CollectionRoute defId={id} /></NavProvider>
+      </WorkspaceProvider>,
+    );
+    const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Collection name' });
+    expect(name).toHaveFocus();
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'New collection'.length]);
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    fireEvent.change(name, { target: { value: 'Reading' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    const chips = within(screen.getByRole('group', { name: 'What goes in it?' }));
+    expect(chips.getAllByRole('button')[0]).toHaveFocus();
+
+    fireEvent.click(chips.getByRole('button', { name: 'Pages' }));
+    expect(await screen.findByText('Alpha')).toBeInTheDocument();
+    expect(chips.getByRole('button', { name: 'Pages' })).toHaveAttribute('aria-pressed', 'true');
+    // Every object or the to-dos take the place of the types; picked again, nothing is chosen.
+    fireEvent.click(chips.getByRole('button', { name: 'To-dos' }));
+    expect(chips.getByRole('button', { name: 'Pages' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(chips.getByRole('button', { name: 'To-dos' }));
+    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    fireEvent.click(chips.getByRole('button', { name: 'Pages' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByText('What goes in it?')).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveFocus();
+    await waitFor(async () => expect(await repos.collectionDefs.findById(id)).toMatchObject({ name: 'Reading', source: { entity: 'object', typeIds: [store.getState().pageTypeId] } }));
   });
 
   it('persists sort into the active view', async () => {

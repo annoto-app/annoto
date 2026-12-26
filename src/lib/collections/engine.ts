@@ -119,6 +119,10 @@ export function evalTree(
   return node.op === 'and' ? node.rules.every(test) : node.rules.some(test);
 }
 
+/** A collection just made: it holds no type yet, so nothing shows until one is picked. */
+export const isUnset = (source: SourceDef): boolean =>
+  source.entity === 'object' && source.typeIds !== 'any' && source.typeIds.length === 0;
+
 export function sourceRows(source: SourceDef, data: EngineData): Row[] {
   if (source.entity === 'block') return data.blocks;
   if (source.typeIds === 'any') return data.objects;
@@ -126,11 +130,18 @@ export function sourceRows(source: SourceDef, data: EngineData): Row[] {
   return data.objects.filter((o) => set.has(o.typeId));
 }
 
+/** Whether a rule of the tree reads `prop`. */
+const reads = (node: FilterTree, prop: string): boolean =>
+  node.rules.some((r) => (isGroup(r) ? reads(r, prop) : r.prop === prop));
+
 export function runCollection(
   source: SourceDef, filter: FilterTree, types: ObjectType[], data: EngineData, today: string,
 ): Row[] {
   const reg = propRegistry(source, types);
-  return sourceRows(source, data).filter((r) => evalTree(filter, r, reg, source.entity, data, today));
+  // A capture stays in the Inbox until it is filed, as in the sidebar's lists; a rule on Inbox asks for it.
+  const captures = reads(filter, 'inbox');
+  const filed = (r: Row) => captures || !('inbox' in r) || !r.inbox;
+  return sourceRows(source, data).filter((r) => filed(r) && evalTree(filter, r, reg, source.entity, data, today));
 }
 
 export function sortRows(

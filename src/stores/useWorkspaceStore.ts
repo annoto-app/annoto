@@ -665,7 +665,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         await guard(async () => {
           const def = await repos.collectionDefs.create({
             name, icon: null, color: null,
-            source: { entity: 'object', typeIds: 'any' },
+            // A new one of its own starts with no type: its page asks what goes in it (CollectionStart).
+            source: { entity: 'object', typeIds: ownerTypeId ? 'any' : [] },
             filter: { id: '', op: 'and', rules: [] },
             views: [{ id: 'v1', name: 'List', surface: 'list' }],
             ownerTypeId, // null → top-level (sidebar); set → contextual (owner-scoped)
