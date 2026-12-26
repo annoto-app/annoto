@@ -20,6 +20,7 @@ import type { SurfaceCtx } from './surfaces/surfaceTypes';
 import { buildRowLookups, isBlockRow } from './surfaces/rowLookups';
 import { runCollection, sortRows } from '../../lib/collections/engine';
 import { groupTree } from '../../lib/collections/grouping';
+import { nextSort } from '../../lib/collections/columnSort';
 import { propRegistry } from '../../lib/collections/registry';
 import { isGroup } from '../../lib/collections/treeOps';
 import { taskItemsToRows } from '../../lib/collections/blockSource';
@@ -121,6 +122,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     onToggle: (row) => void cycleTodo(taskIdOf(row)),
     onMove: (row, state) => void setTaskState(taskIdOf(row), state),
     leaving: null,
+    sort,
+    onSort: (prop) => patchView({ sort: nextSort(sort, prop) }),
     // onSetField (inline cell edit + undo) deferred — needs real property persistence.
   };
 

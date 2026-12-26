@@ -30,9 +30,10 @@ or deleted, but you can change their templates. A type that still has objects ca
 
 ⌘N (Ctrl+N on Windows and Linux), or **+** next to **Objects** in the sidebar, makes a new object:
 type a title if you like, pick its type, then its template when the type has more than one. It all
-works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists your
-objects by type, with how many each type has. Point at one, or reach it with Tab, and its **⋯**
-button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
+works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists the
+newest objects of each type, with how many the type has; **Show all** under them, or the type's name,
+opens [its page](#a-types-page). The arrow beside the name folds the list, and so do ← and → on the
+row. Point at an object, or reach it with Tab, and its **⋯** button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
 right-click on the row opens the same menu, and so do Shift+F10 and the menu key.
 
 An object page has three tabs:
@@ -54,6 +55,19 @@ An object page has three tabs:
 
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
+
+### A type's page
+
+Click a type in the sidebar, or the type at the top of an object, to see all its objects in one
+table, with its first four properties and the day each changed.
+
+- **Find in…** keeps the ones whose title holds what you type; ↵ opens the first. When there is none,
+  a button makes one with that title.
+- **Click a column's title** to sort by it, again for the other way round, and once more to go back
+  to the last changed first. Objects without a value come last. It works in a collection's table too,
+  which keeps the sort.
+- **New *type*** makes one. The **⋯** menu edits the type, or saves the list as a
+  [collection](#collections), to filter it, group it and see it as a board or a gallery.
 
 ## Tables
 

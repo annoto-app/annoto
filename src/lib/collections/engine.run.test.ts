@@ -69,7 +69,8 @@ describe('sortRows', () => {
   it('multi-level: status asc then title asc', () => {
     const out = sortRows(objs, [{ prop: 'status', dir: 'asc' }, { prop: 'title', dir: 'asc' }], reg)
       .map((r) => (r as AnnotoObject).id);
-    // status: '' (o3) < 'Done' (o2) < 'Todo' (o1) lexically
-    expect(out).toEqual(['o3', 'o2', 'o1']);
+    // 'Done' (o2) < 'Todo' (o1); without a status (o3), last
+    expect(out).toEqual(['o2', 'o1', 'o3']);
+    expect(sortRows(objs, [{ prop: 'status', dir: 'desc' }], reg).map((r) => r.id)).toEqual(['o1', 'o2', 'o3']);
   });
 });

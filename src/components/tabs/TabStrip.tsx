@@ -10,6 +10,7 @@ import { useTabDrag } from './useTabDrag';
 import { tabLabel } from '../../lib/nav/tabLabel';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
+import { DayGlyph } from '../../lib/icons/DayGlyph';
 import { IconButton } from '../ui/IconButton';
 import type { ViewTarget } from '../../lib/nav/target';
 import type { Tab } from '../../stores/useLayoutStore';
@@ -24,9 +25,13 @@ function useTabIcon(target: ViewTarget): { icon: React.ReactNode; color?: string
     case 'tasks': return { icon: <CheckSquare size={14} /> };
     case 'inbox': return { icon: <Inbox size={14} /> };
     case 'calendar':
-    case 'week':
-    case 'day': return { icon: <Calendar size={14} /> };
+    case 'week': return { icon: <Calendar size={14} /> };
+    case 'day': return { icon: <DayGlyph day={Number(target.date.slice(8))} size={14} /> };
     case 'tag': return { icon: <Hash size={14} /> };
+    case 'type': {
+      const type = objectTypes.find((t) => t.id === target.typeId);
+      return { icon: resolveTypeIcon(type?.icon), color: asTypeColor(type?.color) };
+    }
     case 'collection': {
       // Its own icon and color, as in the sidebar.
       const def = collectionDefs.find((d) => d.id === target.collectionId);
@@ -61,6 +66,7 @@ function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDow
   const { selectTab, closeTab } = useLayout();
   const lookups = {
     objects: useWorkspaceSelector((s) => s.objects),
+    objectTypes: useWorkspaceSelector((s) => s.objectTypes),
     tags: useWorkspaceSelector((s) => s.tags),
     collectionDefs: useWorkspaceSelector((s) => s.collectionDefs),
   };

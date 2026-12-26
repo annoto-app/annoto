@@ -32,7 +32,7 @@ import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { formatDayLong } from '../../lib/date/day';
 import { asTaskState, nextTaskState } from '../../lib/tasks/types';
 import { resolveTaskDef, taskStateFromLabel, nextLabelChoice } from '../../lib/tasks/statusLabel';
-import { objectLabel } from '../../lib/objectLabel';
+import { objectLabel, pluralLabel } from '../../lib/objectLabel';
 import { useCalendarSelector } from '../../stores/CalendarContext';
 import { findMeetingType, meetingOfNote } from '../../lib/calendar/meetingNotes';
 import { RecordingStrip } from '../meeting/RecordingStrip';
@@ -146,12 +146,16 @@ export function ObjectView({ target }: ObjectViewProps) {
       <CalendarDays /> Daily
     </span>
   ) : (
-    <span
-      className="app-crumb-tag"
+    <button
+      type="button"
+      className="app-crumb-tag app-crumb-tag--link"
+      data-tooltip={type ? `All ${pluralLabel(type.name).toLowerCase()}` : undefined}
+      disabled={!type}
+      onClick={() => type && openTarget({ kind: 'type', typeId: type.id })}
       style={tc ? ({ '--_s': `var(--type-${tc}-solid)`, '--_b': `var(--type-${tc}-soft)` } as CSSProperties) : undefined}
     >
       {resolveTypeIcon(type?.icon)} {type?.name ?? 'Object'}
-    </span>
+    </button>
   );
   const actions = isDaily ? undefined : (
     <ObjectActions
