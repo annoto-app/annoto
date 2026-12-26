@@ -107,7 +107,7 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
         ) : null}
       </div>
       {then.length > 0 ? (
-        <button type="button" className="home-meet__then" data-tooltip="Open today's note" aria-description="Open today's note" onClick={onOpenDay}>
+        <button type="button" className="home-then" data-tooltip="Open today's note" aria-description="Open today's note" onClick={onOpenDay}>
           {then.some((r) => r.now) ? 'Also' : 'Then'} {then.slice(0, THEN_CAP).map(thenText).join(', ')}{then.length > THEN_CAP ? ` and ${then.length - THEN_CAP} more` : ''}
         </button>
       ) : null}

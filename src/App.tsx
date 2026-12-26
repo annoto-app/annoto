@@ -53,6 +53,7 @@ import { enableClaudeCode } from './lib/ai/enableClaude';
 import type { FeedRepo } from './lib/db/FeedRepo';
 import { noteTitled } from './lib/feed/todo';
 import { promiseNote } from './lib/home/promises';
+import { logDone } from './lib/home/dayEnd';
 import { findPromises, promisesAfterSummary, type AfterSummaryDeps } from './lib/home/findPromises';
 import { promisesAfterMeetings } from './lib/home/prefs';
 import { Sidebar } from './components/sidebar/Sidebar';
@@ -178,6 +179,8 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   // every document through the worker, so it is rebuilt only when empty.
   if (desktop || (await repos.search.count()) === 0) await s.getState().reindexAllSearch();
   await s.getState().loadTasks();
+  // What is ticked from here on, in any view, is what the Home counts as done today.
+  s.subscribe((now, before) => { if (now.tasks !== before.tasks) logDone(before.tasks, now.tasks, todayIso()); });
   await s.getState().loadInbox();
   await s.getState().loadTrash();
   const feed = createFeedStore(repos.feed, {

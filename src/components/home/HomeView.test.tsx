@@ -311,6 +311,58 @@ describe('HomeView', () => {
     });
   });
 
+  describe('the end of the day', () => {
+    const evening = async (run: () => Promise<void>, hour = 18) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 9, 19, hour));
+      try { await run(); } finally { vi.useRealTimers(); }
+    };
+    const add = async (s: Awaited<ReturnType<typeof setup>>['s'], text: string, date: string | null = null) => {
+      await act(() => s.getState().captureBlock('today', text, todoBlock({ text, url: null, date }, todayIso())));
+      await act(() => s.getState().loadTasks());
+    };
+
+    it('moves what was due today to tomorrow, late ones stay; Undo brings all of it back', () => evening(async () => {
+      const { s } = await setup(false);
+      await add(s, 'Water the plants');
+      await add(s, 'Reply to Maya', todayIso());
+      fireEvent.click(await screen.findByRole('button', { name: 'Move 2 to tomorrow' }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Water the plants' })).toBeNull());
+      expect(screen.getByRole('button', { name: /^Book the movers,/ })).toBeInTheDocument();
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('2 to-dos · moved to tomorrow');
+      fireEvent.click(screen.getByRole('button', { name: 'Tomorrow: 2 to-dos' }));
+      expect(captured).toEqual({ kind: 'day', date: addDays(todayIso(), 1) });
+      key('z', { ctrlKey: true });
+      expect(await screen.findByRole('button', { name: 'Water the plants' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reply to Maya' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Tomorrow:/ })).toBeNull();
+    }));
+
+    it('offers neither during the day', () => evening(async () => {
+      const { s } = await setup(false);
+      await add(s, 'Water the plants');
+      await add(s, 'Order seeds', addDays(todayIso(), 1));
+      expect(await screen.findByRole('button', { name: 'Water the plants' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Move 1 to tomorrow' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Tomorrow:/ })).toBeNull();
+    }, 11));
+
+    it('counts what got done, and lists it to untick a to-do or bring an ask back', async () => {
+      const { s, feed } = await setup(true);
+      await add(s, 'Water the plants');
+      await act(() => s.getState().setTaskState(s.getState().tasks.find((t) => t.text === 'Water the plants')!.taskId, 'done'));
+      await act(() => feed.getState().dismiss(feed.getState().items[0].id));
+      fireEvent.click(await screen.findByRole('button', { name: '2 done' }));
+      const list = await screen.findByRole('list', { name: 'Done today' });
+      expect(list).toHaveTextContent('Sam: Give me GitHub access');
+      fireEvent.click(within(list).getByRole('button', { name: 'Bring back' }));
+      expect(await screen.findByRole('button', { name: /^Sam/ })).toBeInTheDocument();
+      fireEvent.click(within(list).getByRole('checkbox', { name: 'Water the plants' }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: /done$/ })).toBeNull());
+      expect(s.getState().tasks.find((t) => t.text === 'Water the plants')?.state).toBe('open');
+    });
+  });
+
   it('no longer shows Keep in mind, Jump back in or Active projects', async () => {
     await setup(false);
     await screen.findByRole('heading', { name: /projects in motion/i });

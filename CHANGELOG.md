@@ -37,6 +37,10 @@ All notable changes to Annoto are documented here. Format follows
   what for in Prep. The rest of the day is one line below
   ([The Home](docs/home.md#the-meeting-now-or-next)).
 
+- **The end of the day** on the Home: **5 done** counts and lists the to-dos and asks done today, and from 17:00,
+  after your last meeting, **Move 3 to tomorrow** moves what is left in one click, with Undo, and one line
+  says what tomorrow holds ([The Home](docs/home.md#the-end-of-the-day)).
+
 ### Changed
 
 - **Search puts titles first**: a note named by what you typed comes before one that only mentions it,

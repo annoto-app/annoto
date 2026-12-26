@@ -74,6 +74,21 @@ What you type shows as a date on the right before you press ↵, and the field s
 A task from your tracker has a circle instead of a box, because it is ticked in the tracker: click it
 to open it there. **Done** and **Snooze** on it only change the Home.
 
+### The end of the day
+
+**5 done**, beside the heading, counts the to-dos you ticked today, whatever their day, the to-dos dated
+today that are done, and the asks you marked done today. Click it to see them, to untick a to-do or bring an ask back.
+
+From 17:00, once your last meeting is over (or from 20:00 if one is still to come), Today also shows:
+
+- **Move 3 to tomorrow**, which moves what was due today and is not done. Overdue ones keep their day, and
+  **Undo** takes it all back for 5 seconds.
+- **Tomorrow**, in one line: "Tomorrow: Weekly planning at 09:30 and 2 to-dos". Click it to open
+  tomorrow's Daily note.
+
+A to-do keeps no time of when it was ticked, so Annoto remembers today's ticks on this computer, for today
+only. For the same reason, one dated today that you finished earlier counts too.
+
 ## Waiting on you
 
 One row per person who is waiting for an answer from you, in a chat or an email thread. The most

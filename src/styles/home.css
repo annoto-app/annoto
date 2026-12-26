@@ -77,9 +77,10 @@
 .home-meet__prep > .mprep { margin-top: 0; padding-top: 0; border-top: 0; }
 .home-meet__open { list-style: none; margin: 0; padding: 0; }
 .home-meet__open b { font-weight: var(--weight-semibold); }
-.home-meet__then { display: block; max-width: 100%; margin: var(--space-2) 0 0; padding: 0 var(--space-2); border: 0; background: none; font: var(--text-xs)/var(--leading-snug) var(--font-sans); color: var(--text-tertiary); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border-radius: var(--radius-sm); }
-.home-meet__then:hover { color: var(--text-link); }
-.home-meet__title:focus-visible, .home-meet__then:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+/* What comes after, in one quiet line: the rest of the day's meetings, and tomorrow. */
+.home-then { display: block; max-width: 100%; margin: var(--space-2) 0 0; padding: 0 var(--space-2); border: 0; background: none; font: var(--text-xs)/var(--leading-snug) var(--font-sans); color: var(--text-tertiary); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; border-radius: var(--radius-sm); }
+.home-then:hover { color: var(--text-link); }
+.home-meet__title:focus-visible, .home-then:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 
 /* Today: one line per to-do, all of one shape: its box, what it is, where it is written in grey; a day only when late.
    Buttons show on the row the pointer or the keyboard is on, in room kept for them. */
@@ -97,6 +98,9 @@
 .home-todo > .home-actions { margin-left: auto; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
 .home-todo:is(:hover, :focus-within) > .home-actions, .home-todo > .home-actions:has([aria-expanded="true"]) { opacity: 1; }
 @media (hover: none) { .home-todo > .home-actions { opacity: 1; } }
+
+.home-sec__end { display: flex; align-items: center; gap: var(--space-3); }
+.home-donelist .home-todo__text { color: var(--text-tertiary); text-decoration: line-through; }
 
 .home-add { display: flex; align-items: center; gap: var(--space-3); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
 .home-add:focus-within { background: var(--surface-hover); }
