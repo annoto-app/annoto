@@ -250,10 +250,14 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-outline { position: absolute; top: 0; bottom: 0; }
 .doc-outline__panel { position: sticky; top: 24px; max-height: calc(100vh - 160px); overflow-y: auto; }
 .doc-outline__title { margin: 0 0 6px 10px; font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
-.doc-outline ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border-subtle); }
-.doc-outline__item { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; margin-left: -1px; padding: 3px 8px 3px 10px; border: 0; border-left: 2px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: none; font: var(--type-ui); color: var(--text-tertiary); text-align: left; cursor: pointer; transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
+.doc-outline ul { position: relative; list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border-subtle); }
+/* The section being read: one marker over the list's line, sliding to the next as you scroll. */
+.doc-outline__marker { position: absolute; top: 0; left: 0; width: 2px; border-radius: var(--radius-pill); background: var(--accent); opacity: 0; }
+.doc-outline__marker.is-on { opacity: 1; transition: translate var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-standard); }
+@media (prefers-reduced-motion: reduce) { .doc-outline__marker.is-on { transition: none; } }
+.doc-outline__item { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; padding: 3px 8px 3px 11px; border: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: none; font: var(--type-ui); color: var(--text-tertiary); text-align: left; cursor: pointer; transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
 .doc-outline__item:hover { background: var(--surface-hover); color: var(--text-secondary); }
-.doc-outline__item[aria-current] { border-left-color: var(--accent); color: var(--text-primary); font-weight: var(--weight-medium); }
+.doc-outline__item[aria-current] { color: var(--text-primary); font-weight: var(--weight-medium); }
 .doc-outline__item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 /* A meeting's rail already fills that space. */
 .meeting-grid.day-grid .doc-outline { display: none; }

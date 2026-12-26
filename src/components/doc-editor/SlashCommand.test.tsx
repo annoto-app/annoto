@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { richDocExtensions } from '../../lib/editor/extensions';
 import { createSlashCommand } from './SlashCommand';
@@ -30,6 +30,18 @@ describe('SlashCommand extension', () => {
     const json = editor.getJSON() as { content?: { type: string; attrs?: { level?: number } }[] };
     expect(json.content?.[0]?.type).toBe('heading');
     expect(json.content?.[0]?.attrs?.level).toBe(1);
+    editor.destroy();
+  });
+
+  it('↵ with no block matching is a new line, not a key lost', async () => {
+    const editor = makeEditor();
+    const lines = () => editor.state.doc.childCount;
+    const enter = () => editor.view.someProp('handleKeyDown', (f) => f(editor.view, new KeyboardEvent('keydown', { key: 'Enter' })));
+    editor.chain().setTextSelection(3).insertContent(' /zzz').run();
+    await vi.waitFor(() => expect(document.querySelector('.doc-suggestion-floating')).not.toBeNull());
+    const before = lines();
+    enter();
+    expect(lines()).toBe(before + 1);
     editor.destroy();
   });
 

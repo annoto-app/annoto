@@ -97,6 +97,13 @@ All notable changes to Annoto are documented here. Format follows
   ([Reminders](docs/daily-and-tasks.md#reminders)).
 - A start that takes a moment says "Opening your notes…", and one that fails says why on a page of its
   own, with **Try again**. Before, both were a line of plain text in the corner.
+- **The / menu teaches its shortcuts**: each row ends with what makes that block without the menu (`##`,
+  `[ ]`, `>`). When nothing matches, it says "No block matches" instead of closing in silence
+  ([Keyboard shortcuts](docs/keyboard.md#editor)).
+- **Copy says so on the button**: the icon turns into a tick for a moment, in Settings › AI, Version
+  history, dictation and the recovery key.
+- **The outline follows you**: one marker slides to the section on screen, and a long outline scrolls to
+  keep it in sight.
 
 ### Fixed
 
@@ -119,6 +126,7 @@ All notable changes to Annoto are documented here. Format follows
 - A tag's page that is gone (deleted in another tab, or reached with Back) says "Tag not found" instead of
   showing an empty pane.
 - A tag's list lines up with its title, and dates in a table stay on one line in a narrow window.
+- After `/` and letters no block matches, ↵ did nothing. It starts a new line again.
 
 ## [0.4.0] — 2026-12-06
 

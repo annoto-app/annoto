@@ -127,6 +127,7 @@
 .doc-slash-menu__n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--type-ui); color: inherit; }
 .doc-slash-menu__crumb { flex: none; font: var(--text-2xs) var(--font-sans); color: var(--text-tertiary); }
 .doc-slash-menu__k { flex: none; font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
+.doc-slash-menu--none { margin: 0; padding: var(--space-2) var(--space-3); font: var(--type-ui); color: var(--text-secondary); white-space: nowrap; }
 .doc-slash-menu__chev { flex: none; color: var(--text-tertiary); }
 .doc-slash-menu--sub { position: absolute; left: calc(100% + var(--popover-offset)); top: calc(-1 * var(--space-1) - 1px); z-index: 1; }
 .doc-slash-menu--sub.doc-slash-menu--left { left: auto; right: calc(100% + var(--popover-offset)); }

@@ -97,7 +97,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   kind('heading3', 'Heading 3', <Heading3 size={ICON} />, (c) => c.setHeading({ level: 3 }), '###', ['h3']),
   kind('bulletList', 'Bulleted list', <List size={ICON} />, (c) => c.toggleBulletList(), '-', ['ul', 'bullet']),
   kind('orderedList', 'Numbered list', <ListOrdered size={ICON} />, (c) => c.toggleOrderedList(), '1.', ['ol', 'number']),
-  kind('taskList', 'To-do', <ListChecks size={ICON} />, (c) => c.toggleTaskList(), '[]', ['todo', 'task', 'checkbox']),
+  kind('taskList', 'To-do', <ListChecks size={ICON} />, (c) => c.toggleTaskList(), '[ ]', ['todo', 'task', 'checkbox', '[]']),
   kind('blockquote', 'Quote', <Quote size={ICON} />, (c) => c.setBlockquote(), '>', ['blockquote', 'citation']),
   // No typed shortcut: `>` is the quote, as in Markdown. The line (or lines) at the caret become the toggle's.
   kind('toggle', 'Toggle', <ListCollapse size={ICON} />, (c) => c.wrapIn('toggle'), undefined, ['details', 'collapse', 'expand', 'fold', 'accordion', 'spoiler']),

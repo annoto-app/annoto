@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '../ui/Button';
+import { CopyButton } from '../ui/CopyButton';
+import { showToast } from '../toast/toastStore';
 import { Input, Textarea } from '../ui/Input';
 import { SettingRow, StatusMark, type Tone } from '../settings/SettingRow';
 import { getAiSettings, regenerateTokens, setAiSettings, type AiSettingsView } from '../../lib/ai/client';
@@ -13,7 +15,6 @@ import { useNow } from './useNow';
 const MIN_INTERVAL = 5;
 const MAX_INTERVAL = 240;
 const DEFAULT_INTERVAL = DEFAULT_REFRESH_INTERVAL_MIN;
-const COPIED_MS = 1500;
 /** How often the steps' "5 min ago" moves on. */
 const AGO_TICK_MS = 30_000;
 
@@ -22,31 +23,17 @@ const masked = (token: string) => `${'•'.repeat(8)}${token.slice(-4)}`;
 const clampInterval = (n: number) => Math.min(MAX_INTERVAL, Math.max(MIN_INTERVAL, Number.isFinite(n) ? Math.round(n) : DEFAULT_INTERVAL));
 const ago = (iso: string, now: number) => `${ageText(Math.max(0, now - Date.parse(iso)))} ago`;
 
-function CopyButton({ label, text }: { label: string; text: string }): ReactElement {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="secondary"
-      size="sm"
-      aria-label={`Copy ${label}`}
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), COPIED_MS);
-        });
-      }}
-    >
-      {copied ? 'Copied' : 'Copy'}
-    </Button>
-  );
-}
+const sayFailed = (text: string) => () => showToast({ key: 'copy', tone: 'error', text });
+const copyFailed = sayFailed("Couldn't copy it. Select the text and copy it.");
+/** The token shows as dots here. */
+const tokenFailed = sayFailed("Couldn't copy the token. It is in the configs below, to select by hand.");
 
 function Snippet({ title, label, text }: { title: string; label: string; text: string }): ReactElement {
   return (
     <div className="connect-ai__snippet">
       <div className="connect-ai__snippet-head">
         <span>{title}</span>
-        <CopyButton label={label} text={text} />
+        <CopyButton size="sm" aria-label={`Copy ${label}`} text={text} onFail={copyFailed} />
       </div>
       <pre>{text}</pre>
     </div>
@@ -161,7 +148,7 @@ export function ConnectAiSettings(): ReactElement {
         <dt>Token</dt>
         <dd className="connect-ai__token">
           <code>{masked(settings.fullToken)}</code>
-          <CopyButton label="token" text={settings.fullToken} />
+          <CopyButton size="sm" aria-label="Copy token" text={settings.fullToken} onFail={tokenFailed} />
           <Button variant="ghost" size="sm" onClick={() => void regenerate()}>Regenerate tokens</Button>
           {noted('token')}
         </dd>
