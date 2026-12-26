@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Monitor } from 'lucide-react';
 import { ViewShell } from '../shell/ViewShell';
 import { SidebarItem } from '../ui/SidebarItem';
@@ -16,7 +16,7 @@ import { SyncSection } from './SyncSection';
 import { MacSyncSection } from './MacSyncSection';
 import { useDesktopSync, useSyncController } from '../../stores/syncController';
 import { DesktopOnlySection } from './DesktopOnlySection';
-import { SECTIONS, SYNC_SECTION, isDesktopOnly } from './sections';
+import { SECTIONS, SECTION_GROUPS, SYNC_SECTION, isDesktopOnly } from './sections';
 import { DictationSection } from './DictationSection';
 import { ExportSection } from './ExportSection';
 import { HomeSection } from './HomeSection';
@@ -70,16 +70,30 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
   const syncs = sync !== null || desktop !== null;
   const sections = syncs ? [...SECTIONS, SYNC_SECTION] : SECTIONS;
   const section = target.section === 'sync' && !syncs ? opening : (target.section ?? opening);
+  // In a narrow window the list is a row that scrolls sideways: the open section sits in its middle, its neighbours in sight.
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>('[aria-current]');
+    if (row.current && el) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2;
+  }, [section]);
   return (
     <ViewShell label="Settings" crumb={<span className="app-crumb-cur">Settings</span>} doc className="app-view--settings">
       <div className="settings">
         <nav className="settings__nav" aria-label="Settings sections">
           <h1 className="settings__heading">Settings</h1>
-          {sections.map((s) => (
-            <SidebarItem key={s.id} label={s.label} active={s.id === section} dot={s.id === 'recording' && setup}
-              count={sync && isDesktopOnly(s.id) ? DESKTOP_HINT : undefined}
-              onClick={() => openTarget({ kind: 'settings', section: s.id })} />
-          ))}
+          {/* Browsers leave a focused tab half under the row's edge: bring all of it in. */}
+          <div className="settings__groups" ref={row} onFocus={(e) => e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>
+            {SECTION_GROUPS.map((group) => (
+              <div key={group} className="settings__group" role="group" aria-label={group}>
+                <p className="settings__group-name" aria-hidden="true">{group}</p>
+                {sections.filter((s) => s.group === group).map((s) => (
+                  <SidebarItem key={s.id} icon={<s.icon />} label={s.label} active={s.id === section} dot={s.id === 'recording' && setup}
+                    count={sync && isDesktopOnly(s.id) ? DESKTOP_HINT : undefined}
+                    onClick={() => openTarget({ kind: 'settings', section: s.id })} />
+                ))}
+              </div>
+            ))}
+          </div>
         </nav>
         <section className="settings__body" aria-label={sections.find((s) => s.id === section)?.label}>
           <Body section={section} target={target} sync={sync} desktop={desktop} />

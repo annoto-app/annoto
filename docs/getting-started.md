@@ -47,6 +47,19 @@ straight to the [Home](home.md).
 After that, Annoto opens on the Home at the first start of each day, with the tabs you left open
 beside it ([Tabs](objects.md#tabs)).
 
+## Settings
+
+Settings, at the bottom of the sidebar, has three groups:
+
+| Group | Sections |
+| ----- | -------- |
+| Annoto | General, Types, Keyboard, AI |
+| Your day | Home, Calendars, Meeting recording, Dictation |
+| Your data | Import, Export, Sync |
+
+An amber dot marks a section where something still needs you. ⌘K opens a section too: type what it
+holds, such as `microphone` or `shortcuts`.
+
 ## What Annoto downloads
 
 At launch, in the background, Annoto downloads two model packs once, so that meetings and

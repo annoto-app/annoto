@@ -2,7 +2,11 @@
    in the Calendars panel's type scale. */
 .app-view--settings .app-doc { max-width: 960px; }
 .settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-8); align-items: start; padding-top: var(--space-4); }
-.settings__nav { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: 1px; }
+.settings__nav { position: sticky; top: var(--space-2); min-width: 0; }
+.settings__groups { display: flex; flex-direction: column; gap: var(--space-4); }
+.settings__group { display: flex; flex-direction: column; gap: 1px; }
+.settings__group-name { margin: 0 0 var(--space-1) var(--space-2); font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
+.settings__nav .an-side__twist { display: none; } /* nothing here folds */
 .settings__heading { margin: 0 0 var(--space-3) var(--space-2); font: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); color: var(--text-primary); }
 .settings__body { min-width: 0; max-width: 640px; }
 .settings__title { margin: 0 0 var(--space-2); font: var(--type-h3); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
@@ -17,9 +21,20 @@
 .settings__back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 var(--space-3) -8px; padding: 4px 10px 4px 4px; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font: var(--weight-medium) var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
 .settings__back:hover { background: var(--surface-hover); color: var(--text-primary); }
 .settings__title--type { display: flex; align-items: center; gap: var(--space-3); }
-@media (max-width: 760px) {
-  .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .settings__nav { position: static; }
+/* No room for a second column: the sections are one row above the page, the groups set apart by a line. Its ends fade
+   where more sections wait; the fade is as wide as the row's padding, so the first and the last are never dimmed. */
+@media (max-width: 900px) {
+  .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: 0; }
+  .settings__nav { position: static; border-bottom: 1px solid var(--border-subtle); }
+  .settings__heading { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* the bar above says it */
+  .settings__groups { position: relative; flex-direction: row; gap: var(--space-2); margin: 0 calc(var(--space-4) * -1); padding: 2px var(--space-4) var(--space-2); overflow-x: auto; scroll-padding-inline: var(--space-4); scrollbar-width: none; overscroll-behavior-x: contain;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--space-4), #000 calc(100% - var(--space-4)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--space-4), #000 calc(100% - var(--space-4)), transparent 100%); }
+  .settings__group { flex: none; flex-direction: row; }
+  .settings__group + .settings__group { padding-left: var(--space-2); border-left: 1px solid var(--border-subtle); }
+  .settings__group-name { display: none; }
+  .settings__group .an-side { width: auto; padding-right: var(--space-3); white-space: nowrap; }
+  .settings__group .an-side__dot { margin-left: 0; }
 }
 
 /* Meeting recording: setup rows (a status circle, a name over a quiet line, a state or an action). */
