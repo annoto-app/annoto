@@ -26,6 +26,11 @@ All notable changes to Annoto are documented here. Format follows
 - **+3 more** on a crowded day of the month opens that day.
 - **Weeks start on Monday or Sunday**, your choice in Settings › General: one setting for the Calendar, the
   date picker and the Weekly review ([Weekly review](docs/weekly-review.md)).
+- **Open an image** from a note: rest on it and press the button in its corner, or double-click it. It grows
+  out of its place to as large as the window allows; the arrows go through the note's images, a click shows a
+  large one at its actual size, and Esc puts it back ([Images](docs/objects.md#images)).
+- **Move a board's card from the keyboard**: ⌥← and ⌥→ take it to the column before or after
+  ([Tasks](docs/daily-and-tasks.md#tasks)).
 
 ### Changed
 
@@ -36,6 +41,14 @@ All notable changes to Annoto are documented here. Format follows
   always did; choose Sunday in Settings › General to have it back.
 - The Calendar's month draws only the weeks it needs, not always six, and fills the window.
 - **A Daily note is a quiet dot** by the day's number in the Calendar, not a red chip on every day you wrote.
+- **Things go where they go, in sight.** Rows slide to their new place when one is filed, added, sorted or
+  brought back, on the Home, in the Inbox, in Tasks, in tables and in the Trash; counts roll to their new number;
+  the days go by under the one you are on; the mark of a tab or a switch slides to your choice. Short, never in
+  the way, and still when the computer asks for less motion.
+- **Carry a card across a board**: it lifts and follows the pointer, its old place stays marked, and it settles
+  where you let go. Esc puts it back.
+- **Toasts** keep their place when only the words change, close up when one leaves, and swipe away.
+- Buttons give a little when pressed, a checkbox draws its tick, and changing theme is one short fade.
 
 ### Fixed
 
@@ -47,6 +60,8 @@ All notable changes to Annoto are documented here. Format follows
 - Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
 - With the focus on a to-do's box, the page's single keys work (**N** in Tasks, ← and → in the Weekly review);
   before, they did nothing there.
+- The Inbox files at once: it used to wait for the row to fade first, and a second capture filed within that
+  moment left the first one unfiled.
 
 ## [0.5.0] — 2026-12-27
 
