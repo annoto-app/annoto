@@ -3,6 +3,7 @@ import type { Row, ViewDef } from '../../../lib/collections/types';
 import type { TypeColor } from '../../../lib/typeColor';
 import type { AnnotoObject } from '../../../types/domain';
 import type { TaskState } from '../../../lib/tasks/types';
+import type { SortLevel } from '../../../lib/collections/columnSort';
 
 /** Per-object-type lookups the surfaces need (objects carry only ids). Provided by F5. */
 export interface RowLookups {
@@ -24,6 +25,9 @@ export interface RowLookups {
 }
 
 export interface SurfaceCtx {
+  /** The view's sort, and a click on a column's title (table). */
+  sort?: readonly SortLevel[];
+  onSort?: (prop: string) => void;
   onNavigate?: (row: Row) => void;       // open a row's page
   onToggle?: (row: Row) => void;         // cycle a block row's todo state
   onMove?: (row: Row, state: TaskState) => void; // put a row straight into a state (board drag)

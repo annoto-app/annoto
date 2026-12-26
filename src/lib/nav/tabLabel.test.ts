@@ -1,16 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { tabLabel, type TabLabelLookups } from './tabLabel';
 import { shortDate } from '../date/day';
-import type { AnnotoObject, Tag } from '../../types/domain';
+import type { AnnotoObject, ObjectType, Tag } from '../../types/domain';
 import type { CollectionDef } from '../collections/types';
 
 const lookups: TabLabelLookups = {
   objects: [{ id: 'o1', title: 'Roadmap' } as AnnotoObject, { id: 'o2', title: '' } as AnnotoObject],
+  objectTypes: [{ id: 'book', name: 'Book' }] as ObjectType[],
   tags: [{ id: 'g1', name: 'Reading' } as Tag],
   collectionDefs: [{ id: 'c1', name: 'Faves' } as CollectionDef],
 };
 
 describe('tabLabel', () => {
+  it('names a type page after its objects', () => {
+    expect(tabLabel({ kind: 'type', typeId: 'book' }, lookups)).toBe('Books');
+  });
   it('labels static views', () => {
     expect(tabLabel({ kind: 'home' }, lookups)).toBe('Home');
     expect(tabLabel({ kind: 'tasks' }, lookups)).toBe('Tasks');

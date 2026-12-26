@@ -7,6 +7,8 @@ interface Props {
   /** The More (⋯) menu's actions and accessible name. */
   items: MoreMenuItem[];
   menuLabel: string;
+  /** The row ends with a count or a date: the menu button takes its place on hover instead of a gap beside it. */
+  counted?: boolean;
 }
 
 /** Opens a context menu from the keyboard, as the menu key or Shift+F10 does in every desktop app. */
@@ -17,12 +19,12 @@ const isMenuKey = (e: React.KeyboardEvent): boolean => e.key === 'ContextMenu' |
  * menu key or Shift+F10 opens it from the keyboard. Events from the open menu (in a portal, so React still
  * bubbles them here) are left alone.
  */
-export function SidebarRow({ children, items, menuLabel }: Props) {
+export function SidebarRow({ children, items, menuLabel, counted = false }: Props) {
   const menu = useRef<MoreMenuHandle>(null);
   const inRow = (e: React.SyntheticEvent) => e.target instanceof Node && e.currentTarget.contains(e.target);
   return (
     <div
-      className="sidebar-row"
+      className={counted ? 'sidebar-row sidebar-row--counted' : 'sidebar-row'}
       onContextMenu={(e) => {
         if (!inRow(e)) return;
         e.preventDefault();

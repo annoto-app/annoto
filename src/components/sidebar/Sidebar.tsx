@@ -1,16 +1,16 @@
-import React, { Fragment } from 'react';
-import { pluralLabel } from '../../lib/objectLabel';
+import React, { useMemo } from 'react';
+import type { AnnotoObject } from '../../types/domain';
+import { DayGlyph } from '../../lib/icons/DayGlyph';
+import { useToday } from '../../hooks/useToday';
 import { useTheme } from '../../hooks/useTheme';
 import { useCollapsedTypes } from '../../hooks/useCollapsedTypes';
-import { Collapse } from '../ui/Collapse';
 import { useSidebarWidth } from '../../hooks/useSidebarWidth';
 import { SidebarResizer } from './SidebarResizer';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { useNav, useLayout } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
-import { todayIso } from '../../lib/date/day';
-import { ObjectListItem } from './ObjectListItem';
+import { TypeSection } from './TypeSection';
 import { FavoritesSection, FAVORITES_SECTION } from './FavoritesSection';
 import { IconButton } from '../ui/IconButton';
 import { SidebarRow } from './SidebarRow';
@@ -39,6 +39,8 @@ interface Props {
   /** Starts the new-object flow (type step in the palette, or straight in when only one type exists). */
   onNewObject?: () => void;
 }
+
+const NONE: AnnotoObject[] = [];
 
 /** The running recording, with how long it has run; re-renders only itself, once a second. */
 function RecordingRow({ title, since, onOpen }: { title: string | null; since: string | null; onOpen: () => void }) {
@@ -87,6 +89,20 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   useKeymap(); // the search hint follows Settings › Keyboard
 
   const nonDailyTypes = objectTypes.filter((t) => t.id !== dailyNoteTypeId);
+  const byType = useMemo(() => {
+    const groups = new Map<string, AnnotoObject[]>();
+    for (const o of objects) {
+      if (o.inbox) continue; // captures live in the Inbox until filed
+      const group = groups.get(o.typeId);
+      if (group) group.push(o); // ponytail: the map is built here, pushing keeps thousands of notes linear
+      else groups.set(o.typeId, [o]);
+    }
+    return groups;
+  }, [objects]);
+  const today = useToday();
+  // Any day's note, by its date or as the object it is.
+  const onDaily = currentTarget.kind === 'day'
+    || (currentTarget.kind === 'object' && objects.some((o) => o.id === currentTarget.objectId && o.typeId === dailyNoteTypeId));
 
   // collectionDefs (via listAll) already excludes owner-scoped contextual defs; drop the builtins.
   const userCollections = collectionDefs.filter((d) => d.id !== 'inbox' && d.id !== 'tasks');
@@ -126,7 +142,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
           <RecordingRow title={recordingTitle} since={recordingSince} onOpen={() => openTarget({ kind: 'object', objectId: recordingId })} />
         ) : null}
         <SidebarItem icon={<DsIcon name="Home" />} label="Home" active={currentTarget.kind === 'home'} {...nav({ kind: 'home' })} />
-        <SidebarItem icon={<DsIcon name="Calendar" />} label="Daily note" {...nav({ kind: 'day', date: todayIso() })} />
+        <SidebarItem icon={<DayGlyph day={Number(today.slice(8))} />} label="Daily note" active={onDaily} {...nav({ kind: 'day', date: today })} />
         <SidebarItem icon={<DsIcon name="Calendar" />} label="Calendar" active={currentTarget.kind === 'calendar'} {...nav({ kind: 'calendar' })} />
         <SidebarItem icon={<DsIcon name="Inbox" />} label="Inbox" count={inboxObjects.length || undefined} active={currentTarget.kind === 'inbox'} {...nav({ kind: 'inbox' })} />
         <SidebarItem icon={<DsIcon name="CheckSq" />} color="green" label="Tasks" count={openTaskCount(tasks) || undefined} active={currentTarget.kind === 'tasks'} {...nav({ kind: 'tasks' })} />
@@ -140,41 +156,16 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
             <span>Objects</span>
             <IconButton label="New object" size="sm" onClick={() => onNewObject?.()}><DsIcon name="Plus" size={15} /></IconButton>
           </div>
-          {nonDailyTypes.map((t) => {
-            const objs = objects.filter((o) => o.typeId === t.id && !o.inbox); // captures live in the Inbox until filed
-            return (
-              <Fragment key={t.id}>
-                <SidebarItem
-                  icon={resolveTypeIcon(t.icon)}
-                  color={asTypeColor(t.color)}
-                  label={pluralLabel(t.name)}
-                  count={objs.length}
-                  collapsible
-                  expanded={isExpanded(t.id)}
-                  onToggle={() => toggleType(t.id)}
-                  onClick={() => toggleType(t.id)}
-                />
-                <Collapse open={isExpanded(t.id)}>
-                  {objs.map((o) => (
-                    <ObjectListItem
-                      key={o.id}
-                      object={o}
-                      active={currentTarget.kind === 'object' && currentTarget.objectId === o.id}
-                      level={1}
-                      onSelect={(id) => openTarget({ kind: 'object', objectId: id })}
-                    />
-                  ))}
-                </Collapse>
-              </Fragment>
-            );
-          })}
+          {nonDailyTypes.map((t) => (
+            <TypeSection key={t.id} type={t} objects={byType.get(t.id) ?? NONE} expanded={isExpanded(t.id)} onToggle={() => toggleType(t.id)} nav={nav} />
+          ))}
         </div>
 
         {tags.length > 0 && (
           <div className="app-section sidebar-tags">
             <div className="app-section__head"><span>Tags</span></div>
             {tags.map((t) => (
-              <SidebarItem key={t.id} icon={<DsIcon name="Hash" />} color={asTypeColor(t.color)} label={t.name} {...nav({ kind: 'tag', tagId: t.id })} />
+              <SidebarItem key={t.id} icon={<DsIcon name="Hash" />} color={asTypeColor(t.color)} label={t.name} active={currentTarget.kind === 'tag' && currentTarget.tagId === t.id} {...nav({ kind: 'tag', tagId: t.id })} />
             ))}
           </div>
         )}

@@ -16,6 +16,10 @@ All notable changes to Annoto are documented here. Format follows
 - **⌘⇧T** reopens the tab you closed last, where it was, with its history.
 - **Drag a tab** to move it (⌥← and ⌥→ from the keyboard), middle-click to close it, right-click to close
   the others or the ones to its right. ← and → go along the tabs.
+- **A page for each type**: click **Books** in the sidebar, or **Book** at the top of a book, for all of
+  them in one table. Find one by its title, sort by a column, make a new one, or save the list as a
+  collection ([A type's page](docs/objects.md#a-types-page)).
+- **Click a column's title to sort** a table, in collections too. Objects without a value come last.
 
 ### Changed
 
@@ -25,6 +29,10 @@ All notable changes to Annoto are documented here. Format follows
 - **Back, Forward and switching tabs return to the line you were reading**, not to the top of the note.
 - With many tabs, they shrink before the strip scrolls, the open one is always in sight and **+** stays
   where it is. Hovering a tab shows its whole title and its key. A collection's tab wears its own icon.
+- **The sidebar stays short**: it lists the 8 newest objects of each type, with **Show all** under them.
+  A type's name now opens its page; the arrow beside it folds the list (← and → from the keyboard).
+- Meetings in the sidebar show their day, and the Daily note's icon shows today's date. The Daily note
+  and the tags look selected when they are open.
 
 ### Fixed
 

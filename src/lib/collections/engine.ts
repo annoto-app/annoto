@@ -144,6 +144,9 @@ export function sortRows(
       const meta = reg[l.prop] ?? { id: l.prop, label: l.prop, kind: 'text' as const };
       let x = readValue(a, l.prop, meta, entity as SourceDef['entity'], data);
       let y = readValue(b, l.prop, meta, entity as SourceDef['entity'], data);
+      // Without a value, last: whichever way it is sorted, the filled rows are the ones to read.
+      const [noX, noY] = [x == null || x === '', y == null || y === ''];
+      if (noX || noY) { if (noX && noY) continue; return noX ? 1 : -1; }
       if (typeof x === 'string' || typeof y === 'string') { x = String(x ?? '').toLowerCase(); y = String(y ?? '').toLowerCase(); }
       const r = x! < y! ? -1 : x! > y! ? 1 : 0;
       if (r) return l.dir === 'desc' ? -r : r;

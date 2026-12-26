@@ -11,6 +11,14 @@ interface Context {
   today: string;
 }
 
+/** The day a meeting is on, YYYY-MM-DD; null for anything else, or a meeting without one. */
+export function meetingDay(obj: AnnotoObject, type: ObjectType | undefined): string | null {
+  if (type?.name.trim().toLowerCase() !== 'meeting') return null;
+  const def = type.properties.find((p) => p.kind === 'date');
+  const on = def ? getValue(obj.properties, def.id) : undefined;
+  return typeof on === 'string' && ISO_DAY.test(on) ? on : null;
+}
+
 /**
  * The quiet detail at the end of an object's row: what tells two rows apart, and nothing a row already shows.
  * A meeting: its date (two "Weekly review" rows read as two meetings). A daily note: its year when not this one (its
@@ -22,10 +30,6 @@ export function refMeta(obj: AnnotoObject, type: ObjectType | undefined, { pageT
     return ISO_DAY.test(obj.title) && obj.title.slice(0, 4) !== today.slice(0, 4) ? obj.title.slice(0, 4) : '';
   }
   if (!type || type.id === pageTypeId) return '';
-  if (type.name.trim().toLowerCase() === 'meeting') {
-    const def = type.properties.find((p) => p.kind === 'date');
-    const on = def ? getValue(obj.properties, def.id) : undefined;
-    if (typeof on === 'string' && ISO_DAY.test(on)) return dateLabel(on, today);
-  }
-  return type.name;
+  const on = meetingDay(obj, type);
+  return on ? dateLabel(on, today) : type.name;
 }
