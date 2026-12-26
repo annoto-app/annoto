@@ -81,9 +81,9 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 
 | Key | Does |
 | --- | ---- |
-| J / K | Next and previous row: today's to-dos, people waiting on you, the people you wait on, then projects in motion |
+| J / K | Next and previous row: the meeting now or next, today's to-dos, people waiting on you, the people you wait on, then projects in motion |
 | ↓ / ↑ | The same, once a row is selected |
-| ↵ | Open the row: a to-do in its note, a person's thread, or the project |
+| ↵ | Open the row: the meeting's prep, a to-do in its note, a person's thread, or the project |
 | A | Add a to-do to today's Daily note; Esc clears the field, then leaves it |
 | E | Done: tick the to-do, or close the ask |
 | S | Put it off until tomorrow: the to-do is due tomorrow, the ask is snoozed |

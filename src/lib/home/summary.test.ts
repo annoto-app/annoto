@@ -38,4 +38,10 @@ describe('homeSummary', () => {
     expect(summaryParts({ events: 1, tasks: 0, overdue: 0, people: 0 })).toEqual([{ text: '1 event', opens: 'day' }]);
     expect(summaryParts({ events: 0, tasks: 0, overdue: 0, people: 0 })).toEqual([]);
   });
+
+  it('after some meetings are over, counts what is left', () => {
+    expect(homeSummary({ events: 0, meetings: 1, met: true, nextAt: '17:00', tasks: 0, overdue: 0, people: 0 })).toBe('1 meeting left (next at 17:00).');
+    expect(homeSummary({ events: 0, meetings: 0, met: true, tasks: 2, overdue: 0, people: 0 })).toBe('2 tasks.');
+    expect(homeSummary({ events: 0, meetings: 0, met: true, tasks: 0, overdue: 0, people: 0 })).toBe('Nothing left for today and nobody waiting.');
+  });
 });

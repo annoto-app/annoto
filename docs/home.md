@@ -10,11 +10,13 @@ At the top: the date, the week number and one sentence that sums up the day. For
 
 > 2 meetings (next at 14:00), 3 tasks (1 overdue), 1 promise due today and 2 people waiting on you.
 
-It counts today's meetings from your [calendars](calendars.md), the tasks due today or overdue
+It counts today's meetings from your [calendars](calendars.md) that are not over yet ("1 meeting left"
+once some are), the tasks due today or overdue
 from your notes (see [Daily notes and tasks](daily-and-tasks.md)), your
 [promises](#promises-from-your-meetings) due today ("2 promises due (1 late)" when some are past
 their day), and the people in **Waiting on you**. When one project is behind, its name follows in red, with how many of its
-tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting."
+tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting."; after the day's last
+meeting, "Nothing left for today and nobody waiting."
 
 On Fridays, **Review this week** sits beside the week number, and on Mondays **Review last week**:
 both open the [Weekly review](weekly-review.md).
@@ -22,6 +24,25 @@ both open the [Weekly review](weekly-review.md).
 Each part of the sentence is a link to where it is listed. The meetings open today's Daily note,
 which lists them with their times. The tasks move to the first row of **Today**, the promises and the
 people waiting to the first row of **Waiting on you**. The project that is behind opens that project.
+
+## The meeting now or next
+
+A card with the one meeting to think about: the one under way, or the next one today. It says when
+("10:00 in 1 h 30 min", then "Now until 10:30") and who is in it. When meetings run back to back, the
+next one takes over five minutes before it starts. After the last meeting of the day the card goes.
+
+If someone in the meeting is in **Waiting on you** or **Waiting on others**, the card says so: "Ada is
+waiting on you · you are waiting on Sam". People match by their full name.
+
+- **Prep** opens in the card what is open between you, then the same prep as in the Daily note: what you
+  decided last time, the open to-dos and the earlier notes with these people. From the keyboard, press
+  ↵ on the card.
+- **Notes** opens the meeting's note, and makes it if there is none.
+- **Join** does what it does in the Daily note: it opens the call and, where Annoto can
+  [record](recording.md), the meeting's note with the recording on.
+
+One line under the card names the rest of the day ("Then 14:30 1:1 with Sam Lee"). Click it for today's
+Daily note, which lists every meeting. The card needs a calendar, so it shows in the desktop app.
 
 ## Today
 
@@ -73,7 +94,7 @@ On each row:
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.
 
-From the keyboard, J and K move between to-dos, people and projects. On a person, E is Done, S snoozes
+From the keyboard, J and K move between the meeting, to-dos, people and projects. On a person, E is Done, S snoozes
 it until tomorrow, R replies, T puts the ask in today's note and N marks it
 [Not relevant](#not-relevant). See [Keyboard shortcuts](keyboard.md#home).
 
@@ -199,6 +220,6 @@ projects from your task tracker too.
 
 ## Without an AI
 
-The briefing, **Today** and **Projects in motion** work from your notes and calendars alone. **Waiting on
+The briefing, the meeting card, **Today** and **Projects in motion** work from your notes and calendars alone. **Waiting on
 you** lists the promises from your recorded meetings; the people waiting in chat and email need an
 AI.

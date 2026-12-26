@@ -28,14 +28,14 @@ vi.mock('../../lib/openExternal', () => ({ openExternal: (url: string) => { open
 
 
 /** A calendar store with one Work calendar whose cache already holds `meetings` (local times today). */
-async function calendarWith(repos: Repos, meetings: { title: string; from: [number, number]; to: [number, number] }[]): Promise<CalendarStore> {
+async function calendarWith(repos: Repos, meetings: { title: string; from: [number, number]; to: [number, number]; with?: string[]; url?: string }[]): Promise<CalendarStore> {
   const client: CalendarClient = {
     list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
     probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
   };
   const at = ([h, m]: [number, number]) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
   await repos.calendar.replace('work', meetings.map((x) => ({
-    key: x.title, calendarId: 'work', start: at(x.from), end: at(x.to), allDay: false, title: x.title, location: null, description: null, attendees: [], videoUrl: null,
+    key: x.title, calendarId: 'work', start: at(x.from), end: at(x.to), allDay: false, title: x.title, location: null, description: null, attendees: (x.with ?? []).map((name) => ({ name, email: null })), videoUrl: x.url ?? null,
   })), new Date().toISOString());
   const store = createCalendarStore(repos.calendar, client, { now: () => new Date() });
   await store.getState().load();
@@ -99,19 +99,63 @@ describe('HomeView', () => {
     expect(document.querySelector('.home-summary button')).toBeNull();
   });
 
-  it("the summary names today's meetings and the next start; the meetings themselves are listed in the Daily, not here", async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 9, 19, 10, 40));
-    try {
-      await setup(true, [{ title: 'Daily standup', from: [9, 30], to: [9, 45] }, { title: 'Orion Pro sync', from: [11, 0], to: [12, 0] }]);
-      await waitFor(() => expect(summary()).toMatch(/^2 meetings \(next at 11:00\), 1 task \(1 overdue\) and 1 person waiting on you\./));
-      fireEvent.click(screen.getByRole('button', { name: '2 meetings (next at 11:00)' }));
+  describe('the meeting', () => {
+    const MEETINGS = [
+      { title: 'Daily standup', from: [9, 30], to: [9, 45] },
+      { title: 'Orion Pro sync', from: [11, 0], to: [12, 0], with: ['Sam', 'Noor Haddad'], url: 'https://meet.example.com/orion' },
+      { title: 'Retro', from: [16, 0], to: [17, 0] },
+    ] satisfies Parameters<typeof calendarWith>[1];
+    const at = async (h: number, m: number, run: () => Promise<void>) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 9, 19, h, m));
+      try { await run(); } finally { vi.useRealTimers(); }
+    };
+    const card = (name: string) => screen.findByRole('region', { name });
+
+    it('shows the next one with what is open with its people, the rest in one line; the summary counts what is left', () => at(10, 40, async () => {
+      await setup(true, MEETINGS);
+      const next = await card('Next meeting');
+      expect(next).toHaveTextContent('11:00 in 20 min');
+      expect(next).toHaveTextContent('Sam, Noor Haddad · Sam is waiting on you');
+      expect(within(next).getByRole('button', { name: /^Then 16:00 Retro/ })).toBeInTheDocument();
+      expect(screen.queryByText(/Daily standup/)).toBeNull();
+      expect(summary()).toMatch(/^2 meetings left \(next at 11:00\), 1 task/);
+      fireEvent.click(screen.getByRole('button', { name: '2 meetings left (next at 11:00)' }));
       expect(captured).toEqual({ kind: 'day', date: todayIso() });
-      expect(screen.queryByText('Orion Pro sync')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    }));
+
+    it('from the keyboard: J reaches it first, ↵ opens its prep', () => at(10, 40, async () => {
+      await setup(true, MEETINGS);
+      const next = await card('Next meeting');
+      key('j');
+      expect(focused()).toBe('Orion Pro sync');
+      expect(within(next).queryByText('Give me GitHub access')).toBeNull();
+      fireEvent.click(document.activeElement!);
+      expect(await within(next).findByText('Give me GitHub access')).toBeInTheDocument();
+      expect(within(next).getByRole('button', { name: 'Hide prep' })).toBeInTheDocument();
+    }));
+
+    it('while it runs, says until when; Join opens the call', () => at(11, 10, async () => {
+      await setup(true, MEETINGS);
+      const now = await card('Meeting now');
+      expect(now).toHaveTextContent('Now until 12:00');
+      fireEvent.click(within(now).getByRole('button', { name: 'Join' }));
+      expect(opened).toEqual(['https://meet.example.com/orion']);
+    }));
+
+    it("Notes makes the meeting's note and opens it", () => at(11, 10, async () => {
+      const { s } = await setup(false, MEETINGS);
+      fireEvent.click(within(await card('Meeting now')).getByRole('button', { name: 'Notes' }));
+      await waitFor(() => expect(captured?.kind).toBe('object'));
+      expect(s.getState().objects.find((o) => captured?.kind === 'object' && o.id === captured.objectId)?.title).toBe('Orion Pro sync');
+    }));
+
+    it('goes once the last one is over', () => at(18, 0, async () => {
+      const { s } = await setup(false, MEETINGS);
+      await act(() => s.getState().setTaskState(s.getState().tasks[0].taskId, 'done'));
+      await waitFor(() => expect(summary()).toBe('Nothing left for today and nobody waiting.'));
+      expect(screen.queryByRole('region', { name: /meeting/i })).toBeNull();
+    }));
   });
 
   it('shows Annoto projects with no AI configured', async () => {
