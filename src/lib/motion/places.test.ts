@@ -61,6 +61,20 @@ describe('things that change place', () => {
     expect(ul.children).toHaveLength(2);
   });
 
+  it('leave a picture that no lookup finds, from where it was swiped to and as faint as it was', () => {
+    const ul = list('a');
+    const row = ul.children[0] as HTMLElement;
+    row.id = 'row'; row.dataset.homeRow = ''; row.innerHTML = '<button id="b" data-home-row="">x</button>';
+    Object.assign(row.style, { translate: '80px 0', opacity: '0.4' });
+    const was = placesOf(ul);
+    row.remove();
+    moveFrom(ul, was);
+    expect(ul.querySelectorAll('[id], [data-home-row], [data-move]')).toHaveLength(0);
+    const picture = ul.querySelector('[aria-hidden]') as HTMLElement;
+    expect(picture.style.animation).toBe('none'); // its entrance does not run again
+    expect(runs.find((r) => r.el === picture)!.frames[0].opacity).toBe('0.4');
+  });
+
   it('draws a row that left once, when two lists report the same change', () => {
     const ul = list('a', 'b');
     const was = placesOf(ul);
@@ -147,9 +161,16 @@ describe('things that change place', () => {
     expect(done).toHaveBeenCalledOnce();
     expect(moved().a).toBe('50px 0px');
     letGo(ul.children[0] as HTMLElement, new DOMRect(70, 0, 200, ROW), true, done);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(500);
     expect(done).toHaveBeenCalledTimes(2);
     expect(moved().a).toBe('70px 0px');
+    // Twice before the first change came: neither picture stays behind.
+    const [first, second] = [vi.fn(), vi.fn()];
+    letGo(ul.children[0] as HTMLElement, new DOMRect(70, 0, 200, ROW), true, first);
+    letGo(ul.children[0] as HTMLElement, new DOMRect(90, 0, 200, ROW), true, second);
+    expect(first).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(500);
+    expect(second).toHaveBeenCalledOnce();
     vi.useRealTimers();
   });
 });

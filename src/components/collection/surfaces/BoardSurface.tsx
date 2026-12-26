@@ -100,7 +100,8 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
   const board = useRef<HTMLDivElement>(null);
   /** A card moved from the keyboard: its column draws it anew, which drops the focus, so it is focused again. */
   const refocus = useRef<string | null>(null);
-  const [said, setSaid] = useState('');
+  /** What the keyboard asked for: said once the card is there, as not every object has every state. */
+  const [asked, setAsked] = useState<{ id: string; to: BlockState } | null>(null);
   const put = (id: string, state: BlockState) => {
     const row = rows.find((r) => r.id === id);
     if (row) onMove?.(row, state);
@@ -109,10 +110,12 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
 
   useEffect(() => {
     const id = refocus.current;
-    const card = id && [...(board.current?.querySelectorAll<HTMLElement>('[data-move]') ?? [])].find((el) => el.dataset.move === id);
-    if (!card || card.contains(document.activeElement)) return;
+    if (!id) return;
+    const card = [...(board.current?.querySelectorAll<HTMLElement>('[data-move]') ?? [])].find((el) => el.dataset.move === id);
+    if (card?.contains(document.activeElement)) return; // not moved yet
     refocus.current = null;
-    card.querySelector<HTMLElement>('.app-bcard__open')?.focus();
+    // Only the focus the move dropped: by now the person may be writing somewhere else.
+    if (document.activeElement === document.body) card?.querySelector<HTMLElement>('.app-bcard__open')?.focus();
   }, [rows]);
 
   const groupProp = view.group?.[0];
@@ -128,7 +131,7 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
       e.preventDefault(); // Alt+← is Back in a browser
       if (!to) return;
       refocus.current = row.id;
-      setSaid(`${objectLabel(toDisplayRow(row, lookups).title)}: ${to.label}`);
+      setAsked({ id: row.id, to: to.key });
       put(row.id, to.key);
     };
     const moveOf = (row: Row, col: number): CardMove | undefined => (onMove ? {
@@ -136,6 +139,8 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
       onPointerDown: (e) => pickUp(e, row.id, STATE_COLS[col].key),
       onKeyDown: (e) => byKey(e, row, col),
     } : undefined);
+    const there = asked && rows.find((r) => r.id === asked.id && toDisplayRow(r, lookups).state === asked.to);
+    const said = there ? `${objectLabel(toDisplayRow(there, lookups).title)}: ${STATE_COLS.find((c) => c.key === asked.to)!.label}` : '';
     return (
       <div className="app-board" ref={board}>
         <p className="app-board__said" role="status">{said}</p>

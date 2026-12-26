@@ -24,7 +24,7 @@ const left = new WeakSet<Element>();
 /** What a hand let go of, by name, until its list puts it in its new place. */
 const dropped = new Map<string, { box: DOMRect; done: () => void }>();
 /** How long it waits for that before it settles back. */
-const DROP_WAIT_MS = 1000;
+const DROP_WAIT_MS = 500;
 
 /** Everything that wears a name, by it. One row can show twice (grouped by a label it has two of): the second is another. */
 function named(root: Element): Map<string, HTMLElement> {
@@ -67,6 +67,7 @@ export function letGo(el: HTMLElement, box: DOMRect, moves: boolean, done: () =>
     if (el.isConnected) glide(el, own, box.left - own.left, box.top - own.top, 'settle');
   };
   if (!moves || !name) { back(); return; }
+  dropped.get(name)?.done(); // let go of again before the first change came: that picture's job is over
   const late = setTimeout(() => { if (dropped.delete(name)) back(); }, DROP_WAIT_MS);
   dropped.set(name, { box, done: () => { clearTimeout(late); done(); } });
 }
@@ -121,16 +122,20 @@ function fadeOut(root: Element, { el, box, parent, width }: Place): void {
   if (left.has(el) || !onScreen(box) || !('animate' in el)) return;
   left.add(el);
   const picture = el.cloneNode(true) as HTMLElement;
-  for (const one of [picture, ...picture.querySelectorAll<HTMLElement>(NAMED)]) one.removeAttribute('data-move');
+  // Nothing that looks a row up may find this one: the focus would go to it.
+  for (const one of [picture, ...picture.querySelectorAll<HTMLElement>('*')]) {
+    one.removeAttribute('id');
+    for (const key of Object.keys(one.dataset ?? {})) delete one.dataset[key];
+  }
   picture.inert = true;
   picture.setAttribute('aria-hidden', 'true');
   // First in its list, so it is under the rows that come over it. Placed by measuring: whatever it hangs from, this holds.
   (parent.isConnected ? parent : root).prepend(picture);
-  Object.assign(picture.style, { position: 'absolute', left: '0', top: '0', margin: '0', boxSizing: 'border-box', width: `${width}px`, pointerEvents: 'none' });
+  Object.assign(picture.style, { position: 'absolute', left: '0', top: '0', margin: '0', boxSizing: 'border-box', width: `${width}px`, pointerEvents: 'none', translate: 'none', animation: 'none' });
   const at = picture.getBoundingClientRect();
   const k = scaleOf(picture, at);
   picture.style.translate = `${(box.left - at.left) / k}px ${(box.top - at.top) / k}px`;
-  const run = play(picture, [{ opacity: 1 }, { opacity: 0 }], 'exit', { fill: 'forwards' });
+  const run = play(picture, [{ opacity: picture.style.opacity || 1 }, { opacity: 0 }], 'exit', { fill: 'forwards' });
   if (!run) { picture.remove(); return; }
   run.onfinish = run.oncancel = () => picture.remove();
 }

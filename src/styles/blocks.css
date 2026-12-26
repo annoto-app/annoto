@@ -220,7 +220,8 @@
    the audio note is a single row: round play/record control, waveform, time. */
 .doc-editor .ProseMirror .media-block { margin: 6px 0 20px; font-family: var(--font-sans); color: var(--text-primary); }
 .media-image { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); }
-.media-image--out, .media-image--out + .media-frame__open { visibility: hidden; } /* it is in the viewer */
+.media-image--out { visibility: hidden; } /* it is in the viewer */
+.media-image--out + .media-frame__open { opacity: 0; } /* not hidden: the focus comes back to it as the image flies back */
 .media-frame { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
 .media-frame > .media-frame__open { position: absolute; top: var(--space-2); right: var(--space-2); opacity: 0; transition: var(--transition-colors), opacity var(--dur-fast) var(--ease-standard), scale var(--dur-instant) var(--ease-out); }
 .media-frame:hover > .media-frame__open, .media-frame > .media-frame__open:focus-visible { opacity: 1; }

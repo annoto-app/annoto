@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { ImageViewer } from './ImageViewer';
 
 /** A note with images of these sizes, as the editor draws them. */
@@ -73,6 +75,22 @@ describe('ImageViewer', () => {
     button.remove();
   });
 
+  it('gives the focus back to its button, which is there to take it while the image is still on its way', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/blocks.css'), 'utf8');
+    const rule = css.match(/\.media-image--out \+ \.media-frame__open \{([^}]*)\}/)![1];
+    expect(rule).not.toMatch(/visibility|display/); // the browser gives no focus to what is hidden
+  });
+
+  it('keeps its keys and its right-click from the note it is written in', () => {
+    const [onKeyDown, onContextMenu] = [vi.fn(), vi.fn()];
+    const [one] = note({ alt: 'One', ...SMALL });
+    render(<div onKeyDown={onKeyDown} onContextMenu={onContextMenu}><ImageViewer from={one} onClose={() => {}} /></div>);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+    fireEvent.contextMenu(screen.getByRole('dialog'));
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(onContextMenu).not.toHaveBeenCalled();
+  });
+
   it('offers the actual size only for an image larger than the window', () => {
     const [small, large] = note({ alt: 'Small', ...SMALL }, { alt: 'Large', width: 4000, height: 3000 });
     const { unmount } = render(<ImageViewer from={small} onClose={() => {}} />);
@@ -81,7 +99,7 @@ describe('ImageViewer', () => {
     render(<ImageViewer from={large} onClose={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Actual size' }));
     expect(screen.getByRole('button', { name: 'Fit to window' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('img', { name: 'Large' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('img', { name: 'Large' }));
     expect(screen.getByRole('button', { name: 'Actual size' })).toBeInTheDocument();
   });
 });

@@ -198,15 +198,21 @@ describe('BoardSurface', () => {
         expect(card).not.toHaveClass('is-dragging');
       });
 
-      it('Esc puts it back', () => {
-        const { onMove, open, cols } = board();
+      it('Esc puts it back', async () => {
+        const { onMove, onNavigate, open, cols } = board();
         pointer(open, 'pointerdown', 10);
         under = cols[2];
         pointer(window, 'pointermove', 300);
         fireEvent.keyDown(window, { key: 'Escape' });
         expect(carried()).toBeNull();
-        pointer(window, 'pointerup', 300);
+        // Let go over the card itself: the click that makes does not open it, the next one does.
+        pointer(open, 'pointerup', 10);
+        fireEvent.click(open);
         expect(onMove).not.toHaveBeenCalled();
+        expect(onNavigate).not.toHaveBeenCalled();
+        await new Promise((done) => { setTimeout(done); });
+        fireEvent.click(open);
+        expect(onNavigate).toHaveBeenCalledOnce();
       });
     });
 
@@ -221,9 +227,24 @@ describe('BoardSurface', () => {
       expect(onMove).not.toHaveBeenCalled();
       fireEvent.keyDown(card(), { key: 'ArrowRight', altKey: true });
       expect(onMove).toHaveBeenCalledExactlyOnceWith(openBlock, 'doing');
-      expect(screen.getByRole('status')).toHaveTextContent('Write draft: Doing');
+      expect(screen.getByRole('status')).toBeEmptyDOMElement(); // not there yet
       rerender(<BoardSurface rows={[{ ...openBlock, state: 'doing' } as Row]} {...props} />);
+      expect(screen.getByRole('status')).toHaveTextContent('Write draft: Doing');
       expect(card()).toHaveFocus();
+    });
+
+    it('a move that comes late does not take the focus from where one is writing', () => {
+      const props = { view: blockView, ctx: { onMove: vi.fn() }, lookups, today };
+      const field = document.createElement('input');
+      document.body.append(field);
+      const { rerender } = render(<BoardSurface rows={[openBlock]} {...props} />);
+      const card = screen.getByRole('button', { name: /write draft/i });
+      card.focus();
+      fireEvent.keyDown(card, { key: 'ArrowRight', altKey: true });
+      field.focus();
+      rerender(<BoardSurface rows={[{ ...openBlock, state: 'doing' } as Row]} {...props} />);
+      expect(field).toHaveFocus();
+      field.remove();
     });
   });
 

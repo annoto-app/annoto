@@ -74,7 +74,12 @@ export function useCardDrag<C extends string>(onDrop: (id: string, col: C) => vo
       }
       carried!.style.translate = `${x - startX}px ${y - startY}px`;
     };
-    const end = (drop: boolean) => {
+    /** The click this press ends in would open the card. */
+    const noClick = () => {
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, true));
+    };
+    const end = (drop: boolean, held = false) => {
       cancelAnimationFrame(frame);
       for (const [type, fn] of listeners) window.removeEventListener(type, fn as EventListener, true);
       abort.current = null;
@@ -84,9 +89,9 @@ export function useCardDrag<C extends string>(onDrop: (id: string, col: C) => vo
       document.documentElement.removeAttribute('data-carrying');
       // The mark on its place stays until it leaves it.
       setDrag({ id, over: null });
-      // The click this release makes would open the card.
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, true));
+      // Esc: the button is still down, so the click comes when it is let go.
+      if (held) window.addEventListener('pointerup', noClick, { capture: true, once: true });
+      else noClick();
       letGo(card, ghost.getBoundingClientRect(), moves, () => { ghost.remove(); setDrag(null); });
       if (moves) onDrop(id, over!);
     };
@@ -96,7 +101,7 @@ export function useCardDrag<C extends string>(onDrop: (id: string, col: C) => vo
     const esc = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape' || !carried) return;
       swallow(ev);
-      end(false);
+      end(false, true);
     };
     const listeners: [string, unknown][] = [['pointermove', move], ['pointerup', up], ['pointercancel', cancel], ['keydown', esc], ['dragstart', swallow]];
     for (const [type, fn] of listeners) window.addEventListener(type, fn as EventListener, true);

@@ -76,6 +76,7 @@ export function ImageViewer({ from, onClose }: Props): ReactElement {
     setActual((a) => !a);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation(); // React hands it on to the note this is written in
     if (e.key === 'ArrowLeft') go(at - 1);
     else if (e.key === 'ArrowRight') go(at + 1);
     else if (e.key === ' ' && e.target === e.currentTarget) leave();
@@ -92,7 +93,7 @@ export function ImageViewer({ from, onClose }: Props): ReactElement {
 
   return (
     <Scrim className="viewer" closing={closing}>
-      <div ref={panel} className="viewer__panel" role="dialog" aria-modal="true" aria-label={name ? `Image: ${name}` : 'Image'} tabIndex={-1} onKeyDown={onKeyDown}>
+      <div ref={panel} className="viewer__panel" role="dialog" aria-modal="true" aria-label={name ? `Image: ${name}` : 'Image'} tabIndex={-1} onKeyDown={onKeyDown} onContextMenu={(e) => e.stopPropagation()}>
         <div ref={stage} className={actual ? 'viewer__stage viewer__stage--actual' : 'viewer__stage'} onClick={(e) => { if (e.target === e.currentTarget) leave(); }}>
           <img ref={picture} className={larger ? 'viewer__image viewer__image--zooms' : 'viewer__image'} src={shown.src} alt={name} draggable={false}
             style={{ '--_w': `${width}px`, '--_ratio': width / height } as CSSProperties} onClick={onImageClick} />
