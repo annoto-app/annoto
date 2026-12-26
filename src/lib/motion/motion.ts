@@ -28,18 +28,32 @@ export function play(el: Element, frames: Keyframe[], motion: Motion, options: K
   return timing && el.animate(frames, { ...timing, ...options });
 }
 
+/** The keyframe that draws an element laid out at `own` as if it were at `box`; null when that is where it is. */
+function drawnAt(box: Box, own: Box): Keyframe | null {
+  const [dx, dy] = [box.left - own.left, box.top - own.top];
+  if (Math.hypot(dx, dy) < 1 && Math.abs(box.width - own.width) < 1 && Math.abs(box.height - own.height) < 1) return null;
+  const [sx, sy] = [own.width ? box.width / own.width : 1, own.height ? box.height / own.height : 1];
+  return { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` };
+}
+const HOME: Keyframe = { transformOrigin: '0 0', transform: 'none' };
+
 /**
  * Moves an element (or its `pseudoElement`) from `from` to where it is now. Only its picture moves: the layout is
  * already the new one, so nothing waits for it.
  */
 export function slideFrom(el: Element, from: Box, motion: Motion, pseudoElement?: string): Animation | null {
+  const start = still() ? null : drawnAt(from, el.getBoundingClientRect());
+  return start && play(el, [start, HOME], motion, { pseudoElement });
+}
+
+/** The way back: from where it is on screen, even halfway through another motion, to `to`, where it stays. */
+export function slideTo(el: Element, to: Box, motion: Motion): Animation | null {
   if (still()) return null;
-  const to = el.getBoundingClientRect();
-  const [dx, dy] = [from.left - to.left, from.top - to.top];
-  const [sx, sy] = [to.width ? from.width / to.width : 1, to.height ? from.height / to.height : 1];
-  if (Math.hypot(dx, dy) < 1 && Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1) return null;
-  const transformOrigin = '0 0';
-  return play(el, [{ transformOrigin, transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin, transform: 'none' }], motion, { pseudoElement });
+  const seen = el.getBoundingClientRect();
+  el.getAnimations?.().forEach((a) => a.cancel());
+  const own = el.getBoundingClientRect();
+  const end = drawnAt(to, own);
+  return end && play(el, [drawnAt(seen, own) ?? HOME, end], motion, { fill: 'forwards' });
 }
 
 /**

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { crossfade, play, slideFrom, still } from './motion';
+import { crossfade, play, slideFrom, slideTo, still } from './motion';
 
 const box = (left: number, top: number, width = 100, height = 20) => new DOMRect(left, top, width, height);
 let reduced = false;
@@ -54,6 +54,27 @@ describe('slideFrom', () => {
     reduced = true;
     expect(still()).toBe(true);
     expect(slideFrom(el(box(200, 0)), box(0, 0), 'move')).toBeNull();
+  });
+});
+
+describe('slideTo', () => {
+  it('ends drawn at the place, and stays there', () => {
+    slideTo(el(box(100, 100, 400, 200)), box(20, 40, 100, 50), 'move');
+    const [frames, timing] = animate.mock.calls[0];
+    expect(frames[0].transform).toBe('none');
+    expect(frames[1].transform).toBe('translate(-80px, -60px) scale(0.25, 0.25)');
+    expect(timing).toMatchObject({ fill: 'forwards' });
+  });
+
+  it('halfway through another motion, starts from where it is on screen', () => {
+    const e = el(box(0, 0));
+    const boxes = [box(50, 0), box(100, 0)]; // seen, then laid out once that motion is cancelled
+    e.getBoundingClientRect = () => boxes.shift()!;
+    const cancel = vi.fn();
+    e.getAnimations = () => [{ cancel } as unknown as Animation];
+    slideTo(e, box(0, 0), 'move');
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(animate.mock.calls[0][0][0].transform).toBe('translate(-50px, 0px) scale(1, 1)');
   });
 });
 

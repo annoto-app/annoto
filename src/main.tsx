@@ -15,6 +15,7 @@ import './styles/history.css'
 import './styles/import.css'
 import './styles/review.css'
 import './styles/peek.css'
+import './styles/viewer.css'
 import './lib/inputModality' // <html data-input>: menus keep their entrance for the pointer
 import App from './App.tsx'
 import { Tooltips } from './components/ui/Tooltip'

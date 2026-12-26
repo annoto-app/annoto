@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { Maximize2 } from 'lucide-react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { Image as ImageIcon } from '../../../lib/icons/ui';
 import { useWorkspaceStoreApi } from '../../../stores/WorkspaceContext';
@@ -7,6 +9,8 @@ import { takePendingFile } from '../../../lib/media/pending';
 import { primeAttachmentUrl, useAttachmentUrl } from './useAttachmentUrl';
 import { MediaMeta } from './MediaMeta';
 import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
+import { ImageViewer } from './ImageViewer';
 import { EmptyState } from '../../ui/EmptyState';
 
 /**
@@ -23,6 +27,8 @@ export function ImageView({ node, updateAttributes }: NodeViewProps): ReactEleme
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const picture = useRef<HTMLImageElement>(null);
+  const [opened, setOpened] = useState<HTMLImageElement | null>(null);
   const saved = useAttachmentUrl(attachmentId);
 
   const save = useCallback(async (file: File) => {
@@ -52,7 +58,11 @@ export function ImageView({ node, updateAttributes }: NodeViewProps): ReactEleme
     <NodeViewWrapper className="media-block" contentEditable={false}>
       {src ? (
         <figure className="media-figure">
-          <img className="media-image" src={src} alt={title || alt} draggable={false} />
+          <div className="media-frame">
+            <img ref={picture} className="media-image" src={src} alt={title || alt} draggable={false} onDoubleClick={(e) => setOpened(e.currentTarget)} />
+            <IconButton label="Open image" size="sm" solid className="media-frame__open" onClick={() => setOpened(picture.current)}><Maximize2 /></IconButton>
+          </div>
+          {opened ? createPortal(<ImageViewer from={opened} onClose={() => setOpened(null)} />, document.body) : null}
           <MediaMeta kind="image" title={title} caption={caption} onChange={updateAttributes} />
         </figure>
       ) : attachmentId && saved.status === 'loading' ? (
