@@ -86,7 +86,7 @@ export function ObjectValueRow({ def, label, ids, objects, objectTypes, onNaviga
             const title = objectLabel(obj.title);
             return (
               <span key={id} className="object-ref-chip">
-                <ObjectChip variant="inline" title={title} color={asTypeColor(type?.color)} icon={resolveTypeIcon(type?.icon)} onClick={() => onNavigate?.(id)} />
+                <ObjectChip variant="inline" objectId={id} peek title={title} color={asTypeColor(type?.color)} icon={resolveTypeIcon(type?.icon)} onClick={() => onNavigate?.(id)} />
                 <IconButton label={`Remove ${title}`} size="sm" onClick={() => remove(id)}><X size={16} /></IconButton>
               </span>
             );

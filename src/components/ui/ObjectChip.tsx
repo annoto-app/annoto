@@ -27,6 +27,10 @@ export interface ObjectChipProps {
   disabled?: boolean;
   /** Hover text, e.g. the real title of a link shown under an alias. */
   tooltip?: string;
+  /** The object it opens: ⌘-click and a middle click open it in a new tab (components/peek/ObjectLinks). */
+  objectId?: string;
+  /** Resting on it shows a card of the object, in place of the tooltip. */
+  peek?: boolean;
   className?: string;
 }
 
@@ -124,6 +128,8 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
     href,
     disabled,
     tooltip,
+    objectId,
+    peek = false,
   } = props;
 
   const styleVars = color
@@ -135,7 +141,7 @@ export function ObjectChip(props: ObjectChipProps): React.ReactElement {
   // Anchor only when it truly navigates (href); otherwise a real button so the
   // chip stays keyboard-focusable and exposes an accessible role.
   const Comp: React.ElementType = href ? 'a' : 'button';
-  const compProps = { 'data-tooltip': tooltip, 'aria-description': tooltip, ...(href ? { href } : { type: 'button' as const, disabled }) };
+  const compProps = { 'data-tooltip': peek ? undefined : tooltip, 'aria-description': tooltip, 'data-object': objectId, 'data-peek': peek ? objectId : undefined, ...(href ? { href } : { type: 'button' as const, disabled }) };
 
   if (variant === 'inline') {
     return (

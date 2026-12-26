@@ -25,6 +25,7 @@ close from the keyboard appears and goes at once.
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ← / → on a tab | Previous or next tab; with ⌥, move the tab | no |
 | ⌘↵ in search | Open the result in a new tab | no |
+| ⌘-click or middle-click on a link to an object | Open it in a new tab | no |
 | Shift+F10 on a sidebar row | Open its **⋯** menu (the menu key or a right-click too) | no |
 
 ## From any app
