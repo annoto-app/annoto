@@ -73,7 +73,7 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
   const togglePrep = () => setPrepOpen((o) => !o);
 
   return (
-    <section className="home-meet" aria-label={row.now ? 'Meeting now' : 'Next meeting'}>
+    <section className="home-meet" data-move="meeting" aria-label={row.now ? 'Meeting now' : 'Next meeting'}>
       <div className="home-meet__card" style={{ '--_s': `var(--type-${asTypeColor(row.color) ?? 'slate'}-solid)` } as CSSProperties}>
         <div className="home-meet__top">
           <p className="home-meet__when"><b>{when.at}</b> {when.note}</p>

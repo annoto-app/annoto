@@ -35,6 +35,7 @@ import { AddTodo } from '../tasks/AddTodo';
 import { TodayClear } from '../tasks/TodayClear';
 import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
+import { ListMotion } from '../ui/ListMotion';
 
 const ALL_SURFACES: Surface[] = ['list', 'table', 'board', 'agenda', 'timeline', 'gallery'];
 const SURFACE_META: Record<Surface, { label: string; icon: ReactNode }> = {
@@ -153,6 +154,12 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     onSort: (prop) => patchView({ sort: nextSort(sort, prop) }),
     // onSetField (inline cell edit + undo) deferred — needs real property persistence.
   };
+
+  // What puts a row where it is: its place in the list, and what its bucket or column goes by.
+  const order = rows.map((r) => {
+    const { state, due } = toDisplayRow(r, lookups);
+    return [r.id, state, due, leaving.has(r.id)].join(':');
+  }).join();
 
   // ── editing handlers (persist any collection field) ──────────────────────────
   const persist = (patch: Partial<Omit<CollectionDef, 'id'>>) =>
@@ -424,6 +431,9 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
           )
         ) : (
           view && (
+            <>
+            {/* Keyed on the view and its filter: another view is another page, and a filter changes with every key typed. */}
+            <ListMotion key={`${view.id}|${JSON.stringify(tree)}`} order={order} />
             <CollectionSurface
               rows={rows}
               view={view}
@@ -433,6 +443,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
               group={groupResult}
               groupLabel={groupLabel}
             />
+            </>
           )
         )}
       </div>

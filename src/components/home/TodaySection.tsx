@@ -39,7 +39,7 @@ function Todo({ task, today, now, actions }: { task: TaskItem; today: string; no
   const source = task.kind === 'object' || inTodaysNote ? null : objectLabel(task.sourceTitle);
   const text = task.text || 'Untitled';
   return (
-    <li className="home-todo">
+    <li className="home-todo" data-move={`todo-${task.taskId}`}>
       <TriCheckbox state={task.state} ariaLabel={text} onCycle={() => void actions.cycle(task)} />
       <button type="button" className="home-todo__main" data-home-row="" data-task={task.taskId} aria-label={source ? `${text}, in ${source}` : text} onClick={() => actions.open(task)}>
         <span className="home-todo__text">{text}</span>
@@ -67,7 +67,7 @@ function TrackerTask({ item, today, now, open }: { item: FeedItem; today: string
   const data = item.data.kind === 'task' ? item.data : null;
   const source = data?.projectName ?? sourceLabel(item.source);
   return (
-    <li className="home-todo">
+    <li className="home-todo" data-move={`todo-${item.id}`}>
       <CircleDot size={16} className="home-todo__glyph" aria-hidden="true" />
       <button type="button" className="home-todo__main" data-home-row="" data-ask={item.id} aria-label={`${data?.key ? `${data.key} ` : ''}${item.title}, in ${source}`} onClick={() => replyFor(item, open)?.()}>
         {data?.key ? <span className="home-key">{data.key}</span> : null}
@@ -121,6 +121,7 @@ export function TodaySection({ rows, today, now, actions, open, done, evening, t
       id="today"
       title="Today"
       count={rows.length}
+      order={shown.map((r) => r.id).join()}
       end={
         <div className="home-sec__end">
           {doneCount > 0 ? (

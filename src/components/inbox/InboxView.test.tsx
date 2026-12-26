@@ -27,7 +27,7 @@ async function setup() {
 describe('InboxView', () => {
   // Strategy: real timers + waitFor for async store actions.
   // vi.useFakeTimers() deadlocks with promise-based store actions (SQLite async).
-  // The 170ms leave delay and 5s toast are short enough that waitFor covers them.
+  // The 5s toast is short enough that waitFor covers it.
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -85,7 +85,6 @@ describe('InboxView', () => {
     // Press E to archive item 0 (focused by default)
     await act(async () => {
       fireEvent.keyDown(window, { key: 'e' });
-      // Advance past 170ms leave animation
       vi.advanceTimersByTime(200);
     });
 
@@ -103,6 +102,20 @@ describe('InboxView', () => {
       vi.advanceTimersByTime(500);
     });
     expect(await screen.findByText('Item to archive')).toBeInTheDocument();
+  }, 10000);
+
+  it('files at once, and a second press of the key before the list has heard does it once', async () => {
+    const s = await setup();
+    await act(async () => { await s.getState().captureToInbox('Only once'); });
+    const archive = vi.fn(s.getState().inboxArchive);
+    s.setState({ inboxArchive: archive });
+    render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+    expect(await screen.findByText('Only once')).toBeInTheDocument();
+    act(() => {
+      fireEvent.keyDown(window, { key: 'e' });
+      fireEvent.keyDown(window, { key: 'e' });
+    });
+    expect(archive).toHaveBeenCalledOnce(); // no timer ran: nothing waits for an animation
   }, 10000);
 
   it('⌘Z undoes the last step while its toast shows', async () => {

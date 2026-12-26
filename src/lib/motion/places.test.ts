@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { moveFrom, placesOf } from './places';
+
+const ROW = 40;
+let reduced = false;
+const runs: { el: HTMLElement; frames: Keyframe[]; run: Animation }[] = [];
+const cancel = vi.fn();
+
+/** Rows stack 40px each; a box knows its place from its order in the list. */
+function boxOf(el: HTMLElement): DOMRect {
+  if (el.style.position === 'absolute') return new DOMRect(0, 0, 200, ROW);
+  let top = 0;
+  for (let at: Element = el; at.parentElement; at = at.parentElement) {
+    for (const kid of at.parentElement.children) { if (kid === at) break; if (!(kid as HTMLElement).style.position) top += Math.max(1, kid.querySelectorAll('li').length) * ROW; }
+  }
+  return new DOMRect(0, top, 200, Number(el.dataset.h ?? ROW));
+}
+
+beforeEach(() => {
+  reduced = false; runs.length = 0; cancel.mockClear();
+  window.matchMedia = ((q: string) => ({ matches: q.includes('reduced-motion') && reduced, media: q })) as unknown as typeof window.matchMedia;
+  for (const m of ['enter', 'exit', 'move']) document.documentElement.style.setProperty(`--motion-${m}`, '200ms linear');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return boxOf(this); });
+  HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[]) {
+    const run = { cancel, onfinish: null } as unknown as Animation;
+    runs.push({ el: this, frames, run });
+    return run;
+  } as unknown as Element['animate'];
+});
+afterEach(() => { vi.restoreAllMocks(); delete (HTMLElement.prototype as { animate?: unknown }).animate; document.documentElement.removeAttribute('style'); document.body.innerHTML = ''; });
+
+const list = (...names: string[]): HTMLElement => {
+  const ul = document.createElement('ul');
+  document.body.append(ul);
+  for (const n of names) { const li = document.createElement('li'); li.dataset.move = n; li.textContent = n; ul.append(li); }
+  return ul;
+};
+const moved = () => Object.fromEntries(runs.filter((r) => r.frames[0].translate).map((r) => [r.el.dataset.move, r.frames[0].translate]));
+
+describe('things that change place', () => {
+  it('slide from where they were; what stays put does not move', () => {
+    const ul = list('a', 'b', 'c');
+    const was = placesOf(ul);
+    ul.append(ul.children[1]); // a c b
+    moveFrom(ul, was);
+    expect(moved()).toEqual({ c: '0px 40px', b: '0px -40px' });
+  });
+
+  it('close the gap of a row that left, which fades out as a picture and is then gone', () => {
+    const ul = list('a', 'b', 'c');
+    const was = placesOf(ul);
+    ul.children[0].remove();
+    moveFrom(ul, was);
+    expect(moved()).toEqual({ b: '0px 40px', c: '0px 40px' });
+    const picture = ul.querySelector('[aria-hidden]') as HTMLElement;
+    expect(picture.textContent).toBe('a');
+    expect(picture.inert).toBe(true);
+    expect(picture.dataset.move).toBeUndefined();
+    runs.find((r) => r.el === picture)!.run.onfinish!({} as AnimationPlaybackEvent);
+    expect(ul.children).toHaveLength(2);
+  });
+
+  it('draws a row that left once, when two lists report the same change', () => {
+    const ul = list('a', 'b');
+    const was = placesOf(ul);
+    ul.children[0].remove();
+    moveFrom(ul, was);
+    moveFrom(ul, was);
+    expect(ul.querySelectorAll('[aria-hidden]')).toHaveLength(1);
+  });
+
+  it('fade in when they are new, or were folded away before', () => {
+    const ul = list('a', 'b');
+    (ul.children[1] as HTMLElement).dataset.h = '0';
+    const was = placesOf(ul);
+    (ul.children[1] as HTMLElement).dataset.h = '40';
+    const li = document.createElement('li'); li.dataset.move = 'new'; ul.append(li);
+    moveFrom(ul, was);
+    expect(runs.map((r) => [r.el.dataset.move, r.frames[0].opacity])).toEqual([['b', 0], ['new', 0]]);
+  });
+
+  it('inside a section that moves too, only do their own part', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const [first, second] = [list('a', 'b'), list('c')];
+    first.dataset.move = 'first'; second.dataset.move = 'second';
+    root.append(first, second);
+    const was = placesOf(root);
+    first.children[0].remove();
+    moveFrom(root, was);
+    expect(moved()).toEqual({ b: '0px 40px', second: '0px 40px' }); // c rides on its section
+  });
+
+  it('take over from a run that is still going', () => {
+    const ul = list('a', 'b');
+    const was = placesOf(ul);
+    ul.append(ul.children[0]);
+    moveFrom(ul, was);
+    moveFrom(ul, was);
+    expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('under Reduce Motion do not move, and still fade', () => {
+    reduced = true;
+    const ul = list('a', 'b');
+    const was = placesOf(ul);
+    ul.children[0].remove();
+    moveFrom(ul, was);
+    expect(moved()).toEqual({});
+    expect(runs).toHaveLength(1);
+  });
+});

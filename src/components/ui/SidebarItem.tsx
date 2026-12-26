@@ -1,5 +1,6 @@
 import React from 'react';
 import type { TypeColor } from './Tag';
+import { Rolling } from './Rolling';
 
 export interface SidebarItemProps {
   /** Row label. */
@@ -126,7 +127,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
       </span>
       {icon ? <span className="an-side__icon" aria-hidden="true">{icon}</span> : null}
       <span className="an-side__label">{label}</span>
-      {count !== undefined && count !== null ? <span className="an-side__count">{count}</span> : null}
+      {count !== undefined && count !== null ? <span className="an-side__count">{typeof count === 'number' ? <Rolling value={count} /> : count}</span> : null}
       {dot ? <><span className="an-side__dot" data-tooltip="Needs setup" aria-hidden="true" /><span className="an-side__sr">, needs setup</span></> : null}
     </Comp>
   );

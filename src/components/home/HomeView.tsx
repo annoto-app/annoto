@@ -19,6 +19,7 @@ import { todayTasks } from '../../lib/home/todayTasks';
 import { waitingRows } from '../../lib/home/waiting';
 import { promisesDue } from '../../lib/home/promises';
 import { projectsInMotion } from '../../lib/home/projects';
+import { ListMotion } from '../ui/ListMotion';
 import { BriefingHeader } from './BriefingHeader';
 import { WaitingSection } from './WaitingSection';
 import { goToSection } from './goToSection';
@@ -109,6 +110,8 @@ export function HomeView() {
   return (
     <ViewShell label="Home" crumb={<span className="app-crumb-cur">Home</span>} doc>
       <div className="home" ref={root}>
+        {/* The sentence at the top can take one line more or less: what is under it follows. */}
+        <ListMotion order={[...parts.map((p) => p.text), alert?.text].join()} />
         <BriefingHeader today={today} parts={parts} calendars={!web} met={met} alert={alert} review={review} onOpen={openPart} />
         {ahead.meeting ? <MeetingCard key={ahead.meeting.occ.key} ahead={{ ...ahead, meeting: ahead.meeting }} today={today} now={now} onOpenDay={() => openPart('day')} /> : null}
         <TodaySection rows={todays} today={today} now={now} actions={todoActions} open={openers}

@@ -39,7 +39,7 @@ function GroupSections({ nodes, leafProps, LeafSurface, groupLabel }: GroupSecti
   return (
     <>
       {nodes.map((node) => (
-        <section key={`${node.prop}:${node.key}`} className="app-group">
+        <section key={`${node.prop}:${node.key}`} className="app-group" data-move={`group-${node.prop}:${node.key}`}>
           <header className="app-group__h">
             <span className="app-group__key">{groupLabel(node.prop, node.key)}</span>
             <span className="app-count">{node.count}</span>

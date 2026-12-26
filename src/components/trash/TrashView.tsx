@@ -10,6 +10,8 @@ import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import { TRASH_DAYS, type TrashEntry } from '../../lib/db/TrashRepo';
+import { ListMotion } from '../ui/ListMotion';
+import { Rolling } from '../ui/Rolling';
 
 /** 'all' asks before emptying the Trash; an id asks before deleting that one entry for good. */
 type Confirm = 'all' | string | null;
@@ -68,13 +70,14 @@ export function TrashView() {
   const crumb = (
     <>
       <span className="app-crumb-cur">Trash</span>
-      {count > 0 && <span className="app-count">{count}</span>}
+      {count > 0 && <span className="app-count"><Rolling value={count} /></span>}
     </>
   );
 
   return (
     <ViewShell label="Trash" crumb={crumb} actions={actions}>
       <div className="ibx trash">
+        <ListMotion order={trash.map((entry) => entry.id).join()} />
         {notice && (
           <p className="trash__notice" role="status">
             {notice.text}
@@ -94,7 +97,7 @@ export function TrashView() {
                 const color = asTypeColor(type?.color) ?? 'slate';
                 const label = objectLabel(entry.title);
                 return (
-                  <li key={entry.id} className="ibx-item">
+                  <li key={entry.id} data-move={entry.id} className="ibx-item">
                     <span className="ibx-item__ic" style={{ color: `var(--type-${color}-solid)`, background: `var(--type-${color}-soft)` }}>
                       {resolveTypeIcon(type?.icon ?? undefined)}
                     </span>

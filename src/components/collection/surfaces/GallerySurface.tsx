@@ -42,6 +42,7 @@ export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps
         return (
           <Card
             key={row.id}
+            data-move={row.id}
             as="button"
             type="button"
             interactive

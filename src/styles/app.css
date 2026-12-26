@@ -1104,10 +1104,8 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px;
   background: var(--surface-raised); border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
-  transition: border-color var(--dur-fast) var(--ease-standard),
-              opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+  transition: border-color var(--dur-fast) var(--ease-standard); }
 .ibx-item--focus { border-color: var(--accent); box-shadow: var(--shadow-sm); }
-.ibx-item--leave { opacity: 0; transform: translateX(14px); }
 .ibx-item:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .ibx-item__ic { flex: 0 0 auto; width: 30px; height: 30px; border-radius: var(--radius-md);
   display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-sm); }

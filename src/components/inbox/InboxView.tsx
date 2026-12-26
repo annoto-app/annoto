@@ -20,6 +20,8 @@ import { EmptyState } from '../ui/EmptyState';
 import { linkParts } from '../../lib/webLink';
 import { openExternal } from '../../lib/openExternal';
 import { useInboxDrop } from './useInboxDrop';
+import { ListMotion } from '../ui/ListMotion';
+import { Rolling } from '../ui/Rolling';
 
 // ── Picker palette (type / link) ─────────────────────────────────────────────
 interface PickerOption {
@@ -168,7 +170,6 @@ export function InboxView(): React.ReactElement {
   // Local UI state
   const [focus, setFocus] = useState(0);
   const [picker, setPicker] = useState<PickerState | null>(null);
-  const [leaving, setLeaving] = useState<string | null>(null);
   // The last capture was filed while watching: inbox zero gets its moment.
   const [cleared, setCleared] = useState(false);
   const [captureValue, setCaptureValue] = useState('');
@@ -178,16 +179,8 @@ export function InboxView(): React.ReactElement {
   const capRef = useRef<HTMLInputElement>(null);
   // The Undo toast of the last triage step: ⌘Z runs it while it is on screen.
   const undoToast = useRef<string | null>(null);
-  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Cancel a pending leave animation if the view unmounts mid-flight
-  // (e.g. navigating away during the 170ms leave window).
-  useEffect(
-    () => () => {
-      if (leaveTimer.current) clearTimeout(leaveTimer.current);
-    },
-    [],
-  );
+  // Items on their way out: a second press of the key before the list has heard of the first does nothing.
+  const filing = useRef(new Set<string>());
 
   // Focus clamp helper
   const clamp = useCallback(
@@ -199,26 +192,22 @@ export function InboxView(): React.ReactElement {
     if (undoToast.current) runToastAction(undoToast.current);
   }, []);
 
-  // ── Leave animation → then call store action ─────────────────────────────
+  // ── Filing: at once; the list shows where the row went (ListMotion) ───────
   // Undo puts `item` back as it was; `linkedTo` is the note a link filing wrote into.
   const removeItem = useCallback(
     (item: AnnotoObject, msg: string, storeAction: () => Promise<void>, linkedTo?: string) => {
-      setLeaving(item.id);
-      const isLast = inboxObjects.length === 1;
-      if (leaveTimer.current) clearTimeout(leaveTimer.current);
-      leaveTimer.current = setTimeout(() => {
-        if (isLast) setCleared(true);
-        void storeAction().then(() => {
-          undoToast.current = showToast({
-            key: 'inbox',
-            tone: 'done',
-            text: msg,
-            action: { label: 'Undo', hint: undoKeyHint(), run: () => void inboxRestore(item, linkedTo) },
-          });
+      if (filing.current.has(item.id)) return;
+      filing.current.add(item.id);
+      if (inboxObjects.length === 1) setCleared(true);
+      setFocus((f) => clamp(f, inboxObjects.length - 1));
+      void storeAction().then(() => {
+        undoToast.current = showToast({
+          key: 'inbox',
+          tone: 'done',
+          text: msg,
+          action: { label: 'Undo', hint: undoKeyHint(), run: () => void inboxRestore(item, linkedTo) },
         });
-        setLeaving(null);
-        setFocus((f) => clamp(f, Math.max(0, inboxObjects.length - 1)));
-      }, 170);
+      }).finally(() => filing.current.delete(item.id));
     },
     [inboxObjects.length, clamp, inboxRestore],
   );
@@ -338,7 +327,7 @@ export function InboxView(): React.ReactElement {
     <>
       <span className="app-crumb-cur">Inbox</span>
       {inboxObjects.length > 0 && (
-        <span className="app-count">{inboxObjects.length}</span>
+        <span className="app-count"><Rolling value={inboxObjects.length} /></span>
       )}
     </>
   );
@@ -357,6 +346,7 @@ export function InboxView(): React.ReactElement {
   return (
     <ViewShell label="Inbox" crumb={crumb} actions={captureButton}>
       <div className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
+        <ListMotion order={inboxObjects.map((o) => o.id).join()} />
 
         {/* Quick capture input */}
         <div className="ibx-cap">
@@ -381,15 +371,14 @@ export function InboxView(): React.ReactElement {
           <div className="ibx-list">
             {inboxObjects.map((it, i) => {
               const isFocused = i === focus;
-              const isLeaving = leaving === it.id;
               const { Icon, label } = captureKind(it.title);
               return (
                 <div
                   key={it.id}
+                  data-move={it.id}
                   className={[
                     'ibx-item',
                     isFocused ? 'ibx-item--focus' : '',
-                    isLeaving ? 'ibx-item--leave' : '',
                   ].filter(Boolean).join(' ')}
                   tabIndex={0}
                   onFocus={() => setFocus(i)}
@@ -445,7 +434,7 @@ export function InboxView(): React.ReactElement {
 
         {/* Keyboard hints */}
         {inboxObjects.length > 0 && (
-          <div className="ibx-hints">
+          <div className="ibx-hints" data-move="hints">
             <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> navigate</span>
             <span className="h"><Kbd size="sm">{shortcutLabel('inboxType')}</Kbd> assign type</span>
             <span className="h"><Kbd size="sm">{shortcutLabel('inboxLink')}</Kbd> link to object</span>

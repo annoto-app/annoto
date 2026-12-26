@@ -144,6 +144,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       id="waiting"
       title="Waiting on you"
       count={rows.length}
+      order={shown.map((r) => r.key).join()}
       // Never synced: the empty card below carries the one call to action, so no second set up here.
       end={sync.tone !== 'never' ? (
         <div className="home-sync">
@@ -169,7 +170,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       {/* Promises from the person's notes come without an AI: they show before the card that offers one. */}
       {rows.length > 0 ? (
         <ul className="home-list home-people">
-          {shown.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} open={open} />)}
+          {shown.map((row) => <Person key={row.key} list="you" row={row} items={items} today={today} now={now} open={open} />)}
         </ul>
       ) : null}
       {!allPeople && rows.length > PEOPLE_CAP ? (

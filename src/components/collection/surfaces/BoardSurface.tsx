@@ -7,6 +7,7 @@ import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
 import type { TaskState } from '../../../lib/tasks/types';
+import { Rolling } from '../../ui/Rolling';
 
 // ── Block state columns (fixed, always rendered) ────────────────────────────
 
@@ -62,6 +63,7 @@ function BoardCard({
     <Card
       interactive
       padding="sm"
+      data-move={row.id}
       className={`app-bcard${d.done ? ' is-done' : ''}${drag?.dragging ? ' is-dragging' : ''}`}
       {...(drag ? { draggable: true, onDragStart: drag.onStart, onDragEnd: drag.onEnd } : {})}
     >
@@ -132,7 +134,7 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
                 <Badge variant={col.badgeVariant} dot pill>
                   {col.label}
                 </Badge>
-                <span className="app-count">{colRows.length}</span>
+                <span className="app-count"><Rolling value={colRows.length} /></span>
               </div>
               <div className="app-col__body">
                 {colRows.map((row) => (
