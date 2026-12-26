@@ -45,7 +45,7 @@ import { isWebLink } from '../lib/webLink';
 import { importActions, type ImportActions } from './importActions';
 import { versionActions, type VersionActions } from './versionActions';
 import type { VersionReason } from '../lib/db/VersionRepo';
-import { snapshotMerge, undoTag, TAG_UNDO_MS, type TagUndo } from './tagUndo';
+import { snapshotDelete, snapshotMerge, undoTag, TAG_UNDO_MS, type TagUndo } from './tagUndo';
 
 /** A dated line and the object it was written in. */
 export interface DatedLineItem extends DatedLine {
@@ -69,7 +69,7 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   tags: Tag[];
   /** object id -> tag names; synchronous map the collections engine needs. Refreshed with `tags`. */
   tagMembership: Map<string, string[]>;
-  /** The last tag rename or merge, while it can still be undone. */
+  /** The last tag rename, merge or delete, while it can still be undone. */
   tagUndo: TagUndo | null;
   /** Unified collection definitions (Inbox/Tasks seeds, ported queries `q:<id>`, …). */
   collectionDefs: CollectionDef[];
@@ -305,7 +305,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       if (merged.conflict) await repos.conflicts.keepDoc(objectId, JSON.stringify(doc), options.deviceId?.() ?? UNSYNCED_DEVICE);
       return { doc: merged.doc, merged: true, reload: canonicalJson(merged.doc) !== canonicalJson(doc) };
     }
-    /** Offers Undo for a tag change for a few seconds (the tag view shows it while it lasts). */
+    /** Offers Undo for a tag change for a few seconds (TagUndoToast shows it while it lasts). */
     function offerTagUndo(undo: TagUndo | null) {
       set({ tagUndo: undo });
       if (undo) setTimeout(() => { if (get().tagUndo === undo) set({ tagUndo: null }); }, TAG_UNDO_MS);
@@ -629,7 +629,9 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       deleteTag: (tagId) =>
         guard(async () => {
+          const undo = await snapshotDelete(repos, tagId);
           await repos.tags.remove(tagId);
+          offerTagUndo(undo);
           await get().loadTags(); // membership rows cascade-deleted — refresh the map
           void get().loadInbox();
         }),
@@ -651,6 +653,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         await guard(async () => {
           shown = await undoTag(repos, undo);
           await get().loadTags();
+          await get().loadObjectTypes(); // a template can name the tag that came back
           void get().loadInbox();
         });
         return shown;

@@ -8,6 +8,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import { TagView } from './TagView';
+import { TagUndoToast } from './TagUndoToast';
 import { Toaster } from '../toast/Toaster';
 import { useToasts } from '../toast/toastStore';
 
@@ -101,6 +102,23 @@ describe('TagView', () => {
     });
   });
 
+  it('Undo after a delete opens the tag again, on the objects that had it', async () => {
+    useToasts.setState({ toasts: [] });
+    captured = null;
+    const { store, objId, tagId } = await setup();
+    render(<NavProvider initial={{ kind: 'tag', tagId }}><NavProbe /><WorkspaceProvider store={store}><TagView target={{ kind: 'tag', tagId }} /><TagUndoToast /><Toaster /></WorkspaceProvider></NavProvider>);
+    fireEvent.click(screen.getByRole('button', { name: /more/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    const toast = (await screen.findByText('Deleted #shared from 1 object')).closest('.an-toast') as HTMLElement;
+    // Its page, still open in another tab, says so rather than stay blank.
+    expect(screen.getByText('Tag not found')).toBeInTheDocument();
+
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(captured).toEqual({ kind: 'tag', tagId: store.getState().tags[0]?.id }));
+    expect((await store.getState().getObjectTags(objId)).map((t) => t.name)).toEqual(['shared']);
+  });
+
   it('merges into another tag via the More menu', async () => {
     const { store, srcId, dstId } = await setupTwo();
     render(<NavProvider initial={{ kind: 'tag', tagId: srcId }}><WorkspaceProvider store={store}><TagView target={{ kind: 'tag', tagId: srcId }} /></WorkspaceProvider></NavProvider>);
@@ -123,7 +141,7 @@ describe('TagView', () => {
     }
     async function renameTo(name: string) {
       const ctx = await setupTwo();
-      render(<NavProvider initial={{ kind: 'tag', tagId: ctx.srcId }}><NavProbe /><WorkspaceProvider store={ctx.store}><Routed /><Toaster /></WorkspaceProvider></NavProvider>);
+      render(<NavProvider initial={{ kind: 'tag', tagId: ctx.srcId }}><NavProbe /><WorkspaceProvider store={ctx.store}><Routed /><TagUndoToast /><Toaster /></WorkspaceProvider></NavProvider>);
       fireEvent.click(screen.getByRole('button', { name: 'Edit tag' }));
       const input = screen.getByLabelText('Tag name');
       fireEvent.change(input, { target: { value: name } });

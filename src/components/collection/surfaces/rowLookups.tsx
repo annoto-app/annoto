@@ -17,6 +17,8 @@ const BUILTIN_LABELS: Record<string, string> = {
   parent: 'Source', state: 'State', checked: 'Done',
 };
 
+const DATE_COLS = new Set(['due', 'created', 'updated']);
+
 function propDef(types: ObjectType[], prop: string): PropertyDef | undefined {
   for (const t of types) {
     const d = t.properties.find((p) => p.id === prop);
@@ -68,6 +70,7 @@ export function buildRowLookups(types: ObjectType[], objects: AnnotoObject[] = [
     },
     cell: (row, prop) => formatCell(row, prop, types, objects, today),
     text: (row, prop) => formatText(row, prop, types, objects, today),
+    isDate: (prop) => DATE_COLS.has(prop) || propDef(types, prop)?.kind === 'date',
     choices: (prop) => propDef(types, prop)?.choices ?? [],
     rowProps: (row) => (isBlockRow(row) ? [] : types.find((t) => t.id === (row as AnnotoObject).typeId)?.properties.map((p) => p.id) ?? []),
     colLabel: (prop) => BUILTIN_LABELS[prop] ?? propDef(types, prop)?.name ?? prop,

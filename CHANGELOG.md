@@ -54,6 +54,8 @@ All notable changes to Annoto are documented here. Format follows
   what got done, in any note ([Day at a glance](docs/daily-and-tasks.md#day-at-a-glance)).
 - **Drop it on Inbox**: an image, an audio file or a web link dropped on **Inbox** in the sidebar, or on
   the page, is captured there ([Inbox](docs/objects.md#inbox)).
+- **Undo for a deleted tag**: a toast says how many objects had it, and **Undo** puts it back on all of
+  them, with its color, and in the templates that add it ([Tags](docs/objects.md#tags)).
 
 ### Changed
 
@@ -109,6 +111,9 @@ All notable changes to Annoto are documented here. Format follows
 - A file or a link let go outside a note no longer opens in place of Annoto.
 - The desktop window no longer keeps drags for itself, so what can be dragged in Annoto (a board's cards,
   favorites, the calendar's items, a file into a note) gets them there as in the browser.
+- A tag's page that is gone (deleted in another tab, or reached with Back) says "Tag not found" instead of
+  showing an empty pane.
+- A tag's list lines up with its title, and dates in a table stay on one line in a narrow window.
 
 ## [0.4.0] — 2026-12-06
 

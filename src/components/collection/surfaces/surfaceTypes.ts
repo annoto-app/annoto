@@ -16,6 +16,8 @@ export interface RowLookups {
   cell: (row: Row, prop: string) => ReactNode;
   /** header label for a column (property name, not its id) */
   colLabel?: (prop: string) => string;
+  /** whether a column holds days: its cells keep a day on one line */
+  isDate?: (prop: string) => boolean;
   /** a property value as plain text (board columns group on it) */
   text?: (row: Row, prop: string) => string;
   /** a label property's choices in their defined order (board column order) */

@@ -35,6 +35,7 @@ import { dictionaryWords, workspaceNames } from './lib/dictation/vocabulary';
 import { DictationProvider } from './stores/DictationContext';
 import { Dictation } from './components/dictation/Dictation';
 import { TrashToast } from './components/trash/TrashToast';
+import { TagUndoToast } from './components/tag/TagUndoToast';
 import { VersionHistory } from './components/history/VersionHistory';
 import { Reminders } from './components/reminders/Reminders';
 import { ObjectLinks } from './components/peek/ObjectLinks';
@@ -318,6 +319,7 @@ export function WorkspaceShell() {
       </div>
       <Dictation />
       <TrashToast />
+      <TagUndoToast />
       <VersionHistory />
       <DailyPromisePass />
       <ObjectLinks />

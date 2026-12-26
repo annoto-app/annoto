@@ -19,7 +19,6 @@ import { todayIso } from '../../lib/date/day';
 import type { ViewDef } from '../../lib/collections/types';
 import type { Tag } from '../../types/domain';
 import { sameTagName, tagQuery } from '../../lib/tags/suggest';
-import { TagUndoToast } from './TagUndoToast';
 
 const TAG_LIST_VIEW: ViewDef = { id: 'tag-list', name: 'List', surface: 'list' };
 
@@ -56,7 +55,9 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
     setMergeInto(null);
   }, [tag?.id, tag?.name]);
 
-  if (data.kind !== 'tag' || !tag) return null;
+  // Another tab or Back can still lead to a tag deleted since.
+  if (!tag) return <ViewShell label="Tag" title="Not found"><EmptyState size="page" icon={<Hash />} title="Tag not found" hint="It may have been deleted." /></ViewShell>;
+  if (data.kind !== 'tag') return null;
   const { tagObjects } = data;
 
   const color = asTypeColor(tag.color);
@@ -209,7 +210,6 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
           />
         )}
       </div>
-      <TagUndoToast />
     </ViewShell>
   );
 }
