@@ -35,6 +35,10 @@ The column beside the note:
 A card shows only when it has something in it. Under the note, **Referenced in this note** lists
 the notes that link to this day.
 
+In the evening, today's note says in one quiet line what got done: the to-dos you ticked, in any note, and
+the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00
+([The end of the day](home.md#the-end-of-the-day)).
+
 ## Nothing left behind
 
 A to-do that has a date and is not done shows in **Overdue** on every day after it, until you
