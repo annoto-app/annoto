@@ -79,6 +79,9 @@ All notable changes to Annoto are documented here. Format follows
 - Captures still in the Inbox stay out of collections until you file them, unless a filter asks about the
   Inbox.
 - Tasks counts what is still to do, as its row in the sidebar does, and an empty Tasks says how to add one.
+- **Settings in three groups**, with an icon for each section: Annoto, Your day, Your data. In a narrow
+  window the sections are one row above the page, so the page itself starts right there
+  ([Settings](docs/getting-started.md#settings)).
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 vi.mock('@tauri-apps/api/app', () => ({ getVersion: async () => '1.2.3' }));
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { SettingsSection, ViewTarget } from '../../lib/nav/target';
 import { createListenStore } from '../../stores/useListenStore';
@@ -89,6 +89,30 @@ describe('SettingsView', () => {
     expect(captured).toEqual({ kind: 'settings', section: 'calendars' });
     expect(screen.getByRole('heading', { level: 2, name: 'Calendars' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Calendars' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('lists the sections in three groups, each with its icon', async () => {
+    await renderWeb();
+    const inGroup = (name: string) => within(screen.getByRole('group', { name })).getAllByRole('button').map((b) => b.querySelector('.an-side__label')?.textContent);
+    expect(inGroup('Annoto')).toEqual(['General', 'Types', 'Keyboard', 'AI']);
+    expect(inGroup('Your day')).toEqual(['Home', 'Calendars', 'Meeting recording', 'Dictation']);
+    expect(inGroup('Your data')).toEqual(['Import', 'Export', 'Sync']);
+    const sections = within(screen.getByRole('navigation', { name: 'Settings sections' })).getAllByRole('button');
+    expect(sections.every((b) => b.querySelector('.an-side__icon svg'))).toBe(true);
+  });
+
+  it('brings the open section to the middle of the row when the row scrolls (a narrow window)', async () => {
+    const box = (prop: 'offsetLeft' | 'offsetWidth' | 'clientWidth', value: (el: HTMLElement) => number) =>
+      vi.spyOn(HTMLElement.prototype, prop, 'get').mockImplementation(function (this: HTMLElement) { return value(this); });
+    const spies = [
+      box('offsetLeft', (el) => (el.textContent === 'Calendars' ? 900 : 0)),
+      box('offsetWidth', () => 100),
+      box('clientWidth', () => 400),
+    ];
+    await renderSettings(true, 'keyboard');
+    fireEvent.click(screen.getByRole('button', { name: 'Calendars' }));
+    expect(document.querySelector('.settings__groups')?.scrollLeft).toBe(750);
+    spies.forEach((s) => s.mockRestore());
   });
 
   it('the Meeting recording link wears the dot while something is missing', async () => {
