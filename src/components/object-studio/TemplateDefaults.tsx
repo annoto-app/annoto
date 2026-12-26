@@ -20,7 +20,6 @@ export function TemplateDefaults({ type, template, onChange }: Props) {
   const tags = useWorkspaceSelector((s) => s.tags);
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
-  const searchObjects = useWorkspaceSelector((s) => s.searchObjects);
   const ensureTag = useWorkspaceSelector((s) => s.ensureTag);
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -49,7 +48,6 @@ export function TemplateDefaults({ type, template, onChange }: Props) {
               onSetValue={(defId, value) => onChange({ properties: setValueInMap(template.properties ?? null, defId, value) })}
               objects={objects}
               objectTypes={objectTypes}
-              searchObjects={searchObjects}
             />
           ))}
         </div>

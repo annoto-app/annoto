@@ -121,10 +121,12 @@ describe('WeekReviewView', () => {
     expect(current).toEqual({ kind: 'week', start: '2026-12-07' });
     fireEvent.keyDown(window, { key: 't' });
     expect(current).toEqual({ kind: 'week', start: MONDAY });
-    const picker = screen.getByLabelText('Go to the week of');
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the week of a day' }));
+    const picker = screen.getByRole('textbox', { name: 'Day' });
     fireEvent.keyDown(picker, { key: 'ArrowLeft' });
     expect(current).toEqual({ kind: 'week', start: MONDAY });
-    fireEvent.change(picker, { target: { value: '2026-10-15' } });
+    fireEvent.change(picker, { target: { value: 'oct 15 2026' } });
+    fireEvent.keyDown(picker, { key: 'Enter' });
     expect(current).toEqual({ kind: 'week', start: '2026-10-12' });
   });
 

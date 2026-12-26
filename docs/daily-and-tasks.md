@@ -49,8 +49,8 @@ note shows what was open back then.
 Type `[ ]` at the start of a line, or choose **To-do** in the `/` menu. A to-do has three states:
 click the box to go from to do, to doing, to done.
 
-Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, or a date such as
-`Dec 3`. The date shows as a pill: red when it is late, highlighted when it is today. A to-do has
+Type `!` to give it a date: **Today**, **Tomorrow**, **Next week**, a weekday, `next friday` (the one
+of the week after this), `in 3 weeks`, or a date such as `Dec 3` or `3 December 2027`. The date shows as a pill: red when it is late, highlighted when it is today. A to-do has
 one date: picking another with `!` replaces it. Click the pill to change it with the mouse: the same
 menu opens, with a field on top where you can type a date or a rule as after `!`.
 

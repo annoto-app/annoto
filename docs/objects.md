@@ -69,6 +69,20 @@ table, with its first four properties and the day each changed.
 - **New *type*** makes one. The **⋯** menu edits the type, or saves the list as a
   [collection](#collections), to filter it, group it and see it as a board or a gallery.
 
+### Changing a property
+
+Click a property under the title, or reach it with Tab and press ↵:
+
+- A **label** opens its choices. Type to find one, or to add one it lacks: the new choice is there for
+  every object of the type.
+- A **date** takes words, as `!` does in a to-do (`friday`, `in 3 weeks`, `dec 12`), and says which day
+  they mean. Or pick it from the month: the arrows move through the days, Page Up and Page Down through
+  the months.
+- An **object** opens the last changed ones of its type. Type to find another, or to make the one that
+  is missing.
+
+↑, ↓ and ↵ choose, and Esc closes without a change.
+
 ## Tables
 
 Choose **Table** in the `/` menu, or type a header row such as `| Name | Role |` on its own line and

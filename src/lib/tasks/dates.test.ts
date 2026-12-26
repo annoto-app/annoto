@@ -4,6 +4,35 @@ import { parseNaturalDate, effectiveTaskDate } from './dates';
 const T = '2026-06-11'; // Thursday
 
 describe('parseNaturalDate', () => {
+  it('reads how far away a day is', () => {
+    const read = (q: string) => parseNaturalDate(q, T);
+    expect(read('yesterday')).toEqual({ date: '2026-06-10', label: 'Yesterday' });
+    expect(read('in 3 days')).toEqual({ date: '2026-06-14', label: 'In 3 days' });
+    expect(read('in 2 weeks')?.date).toBe('2026-06-25');
+    expect(read('in a week')?.date).toBe('2026-06-18');
+    expect(read('in 1 month')?.date).toBe('2026-07-11');
+    expect(read('next month')).toEqual({ date: '2026-07-11', label: 'Next month' });
+    expect(parseNaturalDate('next month', '2026-01-31')?.date).toBe('2026-02-28');
+    expect(read('in a hurry')).toBeNull();
+  });
+
+  it('next friday is the one of the week after this', () => {
+    expect(parseNaturalDate('next friday', T)).toEqual({ date: '2026-06-19', label: 'Next Friday' });
+    expect(parseNaturalDate('next monday', T)?.date).toBe('2026-06-15');
+    expect(parseNaturalDate('next sunday', '2026-06-14')?.date).toBe('2026-06-21');
+    expect(parseNaturalDate('next thing', T)).toBeNull();
+  });
+
+  it('takes a month\'s whole name, and a year', () => {
+    expect(parseNaturalDate('June 18', T)?.date).toBe('2026-06-18');
+    expect(parseNaturalDate('18 september', T)?.date).toBe('2026-09-18');
+    expect(parseNaturalDate('sept 18', T)?.date).toBe('2026-09-18');
+    expect(parseNaturalDate('jan 5, 2030', T)).toEqual({ date: '2030-01-05', label: 'Jan 5, 2030' });
+    expect(parseNaturalDate('5 jan 2020', T)?.date).toBe('2020-01-05');
+    expect(parseNaturalDate('junk 18', T)).toBeNull();
+    expect(parseNaturalDate('feb 30 2027', T)).toBeNull();
+  });
+
   // ── relative keywords ──────────────────────────────────────────────────────
   it('today → today ISO + label Today', () => {
     expect(parseNaturalDate('today', T)).toEqual({ date: '2026-06-11', label: 'Today' });
