@@ -39,6 +39,36 @@ describe('renaming a tag', () => {
   });
 });
 
+describe('deleting a tag', () => {
+  it('Undo puts it back with its color, on every object that had it, and in the templates that add it', async () => {
+    const { s, make, tagId, namesOf } = await setup();
+    const both = await make('design', 'work');
+    const one = await make('design');
+    const gone = await make('design');
+    const other = await make('work');
+    await s.getState().setTagColor(tagId('design')!, 'teal');
+    const before = tagId('design')!;
+    const page = s.getState().pageTypeId;
+    const template = { id: 't1', name: 'Brief', doc: { type: 'doc', content: [] }, tagIds: [tagId('work')!, before] };
+    await s.getState().setTypeTemplates(page, { templates: [template], defaultId: null });
+
+    await s.getState().deleteTag(before);
+    expect(tagId('design')).toBeUndefined();
+    expect(s.getState().tagUndo).toMatchObject({ kind: 'delete', tag: { name: 'design', color: 'teal' } });
+    await s.getState().deleteObject(gone);
+    const restored = await s.getState().undoTagChange();
+
+    expect(restored).toBe(tagId('design'));
+    expect(s.getState().tags.find((t) => t.name === 'design')?.color).toBe('teal');
+    expect(await namesOf(both)).toEqual(['design', 'work']);
+    expect(await namesOf(one)).toEqual(['design']);
+    expect(await namesOf(other)).toEqual(['work']);
+    const [brief] = s.getState().objectTypes.find((t) => t.id === page)!.templates!.templates;
+    expect(brief.tagIds).toEqual([tagId('work'), restored]);
+    expect(s.getState().tagUndo).toBeNull();
+  });
+});
+
 describe('merging tags', () => {
   it('moves every object to the target, once each, and removes the source', async () => {
     const { s, make, tagId, namesOf } = await setup();

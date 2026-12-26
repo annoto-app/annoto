@@ -255,7 +255,7 @@ object in a new tab, in the lists under a note too.
 
 **Add tag** at the top of an object gives it a tag. Once you have tags, they show in the sidebar:
 a tag's page lists its objects and lets you rename it, change its color, merge it into another
-tag or delete it.
+tag or delete it. After any of these but the color, **Undo** in the toast that follows takes it back.
 
 ## Collections
 

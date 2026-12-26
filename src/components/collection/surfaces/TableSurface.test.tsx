@@ -53,6 +53,16 @@ describe('TableSurface', () => {
     expect(screen.getByText('Due')).toBeInTheDocument();
   });
 
+  it('gives a day the room it needs on one line, in a narrow window too', () => {
+    const dated: RowLookups = { ...lookups, isDate: (col) => col === 'due-prop' };
+    const { container } = render(
+      <TableSurface rows={[objectRow]} view={{ ...view, cols: ['title', 'type', 'due-prop'] }} ctx={{}} lookups={dated} today={today} />
+    );
+    expect(container.querySelector<HTMLElement>('.app-table')!.style.getPropertyValue('--_cols')).toBe('minmax(0, 2.4fr) minmax(0, 1fr) minmax(min(92px, 33%), 1fr)');
+    expect(screen.getByText('cell:due-prop')).toHaveClass('app-td--date');
+    expect(screen.getByText('Page').closest('.app-td')).not.toHaveClass('app-td--date');
+  });
+
   it('renders default cols (title/type/due) when view.cols is absent', () => {
     const viewNoCols: ViewDef = { id: 'v2', name: 'Table', surface: 'table' };
     render(

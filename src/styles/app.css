@@ -598,6 +598,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .sidebar-tags { margin-top: var(--space-4); }
 .tag-view { display: flex; flex-direction: column; gap: var(--space-2); }
 .tag-view h1 { margin: 0; font-size: var(--text-2xl); }
+.tag-view .app-list { margin-inline: 0; } /* in line with the title: this page has its own margins */
 .tag-merge-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 
 
@@ -700,6 +701,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-th[data-dir="asc"] svg { transform: rotate(180deg); }
 .app-tr--head .app-td { font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); letter-spacing: var(--tracking-wide); }
 .app-td--title { display: flex; align-items: center; gap: 8px; }
+.app-td--date { white-space: nowrap; text-overflow: ellipsis; }
 /* ── List surface ─────────────────────────────────────────────────────────── */
 .app-list { list-style: none; margin: 0 18px 40px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 .app-srow { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); font: var(--text-sm) var(--font-sans); color: var(--text-primary); transition: background var(--dur-fast) var(--ease-standard); }

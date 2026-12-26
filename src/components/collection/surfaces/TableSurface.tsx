@@ -10,9 +10,13 @@ const DEFAULT_COLS = ['title', 'type', 'due'] as const;
 
 const BUILTIN: Record<string, string> = { title: 'Title', type: 'Type', due: 'Due' };
 
-/** Title gets the room; every other column shares the rest evenly. */
-const gridOf = (cols: readonly string[]) =>
-  cols.map((c) => (c === 'title' ? 'minmax(0, 2.4fr)' : 'minmax(0, 1fr)')).join(' ');
+/** The longest day a cell writes ("Wed, Dec 16", "Jan 16, 2027") on one line. */
+const DAY_WIDTH = '92px';
+
+/** Title gets the room; every other column shares the rest evenly, a day never with less than it needs, unless the
+ *  table is so narrow that the days alone would fill it. */
+const gridOf = (cols: readonly string[], isDate: (col: string) => boolean = () => false) =>
+  cols.map((c) => (c === 'title' ? 'minmax(0, 2.4fr)' : isDate(c) ? `minmax(min(${DAY_WIDTH}, ${Math.floor(100 / cols.length)}%), 1fr)` : 'minmax(0, 1fr)')).join(' ');
 
 function TypeCell({ label, color }: { label: string; color: TypeColor | undefined }): ReactElement {
   const style = color
@@ -49,7 +53,7 @@ export function TableSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
   const cols = view.cols && view.cols.length > 0 ? view.cols : [...DEFAULT_COLS];
 
   return (
-    <div className="app-table" style={{ '--_cols': gridOf(cols) } as React.CSSProperties}>
+    <div className="app-table" style={{ '--_cols': gridOf(cols, lookups.isDate) } as React.CSSProperties}>
       {/* Header row */}
       <div className="app-tr app-tr--head" role="row">
         {cols.map((col) => {
@@ -79,7 +83,7 @@ export function TableSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
             role="row"
           >
             {cols.map((col) => (
-              <div key={col} className={'app-td' + (col === 'title' ? ' app-td--title' : '')} role="cell">
+              <div key={col} className={'app-td' + (col === 'title' ? ' app-td--title' : lookups.isDate?.(col) ? ' app-td--date' : '')} role="cell">
                 {col === 'title' ? (
                   <>
                     <SurfaceCheck row={row} d={d} ctx={ctx} />
