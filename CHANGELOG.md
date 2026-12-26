@@ -27,6 +27,11 @@ All notable changes to Annoto are documented here. Format follows
 - **Rest on a link to see what it leads to**: a card with the object's type, title, first properties and how
   its text starts ([Links](docs/objects.md#links)).
 - **⌘-click or middle-click any link to an object** to open it in a new tab.
+- **Today** on the Home: the to-dos that need you today, one line each, to tick, move to tomorrow or
+  open without leaving the page. What is in progress comes first, then by time; overdue ones come last,
+  with their day in red. **Add a to-do** (or **A**) writes one in today's Daily note, with its day after a
+  `!`, as in a note. The tasks your AI sends from your task tracker are listed too: until now the
+  sentence at the top counted them and nothing showed them ([The Home](docs/home.md#today)).
 
 ### Changed
 
@@ -44,6 +49,8 @@ All notable changes to Annoto are documented here. Format follows
   date a field that reads words over a small month, and an object the last changed ones of its type. The
   note no longer jumps when one opens.
 - The Weekly review jumps to a week with the same date picker.
+- On the Home, **E**, **S**, **R**, **T** and ⌘Z also work on to-dos
+  ([Keyboard shortcuts](docs/keyboard.md#home)).
 
 ### Fixed
 
@@ -56,6 +63,8 @@ All notable changes to Annoto are documented here. Format follows
   type.
 - The checkbox of a long title sits on its first line, and the Weekly review's promises leave a space
   before their age.
+- A to-do whose day an AI changes again and again no longer gains a space before its date each time, and
+  a date in the middle of the line stays there.
 
 ## [0.4.0] — 2026-12-06
 

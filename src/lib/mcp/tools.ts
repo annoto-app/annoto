@@ -9,10 +9,8 @@ import { LOCAL_SOURCE, noteOf } from '../home/promises';
 import { isThread } from '../feed/types';
 import { mutedForClients, withoutMuted } from '../feed/mutes';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
-import { setTodoState } from '../editor/doc';
-import { pillAttrs, pillRule, pillTime, todoPill } from '../editor/repeatTodo';
+import { setTodoDue, setTodoState } from '../editor/doc';
 import { describeRule, parseRule } from '../tasks/repeat';
-import { formatDueLabel } from '../tasks/format';
 import { isTime, TIME_RE } from '../tasks/time';
 import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
@@ -133,23 +131,6 @@ async function setProperties(deps: McpDeps, objectId: string, raw: unknown): Pro
 function describeStoredRule(raw: string | null | undefined): string | null {
   const rule = parseRule(raw);
   return rule ? describeRule(rule) : null;
-}
-
-/** The todo's due pill set to `date` and `time` (undefined keeps its time; it keeps its rule), or removed when `date`
- *  is null. Other todos untouched. */
-function setTodoDue(doc: ProseMirrorJSON, taskId: string, date: string | null, time: string | null | undefined, today: string): ProseMirrorJSON {
-  const map = (n: ProseMirrorJSON): ProseMirrorJSON => {
-    if (n.type === 'taskItem' && n.attrs?.id === taskId) {
-      const [first, ...rest] = n.content ?? [];
-      const kept = (first?.content ?? []).filter((c) => c.type !== 'dueDate');
-      const old = todoPill(n)?.attrs;
-      const keptTime = time === undefined ? pillTime(old) : time;
-      const pill = date ? [{ type: 'text', text: ' ' }, { type: 'dueDate', attrs: pillAttrs(date, formatDueLabel(date, today), pillRule(old), keptTime) }] : [];
-      return { ...n, content: [{ ...(first ?? { type: 'paragraph' }), content: [...kept, ...pill] }, ...rest] };
-    }
-    return n.content ? { ...n, content: n.content.map(map) } : n;
-  };
-  return map(doc);
 }
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });

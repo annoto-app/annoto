@@ -95,17 +95,33 @@ function pillIn(node: PMNode): PMNode | null {
   return null;
 }
 
-/** `item` with its own pill (see todoPill) passed through `edit`. */
-function mapPill(item: PMNode, edit: (pill: PMNode) => PMNode): PMNode {
+/** `item` with its own pill (see todoPill) passed through `edit`; an edit that gives null takes the pill out. */
+function mapPill(item: PMNode, edit: (pill: PMNode) => PMNode | null): PMNode {
   const target = todoPill(item);
   if (!target) return item;
   const map = (node: PMNode): PMNode => {
-    if (node === target) return edit(node);
     if (!node.content || (node.type === 'taskItem' && node !== item)) return node;
-    const content = node.content.map(map);
-    return content.some((c, i) => c !== node.content![i]) ? { ...node, content } : node;
+    const content = node.content.flatMap((c) => (c === target ? edit(c) ?? [] : [map(c)]));
+    return content.length !== node.content.length || content.some((c, i) => c !== node.content![i]) ? { ...node, content } : node;
   };
   return map(item);
+}
+
+/**
+ * The to-do `item` due on `date`; null takes its pill off (all of them: a second one would become its day). A pill keeps its place and its rule, and its time when
+ * `time` is undefined; a to-do without one gets it at the end of its first line. `label` is the date in words, for a
+ * pill with no time or rule.
+ */
+export function withDue(item: PMNode, date: string | null, time: string | null | undefined, label: string): PMNode {
+  if (!date) return todoPill(item) ? withDue(mapPill(item, () => null), null, time, label) : item;
+  const old = todoPill(item)?.attrs;
+  const attrs = { ...old, ...pillAttrs(date, label, pillRule(old), time === undefined ? pillTime(old) : time) };
+  if (old) return mapPill(item, (pill) => ({ ...pill, attrs }));
+  const [line = { type: 'paragraph' }, ...rest] = item.content ?? [];
+  const words = line.content ?? [];
+  // The space a pill taken off left behind serves the next one.
+  const space = words[words.length - 1]?.text?.endsWith(' ') ? [] : [{ type: 'text', text: ' ' }];
+  return { ...item, content: [{ ...line, content: [...words, ...space, { type: 'dueDate', attrs }] }, ...rest] };
 }
 
 // ponytail: FNV-1a, four seeds → 128 bits shaped like a UUID. Ids only need to be unique within a workspace.

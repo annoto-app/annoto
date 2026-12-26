@@ -1,13 +1,54 @@
 import { describe, it, expect } from 'vitest';
 import { docPlainText } from './doc';
-import { extractTodos } from './doc';
 import { backlinkMentions, backlinkSnippet, backlinkSnippets } from './doc';
 import { blocksToDoc } from './doc';
-import { setTodoState } from './doc';
+import { extractTodos, setTodoDue, setTodoState } from './doc';
 import { promoteTodoToEmbed } from './doc';
 import { dedupeTodoIds } from './doc';
 import { extractDatedLines } from './doc';
 import type { Block, ProseMirrorJSON } from '../../types/domain';
+
+describe('setTodoDue', () => {
+  const TODAY = '2026-12-16';
+  const todo = (content: ProseMirrorJSON[]): ProseMirrorJSON => ({ type: 'doc', content: [{ type: 'taskList', content: [{ type: 'taskItem', attrs: { id: 't1', state: 'open' }, content: [{ type: 'paragraph', content }] }] }] });
+  const line = (doc: ProseMirrorJSON) => doc.content![0].content![0].content![0].content!;
+  const read = (doc: ProseMirrorJSON) => extractTodos(doc)[0];
+
+  it('gives a to-do without a date one at the end of its line', () => {
+    const next = setTodoDue(todo([{ type: 'text', text: 'Call Maya' }]), 't1', '2026-12-17', undefined, TODAY);
+    expect(line(next).map((n) => n.type)).toEqual(['text', 'text', 'dueDate']);
+    expect(read(next)).toMatchObject({ text: 'Call Maya', date: '2026-12-17' });
+  });
+
+  it('moves a date where it stands, keeping its time and its repeat', () => {
+    const pill = { type: 'dueDate', attrs: { date: '2026-12-14', label: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', repeat: 'FREQ=DAILY', time: '09:00' } };
+    const doc = todo([{ type: 'text', text: 'Call ' }, pill, { type: 'text', text: ' Maya' }]);
+    const next = setTodoDue(doc, 't1', '2026-12-17', undefined, TODAY);
+    expect(line(next).map((n) => n.type)).toEqual(['text', 'dueDate', 'text']);
+    expect(read(next)).toMatchObject({ date: '2026-12-17', time: '09:00', repeat: 'FREQ=DAILY' });
+    expect(read(doc).date).toBe('2026-12-14'); // the original is untouched
+  });
+
+  it('adds no space however often it is moved, taken off and put back', () => {
+    const once = setTodoDue(todo([{ type: 'text', text: 'Call Maya' }]), 't1', '2026-12-17', undefined, TODAY);
+    const moved = setTodoDue(setTodoDue(once, 't1', '2026-12-18', undefined, TODAY), 't1', '2026-12-17', undefined, TODAY);
+    expect(moved).toEqual(once);
+    const back = setTodoDue(setTodoDue(once, 't1', null, undefined, TODAY), 't1', '2026-12-17', undefined, TODAY);
+    expect(back).toEqual(once);
+  });
+
+  it('takes every date off a line that holds two', () => {
+    const pill = (date: string) => ({ type: 'dueDate', attrs: { date, label: date } });
+    const next = setTodoDue(todo([{ type: 'text', text: 'Call' }, pill('2026-12-14'), { type: 'text', text: ' or ' }, pill('2026-12-15')]), 't1', null, undefined, TODAY);
+    expect(line(next).map((n) => n.type)).toEqual(['text', 'text']);
+  });
+
+  it('takes the date off with null, and leaves other to-dos alone', () => {
+    const once = setTodoDue(todo([{ type: 'text', text: 'Call Maya' }]), 't1', '2026-12-17', undefined, TODAY);
+    expect(read(setTodoDue(once, 't1', null, undefined, TODAY))).toMatchObject({ text: 'Call Maya', date: null });
+    expect(setTodoDue(once, 'other', null, undefined, TODAY)).toEqual(once);
+  });
+});
 
 describe('setTodoState', () => {
   const makeDoc = () => ({ type: 'doc', content: [
