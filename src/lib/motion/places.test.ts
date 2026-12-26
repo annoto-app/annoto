@@ -80,6 +80,14 @@ describe('things that change place', () => {
     expect(runs.map((r) => [r.el.dataset.move, r.frames[0].opacity])).toEqual([['b', 0], ['new', 0]]);
   });
 
+  it('wait to fade in until the others have made room', () => {
+    const ul = list('a');
+    const was = placesOf(ul);
+    const li = document.createElement('li'); li.dataset.move = 'new'; ul.prepend(li);
+    moveFrom(ul, was);
+    expect(runs.find((r) => r.el === li)!.frames).toEqual([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }]);
+  });
+
   it('inside a section that moves too, only do their own part', () => {
     const root = document.createElement('div');
     document.body.append(root);

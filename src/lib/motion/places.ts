@@ -36,11 +36,14 @@ export function placesOf(root: Element): Places {
 }
 
 /** Draws `el`, laid out at `own`, off its place by (x, y) screen pixels, and brings it home. */
-function glide(el: HTMLElement, own: DOMRect, x: number, y: number, motion: Motion): void {
+function glide(el: HTMLElement, own: DOMRect, x: number, y: number, motion: Motion): boolean {
   const k = scaleOf(el, own);
-  if (still() || Math.hypot(x / k, y / k) < 1) return;
-  const run = play(el, [{ translate: `${x / k}px ${y / k}px` }, { translate: 'none' }], motion);
+  if (still() || Math.hypot(x / k, y / k) < 1) return false;
+  // What a hand let go of comes down over the rest, not between them.
+  const over = motion === 'settle' ? { zIndex: 1 } : {};
+  const run = play(el, [{ translate: `${x / k}px ${y / k}px`, ...over }, { translate: 'none', ...over }], motion);
   if (run) running.set(el, run);
+  return run !== null;
 }
 
 /**
@@ -64,7 +67,10 @@ export function moveFrom(root: Element, was: Places): void {
   for (const el of now) running.get(el)?.cancel();
   // Every measure first, then every animation: the page is laid out once.
   const boxes = new Map(now.map((el) => [el, el.getBoundingClientRect()]));
-  const gone = [...was].filter(([name]) => !now.some((el) => el.dataset.move === name)).map(([, place]) => place);
+  const names = new Set(now.map((el) => el.dataset.move));
+  const gone = [...was].filter(([name]) => !names.has(name)).map(([, place]) => place);
+  const arrived: HTMLElement[] = [];
+  let moved = false;
 
   const shift = (el: Element | null | undefined): { x: number; y: number } => {
     const to = el && boxes.get(el as HTMLElement);
@@ -79,21 +85,25 @@ export function moveFrom(root: Element, was: Places): void {
     if (hand) {
       dropped.delete(el.dataset.move!);
       hand.done();
-      glide(el, to, hand.box.left - to.left, hand.box.top - to.top, 'settle');
+      moved = glide(el, to, hand.box.left - to.left, hand.box.top - to.top, 'settle') || moved;
       continue;
     }
     // Folded away before it moved on (a ticked to-do): in its new place it is new.
     if (!from || from.box.height <= 1) {
       // Unless it comes in with an animation of its own (a toast).
-      if (onScreen(to) && !el.getAnimations?.().length) play(el, [{ opacity: 0 }, { opacity: 1 }], 'enter');
+      if (onScreen(to) && !el.getAnimations?.().length) arrived.push(el);
       continue;
     }
     if (!(onScreen(from.box) || onScreen(to))) continue;
     // A row inside a section that moves too is carried by it: only its own part is left to do.
     const own = shift(el);
     const carried = shift(el.parentElement?.closest(NAMED));
-    glide(el, to, own.x - carried.x, own.y - carried.y, 'move');
+    moved = glide(el, to, own.x - carried.x, own.y - carried.y, 'move') || moved;
   }
+
+  // What is new waits for the others to make room for it, or it would show through them.
+  const room = moved ? [{ opacity: 0, offset: 0.4 }] : [];
+  for (const el of arrived) play(el, [{ opacity: 0 }, ...room, { opacity: 1 }], moved ? 'move' : 'enter');
 
   for (const place of gone) fadeOut(root, place);
 }

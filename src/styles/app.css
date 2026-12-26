@@ -535,12 +535,15 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .convert-dropped__title { font-weight: var(--weight-medium); color: var(--status-warning); }
 
 /* Daily notes — ±2-day strip in the day header (kit .kit-daystrip / .kit-day) */
-.app-daystrip { display: flex; gap: 3px; }
-.app-day { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
+.app-daystrip { position: relative; z-index: 0; display: flex; gap: 3px; }
+/* The day one is on is always the third: its mark stays, and the days go by over it. */
+.app-daystrip::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(2 * (40px + 3px)); width: 40px; border-radius: var(--radius-md); background: var(--accent); }
+.app-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-day:hover { background: var(--surface-hover); }
 .app-day__w { font-size: var(--text-2xs); color: var(--text-tertiary); }
 .app-day__n { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.app-day.today { background: var(--accent); }
+.app-day.today:hover { background: none; }
+.app-day > span { transition: color var(--motion-move); } /* in step with the day as it goes by */
 .app-day.today .app-day__w { color: color-mix(in oklch, var(--accent-on), transparent 25%); }
 .app-day.today .app-day__n { color: var(--accent-on); }
 
