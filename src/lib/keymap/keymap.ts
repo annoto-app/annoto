@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Scope = 'app' | 'inbox' | 'global';
 export type ActionId =
-  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'copyLink' | 'back' | 'forward' | 'shortcuts' | 'launcher' | 'dictate'
+  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'reopenTab' | 'copyLink' | 'back' | 'forward' | 'shortcuts' | 'launcher' | 'dictate'
   | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
 
 export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
@@ -26,6 +26,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'newObject', scope: 'app', label: 'New object', keys: 'Mod+KeyN' },
   { id: 'newTab', scope: 'app', label: 'New tab', keys: 'Mod+KeyT' },
   { id: 'closeTab', scope: 'app', label: 'Close the tab', keys: 'Mod+KeyW' },
+  { id: 'reopenTab', scope: 'app', label: 'Reopen the last closed tab', keys: 'Mod+Shift+KeyT' }, // gitleaks:allow (a key combo, not a secret)
   { id: 'copyLink', scope: 'app', label: 'Copy a link to the open object', keys: 'Mod+KeyL' },
   { id: 'back', scope: 'app', label: 'Go back', keys: 'Mod+BracketLeft' },
   { id: 'forward', scope: 'app', label: 'Go forward', keys: 'Mod+BracketRight' },

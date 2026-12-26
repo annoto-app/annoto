@@ -44,7 +44,8 @@ straight to the [Home](home.md).
    note, and ⌘K (Ctrl+K on Windows and Linux) finds or creates anything. **Open today's note**
    takes you to today's [Daily note](daily-and-tasks.md).
 
-After that, Annoto always opens on the Home.
+After that, Annoto opens on the Home at the first start of each day, with the tabs you left open
+beside it ([Tabs](objects.md#tabs)).
 
 ## What Annoto downloads
 

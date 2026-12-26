@@ -7,6 +7,9 @@ import type { SqlClient } from './lib/db/SqlClient';
 import { bootFailure, browserBootDeps, startSync, startWeb, startWebSync, webStoreOptions, type RunningSync, type SyncVault, type WebVault } from './lib/sync/webBoot';
 import { desktopSyncDeps, desktopSyncEnv, desktopSyncVault, liveDesktopSync, type LiveDesktopSync } from './lib/sync/desktopSync';
 import { reopenAfterRestart } from './lib/reopen';
+import { savedTabs, saveTabs } from './lib/nav/savedTabs';
+import { isThere } from './stores/isThere';
+import type { OpenTabs } from './stores/useLayoutStore';
 import { warnInConsole } from './lib/sync/scheduler';
 import { withWriteHook } from './lib/sync/writeHook';
 import type { SyncController } from './lib/sync/lock';
@@ -233,7 +236,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
 
 /** Everything that lives under NavProvider. Exported for testing with an injected workspace store. */
 export function WorkspaceShell() {
-  const { closeTab, selectIndex, activeTabId } = useLayout();
+  const { closeTab, selectIndex, reopenTab, activeTabId } = useLayout();
   const { openTarget } = useNav();
   const { goBack, goForward } = useHistoryNav();
   const store = useWorkspaceStoreApi();
@@ -275,13 +278,14 @@ export function WorkspaceShell() {
       if (combo === keysFor('newTab')) { e.preventDefault(); setSearch({ mode: 'new-tab', view: 'search' }); }
       else if (combo === keysFor('newObject')) { e.preventDefault(); newObject(); }
       else if (combo === keysFor('closeTab')) { e.preventDefault(); closeTab(activeTabId); }
+      else if (combo === keysFor('reopenTab')) { e.preventDefault(); reopenTab((t) => isThere(store.getState(), t)); }
       else if (combo === keysFor('back')) { e.preventDefault(); goBack(); }
       else if (combo === keysFor('forward')) { e.preventDefault(); goForward(); }
       else if (tab) { e.preventDefault(); selectIndex(Number(tab[1]) - 1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeTab, selectIndex, activeTabId, search, shortcuts, newObject, onboarding, goBack, goForward]);
+  }, [closeTab, selectIndex, reopenTab, store, activeTabId, search, shortcuts, newObject, onboarding, goBack, goForward]);
 
   // The mouse's back and forward buttons (3 and 4), as in a browser.
   useEffect(() => {
@@ -347,6 +351,19 @@ function BootError({ error }: { error: unknown }) {
   return <div role="alert">Annoto couldn't start: {error instanceof Error ? error.message : String(error)}</div>;
 }
 
+/** The app on the tabs left open last time (lib/nav/savedTabs), and what keeps them for the next. */
+function TabsShell({ workspace }: { workspace: WorkspaceStore }) {
+  const [opening] = useState<OpenTabs>(() => {
+    const saved = savedTabs(todayIso(), (t) => isThere(workspace.getState(), t));
+    return REOPEN ? { targets: [...saved.targets.filter((t) => t.kind !== REOPEN.kind), REOPEN], active: saved.targets.filter((t) => t.kind !== REOPEN.kind).length } : saved;
+  });
+  return (
+    <NavProvider initial={opening} onTabs={(tabs) => saveTabs(tabs, todayIso())}>
+      <WorkspaceShell />
+    </NavProvider>
+  );
+}
+
 export default function App() {
   const [boot, setBoot] = useState<Boot | null>(null);
   const [booted, setBooted] = useState<Booted | null>(null);
@@ -393,9 +410,7 @@ export default function App() {
           <DictationProvider store={booted.dictation}>
           <SyncProvider controller={booted.sync} desktop={booted.desktopSync}>
           <AiBridges booted={booted} />
-          <NavProvider initial={REOPEN}>
-            <WorkspaceShell />
-          </NavProvider>
+          <TabsShell workspace={booted.workspace} />
           </SyncProvider>
           </DictationProvider>
           </ListenProvider>

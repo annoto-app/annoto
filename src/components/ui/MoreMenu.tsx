@@ -32,6 +32,8 @@ export interface MoreMenuProps {
   label?: string;
   /** The trigger's size: `sm` in a dense row (a sidebar item). @default "md" */
   size?: 'sm' | 'md';
+  /** false: no "…" button, a right-click menu alone (a tab's); focus goes back to what had it. @default true */
+  trigger?: boolean;
 }
 
 /** The least room kept to the window's edge. The gap to the trigger is every popover's, --popover-offset. */
@@ -79,7 +81,7 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /** The "…" button and its menu (WAI-ARIA menu button): arrows, Home and End move, Esc closes back to the button. */
-export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuProps): React.ReactElement {
+export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigger = true, ref }: MoreMenuProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   // Where a right-click opened it; null: under the trigger.
   const [point, setPoint] = useState<MenuPoint | null>(null);
@@ -87,14 +89,20 @@ export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuPr
   const popRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Without a button of its own, what had the focus when it opened.
+  const openedFrom = useRef<HTMLElement | null>(null);
 
   const close = (refocus: boolean) => {
     setOpen(false);
-    if (refocus) triggerRef.current?.focus();
+    if (refocus) (triggerRef.current ?? openedFrom.current)?.focus();
   };
 
   useImperativeHandle(ref, () => ({
-    open: (at) => { setPoint(at ?? null); setOpen(true); },
+    open: (at) => {
+      openedFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setPoint(at ?? null);
+      setOpen(true);
+    },
   }), []);
 
   // Under the trigger, its right edges lined up, or at the right-click's point, its left corner there; above
@@ -102,13 +110,13 @@ export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuPr
   useLayoutEffect(() => {
     const pop = popRef.current;
     const trigger = triggerRef.current;
-    if (!open || !pop || !trigger) return;
+    if (!open || !pop || (!trigger && !point)) return;
     const gap = point ? 0 : parseFloat(getComputedStyle(pop).getPropertyValue('--popover-offset')) || FALLBACK_GAP_PX;
-    const t = point ? { top: point.y, bottom: point.y } : trigger.getBoundingClientRect();
+    const t = point ? { top: point.y, bottom: point.y, right: point.x } : trigger!.getBoundingClientRect();
     const { width, height } = pop.getBoundingClientRect();
     const fitsBelow = t.bottom + gap + height <= window.innerHeight - EDGE_PX;
     const top = fitsBelow ? t.bottom + gap : Math.max(EDGE_PX, t.top - gap - height);
-    const start = point ? point.x : trigger.getBoundingClientRect().right - width;
+    const start = point ? point.x : t.right - width;
     const left = Math.min(Math.max(EDGE_PX, start), window.innerWidth - EDGE_PX - width);
     pop.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
     pop.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows out of the corner nearest the trigger or the point
@@ -153,7 +161,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuPr
 
   return (
     <div className="an-more" ref={rootRef} data-open={open || undefined}>
-      <IconButton
+      {hasTrigger && <IconButton
         ref={triggerRef}
         size={size}
         label={label}
@@ -165,7 +173,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', ref }: MoreMenuPr
         }}
       >
         <MoreHorizontal />
-      </IconButton>
+      </IconButton>}
       {open && createPortal(
         <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} data-anchor={point ? 'point' : undefined} onKeyDown={onMenuKeyDown}>
           {items.map((item, i) => (

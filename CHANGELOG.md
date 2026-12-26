@@ -11,12 +11,20 @@ All notable changes to Annoto are documented here. Format follows
 - **⌘K goes anywhere**: type a page (`calendar`, `inbox`, `settings`), a day (`tomorrow`, `dec 12`), a
   tag, a collection, or what a Settings section holds (`microphone`) and press ↵. `new book Dune` makes
   a Book with that title, and `dark` or `light` switches the theme ([Search](docs/objects.md#search)).
+- **Your tabs come back after a restart**, on this device. The first start of a day is on the Home, with
+  the tabs beside it ([Tabs](docs/objects.md#tabs)).
+- **⌘⇧T** reopens the tab you closed last, where it was, with its history.
+- **Drag a tab** to move it (⌥← and ⌥→ from the keyboard), middle-click to close it, right-click to close
+  the others or the ones to its right. ← and → go along the tabs.
 
 ### Changed
 
 - **Search puts titles first**: a note named by what you typed comes before one that only mentions it,
   and under a note found by its text, the matching words show in bold. Meetings show their date.
 - With nothing typed, ⌘K leaves out the note you are on, so ⌘K ↵ goes back to the one before.
+- **Back, Forward and switching tabs return to the line you were reading**, not to the top of the note.
+- With many tabs, they shrink before the strip scrolls, the open one is always in sight and **+** stays
+  where it is. Hovering a tab shows its whole title and its key. A collection's tab wears its own icon.
 
 ### Fixed
 
