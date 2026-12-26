@@ -1,39 +1,40 @@
-// The Weekly review (docs/weekly-review.md): a week, Monday to Sunday like the "Week 49" the Daily and the Home show,
-// read back from what the workspace already holds. Pure: the view gathers the inputs (useWeekReview).
+// The Weekly review (docs/weekly-review.md): a week, from the day weeks start on (Settings › General), read back from what
+// the workspace already holds. Pure: the view gathers the inputs (useWeekReview).
 import type { AnnotoObject } from '../../types/domain';
 import type { TaskItem } from '../tasks/types';
-import { addDays, isoDayOf, isoWeek } from '../date/day';
+import { addDays, firstOfWeek, isoDayOf, isoWeek, type FirstWeekday } from '../date/day';
 
 const DAYS_IN_WEEK = 7;
 
-/** The Monday of the week holding `iso` ('yyyy-mm-dd'). */
-export function weekStart(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
-  return addDays(iso, -((weekday + 6) % DAYS_IN_WEEK));
+/**
+ * The Monday of the week holding `iso`: the week's name, in a tab, a link or the note kept of it, whichever day weeks
+ * start on. A Sunday that starts its week goes with the Monday after it.
+ */
+export function weekOf(iso: string, first: FirstWeekday): string {
+  return addDays(firstOfWeek(iso, first), 1 - first);
 }
 
-/** The week's seven days, Monday first. */
+/** The week's seven days from its first, `start`. */
 export function weekDays(start: string): string[] {
   return Array.from({ length: DAYS_IN_WEEK }, (_, i) => addDays(start, i));
 }
 
-/** The Sunday that ends the week starting `start`. */
+/** The last day of the week starting `start`. */
 export const weekEnd = (start: string): string => addDays(start, DAYS_IN_WEEK - 1);
 
 const RANGE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const utc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 
-/** 'Week 49' and 'Nov 30 – Dec 6, 2026' for the week starting `start`. */
+/** 'Week 49' and 'Nov 30 – Dec 6, 2026' for the week starting `start`, a Monday or a Sunday (numbered as its Monday is). */
 export function weekTitle(start: string): { week: string; range: string } {
-  return { week: `Week ${isoWeek(start)}`, range: RANGE.formatRange(utc(start), utc(weekEnd(start))) };
+  return { week: `Week ${isoWeek(addDays(start, 1))}`, range: RANGE.formatRange(utc(start), utc(weekEnd(start))) };
 }
 
-/** The week the Home offers to review: this one on a Friday, the last one on a Monday; none on other days. */
+/** The week (its Monday) the Home offers to review: this one on a Friday, the last one on a Monday; none on other days. */
 export function reviewableWeek(today: string): string | null {
   const weekday = utc(today).getUTCDay();
-  if (weekday === 5) return weekStart(today);
-  if (weekday === 1) return addDays(weekStart(today), -DAYS_IN_WEEK);
+  if (weekday === 5) return addDays(today, -4);
+  if (weekday === 1) return addDays(today, -DAYS_IN_WEEK);
   return null;
 }
 

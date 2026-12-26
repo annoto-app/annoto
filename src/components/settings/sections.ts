@@ -17,7 +17,7 @@ export interface SectionDef {
 }
 
 export const SECTIONS: readonly SectionDef[] = [
-  { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Annoto', words: ['theme', 'appearance', 'reminders', 'notifications', 'launcher', 'version', 'about'] },
+  { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Annoto', words: ['theme', 'appearance', 'week', 'reminders', 'notifications', 'launcher', 'version', 'about'] },
   { id: 'types', label: 'Types', icon: Box, group: 'Annoto', words: ['properties', 'templates', 'icons', 'colors'] },
   { id: 'keyboard', label: 'Keyboard', icon: Keyboard, group: 'Annoto', words: ['shortcuts', 'keys', 'hotkeys'] },
   { id: 'ai', label: 'AI', icon: Sparkles, group: 'Annoto', words: ['mcp', 'connect', 'claude', 'token'] },

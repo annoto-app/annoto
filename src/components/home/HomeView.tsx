@@ -9,7 +9,7 @@ import { attachedNotes } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
 import { ViewShell } from '../shell/ViewShell';
 import { addDays, todayIso } from '../../lib/date/day';
-import { reviewableWeek, weekStart } from '../../lib/review/week';
+import { reviewableWeek, weekOf } from '../../lib/review/week';
 import { summaryParts, type SummaryPart } from '../../lib/home/summary';
 import { useIsWebBuild } from '../../stores/syncController';
 import { doneToday, isEvening, loggedDone, tomorrowText } from '../../lib/home/dayEnd';
@@ -101,7 +101,7 @@ export function HomeView() {
   };
   const reviewWeek = reviewableWeek(today);
   const review = reviewWeek
-    ? { text: reviewWeek === weekStart(today) ? 'Review this week' : 'Review last week', onOpen: () => openTarget({ kind: 'week', start: reviewWeek }) }
+    ? { text: reviewWeek === weekOf(today, 1) ? 'Review this week' : 'Review last week', onOpen: () => openTarget({ kind: 'week', start: reviewWeek }) }
     : null;
   const behindId = behind?.objectId ?? null;
   const alert = behind ? { text: `${behind.name} ${behind.overdue} overdue`, onOpen: behindId ? () => openTarget({ kind: 'object', objectId: behindId }) : null } : null;

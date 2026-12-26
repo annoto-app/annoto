@@ -5,7 +5,8 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
-import { reviewableWeek, weekStart, weekTitle } from '../../lib/review/week';
+import { firstWeekday } from '../../lib/date/firstWeekday';
+import { reviewableWeek, weekOf, weekTitle } from '../../lib/review/week';
 import { AudioLines, CalendarPlus, CalendarRange, FileDown, Handshake, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
@@ -276,7 +277,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
     const shortcutsEntry: Entry[] = onShowShortcuts && (!title || matchesShortcuts(title)) ? [{ key: 'shortcuts', kind: 'shortcuts' }] : [];
-    const weekEntry: Entry[] = !title || matchesWeek(title) ? [{ key: 'week', kind: 'week', start: reviewableWeek(todayIso()) ?? weekStart(todayIso()) }] : [];
+    const weekEntry: Entry[] = !title || matchesWeek(title) ? [{ key: 'week', kind: 'week', start: reviewableWeek(todayIso()) ?? weekOf(todayIso(), firstWeekday()) }] : [];
     if (!title) {
       const recent = objects
         // The object on screen aside: ↵ on the first row goes back to the one before it.

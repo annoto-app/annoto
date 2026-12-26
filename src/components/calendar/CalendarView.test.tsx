@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -8,7 +8,9 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import { useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
-import { addDays, todayIso } from '../../lib/date/day';
+import { addDays, firstOfWeek, todayIso } from '../../lib/date/day';
+import { setFirstWeekday } from '../../lib/date/firstWeekday';
+import { weekOf } from '../../lib/review/week';
 import { CalendarView } from './CalendarView';
 import { Toaster } from '../toast/Toaster';
 import { useToasts } from '../toast/toastStore';
@@ -96,17 +98,28 @@ describe('CalendarView views', () => {
     expect(document.querySelectorAll('.app-cal-col')).toHaveLength(7);
     expect(screen.getByRole('button', { name: 'Dune' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
-    expect(document.querySelectorAll('.app-cell')).toHaveLength(42);
+    expect(document.querySelectorAll('.app-cell').length).toBeGreaterThanOrEqual(28);
   });
 
-  it('a week offers its review, of the Monday-to-Sunday week it mostly shows; the month does not', async () => {
+  it('a week offers its review; the month does not', async () => {
     captured = null;
     await renderView();
     expect(screen.queryByRole('button', { name: 'Review week' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review week' }));
-    const sunday = addDays(todayIso(), -new Date(`${todayIso()}T00:00:00Z`).getUTCDay());
-    expect(captured).toEqual({ kind: 'week', start: addDays(sunday, 1) });
+    expect(captured).toEqual({ kind: 'week', start: weekOf(todayIso(), 1) });
+  });
+
+  it('weeks start on the day chosen in Settings, with the day names in step', async () => {
+    await renderView();
+    const names = () => [...document.querySelectorAll('.app-dow')].map((el) => el.textContent);
+    expect(names()).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    act(() => setFirstWeekday(0));
+    expect(names()).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    fireEvent.keyDown(window, { key: 'w' });
+    const days = [...document.querySelectorAll<HTMLElement>('.app-cal-col')].map((el) => el.dataset.day!);
+    expect(days[0]).toBe(firstOfWeek(todayIso(), 0));
+    expect(days).toContain(todayIso());
   });
 
   it('M, W and 3 switch the view; typing in a field does not', async () => {
@@ -121,7 +134,7 @@ describe('CalendarView views', () => {
     expect(document.querySelectorAll('.app-cal-col')).toHaveLength(7);
     input.remove();
     fireEvent.keyDown(window, { key: 'm' });
-    expect(document.querySelectorAll('.app-cell')).toHaveLength(42);
+    expect(document.querySelectorAll('.app-cell').length).toBeGreaterThanOrEqual(28);
   });
 
   it('remembers the last view', async () => {

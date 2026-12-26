@@ -15,19 +15,32 @@ const obj = (
 ): AnnotoObject => ({ id, typeId, title, properties, inbox: false, createdAt: '', updatedAt: '' });
 
 describe('monthGrid', () => {
-  it('returns 6 weeks of 7 days, Sunday-first, covering the month', () => {
-    const g = monthGrid(2026, 6); // June 2026; the 1st is a Monday
-    expect(g).toHaveLength(6);
-    expect(g.every((w) => w.length === 7)).toBe(true);
-    expect(g[0][0]).toBe('2026-05-31'); // Sunday before June 1
-    expect(g[0][1]).toBe('2026-06-01');
-    const flat = g.flat();
-    expect(flat).toContain('2026-06-01');
-    expect(flat).toContain('2026-06-30');
+  it('draws the weeks the month touches, from the day weeks start on', () => {
+    // December 2026 runs Tuesday the 1st to Thursday the 31st.
+    const monday = monthGrid(2026, 12, 1);
+    expect(monday).toHaveLength(5);
+    expect(monday.every((w) => w.length === 7)).toBe(true);
+    expect([monday[0][0], monday[4][6]]).toEqual(['2026-11-30', '2027-01-03']);
+    const sunday = monthGrid(2026, 12, 0);
+    expect(sunday).toHaveLength(5);
+    expect([sunday[0][0], sunday[4][6]]).toEqual(['2026-11-29', '2027-01-02']);
+  });
+
+  it('takes 4 to 6 weeks, never one with no day of the month', () => {
+    expect(monthGrid(2027, 2, 1)).toHaveLength(4); // February 2027: Monday the 1st to Sunday the 28th
+    expect(monthGrid(2027, 2, 0)).toHaveLength(5);
+    expect(monthGrid(2026, 8, 1)).toHaveLength(6); // August 2026 starts on a Saturday
+    for (const first of [0, 1] as const) {
+      for (let month = 1; month <= 12; month++) {
+        const weeks = monthGrid(2026, month, first);
+        expect(weeks.every((w) => w.some((iso) => Number(iso.slice(5, 7)) === month))).toBe(true);
+        expect(weeks.flat().filter((iso) => Number(iso.slice(5, 7)) === month)).toHaveLength(new Date(Date.UTC(2026, month, 0)).getUTCDate());
+      }
+    }
   });
 
   it('handles a leap February', () => {
-    expect(monthGrid(2024, 2).flat()).toContain('2024-02-29');
+    expect(monthGrid(2024, 2, 1).flat()).toContain('2024-02-29');
   });
 });
 
@@ -58,20 +71,24 @@ describe('objectsByDay', () => {
 });
 
 describe('viewDays', () => {
-  it('a week is the 7 days, Sunday-first, holding the anchor', () => {
-    expect(viewDays('week', '2026-12-04')).toEqual([
-      '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05',
+  it('a week is the 7 days holding the anchor, from the day weeks start on', () => {
+    expect(viewDays('week', '2026-12-04', 1)).toEqual([
+      '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06',
     ]);
+    expect(viewDays('week', '2026-12-04', 0)[0]).toBe('2026-11-29');
+    // A Sunday ends one week, or starts the next.
+    expect(viewDays('week', '2026-12-06', 1)[0]).toBe('2026-11-30');
+    expect(viewDays('week', '2026-12-06', 0)[0]).toBe('2026-12-06');
   });
 
   it('a week crosses the year when it has to', () => {
-    const w = viewDays('week', '2026-12-31');
+    const w = viewDays('week', '2026-12-31', 0);
     expect(w[0]).toBe('2026-12-27');
     expect(w[6]).toBe('2027-01-02');
   });
 
   it('3 days start at the anchor', () => {
-    expect(viewDays('3day', '2026-12-04')).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(viewDays('3day', '2026-12-04', 1)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
   });
 });
 
@@ -92,10 +109,10 @@ describe('shiftAnchor', () => {
 describe('periodTitle', () => {
   const plain = (s: string) => s.replace(/\s/g, ' ');
   it('names the month, or the range of days', () => {
-    expect(periodTitle('month', '2026-12-04')).toBe('December 2026');
-    expect(plain(periodTitle('week', '2026-12-04'))).toBe('Nov 29 – Dec 5, 2026');
-    expect(plain(periodTitle('week', '2026-12-31'))).toBe('Dec 27, 2026 – Jan 2, 2027');
-    expect(plain(periodTitle('3day', '2026-12-04'))).toBe('Dec 4 – 6, 2026');
+    expect(periodTitle('month', '2026-12-04', 0)).toBe('December 2026');
+    expect(plain(periodTitle('week', '2026-12-04', 0))).toBe('Nov 29 – Dec 5, 2026');
+    expect(plain(periodTitle('week', '2026-12-31', 0))).toBe('Dec 27, 2026 – Jan 2, 2027');
+    expect(plain(periodTitle('3day', '2026-12-04', 0))).toBe('Dec 4 – 6, 2026');
   });
 });
 

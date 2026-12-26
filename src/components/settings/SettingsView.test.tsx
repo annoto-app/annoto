@@ -9,6 +9,7 @@ import type { ListenClient } from '../../lib/listen/types';
 import { SyncProvider } from '../../stores/SyncContext';
 import type { DesktopSync } from '../../lib/sync/desktopSync';
 import { SettingsView } from './SettingsView';
+import { firstWeekday } from '../../lib/date/firstWeekday';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { captured = useNav().currentTarget; return null; }
@@ -89,6 +90,17 @@ describe('SettingsView', () => {
     expect(captured).toEqual({ kind: 'settings', section: 'calendars' });
     expect(screen.getByRole('heading', { level: 2, name: 'Calendars' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Calendars' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('General holds the day weeks start on: Monday until Sunday is chosen, kept on this device', async () => {
+    localStorage.clear();
+    await renderSettings(true);
+    const days = screen.getByRole('radiogroup', { name: 'Weeks start on' });
+    expect(within(days).getByRole('radio', { name: 'Monday' })).toBeChecked();
+    fireEvent.click(within(days).getByRole('radio', { name: 'Sunday' }));
+    expect(within(days).getByRole('radio', { name: 'Sunday' })).toBeChecked();
+    expect(firstWeekday()).toBe(0);
+    localStorage.clear();
   });
 
   it('lists the sections in three groups, each with its icon', async () => {

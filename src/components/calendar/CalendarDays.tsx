@@ -5,7 +5,8 @@ import { addDays, shortDate } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import type { ViewTarget } from '../../lib/nav/target';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+const weekdayName = (iso: string): string => WEEKDAY.format(new Date(`${iso}T00:00:00Z`));
 // Alt+arrows on a focused item: the keyboard way to drag it a day, or a week.
 const NUDGE: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
@@ -112,14 +113,14 @@ function DayItems({ day, props, drag }: { day: string; props: DaysProps; drag: D
   );
 }
 
-/** The month grid: 6 Sunday-first weeks; days outside `month` are muted. */
+/** The month grid: the weeks the month touches; their days outside `month` are muted. */
 export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: string[][]; month: number }): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const drag = useDayDrag(props, root);
   return (
     <div className="app-cal" ref={root}>
       <div className="app-cal-grid app-cal-dow">
-        {WEEKDAYS.map((w) => <div key={w} className="app-dow">{w}</div>)}
+        {weeks[0].map((iso) => <div key={iso} className="app-dow">{weekdayName(iso)}</div>)}
       </div>
       <div className="app-cal-grid app-cal-body">
         {weeks.flat().map((iso) => {
@@ -149,7 +150,7 @@ export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): 
         {days.map((iso) => (
           <div key={iso} className={`app-cal-col${iso === props.today ? ' today' : ''}${drag.dayClass(iso)}`} {...drag.dropTarget(iso)}>
             <button type="button" className="app-cal-col__head" aria-label={`Open ${shortDate(iso)}`} data-tooltip={`Open ${shortDate(iso)}`} onClick={() => props.openTarget({ kind: 'day', date: iso })}>
-              <span className="app-cal-col__w">{WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]}</span>
+              <span className="app-cal-col__w">{weekdayName(iso)}</span>
               <span className="app-cal-col__n">{Number(iso.split('-')[2])}</span>
             </button>
             <DayItems day={iso} props={props} drag={drag} />

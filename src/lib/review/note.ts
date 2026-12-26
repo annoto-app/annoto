@@ -7,7 +7,7 @@ import type { TaskItem } from '../tasks/types';
 import { newId } from '../db/ids';
 import { addDays, isoWeek, shortDate } from '../date/day';
 import { wikilinkNodeJSON } from '../editor/wikilink';
-import { weekSentence, weekTitle, type TaskReview } from './week';
+import { weekOf, weekSentence, weekTitle, type TaskReview } from './week';
 
 export const WEEK_TYPE_NAME = 'Weekly review';
 
@@ -18,6 +18,9 @@ export function findWeekType(types: ObjectType[]): ObjectType | null {
   return types.find((t) => norm(t.name) === norm(WEEK_TYPE_NAME)) ?? null;
 }
 
+/** The Monday that names the week starting `start`, itself a Monday or the Sunday before it. */
+const mondayOf = (start: string): string => weekOf(start, 0);
+
 const dateDefOf = (type: ObjectType) => type.properties.find((p) => p.kind === 'date');
 
 /** The note kept for the week starting `start`, or null. */
@@ -25,12 +28,13 @@ export function weekNoteOf(objects: AnnotoObject[], types: ObjectType[], start: 
   const type = findWeekType(types);
   const date = type && dateDefOf(type);
   if (!type || !date) return null;
-  return objects.find((o) => o.typeId === type.id && o.properties?.[date.id] === start) ?? null;
+  return objects.find((o) => o.typeId === type.id && o.properties?.[date.id] === mondayOf(start)) ?? null;
 }
 
 /** 'Week 49, 2026': the year is the ISO week's, so the week of Dec 28, 2026 is 'Week 53, 2026'. */
 export function weekNoteTitle(start: string): string {
-  return `Week ${isoWeek(start)}, ${addDays(start, 3).slice(0, 4)}`;
+  const monday = mondayOf(start);
+  return `Week ${isoWeek(monday)}, ${addDays(monday, 3).slice(0, 4)}`;
 }
 
 export interface NoteInput {
@@ -121,7 +125,7 @@ export async function keepWeekAsNote(ws: WorkspaceStore, input: NoteInput): Prom
   const id = await ws.getState().createObject(type.id, weekNoteTitle(input.start), null);
   // The store reports a failure in its error line and resolves to no id.
   if (!id) throw new Error(ws.getState().error ?? "The note couldn't be made.");
-  await ws.getState().setPropertyValue(id, dateId, input.start);
+  await ws.getState().setPropertyValue(id, dateId, mondayOf(input.start));
   await ws.getState().saveDoc(id, weekNoteDoc(input));
   return id;
 }

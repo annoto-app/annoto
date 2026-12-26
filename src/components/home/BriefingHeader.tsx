@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import { isoWeek } from '../../lib/date/day';
+import { useFirstWeekday } from '../../lib/date/firstWeekday';
+import { weekOf } from '../../lib/review/week';
 import { emptyDay, joiner, type SummaryPart } from '../../lib/home/summary';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -27,7 +29,7 @@ export function BriefingHeader({ today, parts, calendars, met, alert, review, on
     <header className="home-head">
       <div className="home-head__line">
         <h1 className="home-date">{WEEKDAY.format(date)} <span className="home-date__d">{MONTH_DAY.format(date)}</span></h1>
-        <span className="home-eyebrow">week {isoWeek(today)}</span>
+        <span className="home-eyebrow">week {isoWeek(weekOf(today, useFirstWeekday()))}</span>
         {review && <button type="button" className="home-textlink home-review" onClick={review.onOpen}>{review.text}</button>}
       </div>
       <p className="home-summary">

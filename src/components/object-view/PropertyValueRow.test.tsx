@@ -125,6 +125,9 @@ describe('PropertyValueRow', () => {
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onSetValue).toHaveBeenLastCalledWith('p7', '2099-12-24');
     open();
+    // Days sit under their names, from the day weeks start on.
+    expect([...document.querySelectorAll('.an-date__dow')].map((el) => el.textContent).join('')).toBe('MTWTFSS');
+    expect(document.querySelector('.an-date__day')).toHaveAccessibleName('Monday, November 30, 2099');
     fireEvent.click(screen.getByRole('button', { name: 'Monday, December 7, 2099' }));
     expect(onSetValue).toHaveBeenLastCalledWith('p7', '2099-12-07');
     open();

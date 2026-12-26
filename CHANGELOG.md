@@ -20,12 +20,17 @@ All notable changes to Annoto are documented here. Format follows
 - **Rewrite shows what it changed**: the new words in green and the ones that went struck through, in the text, with a
   bar that names any number or name left out or added ("Left out 250 mg"). Keep it, undo it, or write on. The same
   after an edit by voice ([Rewrite](docs/rewrite.md#see-what-changed)).
+- **Weeks start on Monday or Sunday**, your choice in Settings › General: one setting for the Calendar, the
+  date picker and the Weekly review ([Weekly review](docs/weekly-review.md)).
 
 ### Changed
 
 - After a rewrite the caret is after the new text, no longer selecting it all, so the next key you press doesn't
   replace it.
 - Version history shows neighbouring changes in a line as one, old words then new, in place of word by word.
+- **Weeks start on Monday** in the Calendar and the date picker too, as the week numbers and the Weekly review
+  always did; choose Sunday in Settings › General to have it back.
+- The Calendar's month draws only the weeks it needs, not always six.
 
 ### Fixed
 

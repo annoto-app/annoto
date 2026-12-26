@@ -22,7 +22,7 @@ export interface WeekReview {
 type Saves = { objectId: string; at: string }[];
 
 /**
- * Everything the Weekly review shows for the week starting `start` (a Monday). To-dos and notes come from what the
+ * Everything the Weekly review shows for the week starting `start`. To-dos and notes come from what the
  * workspace already holds; the version history's save times, the week's calendar days and its meeting notes'
  * summaries are read once per week. Nothing here scans every note's text.
  */

@@ -13,7 +13,8 @@ import { ConflictBanner } from '../sync/ConflictBanner';
 import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
 import { objectsByDay } from '../../lib/date/calendar';
 import { isoWeek, todayIso } from '../../lib/date/day';
-import { weekStart } from '../../lib/review/week';
+import { useFirstWeekday } from '../../lib/date/firstWeekday';
+import { weekOf } from '../../lib/review/week';
 import { emptyDoc } from '../../lib/editor/content';
 import { instantiateTemplate, pickTemplate, shouldApplyTemplate, templateVars } from '../../lib/editor/template';
 import type { ProseMirrorJSON } from '../../types/domain';
@@ -127,6 +128,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const noteLinks = useCalendarSelector((s) => s.noteLinks);
   useEffect(() => { void loadCalendarDay(target.date); }, [loadCalendarDay, target.date]);
   const date = target.date;
+  const first = useFirstWeekday();
   const { openNotes, join } = useMeetingActions(date);
   const calendar = dayMeetings(calendarDays[date] ?? NO_OCCURRENCES, calendars, date, now);
   const preps = useAgendaPreps(calendar.meetings, date);
@@ -149,6 +151,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
     </>
   );
   const goDay = (iso: string) => openTarget({ kind: 'day', date: iso });
+  const week = weekOf(date, first);
 
   const openObject = (id: string) => openTarget({ kind: 'object', objectId: id });
 
@@ -161,8 +164,8 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             <span> {MONTH_DAY.format(utcDay(date))}</span>
           </h1>
           <p className="day-head__meta">
-            <button type="button" className="home-textlink" data-tooltip="Open the week's review" aria-description="Open the week's review" onClick={() => openTarget({ kind: 'week', start: weekStart(date) })}>
-              Week {isoWeek(date)}
+            <button type="button" className="home-textlink" data-tooltip="Open the week's review" aria-description="Open the week's review" onClick={() => openTarget({ kind: 'week', start: week })}>
+              Week {isoWeek(week)}
             </button>
           </p>
         </div>

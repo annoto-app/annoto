@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnnotoObject } from '../../types/domain';
 import type { TaskItem } from '../tasks/types';
-import { reviewableWeek, reviewNotes, reviewTasks, weekDays, weekInstants, weekSentence, weekStart, weekTitle } from './week';
+import { reviewableWeek, reviewNotes, reviewTasks, weekDays, weekInstants, weekOf, weekSentence, weekTitle } from './week';
 
 const MONDAY = '2026-11-30';
 
@@ -19,12 +19,21 @@ const obj = (id: string, createdDay: string, updatedDay = createdDay, extra: Par
 });
 
 describe('weeks', () => {
-  it('start on the Monday, whatever day is given', () => {
-    expect(weekStart('2026-11-30')).toBe(MONDAY);
-    expect(weekStart('2026-12-03')).toBe(MONDAY);
-    expect(weekStart('2026-12-06')).toBe(MONDAY); // Sunday ends the week
-    expect(weekStart('2026-12-07')).toBe('2026-12-07');
-    expect(weekStart('2027-01-01')).toBe('2026-12-28'); // across the year
+  it('are named by their Monday, whatever day is given', () => {
+    expect(weekOf('2026-11-30', 1)).toBe(MONDAY);
+    expect(weekOf('2026-12-03', 1)).toBe(MONDAY);
+    expect(weekOf('2026-12-06', 1)).toBe(MONDAY); // Sunday ends the week
+    expect(weekOf('2026-12-07', 1)).toBe('2026-12-07');
+    expect(weekOf('2027-01-01', 1)).toBe('2026-12-28'); // across the year
+  });
+
+  it('that start on a Sunday go by the Monday after it, so a week keeps its name when the setting changes', () => {
+    expect(weekOf('2026-11-29', 0)).toBe(MONDAY);
+    expect(weekOf('2026-12-05', 0)).toBe(MONDAY);
+    expect(weekOf('2026-12-06', 0)).toBe('2026-12-07');
+    expect(weekOf(MONDAY, 0)).toBe(weekOf(MONDAY, 1));
+    expect(weekTitle('2026-11-29').week).toBe('Week 49');
+    expect(weekTitle('2026-11-29').range.replace(/\s/g, ' ')).toBe('Nov 29 – Dec 5, 2026');
   });
 
   it('list seven days and read as the ISO week the Daily shows', () => {

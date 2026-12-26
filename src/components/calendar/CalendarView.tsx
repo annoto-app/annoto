@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { monthGrid, objectsByDay, periodTitle, shiftAnchor, viewDays, type CalendarMode } from '../../lib/date/calendar';
+import { useFirstWeekday } from '../../lib/date/firstWeekday';
 import { useToday } from '../../hooks/useToday';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -11,7 +12,7 @@ import { ViewShell } from '../shell/ViewShell';
 import { MonthGrid, DayColumns } from './CalendarDays';
 import { useReschedule } from './useReschedule';
 import { isTyping } from '../../lib/keymap/isTyping';
-import { weekStart } from '../../lib/review/week';
+import { weekOf } from '../../lib/review/week';
 
 // The last view, per device (like the theme and the sidebar width).
 const MODE_KEY = 'annoto-calendar-view';
@@ -37,6 +38,7 @@ export function CalendarView() {
   const { openTarget } = useNav();
 
   const today = useToday();
+  const first = useFirstWeekday();
   const [mode, setModeState] = useState<CalendarMode>(readMode);
   // The day the view is about: its month, the week holding it, or the first of the 3 days.
   const [anchor, setAnchor] = useState(today);
@@ -75,7 +77,7 @@ export function CalendarView() {
   const actions = (
     <>
       {mode === 'week' && (
-        <Button variant="ghost" size="sm" data-tooltip="This week's review, Monday to Sunday" aria-description="This week's review, Monday to Sunday" onClick={() => openTarget({ kind: 'week', start: weekStart(viewDays('week', anchor)[1]) })}>
+        <Button variant="ghost" size="sm" data-tooltip="Read this week back" aria-description="Read this week back" onClick={() => openTarget({ kind: 'week', start: weekOf(anchor, first) })}>
           Review week
         </Button>
       )}
@@ -99,10 +101,10 @@ export function CalendarView() {
   const [year, month] = anchor.split('-').map(Number);
 
   return (
-    <ViewShell label="Calendar" title={periodTitle(mode, anchor)} actions={actions}>
+    <ViewShell label="Calendar" title={periodTitle(mode, anchor, first)} actions={actions}>
       {mode === 'month'
-        ? <MonthGrid {...days} weeks={monthGrid(year, month)} month={month} />
-        : <DayColumns {...days} days={viewDays(mode, anchor)} />}
+        ? <MonthGrid {...days} weeks={monthGrid(year, month, first)} month={month} />
+        : <DayColumns {...days} days={viewDays(mode, anchor, first)} />}
     </ViewShell>
   );
 }
