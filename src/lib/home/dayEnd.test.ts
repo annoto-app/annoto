@@ -2,7 +2,7 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { dayMeetings } from '../calendar/today';
 import { askData, feed, task } from './fixtures';
-import { doneToday, isEvening, logDone, loggedDone, tomorrowText } from './dayEnd';
+import { doneNames, doneToday, isEvening, logDone, loggedDone, tomorrowText } from './dayEnd';
 
 const TODAY = '2026-12-16';
 const at = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
@@ -60,5 +60,13 @@ describe('tomorrowText', () => {
     expect(tomorrowText(rows('Weekly planning'), 0)).toBe('Weekly planning at 09:30');
     expect(tomorrowText([], 3)).toBe('3 to-dos');
     expect(tomorrowText([], 0)).toBeNull();
+  });
+});
+
+describe('doneNames', () => {
+  it('names a to-do by its words and an ask by who asked', () => {
+    const todos = [task('t', 'n', TODAY, { text: 'Book the venue', state: 'done' }), task('u', 'n', TODAY, { text: '', state: 'done' })];
+    const items = [feed('a', askData(), { who: 'Ada', title: 'Approve the mockups' }), feed('b', askData(), { title: 'Fix the footer' })];
+    expect(doneNames({ todos, items })).toEqual(['Book the venue', 'Untitled', 'Ada: Approve the mockups', 'Fix the footer']);
   });
 });

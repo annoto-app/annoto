@@ -23,6 +23,7 @@ import { DayStrip } from './DayStrip';
 import { OverdueCard } from './OverdueCard';
 import { TodayAgenda } from './TodayAgenda';
 import { Button } from '../ui/Button';
+import { DayDone } from './DayDone';
 import { LinkedRow } from './LinkedRow';
 import { DayHabits } from './DayHabits';
 import { TypePicker } from '../sidebar/TypePicker';
@@ -193,6 +194,8 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
               />
             )}
           </section>
+
+          {date === todayIso() && <DayDone today={date} now={now} meetingsLeft={calendar.meetings.filter((m) => !m.past).length} />}
 
           {/* "Referenced in this note" — the note's backlinks as grouped context */}
           <LinkedRow backlinks={data.backlinks} onSelect={openObject} />

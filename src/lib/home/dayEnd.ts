@@ -69,6 +69,11 @@ export function doneToday(tasks: readonly TaskItem[], logged: readonly string[],
   };
 }
 
+/** What got done, in names: 'Reply to Maya', or 'Maya: Send the headcount' for an ask. */
+export function doneNames(done: DoneToday): string[] {
+  return [...done.todos.map((t) => t.text || 'Untitled'), ...done.items.map((i) => (i.who ? `${i.who}: ${i.title}` : i.title))];
+}
+
 // ── Tomorrow ────────────────────────────────────────────────────────────────
 
 /** Tomorrow in a few words: 'Weekly planning at 09:30 and 2 to-dos'; null when nothing is on it yet. */

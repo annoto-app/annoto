@@ -1144,6 +1144,13 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 /* Note column + flat rail: no boxed cards, a hairline separates the two */
 .day-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; margin-top: 34px; align-items: start; }
 .day-grid__col { min-width: 0; padding-right: 44px; }
+/* The day's end: what got done, on one line under the note (components/day/DayDone). */
+.day-done { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; font: var(--type-ui); color: var(--text-tertiary); animation: day-done-in var(--dur-slow) var(--ease-out); }
+.day-done svg { flex: none; width: 15px; height: 15px; color: var(--status-success); }
+.day-done b { flex: none; font-weight: var(--weight-medium); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.day-done span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes day-done-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .day-done { animation: none; } }
 .day-grid__rail { display: flex; flex-direction: column; gap: 30px; padding-left: 28px; border-left: 1px solid var(--border-subtle); position: sticky; top: 8px; }
 @media (max-width: 940px) {
   .day-grid { grid-template-columns: minmax(0, 1fr); }

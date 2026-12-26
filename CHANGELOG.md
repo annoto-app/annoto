@@ -51,6 +51,9 @@ All notable changes to Annoto are documented here. Format follows
 - **A new collection asks what goes in it**: type its name, then pick the types, your to-dos or every
   object, and watch the list fill up ([Collections](docs/objects.md#collections)).
 
+- **A quiet word at the day's end** in today's Daily note: from the evening on, one line under the note says
+  what got done, in any note ([Day at a glance](docs/daily-and-tasks.md#day-at-a-glance)).
+
 ### Changed
 
 - **Search puts titles first**: a note named by what you typed comes before one that only mentions it,
