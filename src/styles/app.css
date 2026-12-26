@@ -1101,13 +1101,17 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-picker .app-palette__row { padding-inline: var(--space-4); }
 .ibx-picker__keys { display: flex; gap: var(--space-4); }
 .ibx-picker__keys .h { display: inline-flex; align-items: center; gap: 5px; }
-/* Reminders' first-use explanation (components/reminders): in App's bottom dock, under the toasts, until answered. */
-.reminders-intro { pointer-events: auto; width: min(440px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4);
+/* Reminders' first-use explanation (components/reminders): in the bottom dock's right corner, out of the text's way,
+   until it is answered or put off. */
+.reminders-intro { pointer-events: auto; align-self: flex-end; width: min(340px, 100%); padding: var(--space-3) var(--space-4);
   background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg); animation: reminders-intro-in var(--dur-base) var(--ease-out); }
+/* 1320 = a toast at its widest (560) with the card (340) and their margins on both sides. */
+@media (min-width: 1320px) { .app-bottom-dock .reminders-intro { position: absolute; right: 0; bottom: 0; } }
 .reminders-intro__title { margin: 0 0 var(--space-1); font: var(--type-ui-medium); color: var(--text-primary); }
 .reminders-intro__about { margin: 0; font: var(--type-ui); color: var(--text-secondary); }
-.reminders-intro__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.reminders-intro__actions { display: flex; justify-content: flex-end; gap: var(--space-1); margin-top: var(--space-3); }
+.reminders-intro__actions > :first-child { margin: 0 auto 0 calc(var(--space-2) * -1); } /* off, for good: apart from the other two */
 @keyframes reminders-intro-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
   .reminders-intro { animation: none; }

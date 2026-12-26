@@ -1,10 +1,10 @@
 /* The one toast (components/toast): a stack of pills at the bottom of the window. */
 
-/* App's bottom dock: the toasts, then whatever stays until answered (the reminders card), in one column. */
+/* App's bottom dock: the toasts in the middle, then what stays until answered (the reminders card) in the right corner,
+   under them. With room for both, the card leaves the column, so a toast keeps its place at the bottom. */
 .app-bottom-dock {
-  position: fixed; left: 50%; bottom: 22px; z-index: var(--z-toast); transform: translateX(-50%);
+  position: fixed; left: var(--space-4); right: var(--space-4); bottom: 22px; z-index: var(--z-toast);
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  width: max-content; max-width: calc(100vw - 32px);
   pointer-events: none; /* the empty dock never covers what is under it */
 }
 .an-toaster {

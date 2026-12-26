@@ -92,6 +92,11 @@ All notable changes to Annoto are documented here. Format follows
   browser. Its page holds it as a link too.
 - The Inbox's field shows the key that reaches it (N) instead of saying it works from anywhere, and the
   key hints there follow what you set in Settings › Keyboard.
+- **The reminders question keeps out of the way**: it sits in the bottom right corner, and **Not now** or
+  Esc puts it off for a week. Reminders come in the meantime
+  ([Reminders](docs/daily-and-tasks.md#reminders)).
+- A start that takes a moment says "Opening your notes…", and one that fails says why on a page of its
+  own, with **Try again**. Before, both were a line of plain text in the corner.
 
 ### Fixed
 
