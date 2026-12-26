@@ -63,6 +63,31 @@
 .home-alert { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--status-danger-soft); color: var(--status-danger); font: var(--text-sm) var(--font-sans); }
 .home-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Today: one line per to-do, all of one shape: its box, what it is, where it is written in grey; a day only when late.
+   Buttons show on the row the pointer or the keyboard is on, in room kept for them. */
+.home-todo { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); font: var(--text-sm)/var(--leading-snug) var(--font-sans); transition: background var(--dur-fast) var(--ease-standard); }
+.home-todo:hover, .home-todo:focus-within { background: var(--surface-hover); }
+.home-todo > .an-tri, .home-todo__glyph { flex: none; justify-content: center; width: 24px; }
+.home-todo__glyph { color: var(--text-tertiary); }
+.home-todo__main { flex: 0 1 auto; display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.home-todo__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.home-todo__main > .home-key { flex: none; }
+.home-todo__text, .home-todo__src { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The name keeps its words before the note it is in does. */
+.home-todo__src { flex-shrink: 4; font-size: var(--text-xs); color: var(--text-tertiary); }
+.home-todo__due { display: inline-flex; flex: none; }
+.home-todo > .home-actions { margin-left: auto; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.home-todo:is(:hover, :focus-within) > .home-actions, .home-todo > .home-actions:has([aria-expanded="true"]) { opacity: 1; }
+@media (hover: none) { .home-todo > .home-actions { opacity: 1; } }
+
+.home-add { display: flex; align-items: center; gap: var(--space-3); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
+.home-add:focus-within { background: var(--surface-hover); }
+.home-add__icon { flex: none; width: 24px; color: var(--text-tertiary); }
+.home-add__input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text-primary); font: var(--text-sm)/var(--leading-snug) var(--font-sans); }
+.home-add__input::placeholder { color: var(--text-tertiary); }
+.home-add__hint { flex: none; visibility: hidden; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.home-add:focus-within .home-add__hint { visibility: visible; }
+
 /* Waiting on you: refresh line in the section header */
 .home-sync { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .home-sync__text { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1) 0 0; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -121,6 +146,7 @@
 .home-person__line:hover .home-actions .an-iconbtn, .home-actions:focus-within .an-iconbtn { color: var(--text-secondary); }
 .home-actions .an-iconbtn:hover:not(:disabled), .home-actions .an-iconbtn[aria-expanded="true"] { color: var(--text-primary); }
 .home-actions__gap { width: 26px; }
+.home-more-menu { position: relative; display: inline-flex; }
 .home-menu { position: absolute; top: calc(100% + var(--popover-offset)); right: 0; display: flex; flex-direction: column; }
 .home-menu__item { justify-content: space-between; gap: var(--space-4); }
 .home-menu__hint { color: var(--text-tertiary); font-size: var(--text-xs); }
@@ -147,4 +173,4 @@
 .home-plist__foot { display: flex; gap: var(--space-4); padding: var(--space-1) var(--space-2) 0; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
 .home-plist__foot .home-link { color: var(--text-link); }
 
-@media (prefers-reduced-motion: reduce) { .home-row, .home-person__line, .home-link, .home-textlink { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .home-row, .home-person__line, .home-link, .home-textlink, .home-todo, .home-todo > .home-actions { transition: none; } }

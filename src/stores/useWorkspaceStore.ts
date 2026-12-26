@@ -18,9 +18,9 @@ import { emptyDoc } from '../lib/editor/content';
 import {
   addTemplate, instantiateTemplate, isBlankDoc, objectFromTemplate, pickTemplate, shouldApplyTemplate, templateFromObject, templateVars,
 } from '../lib/editor/template';
-import { docPlainText, extractTodos, extractDatedLines, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
+import { docPlainText, extractTodos, extractDatedLines, setTodoDue, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
 import { nextTaskState } from '../lib/tasks/types';
-import type { TaskItem, TaskState } from '../lib/tasks/types';
+import type { TaskDue, TaskItem, TaskState } from '../lib/tasks/types';
 import {
   findStatusLabelDef,
   labelChoiceForState,
@@ -199,6 +199,10 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   cycleTodo(taskId: string): Promise<void>;
   /** Put a task straight into `state` (board drag between columns). Same paths as cycleTodo. */
   setTaskState(taskId: string, state: TaskState): Promise<void>;
+  /** Give each task its day (null takes it off; its time and repeat rule stay): a to-do's date pill, a Task object's date
+   *  property. An editor open on the note reloads. Resolves to the changes that put the days back; tasks that are gone,
+   *  have no date to set or are on that day already are skipped. */
+  setTaskDue(changes: TaskDue[]): Promise<TaskDue[]>;
   promoteTodo(taskId: string, toTypeId: string): Promise<void>;
   searchObjects(query: string): Promise<AnnotoObject[]>;
   /** Create a titled object of `typeId` (defaults to Page); resolves to its id. */
@@ -882,6 +886,42 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         }),
 
       setTaskState: (taskId, state) => guard(() => applyTaskState(taskId, state)),
+
+      setTaskDue: async (changes) => {
+        const back: TaskDue[] = [];
+        await guard(async () => {
+          const byNote = new Map<string, TaskDue[]>();
+          for (const change of changes) {
+            const task = get().tasks.find((t) => t.taskId === change.taskId);
+            if (!task) continue;
+            if (task.kind === 'todo') {
+              byNote.set(task.objectId, [...(byNote.get(task.objectId) ?? []), change]);
+              continue;
+            }
+            const type = get().objectTypes.find((t) => t.id === task.sourceTypeId);
+            const dateDef = type?.properties.find((d) => d.kind === 'date');
+            if (!dateDef || task.date === change.date) continue;
+            await get().setPropertyValue(task.objectId, dateDef.id, change.date);
+            back.push({ taskId: task.taskId, date: task.date });
+          }
+          const changed: string[] = [];
+          for (const [objectId, dues] of byNote) {
+            const stored = await repos.objectDocs.get(objectId);
+            if (!stored) continue;
+            // The pill's own day, not the daily note's it falls back to: putting it back takes the pill off again.
+            const days = new Map(extractTodos(stored).map((t) => [t.taskId, t.date]));
+            const known = dues.filter((d) => days.has(d.taskId) && days.get(d.taskId) !== d.date);
+            if (known.length === 0) continue;
+            await repos.objectDocs.save(objectId, known.reduce((doc, d) => setTodoDue(doc, d.taskId, d.date, undefined, todayIso()), stored));
+            back.push(...known.map((d) => ({ taskId: d.taskId, date: days.get(d.taskId) ?? null })));
+            await reindexObject(objectId);
+            changed.push(objectId);
+          }
+          await get().loadTasks();
+          if (changed.length) bumpDocReplaced(changed);
+        });
+        return back;
+      },
 
       promoteTodo: (taskId, toTypeId) =>
         guard(async () => {

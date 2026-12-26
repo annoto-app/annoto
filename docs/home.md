@@ -1,7 +1,7 @@
 # The Home
 
-The Home is the page Annoto opens on. It tells you, in one screen, what your day holds, who is
-waiting on you and which projects are moving. Your own notes fill part of it with no AI at all.
+The Home is the page Annoto opens on. It tells you, in one screen, what your day holds, what to do,
+who is waiting on you and which projects are moving. Your own notes fill part of it with no AI at all.
 The AI you already use can fill the rest.
 
 ## The briefing
@@ -19,9 +19,39 @@ tasks are overdue. On a quiet day it reads "Nothing scheduled and nobody waiting
 On Fridays, **Review this week** sits beside the week number, and on Mondays **Review last week**:
 both open the [Weekly review](weekly-review.md).
 
-Each part of the sentence is a link to where it is listed. The meetings and the tasks open today's
-Daily note, which lists them with their times and checkboxes. The promises and the people waiting
-move to the first row of **Waiting on you**. The project that is behind opens that project.
+Each part of the sentence is a link to where it is listed. The meetings open today's Daily note,
+which lists them with their times. The tasks move to the first row of **Today**, the promises and the
+people waiting to the first row of **Waiting on you**. The project that is behind opens that project.
+
+## Today
+
+The to-dos that need you today, from any note, one line each: its box, what it is, and the note it is
+in. An overdue one also shows its day in red. In order:
+
+1. what you have in progress;
+2. to-dos with a time today, by time;
+3. the rest due today, with the tasks your AI sent from your task tracker;
+4. overdue ones, the latest first.
+
+The first six show; **+3 more** opens the rest in place. Rows keep their place while you work through
+them, and are sorted again the next time you open the Home.
+
+You can finish the list without leaving it:
+
+- **The box** ticks a to-do: once for in progress, again for done. **E** goes straight to done.
+- **Move to tomorrow** (the clock, or **S**) sets its day to tomorrow. **More actions** moves it to
+  today, next week or a day you pick. Its time and its repeat stay.
+- **Click** a to-do, or press **R**, to open its note at that line.
+- **Undo** (⌘Z) takes back the last of these for 5 seconds.
+
+The buttons show on the row the pointer or the keyboard is on.
+
+**Add a to-do** (or **A**) at the end of the list writes one in today's Daily note. End it with `!` and a
+day, a time or a repeat, as in a note: `Call Maya !tomorrow 9am`, `Water the plants !every monday`.
+What you type shows as a date on the right before you press ↵, and the field stays ready for the next one.
+
+A task from your tracker has a circle instead of a box, because it is ticked in the tracker: click it
+to open it there. **Done** and **Snooze** on it only change the Home.
 
 ## Waiting on you
 
@@ -43,7 +73,7 @@ On each row:
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.
 
-From the keyboard, J and K move between people and projects. On a person, E is Done, S snoozes
+From the keyboard, J and K move between to-dos, people and projects. On a person, E is Done, S snoozes
 it until tomorrow, R replies, T puts the ask in today's note and N marks it
 [Not relevant](#not-relevant). See [Keyboard shortcuts](keyboard.md#home).
 
@@ -169,6 +199,6 @@ projects from your task tracker too.
 
 ## Without an AI
 
-The briefing and **Projects in motion** work from your notes and calendars alone. **Waiting on
+The briefing, **Today** and **Projects in motion** work from your notes and calendars alone. **Waiting on
 you** lists the promises from your recorded meetings; the people waiting in chat and email need an
 AI.

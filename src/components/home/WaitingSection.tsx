@@ -12,13 +12,13 @@ import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
 import { Person } from './PersonRow';
 import { useNow } from './useNow';
-import { dismissToast, showToast, undoKeyHint } from '../toast/toastStore';
+import { dismissToast } from '../toast/toastStore';
+import { undoToast } from './undoToast';
 
 const PEOPLE_CAP = 6;
 const TICK_MS = 60_000;
 const RUNNING_TICK_MS = 1_000;
 
-const UNDO_MS = 5_000;
 /** Set on this device when the person said "Not now" to connecting an AI: the card becomes one quiet line. */
 const NOT_NOW_KEY = 'annoto-home-ai-not-now';
 
@@ -114,14 +114,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
   // Undo stays for a few seconds, then the ask is done (or snoozed) for good (also when the Home closes before).
   useEffect(() => {
     if (!lastDone) return;
-    const id = showToast({
-      key: 'home-done',
-      tone: 'done',
-      text: doneText(lastDone),
-      duration: UNDO_MS,
-      action: { label: 'Undo', hint: undoKeyHint(), run: () => void feed.getState().undoDone() },
-      onClose: () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); },
-    });
+    const id = undoToast(doneText(lastDone), () => void feed.getState().undoDone(), () => { if (feed.getState().lastDone === lastDone) feed.getState().clearDone(); });
     return () => dismissToast(id);
   }, [lastDone, feed]);
   const [allPeople, setAllPeople] = useState(false);

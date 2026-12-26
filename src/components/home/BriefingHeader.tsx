@@ -4,7 +4,7 @@ import { emptyDay, joiner, type SummaryPart } from '../../lib/home/summary';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); // same 'Nov 27' as the Day view and due chips
-const HINT: Record<SummaryPart['opens'], string> = { day: "Open today's note", waiting: 'Go to Waiting on you' };
+const HINT: Record<SummaryPart['opens'], string> = { day: "Open today's note", today: 'Go to Today', waiting: 'Go to Waiting on you' };
 
 interface Props {
   today: string;

@@ -10,6 +10,7 @@ import { askProject } from '../../lib/home/askProject';
 import { LOCAL_SOURCE } from '../../lib/home/promises';
 import { replyFor, type Openers } from './reply';
 import { FeedActions } from './FeedActions';
+import { keepRowFocus } from './rowFocus';
 
 // One person's row of Waiting on you or Waiting on others: who, what, when it is due and how long it has waited.
 
@@ -40,18 +41,19 @@ function SourceIcon({ item, size = 13 }: { item: FeedItem; size?: number }): Rea
   return <MessageSquare size={size} aria-hidden="true" />;
 }
 
-function Actions({ item, today, open }: { item: FeedItem; today: string; open: Openers }): ReactElement {
+/** A feed item's buttons, wired to the feed. */
+export function ItemActions({ item, today, open }: { item: FeedItem; today: string; open: Openers }): ReactElement {
   const feed = useFeedStoreApi();
   return (
     <FeedActions
       item={item}
       today={today}
-      onToday={() => void feed.getState().toDaily(item.id)}
-      onSchedule={(date) => void feed.getState().toTask(item.id, date)}
-      onDone={() => void feed.getState().dismiss(item.id)}
-      onSnooze={() => void feed.getState().snooze(item.id)}
+      onToday={() => void keepRowFocus(() => feed.getState().toDaily(item.id))}
+      onSchedule={(date) => void keepRowFocus(() => feed.getState().toTask(item.id, date))}
+      onDone={() => void keepRowFocus(() => feed.getState().dismiss(item.id))}
+      onSnooze={() => void keepRowFocus(() => feed.getState().snooze(item.id))}
       onReply={replyFor(item, open)}
-      onMute={(scope) => void feed.getState().mute(item.id, scope)}
+      onMute={(scope) => void keepRowFocus(() => feed.getState().mute(item.id, scope))}
     />
   );
 }
@@ -129,7 +131,7 @@ export function Person({ row, items, today, now, open: openers }: PersonProps): 
         </button>
         <span className="home-person__tags"><Due item={first} today={today} /><ProjectChip item={first} items={items} /></span>
         <WaitTime ms={row.waitingMs} />
-        <Actions item={first} today={today} open={openers} />
+        <ItemActions item={first} today={today} open={openers} />
       </div>
       {open ? (
         <>
@@ -145,7 +147,7 @@ export function Person({ row, items, today, now, open: openers }: PersonProps): 
                       <p className="home-person__text home-trunc"><span className="home-ask">{a.title}</span></p>
                       <span className="home-person__tags"><Due item={a} today={today} /><ProjectChip item={a} items={items} /></span>
                       <WaitTime ms={at ? now.getTime() - Date.parse(at) : null} />
-                      <Actions item={a} today={today} open={openers} />
+                      <ItemActions item={a} today={today} open={openers} />
                     </div>
                     <Details item={a} now={now} />
                   </li>

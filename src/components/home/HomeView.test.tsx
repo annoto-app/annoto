@@ -57,6 +57,7 @@ async function setup(withAsk: boolean, meetings?: Parameters<typeof calendarWith
   const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
   if (withAsk) await feed.getState().setItems('slack', [{ kind: 'ask', external_id: 'a', who: 'Sam', ask: 'Give me GitHub access', url: 'https://chat.example.com/t/1' }], 'Claude Code');
   useToasts.setState({ toasts: [] });
+  opened.length = 0;
   const home = <NavProvider><NavProbe /><WorkspaceProvider store={s}><FeedProvider store={feed}><HomeView /><Toaster /></FeedProvider></WorkspaceProvider></NavProvider>;
   render(meetings ? <CalendarProvider store={await calendarWith(repos, meetings)}>{home}</CalendarProvider> : home);
   return { s, feed, repos };
@@ -66,13 +67,13 @@ const key = (k: string, extra: KeyboardEventInit = {}) => fireEvent.keyDown(docu
 const focused = () => (document.activeElement as HTMLElement | null)?.textContent ?? '';
 
 describe('HomeView', () => {
-  it('renders the briefing in order: date, summary, Waiting on you, Projects in motion — no Today list for now', async () => {
+  it('renders the briefing in order: date, summary, Today, Waiting on you, Projects in motion', async () => {
     await setup(true);
     await waitFor(() => expect(summary()).toBe('1 task (1 overdue) and 1 person waiting on you. · Apartment move 1 overdue'));
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings[0]).toMatch(/^\w+ \w{3} \d{1,2}$/);
-    expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Waiting on you', 'Projects in motion']);
-    expect(screen.queryByText('Book the movers')).toBeNull();
+    expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Today', 'Waiting on you', 'Projects in motion']);
+    expect(screen.getByRole('button', { name: 'Book the movers, in Apartment move' })).toBeInTheDocument();
   });
 
   it('the summary counts tasks, overdue and people', async () => {
@@ -80,10 +81,10 @@ describe('HomeView', () => {
     await waitFor(() => expect(summary()).toBe('1 task (1 overdue) and 1 person waiting on you. · Apartment move 1 overdue'));
   });
 
-  it("each part of the summary leads to where it is listed: tasks to today's note, the late project to itself, people to the first waiting row", async () => {
+  it("each part of the summary leads to where it is listed: to-dos to the first of Today, the late project to itself, people to the first waiting row", async () => {
     await setup(true);
     fireEvent.click(await screen.findByRole('button', { name: '1 task (1 overdue)' }));
-    expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    expect(focused()).toMatch(/^Book the movers/);
     fireEvent.click(screen.getByRole('button', { name: 'Apartment move 1 overdue' }));
     expect(captured).toMatchObject({ kind: 'object' });
     fireEvent.click(screen.getByRole('button', { name: '1 person waiting on you' }));
@@ -119,6 +120,153 @@ describe('HomeView', () => {
     expect(screen.getByText(/connect an ai to see who is waiting on you/i)).toBeInTheDocument();
   });
 
+  describe('Today', () => {
+    const row = () => screen.queryByRole('button', { name: /^Book the movers/ });
+    const dueOf = (s: Awaited<ReturnType<typeof setup>>['s']) => s.getState().tasks.find((t) => t.text === 'Book the movers')?.date;
+
+    it('the box goes to doing, then done; the done row leaves and Undo brings it back as it was', async () => {
+      const { s } = await setup(false);
+      const box = () => screen.getByRole('checkbox', { name: 'Book the movers' });
+      fireEvent.click(box());
+      await waitFor(() => expect(s.getState().tasks[0].state).toBe('doing'));
+      fireEvent.click(box());
+      await waitFor(() => expect(row()).toBeNull());
+      expect(screen.getByText('No to-dos for today')).toBeInTheDocument();
+      fireEvent.click(within(screen.getByLabelText('Notifications')).getByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(row()).toBeInTheDocument());
+      expect(s.getState().tasks[0].state).toBe('doing');
+    });
+
+    it('E is done, S moves it to tomorrow, T makes a late one due today; ⌘Z undoes each', async () => {
+      const { s } = await setup(false);
+      key('j');
+      key('e');
+      await waitFor(() => expect(row()).toBeNull());
+      await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
+      key('z', { ctrlKey: true });
+      await waitFor(() => expect(row()).toBeInTheDocument());
+
+      row()!.focus();
+      key('s');
+      await waitFor(() => expect(row()).toBeNull());
+      expect(dueOf(s)).toBe(addDays(todayIso(), 1));
+      expect(screen.getByLabelText('Notifications')).toHaveTextContent('Book the movers · moved to tomorrow');
+      key('z', { ctrlKey: true });
+      await waitFor(() => expect(dueOf(s)).toBe(addDays(todayIso(), -1)));
+
+      await waitFor(() => expect(row()).toBeInTheDocument());
+      row()!.focus();
+      key('t');
+      await waitFor(() => expect(dueOf(s)).toBe(todayIso()));
+      expect(row()).toBeInTheDocument();
+    });
+
+    it('a double click on Move to tomorrow still undoes to the day it had', async () => {
+      const { s } = await setup(false);
+      await screen.findByRole('button', { name: /^Book the movers/ });
+      const move = screen.getByRole('button', { name: 'Move to tomorrow' });
+      fireEvent.click(move);
+      fireEvent.click(move);
+      await waitFor(() => expect(row()).toBeNull());
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      key('z', { ctrlKey: true });
+      await waitFor(() => expect(dueOf(s)).toBe(addDays(todayIso(), -1)));
+    });
+
+    it('the menu closes on a choice, and Pick a date… keeps it open', async () => {
+      const { s } = await setup(false);
+      await screen.findByRole('button', { name: /^Book the movers/ });
+      const menu = () => screen.queryByRole('group', { name: 'Plan: Book the movers' });
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+      fireEvent.click(within(menu()!).getByRole('button', { name: 'Pick a date…' }));
+      expect(menu()).toBeInTheDocument();
+      fireEvent.click(within(menu()!).getByRole('button', { name: /^Today/ }));
+      expect(menu()).toBeNull();
+      await waitFor(() => expect(dueOf(s)).toBe(todayIso()));
+    });
+
+    it('acting with the row’s own button moves focus to the next row, not off the page', async () => {
+      await setup(true);
+      await screen.findByRole('button', { name: /^Book the movers/ });
+      const move = screen.getByRole('button', { name: 'Move to tomorrow' });
+      move.focus();
+      fireEvent.click(move);
+      await waitFor(() => expect(focused()).toMatch(/^Sam/));
+      const done = screen.getByRole('button', { name: 'Done' });
+      done.focus();
+      fireEvent.click(done);
+      await waitFor(() => expect(focused()).toMatch(/^Apartment move/));
+    });
+
+    it('Undo gives a Task object back the status it had, whatever it was', async () => {
+      const { s } = await setup(false);
+      const st = () => s.getState();
+      const type = await st().createType({ name: 'Ticket' });
+      await st().updateType(type, { properties: [{ id: 'status', name: 'Status', kind: 'label', choices: ['Todo', 'Doing', 'Blocked', 'Done'] }, { id: 'due', name: 'Due', kind: 'date' }] });
+      const ticket = await st().createObjectTitled('Fix the door', type);
+      await st().setPropertyValue(ticket, 'status', 'Blocked');
+      await st().setPropertyValue(ticket, 'due', todayIso());
+      await act(() => st().loadTasks());
+      const status = () => st().objects.find((o) => o.id === ticket)?.properties?.status;
+      (await screen.findByRole('button', { name: 'Fix the door' })).focus();
+      key('e');
+      await waitFor(() => expect(status()).toBe('Done'));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Fix the door' })).toBeNull());
+      key('z', { ctrlKey: true });
+      await waitFor(() => expect(status()).toBe('Blocked'));
+      expect(await screen.findByRole('button', { name: 'Fix the door' })).toBeInTheDocument();
+    });
+
+    it('R, a click and the menu open the note it is in', async () => {
+      const { s } = await setup(false);
+      const project = s.getState().tasks[0].objectId;
+      key('j');
+      key('r');
+      expect(captured).toEqual({ kind: 'object', objectId: project });
+    });
+
+    it('A types a new to-do: ↵ writes it in today’s note, with the day after its !', async () => {
+      const { s } = await setup(false);
+      key('a');
+      const field = screen.getByRole('textbox', { name: 'Add a to-do' });
+      expect(document.activeElement).toBe(field);
+      fireEvent.change(field, { target: { value: 'Buy milk' } });
+      fireEvent.submit(field);
+      expect(await screen.findByRole('button', { name: 'Buy milk' })).toBeInTheDocument();
+      expect(field).toHaveValue('');
+      fireEvent.change(field, { target: { value: 'Call Maya !tomorrow 9am' } });
+      fireEvent.submit(field);
+      await waitFor(() => expect(s.getState().tasks).toContainEqual(expect.objectContaining({ text: 'Call Maya', date: addDays(todayIso(), 1), time: '09:00' })));
+      expect(screen.queryByRole('button', { name: 'Call Maya' })).toBeNull();
+      await waitFor(() => expect(screen.getByLabelText('Notifications')).toHaveTextContent(/Call Maya · added for/));
+      const st = s.getState();
+      const daily = st.objects.find((o) => o.typeId === st.dailyNoteTypeId && o.title === todayIso())!;
+      expect(st.tasks.filter((t) => t.objectId === daily.id).map((t) => t.text)).toEqual(['Buy milk', 'Call Maya']);
+    });
+
+    it('shows six rows, then the rest on a click; one just added always shows', async () => {
+      const { s } = await setup(false);
+      for (let i = 1; i <= 6; i++) await act(() => s.getState().captureBlock('today', `t${i}`, todoBlock({ text: `Task ${i}`, url: null, date: null }, todayIso())));
+      await act(() => s.getState().loadTasks());
+      const texts = () => [...document.querySelectorAll('.home-todo__text')].map((e) => e.textContent);
+      expect(await screen.findByRole('button', { name: /^\+1/ })).toBeInTheDocument();
+      const field = screen.getByRole('textbox', { name: 'Add a to-do' });
+      fireEvent.change(field, { target: { value: 'Just now' } });
+      fireEvent.submit(field);
+      await waitFor(() => expect(texts()).toContain('Just now'));
+      fireEvent.click(screen.getByRole('button', { name: /^\+/ }));
+      expect(texts()).toHaveLength(8);
+    });
+
+    it('lists the tracker tasks the AI sent, which the sentence counts', async () => {
+      const { feed } = await setup(false);
+      await act(() => feed.getState().setItems('clickup', [{ kind: 'task', external_id: 'APP-7', key: 'APP-7', title: 'Review the checkout copy', url: 'https://tracker.example.com/APP-7', project_name: 'Orion Pro' }], 'Claude Code').then(() => {}));
+      expect(summary()).toMatch(/^2 tasks \(1 overdue\)/);
+      fireEvent.click(screen.getByRole('button', { name: /APP-7.*Review the checkout copy.*Orion Pro/ }));
+      expect(opened).toContain('https://tracker.example.com/APP-7');
+    });
+  });
+
   it('no longer shows Keep in mind, Jump back in or Active projects', async () => {
     await setup(false);
     await screen.findByRole('heading', { name: /projects in motion/i });
@@ -146,12 +294,14 @@ describe('HomeView', () => {
   });
 
   describe('keyboard', () => {
-    it('J and K move between people and projects; the arrows move once on a row', async () => {
+    it('J and K move between to-dos, people and projects; the arrows move once on a row', async () => {
       await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });
       await screen.findByRole('button', { name: /apartment move next/i });
       key('ArrowDown');
       expect(document.activeElement).toBe(document.body);
+      key('j');
+      expect(focused()).toMatch(/^Book the movers/);
       key('j');
       expect(focused()).toMatch(/^Sam/);
       key('j');
@@ -161,12 +311,14 @@ describe('HomeView', () => {
       key('ArrowUp');
       expect(focused()).toMatch(/^Sam/);
       key('k');
-      expect(focused()).toMatch(/^Sam/);
+      key('k');
+      expect(focused()).toMatch(/^Book the movers/);
     });
 
     it('E marks the ask done and focus moves to the next row; ⌘Z brings it back', async () => {
       await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });
+      key('j'); // the to-do
       key('j');
       key('e');
       await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
@@ -179,6 +331,7 @@ describe('HomeView', () => {
     it('S snoozes the ask until tomorrow, with no to-do; focus moves on; ⌘Z brings it back', async () => {
       const { s } = await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });
+      key('j'); // the to-do
       key('j');
       key('s');
       await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
@@ -202,6 +355,7 @@ describe('HomeView', () => {
     it('N marks the ask Not relevant: it goes, the mute is kept, ⌘Z takes both back', async () => {
       const { feed } = await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });
+      key('j'); // the to-do
       key('j');
       key('n');
       await waitFor(() => expect(screen.queryByRole('button', { name: /^Sam/ })).toBeNull());
@@ -216,6 +370,7 @@ describe('HomeView', () => {
     it("T puts the ask in today's note; R opens the thread", async () => {
       const { s } = await setup(true);
       await screen.findByRole('button', { name: /^Sam/ });
+      key('j'); // the to-do
       key('j');
       key('r');
       expect(opened).toEqual(['https://chat.example.com/t/1']);
@@ -231,6 +386,7 @@ describe('HomeView', () => {
       const meeting = await s.getState().createObjectTitled('Budget call', s.getState().pageTypeId);
       await act(() => feed.getState().proposePromises({ id: meeting, title: 'Budget call', day: todayIso(), people: [] }, [{ direction: 'mine', who: 'Ines', what: 'Send the draft', due: null, quote: null }]));
       await screen.findByRole('button', { name: /^Ines/ });
+      key('j'); // the to-do
       key('j');
       key('r');
       expect(captured).toEqual(expect.objectContaining({ kind: 'object', objectId: meeting }));
@@ -247,6 +403,8 @@ describe('HomeView', () => {
       field.remove();
       key('j');
       key('j');
+      key('j');
+      expect(focused()).toMatch(/^Apartment move/);
       key('e');
       expect(screen.getByRole('button', { name: /^Sam/ })).toBeInTheDocument();
     });

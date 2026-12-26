@@ -29,10 +29,10 @@ describe('homeSummary', () => {
     expect(summaryParts({ events: 0, tasks: 0, overdue: 0, people: 0, promises: 1 })).toEqual([{ text: '1 promise due today', opens: 'waiting' }]);
   });
 
-  it("says where each part leads: meetings, events and tasks to today's note, people to the waiting list", () => {
+  it("says where each part leads: meetings and events to today's note, tasks to Today, people to the waiting list", () => {
     expect(summaryParts({ events: 0, meetings: 2, nextAt: '09:30', tasks: 3, overdue: 1, people: 2 })).toEqual([
       { text: '2 meetings (next at 09:30)', opens: 'day' },
-      { text: '3 tasks (1 overdue)', opens: 'day' },
+      { text: '3 tasks (1 overdue)', opens: 'today' },
       { text: '2 people waiting on you', opens: 'waiting' },
     ]);
     expect(summaryParts({ events: 1, tasks: 0, overdue: 0, people: 0 })).toEqual([{ text: '1 event', opens: 'day' }]);

@@ -3,8 +3,9 @@ import { emptyDoc } from './content';
 import { newId } from '../db/ids';
 import type { TaskState } from '../tasks/types';
 import { asTaskState } from '../tasks/types';
-import { applyRepeat, pillRule, pillTime, todoPill } from './repeatTodo';
+import { applyRepeat, pillRule, pillTime, todoPill, withDue } from './repeatTodo';
 import { formatRule } from '../tasks/repeat';
+import { formatDueLabel } from '../tasks/format';
 
 type PMNode = ProseMirrorJSON;
 
@@ -295,6 +296,16 @@ export function setTodoState(doc: PMNode, taskId: string, state: TaskState, toda
   };
   const next = map(doc);
   return prev === null ? next : applyRepeat(next, taskId, prev, state, today);
+}
+
+/** To-do `taskId` due on `date` (null removes its date) and at `time` (undefined keeps its time); it keeps its repeat
+ *  rule. Other to-dos are untouched. */
+export function setTodoDue(doc: PMNode, taskId: string, date: string | null, time: string | null | undefined, today: string): PMNode {
+  const map = (node: PMNode): PMNode => {
+    if (node.type === 'taskItem' && node.attrs?.id === taskId) return withDue(node, date, time, date ? formatDueLabel(date, today) : '');
+    return node.content ? { ...node, content: node.content.map(map) } : node;
+  };
+  return map(doc);
 }
 
 /**

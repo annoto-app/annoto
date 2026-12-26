@@ -1,7 +1,7 @@
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Where a part of the summary leads: the day's note (meetings, events, tasks) or the waiting list. */
-export interface SummaryPart { text: string; opens: 'day' | 'waiting' }
+/** Where a part of the summary leads: the day's note (meetings, events), or a list on the page. */
+export interface SummaryPart { text: string; opens: 'day' | 'today' | 'waiting' }
 
 /**
  * The Home's one-sentence day (LifeOS spec §4.1) as parts, so each can link to where it is
@@ -16,7 +16,7 @@ export function summaryParts(c: {
   const parts: SummaryPart[] = [];
   if (c.meetings) parts.push({ text: count(c.meetings, 'meeting', 'meetings') + (c.nextAt ? ` (next at ${c.nextAt})` : ''), opens: 'day' });
   else if (c.events) parts.push({ text: count(c.events, 'event', 'events'), opens: 'day' });
-  if (c.tasks) parts.push({ text: count(c.tasks, 'task', 'tasks') + (c.overdue ? ` (${c.overdue} overdue)` : ''), opens: 'day' });
+  if (c.tasks) parts.push({ text: count(c.tasks, 'task', 'tasks') + (c.overdue ? ` (${c.overdue} overdue)` : ''), opens: 'today' });
   if (c.promises) parts.push({ text: `${count(c.promises, 'promise', 'promises')} due${c.latePromises ? ` (${c.latePromises} late)` : ' today'}`, opens: 'waiting' });
   if (c.people) parts.push({ text: `${count(c.people, 'person', 'people')} waiting on you`, opens: 'waiting' });
   return parts;
