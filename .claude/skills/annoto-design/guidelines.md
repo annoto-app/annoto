@@ -119,6 +119,14 @@ is none.
   `md` (a form), `lg` (a reference or two panes); `role="alertdialog"` for a confirmation (no Close, the
   scrim does not dismiss it). Call `dialog.close()` from its buttons: a click fades it out, a key closes
   it at once. A palette that is not a dialog (⌘K) still sits on `Scrim`. Never a hand-built overlay.
+- **Lists that change:** give each row `data-move="its id"` and put `ListMotion` beside the list, with what it is
+  ordered by: rows slide to their new place, new ones fade in, gone ones fade out. Every view is a `data-move-root`.
+  Never animate a row's height, and never wait for an animation to save. Leave out of `order` what changes with every
+  key typed.
+- **Counts:** `Rolling` for a number that changes while one looks at it.
+- **Dragging:** the thing in the hand follows the pointer exactly and its old place stays marked; let go, it settles
+  (`letGo`, `--motion-settle`). Esc puts it back, and there is a key that does the same move.
+- **Toasts:** `showToast`; the same `key` keeps the pill and changes its words. An error stays until dismissed.
 - **Settings:** a section is its title (the same word as in the section list), an optional lead line, then
   `SettingRow`s in a `setup-list`; any later group starts with an eyebrow (`settings__sub`). A row's control is
   `sm`; a form with fields keeps `md` fields and buttons. A status is a `StatusMark` (done, working, needs you,

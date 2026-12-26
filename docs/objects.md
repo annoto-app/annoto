@@ -122,6 +122,15 @@ open it.
 [imported](import.md) or pasted Markdown, or copied from a web page, becomes a toggle. An older
 Annoto keeps a toggle and shows its words in a placeholder ([Versions](sync.md#versions)).
 
+## Images
+
+Paste, drop or choose an image and it sits in the note, as wide as the text. To see it larger, rest on it and
+press the button in its corner, or double-click it. It opens as large as the window allows:
+
+- **← and →** go through the other images of the note.
+- **Click a large one**, or press the magnifier, to see it at its actual size; click again to fit it.
+- **Esc**, **Space** or a click beside it puts it back in the note.
+
 ## Templates
 
 A template is what a new object of a type starts with: its text and, if you set them, its title,
