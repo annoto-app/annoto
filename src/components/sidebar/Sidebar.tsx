@@ -30,6 +30,7 @@ import { formatDuration } from '../../lib/media/media';
 import { SyncIndicator } from './SyncIndicator';
 import { useIsWebBuild } from '../../stores/syncController';
 import { UpdateRow } from './UpdateRow';
+import { InboxRow } from './InboxRow';
 import { isTauri } from '@tauri-apps/api/core';
 import { Kbd } from '../ui/Kbd';
 
@@ -144,7 +145,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
         <SidebarItem icon={<DsIcon name="Home" />} label="Home" active={currentTarget.kind === 'home'} {...nav({ kind: 'home' })} />
         <SidebarItem icon={<DayGlyph day={Number(today.slice(8))} />} label="Daily note" active={onDaily} {...nav({ kind: 'day', date: today })} />
         <SidebarItem icon={<DsIcon name="Calendar" />} label="Calendar" active={currentTarget.kind === 'calendar'} {...nav({ kind: 'calendar' })} />
-        <SidebarItem icon={<DsIcon name="Inbox" />} label="Inbox" count={inboxObjects.length || undefined} active={currentTarget.kind === 'inbox'} {...nav({ kind: 'inbox' })} />
+        <InboxRow count={inboxObjects.length || undefined} active={currentTarget.kind === 'inbox'} {...nav({ kind: 'inbox' })} />
         <SidebarItem icon={<DsIcon name="CheckSq" />} color="green" label="Tasks" count={openTaskCount(tasks) || undefined} active={currentTarget.kind === 'tasks'} {...nav({ kind: 'tasks' })} />
       </div>
 

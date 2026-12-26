@@ -50,9 +50,10 @@ All notable changes to Annoto are documented here. Format follows
 - The shortcut sheet (⌘/) lists the Calendar's and Tasks' keys.
 - **A new collection asks what goes in it**: type its name, then pick the types, your to-dos or every
   object, and watch the list fill up ([Collections](docs/objects.md#collections)).
-
 - **A quiet word at the day's end** in today's Daily note: from the evening on, one line under the note says
   what got done, in any note ([Day at a glance](docs/daily-and-tasks.md#day-at-a-glance)).
+- **Drop it on Inbox**: an image, an audio file or a web link dropped on **Inbox** in the sidebar, or on
+  the page, is captured there ([Inbox](docs/objects.md#inbox)).
 
 ### Changed
 
@@ -85,6 +86,10 @@ All notable changes to Annoto are documented here. Format follows
 - **Settings in three groups**, with an icon for each section: Annoto, Your day, Your data. In a narrow
   window the sections are one row above the page, so the page itself starts right there
   ([Settings](docs/getting-started.md#settings)).
+- **A link in the Inbox reads as one**: its site first, a link icon, and a click opens it in your
+  browser. Its page holds it as a link too.
+- The Inbox's field shows the key that reaches it (N) instead of saying it works from anywhere, and the
+  key hints there follow what you set in Settings › Keyboard.
 
 ### Fixed
 
@@ -101,6 +106,9 @@ All notable changes to Annoto are documented here. Format follows
   a date in the middle of the line stays there.
 - **Tasks** can no longer be deleted or renamed from its **⋯** menu. Deleting it left the sidebar's row
   opening "Collection not found" until the next start.
+- A file or a link let go outside a note no longer opens in place of Annoto.
+- The desktop window no longer keeps drags for itself, so what can be dragged in Annoto (a board's cards,
+  favorites, the calendar's items, a file into a note) gets them there as in the browser.
 
 ## [0.4.0] — 2026-12-06
 

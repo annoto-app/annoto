@@ -1,6 +1,7 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 import type { SearchHit } from '../db/SearchRepo';
 import { base64ToBlob, checkAttachment } from '../media/media';
+import { mediaBlock, paragraph } from '../capture/blocks';
 
 /** What the launcher window asks the main window for (a JSON string event). */
 export type LauncherRequest =
@@ -46,10 +47,6 @@ export function parseLauncherRequest(line: string): LauncherRequest | null {
   }
 }
 
-function paragraph(text: string, href?: string): ProseMirrorJSON {
-  return { type: 'paragraph', content: [{ type: 'text', text, ...(href ? { marks: [{ type: 'link', attrs: { href } }] } : {}) }] };
-}
-
 export async function handleLauncherRequest(req: LauncherRequest, deps: LauncherDeps): Promise<LauncherReply> {
   try {
     switch (req.op) {
@@ -69,10 +66,7 @@ export async function handleLauncherRequest(req: LauncherRequest, deps: Launcher
         const invalid = checkAttachment(blob, req.kind);
         if (invalid) throw new Error(invalid);
         const attachmentId = await deps.saveAttachment(blob, req.name);
-        const block: ProseMirrorJSON = req.kind === 'image'
-          ? { type: 'image', attrs: { attachmentId, title: '', caption: '', alt: '' } }
-          : { type: 'audioNote', attrs: { attachmentId, title: '', caption: '', duration: req.duration ?? 0, peaks: req.peaks ?? null } };
-        await deps.captureBlock(req.dest, req.name, block);
+        await deps.captureBlock(req.dest, req.name, mediaBlock(req.kind, attachmentId, req));
         return { id: req.id, ok: true };
       }
       case 'open':

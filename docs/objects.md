@@ -286,6 +286,9 @@ The Inbox holds what you capture before you decide where it goes. Things land th
 [launcher](launcher.md), from **Capture to Inbox** in search, from [dictation](dictation.md) when
 no text field has the cursor, and from your AI.
 
+You can also drop an image, an audio file or a web link on **Inbox** in the sidebar, whatever page is
+open, or on the Inbox itself. A link shows its site first; click it to open it in your browser.
+
 Go through it with the keyboard:
 
 | Key | Does |

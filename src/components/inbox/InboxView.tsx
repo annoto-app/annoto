@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Check, FileText, Search } from '../../lib/icons/ui';
+import { AudioLines } from 'lucide-react';
+import { Plus, Check, FileText, Image, Link, Search } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -16,6 +17,9 @@ import { shortcutLabel } from '../settings/keys';
 import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
 import { Kbd } from '../ui/Kbd';
 import { EmptyState } from '../ui/EmptyState';
+import { linkParts } from '../../lib/webLink';
+import { openExternal } from '../../lib/openExternal';
+import { useInboxDrop } from './useInboxDrop';
 
 // ── Picker palette (type / link) ─────────────────────────────────────────────
 interface PickerOption {
@@ -125,6 +129,25 @@ function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerPr
   );
 }
 
+/** What a capture is, from its title: an address, a file's name, or words. */
+function captureKind(title: string): { Icon: typeof FileText | typeof AudioLines; label: string } {
+  if (linkParts(title)) return { Icon: Link, label: 'Link' };
+  if (/\.(png|jpe?g|gif|webp|avif|heic|svg|tiff?)$/i.test(title)) return { Icon: Image, label: 'Image' };
+  if (/\.(mp3|m4a|wav|ogg|aac|flac|webm)$/i.test(title)) return { Icon: AudioLines, label: 'Audio' };
+  return { Icon: FileText, label: 'Quick capture' };
+}
+
+/** The capture's words. A link shows its site, and opens in the browser. */
+function CaptureText({ title }: { title: string }): React.ReactElement {
+  const link = linkParts(title);
+  if (!link) return <span className="ibx-item__t">{objectLabel(title)}</span>;
+  return (
+    <a className="ibx-item__t ibx-item__link" href={title} draggable={false} onClick={(e) => { e.preventDefault(); openExternal(title); }}>
+      {link.site}<span>{link.rest}</span>
+    </a>
+  );
+}
+
 // ── Picker state ──────────────────────────────────────────────────────────────
 type PickerMode = 'type' | 'link';
 interface PickerState { mode: PickerMode; item: AnnotoObject }
@@ -151,6 +174,7 @@ export function InboxView(): React.ReactElement {
   const [captureValue, setCaptureValue] = useState('');
   const [linkFilter, setLinkFilter] = useState('');
 
+  const { over, drop } = useInboxDrop();
   const capRef = useRef<HTMLInputElement>(null);
   // The Undo toast of the last triage step: ⌘Z runs it while it is on screen.
   const undoToast = useRef<string | null>(null);
@@ -332,20 +356,21 @@ export function InboxView(): React.ReactElement {
 
   return (
     <ViewShell label="Inbox" crumb={crumb} actions={captureButton}>
-      <div className="ibx">
+      <div className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
 
         {/* Quick capture input */}
         <div className="ibx-cap">
-          <Plus size={15} aria-hidden="true" />
-          <input
+          <Input
             ref={capRef}
-            placeholder="Capture a thought… press N from anywhere"
+            size="lg"
+            placeholder="Capture a thought…"
             value={captureValue}
             onChange={(e) => setCaptureValue(e.target.value)}
             onKeyDown={handleCaptureKey}
             aria-label="Quick capture"
+            leadingIcon={<Plus />}
+            trailingIcon={captureValue.trim() ? <Kbd>↵</Kbd> : <span className="ibx-cap__key" aria-hidden="true"><Kbd>{shortcutLabel('inboxCapture')}</Kbd></span>}
           />
-          <Kbd size="sm">↵</Kbd>
         </div>
 
         {/* Item list or inbox-zero */}
@@ -357,6 +382,7 @@ export function InboxView(): React.ReactElement {
             {inboxObjects.map((it, i) => {
               const isFocused = i === focus;
               const isLeaving = leaving === it.id;
+              const { Icon, label } = captureKind(it.title);
               return (
                 <div
                   key={it.id}
@@ -369,7 +395,6 @@ export function InboxView(): React.ReactElement {
                   onFocus={() => setFocus(i)}
                   onMouseMove={() => focus !== i && setFocus(i)}
                 >
-                  {/* Icon chip — all items kind='text': FileText with slate colors */}
                   <span
                     className="ibx-item__ic"
                     style={{
@@ -377,14 +402,14 @@ export function InboxView(): React.ReactElement {
                       background: 'var(--type-slate-soft)',
                     }}
                   >
-                    <FileText size={15} aria-hidden="true" />
+                    <Icon size={15} aria-hidden="true" />
                   </span>
 
                   {/* Body */}
                   <span className="ibx-item__body">
-                    <span className="ibx-item__t">{objectLabel(it.title)}</span>
+                    <CaptureText title={it.title} />
                     <span className="ibx-item__meta">
-                      {relativeTime(it.createdAt)} · Quick capture
+                      {relativeTime(it.createdAt)} · {label}
                     </span>
                   </span>
 
@@ -395,21 +420,21 @@ export function InboxView(): React.ReactElement {
                       size="sm"
                       onClick={() => setPicker({ mode: 'type', item: it })}
                     >
-                      Type <Kbd size="sm">T</Kbd>
+                      Type <Kbd size="sm">{shortcutLabel('inboxType')}</Kbd>
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => { setLinkFilter(''); setPicker({ mode: 'link', item: it }); }}
                     >
-                      Link <Kbd size="sm">L</Kbd>
+                      Link <Kbd size="sm">{shortcutLabel('inboxLink')}</Kbd>
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => removeItem(it, 'Archived', () => inboxArchive(it.id))}
                     >
-                      Archive <Kbd size="sm">E</Kbd>
+                      Archive <Kbd size="sm">{shortcutLabel('inboxArchive')}</Kbd>
                     </Button>
                   </span>
                 </div>
@@ -422,9 +447,9 @@ export function InboxView(): React.ReactElement {
         {inboxObjects.length > 0 && (
           <div className="ibx-hints">
             <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> navigate</span>
-            <span className="h"><Kbd size="sm">T</Kbd> assign type</span>
-            <span className="h"><Kbd size="sm">L</Kbd> link to object</span>
-            <span className="h"><Kbd size="sm">E</Kbd> archive</span>
+            <span className="h"><Kbd size="sm">{shortcutLabel('inboxType')}</Kbd> assign type</span>
+            <span className="h"><Kbd size="sm">{shortcutLabel('inboxLink')}</Kbd> link to object</span>
+            <span className="h"><Kbd size="sm">{shortcutLabel('inboxArchive')}</Kbd> archive</span>
             <span className="h"><Kbd size="sm">{undoKeyHint()}</Kbd> undo</span>
           </div>
         )}

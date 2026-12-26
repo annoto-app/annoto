@@ -46,6 +46,7 @@ import { workerParser } from './lib/calendar/workerParser';
 import { todayIso } from './lib/date/day';
 import { NavProvider, useNav, useLayout, useHistoryNav } from './stores/NavContext';
 import { useLauncherBridge } from './lib/launcher/useLauncherBridge';
+import { guardDrops } from './lib/capture/dropGuard';
 import { useMcpBridge } from './lib/mcp/useMcpBridge';
 import { useAiEvents } from './lib/ai/useAiEvents';
 import { refreshNow } from './lib/ai/client';
@@ -245,6 +246,7 @@ export function WorkspaceShell() {
   const { goBack, goForward } = useHistoryNav();
   const store = useWorkspaceStoreApi();
   useLauncherBridge(store, openTarget);
+  useEffect(() => guardDrops(), []);
   // First launch on an empty workspace: the wizard instead of the app, decided once at mount.
   const [onboarding, setOnboarding] = useState(() =>
     shouldOnboard({ desktop: isTauri(), objectCount: store.getState().objects.length, storage: browserStorage() }));

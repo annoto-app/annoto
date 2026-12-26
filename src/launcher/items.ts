@@ -1,4 +1,5 @@
 import type { LauncherHit } from '../lib/launcher/bridge';
+import { isWebLink } from '../lib/webLink';
 
 export type Command = 'screenshot' | 'clipboard' | 'record';
 
@@ -17,10 +18,6 @@ const COMMANDS: { command: Command; label: string; short: string }[] = [
 /** The verb shown next to the selected row (↵ …). */
 export function actionVerb(item: Item): string {
   return item.kind === 'open' ? 'Open' : item.kind === 'link' ? 'Save' : item.kind === 'capture' ? 'Capture' : 'Run';
-}
-
-export function isWebLink(text: string): boolean {
-  return /^https?:\/\/\S+$/i.test(text);
 }
 
 /** What the palette offers for a query: capture it (or save it as a link), the media
