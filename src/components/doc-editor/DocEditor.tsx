@@ -23,6 +23,7 @@ import { FindInDoc } from '../../lib/editor/findInDoc';
 import { Folding } from '../../lib/editor/folding';
 import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
+import { takeFocusOnOpen } from '../../lib/editor/focusOnOpen';
 import { REVEAL_TODO_EVENT, takePendingReveal, todoLineEnd, type RevealTodo } from '../../lib/editor/revealTodo';
 
 const DEBOUNCE_MS = 300;
@@ -234,6 +235,10 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     if (waiting) reveal(waiting);
     document.addEventListener(REVEAL_TODO_EVENT, onReveal);
     return () => document.removeEventListener(REVEAL_TODO_EVENT, onReveal);
+  }, [editor]);
+
+  useEffect(() => {
+    if (editor && takeFocusOnOpen(idRef.current)) editor.commands.focus('start');
   }, [editor]);
 
   // A recording block's new attrs (its summary) go onto the block in this document.

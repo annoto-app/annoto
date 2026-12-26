@@ -15,32 +15,14 @@ import { KeyboardSection } from './KeyboardSection';
 import { SyncSection } from './SyncSection';
 import { MacSyncSection } from './MacSyncSection';
 import { useDesktopSync, useSyncController } from '../../stores/syncController';
-import { DesktopOnlySection, type DesktopOnly } from './DesktopOnlySection';
+import { DesktopOnlySection } from './DesktopOnlySection';
+import { SECTIONS, SYNC_SECTION, isDesktopOnly } from './sections';
 import { DictationSection } from './DictationSection';
 import { ExportSection } from './ExportSection';
 import { HomeSection } from './HomeSection';
 import { ImportSection } from './ImportSection';
 import type { SyncController } from '../../lib/sync/lock';
 import type { DesktopSync } from '../../lib/sync/desktopSync';
-
-const SECTIONS: { id: SettingsSection; label: string }[] = [
-  { id: 'general', label: 'General' },
-  { id: 'types', label: 'Types' },
-  { id: 'calendars', label: 'Calendars' },
-  { id: 'recording', label: 'Meeting recording' },
-  { id: 'dictation', label: 'Dictation' },
-  { id: 'home', label: 'Home' },
-  { id: 'ai', label: 'AI' },
-  { id: 'keyboard', label: 'Keyboard' },
-  { id: 'import', label: 'Import' },
-  { id: 'export', label: 'Export' },
-];
-/** Where the build syncs: the web (spec §13) and the Mac (plan 3). */
-const SYNC_SECTION: { id: SettingsSection; label: string } = { id: 'sync', label: 'Sync' };
-
-/** The sections only the desktop app can run (the web build shows DesktopOnlySection instead). */
-const DESKTOP_ONLY: readonly SettingsSection[] = ['calendars', 'recording', 'dictation', 'ai', 'import', 'export'] satisfies DesktopOnly[];
-const isDesktopOnly = (s: SettingsSection): s is DesktopOnly => DESKTOP_ONLY.includes(s);
 
 /** The section list's quiet mark on the web; screen readers hear it with the name. */
 const DESKTOP_HINT = (

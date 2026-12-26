@@ -6,6 +6,23 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **⌘K goes anywhere**: type a page (`calendar`, `inbox`, `settings`), a day (`tomorrow`, `dec 12`), a
+  tag, a collection, or what a Settings section holds (`microphone`) and press ↵. `new book Dune` makes
+  a Book with that title, and `dark` or `light` switches the theme ([Search](docs/objects.md#search)).
+
+### Changed
+
+- **Search puts titles first**: a note named by what you typed comes before one that only mentions it,
+  and under a note found by its text, the matching words show in bold. Meetings show their date.
+- With nothing typed, ⌘K leaves out the note you are on, so ⌘K ↵ goes back to the one before.
+
+### Fixed
+
+- A new object created with its title already typed opens with the cursor in its text, ready to write;
+  before, nothing had the focus.
+
 ## [0.4.0] — 2026-12-06
 
 **What's new at a glance.** The Home follows your promises: it finds what you promised in your
