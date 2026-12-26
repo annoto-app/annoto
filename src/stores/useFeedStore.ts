@@ -58,6 +58,8 @@ export interface FeedState {
   /** Not relevant: hides this row and, for `similar`, the same person's rows about the same thing; for `person`,
    *  everything from them in this row's source. Undo takes it back for a few seconds; Settings › Home later. */
   mute(id: string, scope: MuteScope): Promise<void>;
+  /** Everything from `who` in `source`, with no row to start from (the offer after Not relevant); Undo takes it back. */
+  mutePerson(who: string, source: string, title: string): Promise<void>;
   unmute(muteId: string): Promise<void>;
   /** Out of sight until tomorrow morning, still open and not a to-do (Linear's snooze). */
   snooze(id: string): Promise<void>;
@@ -167,6 +169,12 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         const mute: FeedMute = { id: newId(), scope, who: item.who, source: item.source, title: item.title, createdAt: nowIso() };
         await repo.addMute(mute);
         set({ lastDone: { id, title: item.title, who: item.who, mute } });
+        await get().load();
+      }),
+      mutePerson: (who, source, title) => guard(async () => {
+        const mute: FeedMute = { id: newId(), scope: 'person', who, source, title, createdAt: nowIso() };
+        await repo.addMute(mute);
+        set({ lastDone: { id: mute.id, title, who, mute } });
         await get().load();
       }),
       unmute: (muteId) => guard(async () => {

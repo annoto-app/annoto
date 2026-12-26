@@ -3,6 +3,7 @@ import { useFeedStoreApi } from '../../stores/FeedContext';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { addDays, todayIso } from '../../lib/date/day';
 import { comboOf } from '../../lib/keymap/keymap';
+import { goToSection } from './goToSection';
 import { replyFor, type Openers } from './reply';
 import { keepRowFocus } from './rowFocus';
 import { runHomeUndo } from './undoToast';
@@ -60,7 +61,7 @@ export function useHomeKeys(root: RefObject<HTMLElement | null>, open: Openers, 
       }
       if (combo === 'KeyA') {
         e.preventDefault();
-        root.current.querySelector<HTMLElement>('[data-home-add]')?.focus();
+        goToSection('today', '[data-home-add]');
         return;
       }
       const list = rows();

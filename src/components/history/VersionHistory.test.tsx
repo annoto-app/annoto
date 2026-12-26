@@ -57,7 +57,9 @@ describe('VersionHistory', () => {
     await setup();
     const dialog = await screen.findByRole('dialog', { name: 'Version history' });
     expect(within(dialog).getByText('Harbor launch plan')).toBeInTheDocument();
-    const options = await within(dialog).findAllByRole('option');
+    // The current version is listed at once; the kept ones once they are read.
+    await within(dialog).findByRole('option', { name: /Before a sync merge/ });
+    const options = within(dialog).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual(['NowCurrent version', expect.stringMatching(/This deviceBefore a sync merge$/)]);
     expect(options[1]).toHaveAttribute('aria-selected', 'true');
 

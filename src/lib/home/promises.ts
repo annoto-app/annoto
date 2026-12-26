@@ -2,15 +2,14 @@
 // in a note (src-tauri/src/listen/promises.rs) becomes rows of the Home's feed, under a source of Annoto's own.
 // A row is a proposal: it becomes a to-do only when the person says so (T or ⋯ on the row).
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { isThread, type FeedItem, type FeedItemInput } from '../feed/types';
+import { isThread, LOCAL_SOURCE, type FeedItem, type FeedItemInput } from '../feed/types';
 import { findMeetingType, findPersonType, peopleDefOf } from '../calendar/meetingNotes';
 import { nameKey } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
 import { sameWords } from '../feed/mutes';
 import { isSnoozed } from '../feed/snooze';
 
-/** The feed source of what Annoto finds in the person's notes. No AI client may write it (lib/mcp/tools.ts). */
-export const LOCAL_SOURCE = 'annoto';
+export { LOCAL_SOURCE };
 
 /** One promise as promises.rs returns it: `mine` = the person owes `who`; `theirs` = `who` owes the person. */
 export interface FoundPromise {

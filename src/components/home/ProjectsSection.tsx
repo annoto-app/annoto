@@ -8,6 +8,7 @@ import { addStarterTypes } from '../../lib/onboarding/onboarding';
 import { useCreateObject } from '../search/useCreateObject';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
+import { FoldSection } from './FoldSection';
 import { ClickUpProjectSheet } from './ClickUpProjectSheet';
 
 const PROJECT_CAP = 8;
@@ -107,10 +108,7 @@ export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
     .map(([group, label]) => [group, label, shown.filter((r) => r.group === group)] as const)
     .filter(([, , inGroup]) => inGroup.length > 0);
   return (
-    <section className="home-sec" aria-labelledby="home-projects">
-      <div className="home-sec__h">
-        <h2 id="home-projects" className="home-sec__title">Projects in motion{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}</h2>
-      </div>
+    <FoldSection id="projects" title="Projects in motion" count={rows.length}>
       {rows.length === 0 ? <Empty /> : null}
       {groups.map(([group, label, inGroup]) => (
         <div key={group} className="home-pgroup">
@@ -124,6 +122,6 @@ export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
       {!expanded && rows.length > PROJECT_CAP ? (
         <button type="button" className="home-more" onClick={() => setExpanded(true)}>+{rows.length - PROJECT_CAP} more</button>
       ) : null}
-    </section>
+    </FoldSection>
   );
 }

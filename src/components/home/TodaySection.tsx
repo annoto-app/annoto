@@ -17,6 +17,7 @@ import { IconButton } from '../ui/IconButton';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { AddTodo } from './AddTodo';
 import { DoneList } from './DoneList';
+import { FoldSection } from './FoldSection';
 import { ItemActions } from './PersonRow';
 import { replyFor, type Openers } from './reply';
 import { DayItems, RowMenu } from './RowMenu';
@@ -116,11 +117,11 @@ export function TodaySection({ rows, today, now, actions, open, done, evening, t
   const hiddenLate = ordered.filter((r) => r.overdue && !shown.includes(r)).length;
 
   return (
-    <section className="home-sec" aria-labelledby="home-today">
-      <div className="home-sec__h">
-        <h2 id="home-today" className="home-sec__title" tabIndex={-1}>
-          Today{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
-        </h2>
+    <FoldSection
+      id="today"
+      title="Today"
+      count={rows.length}
+      end={
         <div className="home-sec__end">
           {doneCount > 0 ? (
             <button type="button" className="home-link" aria-expanded={doneOpen} onClick={() => setDoneOpen((o) => !o)}>{doneCount} done</button>
@@ -129,7 +130,8 @@ export function TodaySection({ rows, today, now, actions, open, done, evening, t
             <Button variant="secondary" size="sm" onClick={() => void actions.moveAll(rest, addDays(today, 1))}>Move {rest.length} to tomorrow</Button>
           ) : null}
         </div>
-      </div>
+      }
+    >
       {rows.length === 0 ? <EmptyState icon={<SquareCheckBig />} title={doneCount > 0 ? 'All done for today' : 'No to-dos for today'} /> : (
         <ul className="home-list">
           {shown.map((row) => (row.kind === 'annoto'
@@ -145,6 +147,6 @@ export function TodaySection({ rows, today, now, actions, open, done, evening, t
       {evening && tomorrow ? (
         <button type="button" className="home-then" data-tooltip="Open tomorrow's note" aria-description="Open tomorrow's note" onClick={onOpenTomorrow}>Tomorrow: {tomorrow}</button>
       ) : null}
-    </section>
+    </FoldSection>
   );
 }

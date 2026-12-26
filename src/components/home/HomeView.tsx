@@ -21,6 +21,7 @@ import { promisesDue } from '../../lib/home/promises';
 import { projectsInMotion } from '../../lib/home/projects';
 import { BriefingHeader } from './BriefingHeader';
 import { WaitingSection } from './WaitingSection';
+import { goToSection } from './goToSection';
 import { MeetingCard } from './MeetingCard';
 import { TodaySection } from './TodaySection';
 import { useTodoActions } from './useTodoActions';
@@ -96,8 +97,7 @@ export function HomeView() {
   // Meetings are listed in today's note; to-dos and people here, where focus goes to the section's first row.
   const openPart = (to: SummaryPart['opens']) => {
     if (to === 'day') return openTarget({ kind: 'day', date: today });
-    const heading = document.getElementById(`home-${to}`);
-    (heading?.closest('section')?.querySelector<HTMLElement>('[data-home-row]') ?? heading)?.focus();
+    goToSection(to);
   };
   const reviewWeek = reviewableWeek(today);
   const review = reviewWeek
