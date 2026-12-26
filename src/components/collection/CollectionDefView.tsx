@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Rows3, SearchX } from 'lucide-react';
 import { List, Table, Columns3, CalendarDays, Clock, LayoutGrid, Filter, ArrowUpDown, Plus, Inbox, MoreHorizontal, Trash2 } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -7,12 +7,13 @@ import { ViewShell } from '../shell/ViewShell';
 import { Tabs } from '../ui/Tabs';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
-import { IconButton } from '../ui/IconButton';
+import { MoreMenu } from '../ui/MoreMenu';
 import { QPopButton } from './QPopButton';
 import { SortBody, GroupBody } from './QueryControls';
 import { CollectionSettings } from './CollectionSettings';
 import { useDeleteCollection } from './useDeleteCollection';
 import { ViewOptions } from './ViewOptions';
+import { CollectionStart } from './CollectionStart';
 import { FilterBuilder } from './builder/FilterBuilder';
 import { ReadChips } from './builder/ReadChips';
 import { CollectionSurface } from './surfaces/CollectionSurface';
@@ -20,11 +21,11 @@ import type { SurfaceCtx } from './surfaces/surfaceTypes';
 import { buildRowLookups, isBlockRow } from './surfaces/rowLookups';
 import { toDisplayRow } from './surfaces/rowDisplay';
 import { DsIcon } from '../../lib/icons/DsIcon';
-import { runCollection, sortRows } from '../../lib/collections/engine';
+import { isUnset, runCollection, sortRows } from '../../lib/collections/engine';
 import { groupTree } from '../../lib/collections/grouping';
 import { nextSort } from '../../lib/collections/columnSort';
 import { propRegistry } from '../../lib/collections/registry';
-import { isGroup } from '../../lib/collections/treeOps';
+import { freshId, isGroup } from '../../lib/collections/treeOps';
 import { taskItemsToRows } from '../../lib/collections/blockSource';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
@@ -84,6 +85,10 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const [views, setViews] = useState(def.views);
   const [viewId, setViewId] = useState(def.views[0]?.id ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
+  // A collection just made: its name to type over, and what goes in it to pick.
+  const [starting, setStarting] = useState(() => isUnset(def.source));
+  const nameField = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional form reset on def change
@@ -95,6 +100,11 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     setViews(def.views);
     setViewId(def.views[0]?.id ?? '');
     setFilterOpen(false);
+    setStarting(isUnset(def.source));
+    if (isUnset(def.source)) {
+      nameField.current?.focus();
+      nameField.current?.select();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def.id]);
 
@@ -179,22 +189,20 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     persist({ views: next });
   };
 
-  const nextSurf = ALL_SURFACES.find((s) => !views.some((v) => v.surface === s));
-  const addView = () => {
-    if (!nextSurf) return;
-    // ponytail: id stays unique because nextSurf is an UNUSED surface (one view per
-    // surface), so the surface key alone disambiguates; the length suffix is belt-and-braces.
+  const addView = (kind: Surface) => {
     // A board needs a grouping prop: blocks → state (To do/Doing/Done); objects →
     // the first label property (e.g. Status), else Type.
     const boardDefault =
       source.entity === 'block'
         ? 'state'
         : Object.keys(reg).find((k) => reg[k].kind === 'label' && k !== 'type') ?? 'type';
+    const { label } = SURFACE_META[kind];
+    const same = views.filter((v) => v.surface === kind).length;
     const nv: ViewDef = {
-      id: `v-${nextSurf}-${views.length}`,
-      name: SURFACE_META[nextSurf].label,
-      surface: nextSurf,
-      ...(nextSurf === 'board' ? { group: [boardDefault] } : {}),
+      id: freshId(),
+      name: same ? `${label} ${same + 1}` : label,
+      surface: kind,
+      ...(kind === 'board' ? { group: [boardDefault] } : {}),
     };
     const next = [...views, nv];
     setViews(next);
@@ -263,6 +271,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   ) : (
     <>
       <input
+        ref={nameField}
         className="cv-name"
         aria-label="Collection name"
         // Hug the text so the count sits next to the name (WebKit has no field-sizing).
@@ -270,7 +279,12 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={onName}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.currentTarget.blur();
+          // Named: on to what goes in it. (The Enter that got here must not press the chip.)
+          if (starting) { e.preventDefault(); root.current?.querySelector<HTMLElement>('.cv-chip')?.focus(); }
+        }}
       />
       <span className="app-count">{rows.length}</span>
     </>
@@ -283,11 +297,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
         onChange={setViewId}
         tabs={views.map((v) => ({ id: v.id, label: v.name, icon: SURFACE_META[v.surface].icon }))}
       />
-      {nextSurf && (
-        <IconButton label={`Add view: ${SURFACE_META[nextSurf].label}`} onClick={addView}>
-          <Plus size={15} />
-        </IconButton>
-      )}
+      <MoreMenu label="Add view" icon={<Plus size={15} />}
+        items={ALL_SURFACES.map((s) => ({ id: s, label: SURFACE_META[s].label, icon: SURFACE_META[s].icon, onSelect: () => addView(s) }))} />
       <QPopButton iconOnly align="end" label={builtin ? 'View options' : 'Collection options'} icon={<MoreHorizontal size={15} />} width={248}>
         {(close) => (
           <div className="cv-menu">
@@ -332,9 +343,21 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     </div>
   );
 
+  const start = (starting || isUnset(source)) && (
+    <CollectionStart source={source} types={types} onSource={onSource} onDone={() => {
+      setStarting(false);
+      // Done leaves with the step: the focus goes on to the open view.
+      root.current?.closest('.app-view')?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    }} />
+  );
+  if (isUnset(source)) {
+    return <ViewShell label="Collection" crumb={crumb} title={titleNode}><div className="cv" ref={root}>{start}</div></ViewShell>;
+  }
+
   return (
     <ViewShell label={isTasks ? 'Tasks' : 'Collection'} crumb={crumb} title={titleNode} actions={tabsNode}>
-      <div className="cv">
+      <div className="cv" ref={root}>
+        {start}
         {isTasks && <AddTodo onAdded={setAdded} />}
         <div className="kit-query-bar">
           <div className="q-toolbtns">

@@ -48,6 +48,8 @@ All notable changes to Annoto are documented here. Format follows
   ([Tasks](docs/daily-and-tasks.md#tasks)).
 - **Nothing left for today**: the Tasks agenda says when nothing is overdue or due today.
 - The shortcut sheet (⌘/) lists the Calendar's and Tasks' keys.
+- **A new collection asks what goes in it**: type its name, then pick the types, your to-dos or every
+  object, and watch the list fill up ([Collections](docs/objects.md#collections)).
 
 ### Changed
 
@@ -72,6 +74,10 @@ All notable changes to Annoto are documented here. Format follows
   Annoto can ask your AI itself; otherwise an old list offers **Refresh on its own…**.
 - A to-do you check in Tasks or in a Daily note's **Overdue** and **Due** stays in its place for a moment
   while a line runs through it, then goes: time to see it done, and to click again after a mistake.
+- **+** beside a collection's views is a menu of the six kinds; before, each click added the next kind in
+  a fixed order. A collection can hold two views of a kind.
+- Captures still in the Inbox stay out of collections until you file them, unless a filter asks about the
+  Inbox.
 - Tasks counts what is still to do, as its row in the sidebar does, and an empty Tasks says how to add one.
 
 ### Fixed

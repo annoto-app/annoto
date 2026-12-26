@@ -19,6 +19,19 @@ const data: EngineData = { objects: objs, blocks: [], tagsByObject: new Map() };
 const reg = propRegistry(src, [page]);
 const TODAY = '2026-09-14';
 
+describe('captures still in the Inbox', () => {
+  const withCapture: EngineData = { ...data, objects: [...objs, { ...mk('o4', '', 'A thought'), inbox: true }] };
+  const titles = (filter: FilterTree) => runCollection({ entity: 'object', typeIds: 'any' }, filter, [page], withCapture, TODAY).map((r) => r.title);
+
+  it('stay out of a collection until they are filed', () => {
+    expect(titles({ id: 'g', op: 'and', rules: [] })).toEqual(['Beta', 'Alpha', 'Gamma']);
+  });
+
+  it('come in when a rule asks about the Inbox, at any depth', () => {
+    expect(titles({ id: 'g', op: 'and', rules: [{ id: 'n', op: 'or', rules: [{ id: 'r', prop: 'inbox', cmp: 'checked' }] }] })).toEqual(['A thought']);
+  });
+});
+
 describe('evalTree', () => {
   it('AND requires all rules', () => {
     const t: FilterTree = { id: 'g', op: 'and', rules: [

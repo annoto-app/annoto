@@ -843,6 +843,18 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .cv-vopts__hint { margin: 0; font: var(--type-caption); color: var(--text-tertiary); }
 
 /* merged collection-options menu (appearance + this view + delete collection) */
+/* A new collection's first step: what goes in it, as chips in their types' colors. */
+.cv-start { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: var(--space-4) 18px 0; padding: var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.cv-start__title { margin: 0; font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
+.cv-start__hint { margin: 0; font: var(--type-ui); color: var(--text-secondary); }
+.cv-start__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
+.cv-chip { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: none; font: var(--type-ui); color: var(--text-primary); cursor: pointer; transition: var(--transition-colors); }
+.cv-chip:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+.cv-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.cv-chip__ic { display: inline-flex; color: var(--_s, var(--text-tertiary)); }
+.cv-chip__ic svg { width: 16px; height: 16px; }
+.cv-chip[aria-pressed="true"] { border-color: var(--_s, var(--border-strong)); background: var(--_b, var(--surface-selected)); font-weight: var(--weight-medium); }
+
 .cv-menu { display: flex; flex-direction: column; gap: var(--space-2); }
 .cv-menu__h { margin: 0; padding: 0 var(--space-2); }
 .cv-menu__sep { height: 1px; margin: var(--space-1) 0; background: var(--border-default); }

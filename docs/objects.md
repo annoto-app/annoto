@@ -260,8 +260,13 @@ tag or delete it.
 ## Collections
 
 A collection is a saved filter over your objects. **+** next to **Collections** in the sidebar
-makes one; its **⋯** there opens it in a new tab or deletes it, and **Undo** in the toast that
-follows brings it back. Deleting a collection never deletes its objects. Show it in any of six views:
+makes one: type its name, then pick what goes in it, such as Books, to-dos or every object. Captures
+still in the [Inbox](#inbox) stay out until you file them, unless a filter asks about the Inbox.
+
+Its **⋯** in the sidebar opens it in a new tab or deletes it, and **Undo** in the toast that follows
+brings it back. Deleting a collection never deletes its objects.
+
+**+** beside its views adds one of six kinds, as many of each as you like:
 
 - **List**, **Table** and **Board**, which can also be grouped
 - **Agenda**, by date

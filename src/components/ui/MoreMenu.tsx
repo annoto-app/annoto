@@ -34,6 +34,8 @@ export interface MoreMenuProps {
   size?: 'sm' | 'md';
   /** false: no "…" button, a right-click menu alone (a tab's); focus goes back to what had it. @default true */
   trigger?: boolean;
+  /** The trigger's glyph, for a menu that is not the "…" one (a + to add). @default … */
+  icon?: React.ReactNode;
 }
 
 /** The least room kept to the window's edge. The gap to the trigger is every popover's, --popover-offset. */
@@ -81,7 +83,7 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /** The "…" button and its menu (WAI-ARIA menu button): arrows, Home and End move, Esc closes back to the button. */
-export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigger = true, ref }: MoreMenuProps): React.ReactElement {
+export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigger = true, icon = <MoreHorizontal />, ref }: MoreMenuProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   // Where a right-click opened it; null: under the trigger.
   const [point, setPoint] = useState<MenuPoint | null>(null);
@@ -172,7 +174,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
           if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setPoint(null); setOpen(true); }
         }}
       >
-        <MoreHorizontal />
+        {icon}
       </IconButton>}
       {open && createPortal(
         <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} data-anchor={point ? 'point' : undefined} onKeyDown={onMenuKeyDown}>
