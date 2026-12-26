@@ -4,7 +4,7 @@ import { createTauriClient } from './lib/db/tauriClient';
 import { runMigrations } from './lib/db/migrations';
 import { createRepos } from './lib/db/index';
 import type { SqlClient } from './lib/db/SqlClient';
-import { bootFailure, browserBootDeps, startSync, startWeb, startWebSync, webStoreOptions, type RunningSync, type SyncVault, type WebVault } from './lib/sync/webBoot';
+import { browserBootDeps, startSync, startWeb, startWebSync, webStoreOptions, type RunningSync, type SyncVault, type WebVault } from './lib/sync/webBoot';
 import { desktopSyncDeps, desktopSyncEnv, desktopSyncVault, liveDesktopSync, type LiveDesktopSync } from './lib/sync/desktopSync';
 import { reopenAfterRestart } from './lib/reopen';
 import { savedTabs, saveTabs } from './lib/nav/savedTabs';
@@ -17,8 +17,7 @@ import type { StoredVault } from './lib/sync/keyStore';
 import type { UnlockActions } from './lib/sync/vaultActions';
 import { UnlockScreen } from './components/sync/UnlockScreen';
 import { BootMessage } from './components/sync/BootMessage';
-import { NewerDataMessage } from './components/sync/NewerDataMessage';
-import { NewerDataError } from './lib/db/dataFormat';
+import { BootError } from './components/sync/BootError';
 import { SyncProvider } from './stores/SyncContext';
 import { createWorkspaceStore, type WorkspaceStore, type WorkspaceStoreOptions } from './stores/useWorkspaceStore';
 import { WorkspaceProvider, useWorkspaceStoreApi } from './stores/WorkspaceContext';
@@ -347,19 +346,6 @@ function AiBridges({ booted }: { booted: Booted }) {
   return null;
 }
 
-/** Why the app cannot start: a database a newer Annoto wrote, and the web build's typed failures, full screen, with a
- *  way on when one exists (an update, a reload: the next start goes on from where this one stopped); anything else as
- *  before. */
-function BootError({ error }: { error: unknown }) {
-  if (error instanceof NewerDataError) return <NewerDataMessage desktop={isTauri()} />;
-  const known = bootFailure(error);
-  if (known) {
-    const action = known.retry ? { label: known.retry, onClick: () => location.reload() } : undefined;
-    return <BootMessage alert title={known.title} detail={known.detail} action={action} />;
-  }
-  return <div role="alert">Annoto couldn't start: {error instanceof Error ? error.message : String(error)}</div>;
-}
-
 /** The app on the tabs left open last time (lib/nav/savedTabs), and what keeps them for the next. */
 function TabsShell({ workspace }: { workspace: WorkspaceStore }) {
   const [opening] = useState<OpenTabs>(() => {
@@ -409,7 +395,7 @@ export default function App() {
     return <UnlockScreen actions={boot.actions} onJoined={(v) => finish(v, 'joined')} onCreated={(v) => finish(v, 'created')} />;
   }
   // A join resumed at boot (its first pull was cut) reports its progress too.
-  if (!booted) return received !== null ? <BootMessage title="Opening your notes…" detail={receivedLine(received)} /> : <div>Loading…</div>;
+  if (!booted) return received !== null ? <BootMessage title="Opening your notes…" detail={receivedLine(received)} /> : <BootMessage late title="Opening your notes…" />;
 
   return (
     <WorkspaceProvider store={booted.workspace}>

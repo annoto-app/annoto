@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -87,6 +87,34 @@ describe('Reminders', () => {
     expect(prefs.remindersOn()).toBe(false);
     act(() => { vi.advanceTimersByTime(2 * 60 * 60_000); });
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('Not now, or Esc, puts the question off for a week; the reminder still comes', async () => {
+    await mount([todo()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(prefs.remindersIntroduced()).toBe(false);
+    act(() => { vi.advanceTimersByTime(2 * 60 * 60_000); });
+    expect(invoke).toHaveBeenCalledWith('reminders_notify', expect.objectContaining({ body: expect.stringContaining('Errands') }));
+
+    cleanup();
+    vi.setSystemTime(new Date(2026, 11, 12, 8));
+    await mount([todo({ date: '2026-12-12' })]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(prefs.remindersOn()).toBe(true);
+  });
+
+  it('an Esc meant for a menu, a dialog or a field leaves the card there', async () => {
+    await mount([todo()]);
+    const menu = document.body.appendChild(Object.assign(document.createElement('div'), { innerHTML: '<div role="menu"></div>' }));
+    menu.firstElementChild!.addEventListener('keydown', () => menu.remove()); // closes on the key, as a menu does
+    fireEvent.keyDown(menu.firstElementChild!, { key: 'Escape' });
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'Escape' });
+    field.remove();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('at the time, asks the desktop app for the notification, with the to-do for its click', async () => {

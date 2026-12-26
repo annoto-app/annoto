@@ -1,5 +1,9 @@
 .unlock { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: var(--space-6); background: var(--surface-app, var(--surface-sunken)); color: var(--text-primary); }
 .unlock__card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
+/* A start under half a second shows nothing but the page's own background. */
+.unlock--late .unlock__card { animation: unlock-late var(--dur-base) var(--ease-out) 500ms both; }
+@keyframes unlock-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .unlock--late .unlock__card { animation-duration: 1ms; } } /* the wait stays, the fade goes */
 .unlock__form { display: flex; flex-direction: column; gap: var(--space-4); }
 .unlock__title { margin: 0; font: var(--weight-semibold) var(--text-xl)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
 .unlock__title:focus { outline: none; }

@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { addDays } from '../date/day';
 import { isTime } from '../tasks/time';
 
 // This device's reminder settings (settings stay per device): on or off, and whether the first-use explanation
 // was answered.
 const ON_KEY = 'annoto.reminders.on';
 const INTRODUCED_KEY = 'annoto.reminders.introduced';
+// "Not now" on that explanation: the day it may ask again.
+const ASK_FROM_KEY = 'annoto.reminders.askFrom';
+const ASK_AGAIN_DAYS = 7;
 // The Home's morning nudge (homeNudge.ts): on unless turned off, and its time of day.
 const NUDGE_ON_KEY = 'annoto.reminders.homeNudge';
 const NUDGE_AT_KEY = 'annoto.reminders.homeNudgeAt';
@@ -70,6 +74,17 @@ export function setRemindersOn(next: boolean): void {
 export function markRemindersIntroduced(): void {
   save(INTRODUCED_KEY, '1');
   changed();
+}
+
+/** Not answered, only put off: the explanation comes back in a week. Reminders stay as they are. */
+export function askAboutRemindersLater(today: string): void {
+  save(ASK_FROM_KEY, addDays(today, ASK_AGAIN_DAYS));
+  changed();
+}
+
+/** The day the explanation may show again (YYYY-MM-DD); empty when it was never put off. */
+export function useRemindersAskFrom(): string {
+  return useSyncExternalStore(subscribe, () => read(ASK_FROM_KEY) ?? '');
 }
 
 export function useRemindersOn(): boolean {

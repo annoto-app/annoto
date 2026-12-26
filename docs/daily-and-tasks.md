@@ -105,7 +105,8 @@ The desktop app sends a notification at the time of every open to-do that has on
 - **Annoto closed?** At the next start, one notification lists what you missed, instead of one
   for each. Click it to open **Tasks**.
 - **The first time** a to-do has a time, Annoto says what will happen. **Allow notifications**
-  sends one notification right away, so your computer can ask you to allow them.
+  sends one notification right away, so your computer can ask you to allow them. **Not now** (or Esc)
+  asks again in a week; reminders come in the meantime.
 - **Turn them off** in **Settings › General › Reminders**. The setting is for this computer only.
 - **Several devices** each remind you, at the time on their own clock.
 - **The Home's morning nudge** uses the same notifications: see
