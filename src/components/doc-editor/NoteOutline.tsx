@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { docOutline, type OutlineHeading } from '../../lib/editor/outline';
@@ -72,7 +72,27 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     return () => { pane.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
   }, [editor, headings, shown, container]);
 
-  if (!shown || width < MIN_WIDTH) return null;
+  // One marker slides from section to section. It fades in where it first belongs, never from the top of the list.
+  const list = useRef<HTMLUListElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  const visible = shown && width >= MIN_WIDTH;
+  useLayoutEffect(() => {
+    const mark = marker.current;
+    const item = list.current?.querySelectorAll<HTMLElement>('.doc-outline__item')[active];
+    if (!mark) return;
+    if (!item) { mark.classList.remove('is-on'); return; }
+    const top = list.current!.offsetTop + item.offsetTop;
+    mark.style.translate = `0 ${top}px`;
+    mark.style.height = `${item.offsetHeight}px`;
+    if (!mark.classList.contains('is-on')) void mark.offsetHeight; // placed first, then its motion turns on
+    mark.classList.add('is-on');
+    // A long outline scrolls on its own: the section being read stays in sight.
+    const panel = list.current!.parentElement!;
+    if (top < panel.scrollTop) panel.scrollTop = top;
+    else if (top + item.offsetHeight > panel.scrollTop + panel.clientHeight) panel.scrollTop = top + item.offsetHeight - panel.clientHeight;
+  }, [active, headings, width, visible]);
+
+  if (!visible) return null;
 
   const jump = (h: OutlineHeading, i: number) => {
     // The cursor goes to the heading, so the keyboard carries on from there.
@@ -88,7 +108,8 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     <nav className="doc-outline" aria-label="Outline" style={{ left: `calc(100% + ${GAP_START}px)`, width }}>
       <div className="doc-outline__panel">
         <p className="doc-outline__title" aria-hidden="true">Outline</p>
-        <ul>
+        <span ref={marker} className="doc-outline__marker" aria-hidden="true" />
+        <ul ref={list}>
           {headings.map((h, i) => (
             <li key={i}>
               <button

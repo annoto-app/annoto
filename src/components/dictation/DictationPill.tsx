@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { Info, TriangleAlert, X } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { CopyButton } from '../ui/CopyButton';
 import type { PillView } from '../../stores/useDictationStore';
 
 /** The microphone's level as five bars, louder in the middle. */
@@ -14,13 +15,12 @@ function Level({ level }: { level: number }): ReactElement {
 
 /** Copies the text that could not go in; it stays on screen, selectable, either way. */
 function CopyText({ text }: { text: string }): ReactElement {
-  const [copied, setCopied] = useState<boolean | null>(null);
-  const copy = () => navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false));
+  const [failed, setFailed] = useState(false);
   return (
     <>
       <p className="dictation__leftover">{text}</p>
-      <Button variant="secondary" size="sm" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy text'}</Button>
-      {copied === false ? <span className="dictation__hint">Select the text above to copy it.</span> : null}
+      <CopyButton size="sm" text={text} onFail={() => setFailed(true)} onCopied={() => setFailed(false)}>Copy text</CopyButton>
+      {failed ? <span className="dictation__hint">Select the text above to copy it.</span> : null}
     </>
   );
 }

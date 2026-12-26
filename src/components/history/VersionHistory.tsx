@@ -8,8 +8,8 @@ import { docToMarkdown } from '../../lib/export/markdown';
 import { diffLines, docLines, type DiffRow, type DocLine } from '../../lib/history/versionDiff';
 import { objectLabel } from '../../lib/objectLabel';
 import { dayLabel, timeLabel, whenLabel } from '../../lib/history/versionTime';
-import { Check } from '../../lib/icons/ui';
 import { Button } from '../ui/Button';
+import { CopyButton } from '../ui/CopyButton';
 import { EmptyState } from '../ui/EmptyState';
 import { Dialog, useDialog } from '../ui/Dialog';
 import { Tabs } from '../ui/Tabs';
@@ -17,8 +17,8 @@ import { closeVersionHistory, useVersionHistory } from './historyStore';
 import { showToast } from '../toast/toastStore';
 import { VersionLines } from './VersionLines';
 
-/** How long "Copied" stays. */
-const STATUS_MS = 1600;
+/** How long a failure stays beside the buttons. */
+const STATUS_MS = 4000;
 
 const REASONS: Record<VersionReason, string | null> = {
   edit: null,
@@ -51,7 +51,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
   const [selected, setSelected] = useState<Selected>('current');
   const [texts, setTexts] = useState<ReadonlyMap<number, string | Error>>(new Map());
   const [mode, setMode] = useState<'changes' | 'version'>('changes');
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(statusTimer.current), []);
@@ -65,7 +65,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
         setCurrent(docLines(doc));
         if (list.length) setSelected(list[0].id);
       },
-      (e: unknown) => live && setStatus({ ok: false, text: `Couldn't read the history: ${String(e)}` }),
+      (e: unknown) => live && setStatus(`Couldn't read the history: ${String(e)}`),
     );
     return () => { live = false; };
   }, [objectId, listVersions, getDoc]);
@@ -91,9 +91,9 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
     return mode === 'changes' ? diffLines(lines, current) : lines.map((line) => ({ op: 'same', line }));
   }, [selected, doc, current, mode]);
 
-  const flash = useCallback((ok: boolean, message: string) => {
+  const say = useCallback((failure: string) => {
     clearTimeout(statusTimer.current);
-    setStatus({ ok, text: message });
+    setStatus(failure);
     statusTimer.current = setTimeout(() => setStatus(null), STATUS_MS);
   }, []);
 
@@ -117,20 +117,14 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
     listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
 
-  const copy = async () => {
-    if (!doc) return;
+  const asMarkdown = (): string => {
+    if (!doc) return '';
     const byId = new Map(objects.map((o) => [o.id, o.title]));
-    const markdown = docToMarkdown(doc, {
+    return docToMarkdown(doc, {
       link: (id, label) => label || (id ? byId.get(id) ?? '' : ''),
       file: () => null,
       collectionName: () => null,
     });
-    try {
-      await navigator.clipboard.writeText(markdown);
-      flash(true, 'Copied');
-    } catch {
-      flash(false, "Couldn't copy the text");
-    }
   };
 
   const restore = async () => {
@@ -152,7 +146,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
       dialog.close();
     } catch (e) {
       setBusy(false);
-      setStatus({ ok: false, text: e instanceof Error ? e.message : String(e) });
+      setStatus(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -169,12 +163,10 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
       footer={
         <>
           <span className="an-dialog__note">Versions stay on this device. They don't sync.</span>
-          <span className="vh__status" data-ok={status?.ok ?? true} role="status">
-            {status ? <>{status.ok ? <Check size={14} aria-hidden="true" /> : null}{status.text}</> : null}
-          </span>
+          <span className="vh__status" role="alert">{status}</span>
           {version ? (
             <>
-              <Button variant="secondary" onClick={() => void copy()} disabled={!doc}>Copy text</Button>
+              <CopyButton text={asMarkdown} disabled={!doc} onFail={() => say("Couldn't copy the text")}>Copy text</CopyButton>
               <Button onClick={() => void restore()} disabled={!doc || busy}>Restore this version</Button>
             </>
           ) : null}

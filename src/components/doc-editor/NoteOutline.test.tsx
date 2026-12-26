@@ -51,6 +51,26 @@ describe('NoteOutline', () => {
     expect(within(nav).getByRole('button', { name: 'Agenda' })).not.toHaveAttribute('aria-current');
   });
 
+  it('one marker moves to the section being read, and hides above the first', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('doc-outline__item') ? ['Where', 'Agenda', 'Day one', 'Budget'].indexOf(this.textContent ?? '') * 30 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(28);
+    const { container } = renderNote(LONG);
+    await screen.findByRole('navigation', { name: 'Outline' });
+    const marker = container.querySelector<HTMLElement>('.doc-outline__marker')!;
+    await waitFor(() => expect(marker).toHaveClass('is-on'));
+    expect([marker.style.translate, marker.style.height]).toEqual(['0 30px', '28px']); // Agenda
+
+    Object.assign(tops, { Where: -700, Agenda: -550, 'Day one': -400, Budget: 100 });
+    fireEvent.scroll(container.querySelector('.app-scroll')!);
+    await waitFor(() => expect(marker.style.translate).toBe('0 90px'));
+
+    Object.assign(tops, { Where: 500, Agenda: 650, 'Day one': 800, Budget: 1300 });
+    fireEvent.scroll(container.querySelector('.app-scroll')!);
+    await waitFor(() => expect(marker).not.toHaveClass('is-on'));
+  });
+
   it('a heading in the outline scrolls the note to it and puts the cursor there', async () => {
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this.textContent ?? ''); });

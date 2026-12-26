@@ -26,7 +26,11 @@ export function DocSlashMenu({ query, items, activeIndex = 0, subIndex = null, o
   // eslint-disable-next-line react-hooks/set-state-in-effect -- clear mouse state when the list changes
   useEffect(() => { setHover(null); setSubHover(null); }, [query, items]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    // A path or an address ("/etc/hosts") was never a search for a block: no word about it.
+    if (/[/.]/.test(query)) return null;
+    return <p className="slash-menu doc-slash-menu doc-slash-menu--none" role="status">No block matches “{query}”</p>;
+  }
   const active = hover ?? activeIndex;
   const open = subIndex != null ? activeIndex : hover;
 
@@ -51,9 +55,9 @@ export function DocSlashMenu({ query, items, activeIndex = 0, subIndex = null, o
             >
               <span className="doc-slash-menu__ic" aria-hidden="true">{entry.icon}</span>
               <span className="doc-slash-menu__n">{entry.label}</span>
-              {/* Search results only: where it lives + the markdown that makes it. */}
+              {/* Where it lives (search results only), and what to type to make it without the menu. */}
               {!group && entry.crumb && !entry.label.includes(entry.crumb) && <span className="doc-slash-menu__crumb">{entry.crumb}</span>}
-              {!group && query.trim() && entry.hint && <kbd className="doc-slash-menu__k">{entry.hint}</kbd>}
+              {!group && entry.hint && <kbd className="doc-slash-menu__k">{entry.hint}</kbd>}
               {group && <ChevronRight className="doc-slash-menu__chev" size={14} aria-hidden="true" />}
             </button>
             {group && open === i && (
@@ -69,6 +73,7 @@ export function DocSlashMenu({ query, items, activeIndex = 0, subIndex = null, o
                     >
                       <span className="doc-slash-menu__ic" aria-hidden="true">{child.icon}</span>
                       <span className="doc-slash-menu__n">{child.label}</span>
+                      {child.hint && <kbd className="doc-slash-menu__k">{child.hint}</kbd>}
                     </button>
                   </li>
                 ))}

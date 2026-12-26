@@ -53,9 +53,7 @@ hr.vh-line--added { border-top-color: var(--status-success); }
 hr.vh-line--removed { border-top-color: var(--status-danger); }
 .vh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.vh__status { flex: 1; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); font: var(--type-caption); color: var(--text-secondary); }
-.vh__status[data-ok="false"] { color: var(--status-danger); }
-.vh__status svg { color: var(--status-success); }
+.vh__status { flex: 1; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); font: var(--type-caption); color: var(--status-danger); }
 
 @media (max-width: 640px) {
   .an-dialog .an-dialog__body.vh__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.4fr) minmax(0, 0.6fr); }

@@ -145,7 +145,7 @@ describe('UnlockScreen', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     });
     expect(writeText).toHaveBeenCalledWith('ABCD-EFGH-1234');
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(document.querySelector('.an-copy__tick')).not.toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('Recovery key copied');
   });
 

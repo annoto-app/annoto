@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type HTMLAttributes, type ReactElement, type Ref } from 'react';
 import { Button } from '../ui/Button';
+import { CopyButton } from '../ui/CopyButton';
 import { Checkbox } from '../ui/Checkbox';
 import { Input } from '../ui/Input';
 import { DamagedKeyringError, MIN_PASSPHRASE, passphraseLength, samePassphrase, WrongSecretError } from '../../lib/sync/crypto';
@@ -302,23 +303,13 @@ export function RecoveryStep({ actions, pending, recoveryKey, onCreated, onVault
   const [busy, setBusy] = useState(false);
   /** Why the last Continue failed; empty when it did not. */
   const [failure, setFailure] = useState('');
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
+  const [copyFailed, setCopyFailed] = useState(false);
   const inFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The form that had focus is gone: the heading takes it, so a screen reader starts at the key.
   // A layout effect, so focus moves in the same commit that shows the step, never a frame later.
   useLayoutEffect(() => heading.current?.focus(), []);
-
-  /** On a phone the key is long to type out: the clipboard, when the browser allows it. */
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(recoveryKey);
-      setCopied('yes');
-    } catch {
-      setCopied('failed');
-    }
-  };
 
   const commit = async () => {
     if (inFlight.current) return;
@@ -340,9 +331,9 @@ export function RecoveryStep({ actions, pending, recoveryKey, onCreated, onVault
       <Title level={level} ref={heading} tabIndex={-1}>Save your recovery key</Title>
       <p className="unlock__line">It is shown once. Without it and the passphrase, the notes cannot be recovered.</p>
       <p className="unlock__key" aria-label="Recovery key">{recoveryKey}</p>
-      <Button variant="secondary" onClick={() => void copy()}>{copied === 'yes' ? 'Copied' : 'Copy'}</Button>
-      <p className="unlock__sr" role="status">{copied === 'yes' ? 'Recovery key copied' : ''}</p>
-      {copied === 'failed' && <p className="unlock__error" role="alert">Couldn't copy it. Select the key and copy it.</p>}
+      {/* On a phone the key is long to type out: the clipboard, when the browser allows it. */}
+      <CopyButton text={recoveryKey} said="Recovery key copied" onFail={() => setCopyFailed(true)} onCopied={() => setCopyFailed(false)} />
+      {copyFailed && <p className="unlock__error" role="alert">Couldn't copy it. Select the key and copy it.</p>}
       <Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)} label="I saved it" disabled={busy} />
       {failure && <p className="unlock__error" role="alert">{failure}</p>}
       <Button disabled={!saved || busy} onClick={() => void commit()}>

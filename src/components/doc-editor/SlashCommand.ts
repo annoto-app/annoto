@@ -76,6 +76,7 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
                 draw(props);
               },
               onKeyDown: ({ event }: SuggestionKeyDownProps): boolean => {
+                if (items.length === 0) return false; // nothing to choose: ↵ and the arrows are the text's
                 const entry = current();
                 const children = entry && isSlashGroup(entry) ? entry.children : null;
                 const step = (d: number) => {
