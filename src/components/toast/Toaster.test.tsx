@@ -53,6 +53,66 @@ describe('Toaster', () => {
   });
 });
 
+describe('a toast that changes', () => {
+  beforeEach(() => { vi.useFakeTimers(); useToasts.setState({ toasts: [] }); });
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps its pill when the next one has the same key: only the words are new, and its time starts again', () => {
+    render(<Toaster />);
+    act(() => { showToast({ key: 'inbox', text: 'Archived' }); });
+    const pill = screen.getByText('Archived').closest('.an-toast');
+    expect(screen.getByText('Archived')).not.toHaveAttribute('data-changed');
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1000));
+    act(() => { showToast({ key: 'inbox', text: 'Filed as Book' }); });
+    expect(screen.getByText('Filed as Book').closest('.an-toast')).toBe(pill);
+    expect(screen.getByText('Filed as Book')).toHaveAttribute('data-changed');
+    act(() => vi.advanceTimersByTime(TOAST_MS - 1));
+    expect(screen.getByText('Filed as Book')).toBeInTheDocument();
+  });
+
+  it('is a new element when it turns into an error, so it is read out at once', () => {
+    render(<Toaster />);
+    act(() => { showToast({ key: 'export', text: 'Exporting…' }); });
+    const pill = screen.getByText('Exporting…').closest('.an-toast');
+    act(() => { showToast({ key: 'export', text: "Couldn't export", tone: 'error' }); });
+    expect(screen.getByRole('alert')).not.toBe(pill);
+  });
+});
+
+describe('swiping a toast', () => {
+  beforeEach(() => useToasts.setState({ toasts: [] }));
+  const swipe = (el: Element, x: number, ms: number) => {
+    const at = (type: string, clientX: number, timeStamp: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX, button: 0 });
+      Object.defineProperties(e, { pointerId: { value: 1 }, timeStamp: { value: timeStamp } });
+      fireEvent(el, e);
+    };
+    at('pointerdown', 100, 1); at('pointermove', 100 + x, ms); at('pointerup', 100 + x, ms);
+  };
+  const toast = () => screen.getByText('Archived').closest<HTMLElement>('.an-toast')!;
+
+  it.each([['a flick', 20, 50], ['a long pull', -90, 2000]])('%s sends it away', (_, x, ms) => {
+    render(<Toaster />);
+    act(() => { showToast({ text: 'Archived' }); });
+    swipe(toast(), x, ms);
+    expect(screen.queryByText('Archived')).toBeNull();
+  });
+
+  it('a short slow pull lets it settle back', () => {
+    render(<Toaster />);
+    act(() => { showToast({ text: 'Archived' }); });
+    swipe(toast(), 30, 1000);
+    expect(toast().style.translate).toBe('');
+  });
+
+  it('a press on its button is the button\'s', () => {
+    render(<Toaster />);
+    act(() => { showToast({ text: 'Archived', action: { label: 'Undo', run: vi.fn() } }); });
+    swipe(screen.getByRole('button', { name: 'Undo' }), 200, 50);
+    expect(screen.getByText('Archived')).toBeInTheDocument();
+  });
+});
+
 describe('toastStore', () => {
   beforeEach(() => useToasts.setState({ toasts: [] }));
 
