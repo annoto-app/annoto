@@ -795,7 +795,14 @@ div.app-event--meeting { cursor: default; }
 .app-col__body { flex: 1; min-height: 64px; display: flex; flex-direction: column; gap: 8px; }
 .app-bcard { position: relative; }
 .app-bcard > .an-card__body { display: flex; flex-direction: column; gap: 4px; }
-.app-bcard.is-dragging { opacity: 0.5; }
+.app-bcard--moves { user-select: none; -webkit-user-select: none; }
+.app-bcard.is-dragging { opacity: .35; box-shadow: none; } /* where it came from */
+/* The one in the hand: over everything, a little nearer. It follows the pointer exactly (useCardDrag). */
+.app-bcard.is-carried { position: fixed; z-index: var(--z-popover); margin: 0; box-sizing: border-box; pointer-events: none; box-shadow: var(--shadow-xl); scale: 1.03;
+  transition: scale var(--motion-settle), box-shadow var(--dur-fast) var(--ease-standard); }
+@starting-style { .app-bcard.is-carried { scale: 1; box-shadow: var(--shadow-xs); } }
+[data-carrying], [data-carrying] * { cursor: grabbing !important; }
+.app-board__said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .app-bcard__head { display: flex; align-items: flex-start; gap: 8px; }
 .app-bcard__ic { display: inline-flex; flex: none; margin-top: 1px; color: var(--text-tertiary); }
 .app-bcard__ic svg { width: 18px; height: 18px; }

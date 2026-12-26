@@ -1,4 +1,4 @@
-import { play, still } from './motion';
+import { play, still, type Motion } from './motion';
 
 /**
  * Things that change place on the page: rows that close a gap, sort, or go to another list. Each wears `data-move`
@@ -21,6 +21,10 @@ const NAMED = '[data-move]';
 const running = new WeakMap<Element, Animation>();
 /** Rows whose leaving is already drawn: two lists can report the same change. */
 const left = new WeakSet<Element>();
+/** What a hand let go of, by name, until its list puts it in its new place. */
+const dropped = new Map<string, { box: DOMRect; done: () => void }>();
+/** How long it waits for that before it settles back. */
+const DROP_WAIT_MS = 1000;
 
 const named = (root: Element): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(NAMED)];
 const onScreen = (b: DOMRect): boolean => b.height > 1 && b.bottom > 0 && b.top < window.innerHeight;
@@ -29,6 +33,30 @@ const scaleOf = (el: HTMLElement, box: DOMRect): number => (el.offsetWidth ? box
 
 export function placesOf(root: Element): Places {
   return new Map(named(root).map((el) => [el.dataset.move!, { el, box: el.getBoundingClientRect(), parent: el.parentElement!, width: el.offsetWidth }]));
+}
+
+/** Draws `el`, laid out at `own`, off its place by (x, y) screen pixels, and brings it home. */
+function glide(el: HTMLElement, own: DOMRect, x: number, y: number, motion: Motion): void {
+  const k = scaleOf(el, own);
+  if (still() || Math.hypot(x / k, y / k) < 1) return;
+  const run = play(el, [{ translate: `${x / k}px ${y / k}px` }, { translate: 'none' }], motion);
+  if (run) running.set(el, run);
+}
+
+/**
+ * A hand let go of `el` with its picture at `box`. When a change is on its way (`moves`), it settles from there into
+ * the place that change gives it; otherwise back into its own. `done` runs as it sets off: the picture's job is over.
+ */
+export function letGo(el: HTMLElement, box: DOMRect, moves: boolean, done: () => void): void {
+  const name = el.dataset.move;
+  const back = () => {
+    done();
+    const own = el.getBoundingClientRect();
+    if (el.isConnected) glide(el, own, box.left - own.left, box.top - own.top, 'settle');
+  };
+  if (!moves || !name) { back(); return; }
+  const late = setTimeout(() => { if (dropped.delete(name)) back(); }, DROP_WAIT_MS);
+  dropped.set(name, { box, done: () => { clearTimeout(late); done(); } });
 }
 
 export function moveFrom(root: Element, was: Places): void {
@@ -47,21 +75,24 @@ export function moveFrom(root: Element, was: Places): void {
   for (const el of now) {
     const to = boxes.get(el)!;
     const from = was.get(el.dataset.move!);
+    const hand = dropped.get(el.dataset.move!);
+    if (hand) {
+      dropped.delete(el.dataset.move!);
+      hand.done();
+      glide(el, to, hand.box.left - to.left, hand.box.top - to.top, 'settle');
+      continue;
+    }
     // Folded away before it moved on (a ticked to-do): in its new place it is new.
     if (!from || from.box.height <= 1) {
       // Unless it comes in with an animation of its own (a toast).
       if (onScreen(to) && !el.getAnimations?.().length) play(el, [{ opacity: 0 }, { opacity: 1 }], 'enter');
       continue;
     }
-    if (still() || !(onScreen(from.box) || onScreen(to))) continue;
+    if (!(onScreen(from.box) || onScreen(to))) continue;
     // A row inside a section that moves too is carried by it: only its own part is left to do.
     const own = shift(el);
     const carried = shift(el.parentElement?.closest(NAMED));
-    const k = scaleOf(el, to);
-    const [x, y] = [(own.x - carried.x) / k, (own.y - carried.y) / k];
-    if (Math.hypot(x, y) < 1) continue;
-    const run = play(el, [{ translate: `${x}px ${y}px` }, { translate: 'none' }], 'move');
-    if (run) running.set(el, run);
+    glide(el, to, own.x - carried.x, own.y - carried.y, 'move');
   }
 
   for (const place of gone) fadeOut(root, place);

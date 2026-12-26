@@ -118,6 +118,7 @@ Single keys in the Calendar. They cannot be changed.
 | Key | Does |
 | --- | ---- |
 | N | Add a to-do |
+| ⌥← / ⌥→, on a card of a board | Move it to the column before or after |
 
 ## Inbox
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { moveFrom, placesOf } from './places';
+import { letGo, moveFrom, placesOf } from './places';
 
 const ROW = 40;
 let reduced = false;
@@ -11,7 +11,7 @@ const cancel = vi.fn();
 function boxOf(el: HTMLElement): DOMRect {
   if (el.style.position === 'absolute') return new DOMRect(0, 0, 200, ROW);
   let top = 0;
-  for (let at: Element = el; at.parentElement; at = at.parentElement) {
+  for (let at: Element = el; at !== document.body && at.parentElement; at = at.parentElement) {
     for (const kid of at.parentElement.children) { if (kid === at) break; if (!(kid as HTMLElement).style.position) top += Math.max(1, kid.querySelectorAll('li').length) * ROW; }
   }
   return new DOMRect(0, top, 200, Number(el.dataset.h ?? ROW));
@@ -20,7 +20,7 @@ function boxOf(el: HTMLElement): DOMRect {
 beforeEach(() => {
   reduced = false; runs.length = 0; cancel.mockClear();
   window.matchMedia = ((q: string) => ({ matches: q.includes('reduced-motion') && reduced, media: q })) as unknown as typeof window.matchMedia;
-  for (const m of ['enter', 'exit', 'move']) document.documentElement.style.setProperty(`--motion-${m}`, '200ms linear');
+  for (const m of ['enter', 'exit', 'move', 'settle']) document.documentElement.style.setProperty(`--motion-${m}`, '200ms linear');
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return boxOf(this); });
   HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[]) {
     const run = { cancel, onfinish: null } as unknown as Animation;
@@ -109,5 +109,31 @@ describe('things that change place', () => {
     moveFrom(ul, was);
     expect(moved()).toEqual({});
     expect(runs).toHaveLength(1);
+  });
+
+  it('let go by a hand, settle from the hand and not from the old place', () => {
+    const ul = list('a', 'b', 'c');
+    const was = placesOf(ul);
+    const done = vi.fn();
+    letGo(ul.children[0] as HTMLElement, new DOMRect(300, 100, 200, ROW), true, done);
+    expect(done).not.toHaveBeenCalled(); // the picture in the hand stays until the list has moved
+    ul.append(ul.children[0]); // b c a
+    moveFrom(ul, was);
+    expect(done).toHaveBeenCalledOnce();
+    expect(moved().a).toBe('300px 20px'); // from (300, 100) to (0, 80)
+  });
+
+  it('let go where nothing changes, or when no change comes, settle back', () => {
+    vi.useFakeTimers();
+    const ul = list('a');
+    const done = vi.fn();
+    letGo(ul.children[0] as HTMLElement, new DOMRect(50, 0, 200, ROW), false, done);
+    expect(done).toHaveBeenCalledOnce();
+    expect(moved().a).toBe('50px 0px');
+    letGo(ul.children[0] as HTMLElement, new DOMRect(70, 0, 200, ROW), true, done);
+    vi.advanceTimersByTime(1000);
+    expect(done).toHaveBeenCalledTimes(2);
+    expect(moved().a).toBe('70px 0px');
+    vi.useRealTimers();
   });
 });

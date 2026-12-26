@@ -128,7 +128,8 @@ a date, a time or a rule, as in a note: `Call Ada !friday 9am`, `Water the plant
 It has three views:
 
 - **Agenda**: Overdue, Today, Upcoming, No date and Done.
-- **Board**: To do, Doing and Done. Drag a card to change its state.
+- **Board**: To do, Doing and Done. Carry a card to another column to change its state, or press ⌥← or ⌥→ on it.
+  Esc puts it back.
 - **Table**: title, the note it comes from, and the due date.
 
 In the Agenda, a to-do you check stays in its place for a moment, so a wrong click is easy to take

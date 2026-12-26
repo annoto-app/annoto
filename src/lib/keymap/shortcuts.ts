@@ -117,6 +117,7 @@ const GROUPS: readonly Group[] = [
     about: 'A single key in Tasks.',
     rows: [
       { what: 'Add a to-do', combos: ['KeyN'] },
+      { what: 'Move the card to the next column', combos: ['Alt+ArrowLeft', 'Alt+ArrowRight'], about: 'On a board' },
     ],
   },
   {

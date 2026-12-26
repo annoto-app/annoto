@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { Row, ViewDef } from '../../../lib/collections/types';
 import type { RowLookups } from './surfaceTypes';
@@ -145,27 +145,85 @@ describe('BoardSurface', () => {
       expect(onNavigate).not.toHaveBeenCalled();
     });
 
-    it('cards are not draggable when the board cannot move rows', () => {
+    it('cards stay put when the board cannot move rows', () => {
       const { container } = render(<BoardSurface rows={[openBlock]} view={blockView} ctx={{}} lookups={lookups} today={today} />);
-      expect(container.querySelector('.app-bcard')).not.toHaveAttribute('draggable');
+      expect(container.querySelector('.app-bcard')).not.toHaveClass('app-bcard--moves');
+      expect(screen.getByRole('button', { name: /write draft/i })).not.toHaveAttribute('aria-keyshortcuts');
     });
 
-    it('dragging a card onto another state column moves it there', () => {
+    describe('carrying a card', () => {
+      // jsdom lays nothing out: the column under the pointer is said here.
+      let under: Element | null = null;
+      beforeEach(() => { under = null; document.elementFromPoint = () => under; });
+      afterEach(async () => {
+        delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+        document.querySelectorAll('.is-carried').forEach((n) => n.remove()); // these boards never hear of the move
+        await new Promise((done) => { setTimeout(done); }); // the click a release makes has passed
+      });
+      const pointer = (el: EventTarget, type: string, clientX: number) => fireEvent(el as Element, new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 }));
+      const board = () => {
+        const onMove = vi.fn();
+        const onNavigate = vi.fn();
+        const { container } = render(<BoardSurface rows={[openBlock, doingBlock]} view={blockView} ctx={{ onMove, onNavigate }} lookups={lookups} today={today} />);
+        const open = screen.getByRole('button', { name: /write draft/i });
+        return { onMove, onNavigate, open, card: open.closest('.app-bcard')!, cols: [...container.querySelectorAll('.app-col')] };
+      };
+      const carried = () => document.querySelector('.is-carried');
+
+      it('puts it in the column it is let go over, and does not open it', () => {
+        const { onMove, onNavigate, open, card, cols } = board();
+        pointer(open, 'pointerdown', 10);
+        pointer(window, 'pointermove', 12);
+        expect(carried()).toBeNull(); // a shaky click is still a click
+        under = cols[2];
+        pointer(window, 'pointermove', 300);
+        expect(carried()).toHaveStyle({ translate: '290px 0px' });
+        expect(card).toHaveClass('is-dragging');
+        expect(cols[2]).toHaveClass('drag-over');
+        pointer(window, 'pointerup', 300);
+        fireEvent.click(open);
+        expect(onMove).toHaveBeenCalledExactlyOnceWith(openBlock, 'done');
+        expect(onNavigate).not.toHaveBeenCalled();
+        expect(cols[2]).not.toHaveClass('drag-over');
+      });
+
+      it.each([['back over its own column', 0, 'pointerup'], ['outside the board', -1, 'pointerup']])('%s, it goes back', (_, col, last) => {
+        const { onMove, open, cols, card } = board();
+        pointer(open, 'pointerdown', 10);
+        under = cols[col] ?? null;
+        pointer(window, 'pointermove', 100);
+        pointer(window, last, 100);
+        expect(onMove).not.toHaveBeenCalled();
+        expect(carried()).toBeNull();
+        expect(card).not.toHaveClass('is-dragging');
+      });
+
+      it('Esc puts it back', () => {
+        const { onMove, open, cols } = board();
+        pointer(open, 'pointerdown', 10);
+        under = cols[2];
+        pointer(window, 'pointermove', 300);
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(carried()).toBeNull();
+        pointer(window, 'pointerup', 300);
+        expect(onMove).not.toHaveBeenCalled();
+      });
+    });
+
+    it('Alt+→ moves the card on from the keyboard, says so and keeps the focus on it; at the end it stays', () => {
       const onMove = vi.fn();
-      const { container } = render(<BoardSurface rows={[openBlock, doingBlock]} view={blockView} ctx={{ onMove }} lookups={lookups} today={today} />);
-      const card = screen.getByRole('button', { name: /write draft/i }).closest('.app-bcard')!;
-      const [todoCol, , doneCol] = Array.from(container.querySelectorAll('.app-col'));
-      expect(card).toHaveAttribute('draggable', 'true');
-      fireEvent.dragStart(card);
-      fireEvent.dragOver(doneCol);
-      expect(doneCol).toHaveClass('drag-over');
-      fireEvent.drop(doneCol);
-      expect(onMove).toHaveBeenCalledWith(openBlock, 'done');
-      expect(doneCol).not.toHaveClass('drag-over');
-      // Dropping back on its own column is a no-op.
-      fireEvent.dragStart(card);
-      fireEvent.drop(todoCol);
-      expect(onMove).toHaveBeenCalledTimes(1);
+      const props = { view: blockView, ctx: { onMove }, lookups, today };
+      const { rerender } = render(<BoardSurface rows={[openBlock]} {...props} />);
+      const card = () => screen.getByRole('button', { name: /write draft/i });
+      card().focus();
+      fireEvent.keyDown(card(), { key: 'ArrowLeft', altKey: true });
+      fireEvent.keyDown(card(), { key: 'ArrowRight' });
+      expect(onMove).not.toHaveBeenCalled();
+      fireEvent.keyDown(card(), { key: 'ArrowRight', altKey: true });
+      expect(onMove).toHaveBeenCalledExactlyOnceWith(openBlock, 'doing');
+      expect(screen.getByRole('status')).toHaveTextContent('Write draft: Doing');
+      rerender(<BoardSurface rows={[{ ...openBlock, state: 'doing' } as Row]} {...props} />);
+      expect(card()).toHaveFocus();
     });
   });
 
