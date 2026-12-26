@@ -32,6 +32,10 @@ All notable changes to Annoto are documented here. Format follows
   with their day in red. **Add a to-do** (or **A**) writes one in today's Daily note, with its day after a
   `!`, as in a note. The tasks your AI sends from your task tracker are listed too: until now the
   sentence at the top counted them and nothing showed them ([The Home](docs/home.md#today)).
+- **The meeting now or next** on the Home: one card with when it is, who is in it, and **Join**, **Notes** and
+  **Prep** in place. It says when someone in the meeting is waiting on you, or you on them, and lists
+  what for in Prep. The rest of the day is one line below
+  ([The Home](docs/home.md#the-meeting-now-or-next)).
 
 ### Changed
 
@@ -51,6 +55,7 @@ All notable changes to Annoto are documented here. Format follows
 - The Weekly review jumps to a week with the same date picker.
 - On the Home, **E**, **S**, **R**, **T** and ⌘Z also work on to-dos
   ([Keyboard shortcuts](docs/keyboard.md#home)).
+- The sentence at the top of the Home counts the meetings that are left, not the ones already over.
 
 ### Fixed
 

@@ -1,11 +1,10 @@
-import { useMemo, useState, useEffect, useRef, type CSSProperties } from 'react';
+import { useMemo, useState, useEffect, type CSSProperties } from 'react';
 import { openExternal } from '../../lib/openExternal';
-import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
-import { useCalendarSelector, useCalendarStoreApi } from '../../stores/CalendarContext';
-import { useListenSelector, useListenStoreApi } from '../../stores/ListenContext';
+import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { useCalendarSelector } from '../../stores/CalendarContext';
 import { dayMeetings, staleLine } from '../../lib/calendar/today';
 import { useNow } from '../home/useNow';
-import { attachedNotes, noteForOccurrence, openOrCreateMeetingNote, selfAddresses } from '../../lib/calendar/meetingNotes';
+import { attachedNotes, noteForOccurrence } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
 import { useViewData } from '../../stores/useViewData';
 import { useNav } from '../../stores/NavContext';
@@ -27,6 +26,7 @@ import { Button } from '../ui/Button';
 import { LinkedRow } from './LinkedRow';
 import { DayHabits } from './DayHabits';
 import { TypePicker } from '../sidebar/TypePicker';
+import { useMeetingActions } from '../meeting/useMeetingActions';
 import { rowKey, useAgendaPreps } from '../meeting/useMeetingPrep';
 
 const NO_OCCURRENCES: Occurrence[] = [];
@@ -124,14 +124,9 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const calendarDays = useCalendarSelector((s) => s.days);
   const loadCalendarDay = useCalendarSelector((s) => s.loadDay);
   const noteLinks = useCalendarSelector((s) => s.noteLinks);
-  const calendarStore = useCalendarStoreApi();
   useEffect(() => { void loadCalendarDay(target.date); }, [loadCalendarDay, target.date]);
-  const ws = useWorkspaceStoreApi();
-  const listen = useListenStoreApi();
-  const canRecord = useListenSelector((s) => s.supported);
-  // A ref, not state: a second click in the same tick must see the first one.
-  const creatingNote = useRef(false);
   const date = target.date;
+  const { openNotes, join } = useMeetingActions(date);
   const calendar = dayMeetings(calendarDays[date] ?? NO_OCCURRENCES, calendars, date, now);
   const preps = useAgendaPreps(calendar.meetings, date);
 
@@ -155,32 +150,6 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const goDay = (iso: string) => openTarget({ kind: 'day', date: iso });
 
   const openObject = (id: string) => openTarget({ kind: 'object', objectId: id });
-  /** The meeting's note, made when it has none; null when another is being made or it failed (the error shows). */
-  const meetingNote = async (occ: Occurrence): Promise<string | null> => {
-    if (creatingNote.current) return null;
-    creatingNote.current = true;
-    try {
-      const { linkNote, memory, calendars: cals } = calendarStore.getState();
-      return await openOrCreateMeetingNote(ws, { get: () => calendarStore.getState().noteLinks, link: linkNote }, occ, date, { memory, self: selfAddresses(cals) });
-    } catch (e) {
-      ws.setState({ error: e instanceof Error ? e.message : String(e) });
-      return null;
-    } finally {
-      creatingNote.current = false;
-    }
-  };
-  const openNotes = async (occ: Occurrence) => {
-    const id = await meetingNote(occ);
-    if (id) openObject(id);
-  };
-  /** Join (meeting recording spec §4.1): the call, the meeting's note, and recording into it. */
-  const join = async (occ: Occurrence) => {
-    if (occ.videoUrl) openExternal(occ.videoUrl);
-    const id = await meetingNote(occ);
-    if (!id) return;
-    await listen.getState().start(id, occ.title, { endsAt: occ.end });
-    openObject(id);
-  };
 
   return (
     <ViewShell label="Day" crumb={crumb} doc className="app-view--day">
@@ -242,7 +211,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             noteOf={(occ) => noteForOccurrence(occ, date, objects, objectTypes, noteLinks)}
             onNotes={(occ) => void openNotes(occ)}
             openExternal={openExternal}
-            onJoin={canRecord ? (occ) => void join(occ) : undefined}
+            onJoin={(occ) => void join(occ)}
             prepOf={(row) => preps[rowKey(row)]}
           />
           <DayHabits dayIso={date} />

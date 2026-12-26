@@ -11,6 +11,8 @@ interface Props {
   parts: SummaryPart[];
   /** False where calendars are not read (the web app): an empty day then says nothing about meetings. */
   calendars: boolean;
+  /** Some of today's meetings are over: an empty sentence then says nothing is left, not that nothing was. */
+  met: boolean;
   /** The project most behind, e.g. "Orion Pro 8 overdue"; `onOpen` null when it is not an Annoto object. */
   alert: { text: string; onOpen: (() => void) | null } | null;
   /** On a Friday this week's review, on a Monday last week's (lib/review/week reviewableWeek); null on other days. */
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** Top of the Home: "Monday Oct 19 · week 43", then the day in one sentence whose parts lead to where they are listed. */
-export function BriefingHeader({ today, parts, calendars, alert, review, onOpen }: Props): ReactElement {
+export function BriefingHeader({ today, parts, calendars, met, alert, review, onOpen }: Props): ReactElement {
   const date = new Date(`${today}T00:00:00Z`);
   return (
     <header className="home-head">
@@ -29,7 +31,7 @@ export function BriefingHeader({ today, parts, calendars, alert, review, onOpen 
         {review && <button type="button" className="home-textlink home-review" onClick={review.onOpen}>{review.text}</button>}
       </div>
       <p className="home-summary">
-        {parts.length === 0 ? emptyDay(calendars) : (
+        {parts.length === 0 ? emptyDay(calendars, met) : (
           <>
             {parts.map((part, i) => (
               <span key={part.text}>
