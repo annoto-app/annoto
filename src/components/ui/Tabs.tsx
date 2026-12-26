@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSlidingMark } from './useSlidingMark';
 
 export interface TabItem {
   id: string;
@@ -24,7 +25,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-tabs-css
   s.textContent = `
 .an-tabs { display: flex; align-items: center; gap: 2px; }
 .an-tabs--line { gap: 4px; box-shadow: inset 0 -1px 0 var(--border-default); }
-.an-tabs--segmented { gap: 3px; padding: 3px; background: var(--surface-sunken); border-radius: var(--radius-lg); }
+.an-tabs--segmented { isolation: isolate; gap: 3px; padding: 3px; background: var(--surface-sunken); border-radius: var(--radius-lg); }
 
 .an-tab {
   display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent;
@@ -35,15 +36,17 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-tabs-css
 .an-tab__count { font-size: var(--text-2xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 
 .an-tabs--line .an-tab { height: 36px; padding: 0 6px; position: relative; }
-.an-tabs--line .an-tab::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: transparent; transition: background-color var(--dur-fast) var(--ease-standard); }
+.an-tabs--line .an-tab::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; }
 .an-tabs--line .an-tab:hover { color: var(--text-primary); }
 .an-tabs--line .an-tab--active { color: var(--text-primary); }
 .an-tabs--line .an-tab--active::after { background: var(--accent); }
 .an-tabs--line .an-tab--active .an-tab__count { color: var(--accent); }
 
-.an-tabs--segmented .an-tab { height: 28px; padding: 0 12px; border-radius: var(--radius-md); }
+.an-tabs--segmented .an-tab { position: relative; height: 28px; padding: 0 12px; border-radius: var(--radius-md); }
 .an-tabs--segmented .an-tab:hover { color: var(--text-primary); }
-.an-tabs--segmented .an-tab--active { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+.an-tabs--segmented .an-tab--active { color: var(--text-primary); }
+/* The fill is under every label of the row (hence the row's isolation), so it never covers one on its way. */
+.an-tabs--segmented .an-tab--active::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface-raised); box-shadow: var(--shadow-xs); }
 
 .an-tab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
 `;
@@ -64,6 +67,8 @@ export function Tabs(props: TabsProps): React.ReactElement {
   const isControlled = value !== undefined;
   const [internal, setInternal] = React.useState(defaultValue ?? (tabs[0] && tabs[0].id));
   const current = isControlled ? value : internal;
+
+  const row = useSlidingMark<HTMLDivElement>(current, '.an-tab--active', variant === 'line' ? '::after' : '::before');
 
   const select = (id: string) => {
     if (!isControlled) setInternal(id);
@@ -87,7 +92,7 @@ export function Tabs(props: TabsProps): React.ReactElement {
   };
 
   return (
-    <div className={`an-tabs an-tabs--${variant} ${className}`} role="tablist" {...rest} onKeyDown={onKeyDown}>
+    <div ref={row} className={`an-tabs an-tabs--${variant} ${className}`} role="tablist" {...rest} onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <button
           key={t.id}

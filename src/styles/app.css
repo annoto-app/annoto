@@ -122,6 +122,9 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
   background: var(--surface-raised); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);
 }
+/* The page changes look at once (the theme, lib/motion crossfade): one short fade. Clicks reach the page meanwhile. */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-base); animation-timing-function: var(--ease-standard); }
 /* Opened with a click, a menu grows out of the corner nearest its trigger (--dur-fast). Opened from the keyboard,
    on hover or by typing (the slash, [[ and tag menus, suggestions) it appears at once, and every menu leaves at
    once: the choice is made, nothing should fade over its result. Reduced motion keeps only the fade. */
@@ -753,16 +756,13 @@ div.app-event--meeting { cursor: default; }
 .app-srow--leave, .app-carry--leave { overflow: hidden; animation: task-leave var(--dur-base) var(--ease-standard) 700ms forwards; }
 .app-srow--leave .app-srow__t.done, .app-carry--leave .app-todo-text.done { text-decoration: none; }
 .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span { background: linear-gradient(currentColor, currentColor) 0 55% / 100% 1px no-repeat; animation: task-strike var(--dur-slow) var(--ease-out); }
-.app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { stroke-dasharray: 12; animation: task-tick var(--dur-base) var(--ease-out); } /* 12 ≈ length of the check */
 @keyframes task-leave { from { max-height: 80px; } to { opacity: 0; min-height: 0; max-height: 0; } }
 @keyframes task-strike { from { background-size: 0 1px; } }
-@keyframes task-tick { from { stroke-dashoffset: 12; } }
 /* A to-do just added: its row wears the selection tint for a moment. */
 .app-srow--added { animation: task-added 1.4s var(--ease-standard); }
 @keyframes task-added { from, 40% { background: var(--surface-selected); } }
 @media (prefers-reduced-motion: reduce) {
-  .app-srow--leave, .app-carry--leave, .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span,
-  .app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { animation: none; }
+  .app-srow--leave, .app-carry--leave, .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span { animation: none; }
 }
 
 /* Tasks: the field to add one, and the line that says today is clear. */
@@ -774,7 +774,7 @@ div.app-event--meeting { cursor: default; }
 .tasks-clear__ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--status-success-soft); color: var(--status-success); }
 .tasks-clear--now { animation: zero-rise var(--dur-slow) var(--ease-out) both; }
 .tasks-clear--now .tasks-clear__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
-.tasks-clear--now .tasks-clear__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; }
+.tasks-clear--now .tasks-clear__ic path { stroke-dasharray: 23; animation: zero-draw var(--dur-slow) var(--ease-out) 120ms both; }
 @media (prefers-reduced-motion: reduce) {
   .tasks-clear--now, .tasks-clear--now .tasks-clear__ic { animation-name: zero-fade; }
   .tasks-clear--now .tasks-clear__ic path { animation: none; }
@@ -1129,7 +1129,7 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-hints .h { display: inline-flex; align-items: center; gap: 5px; }
 /* Inbox zero (an EmptyState): the last capture was just filed, the app's one celebratory moment. */
 .ibx-zero--cleared .an-empty__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
-.ibx-zero--cleared .an-empty__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
+.ibx-zero--cleared .an-empty__ic path { stroke-dasharray: 23; animation: zero-draw var(--dur-slow) var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
 .ibx-zero--cleared .an-empty__title { animation: zero-rise var(--dur-slow) var(--ease-out) 180ms both; }
 .ibx-zero--cleared .an-empty__hint { animation: zero-rise var(--dur-slow) var(--ease-out) 240ms both; }
 @keyframes zero-pop { from { opacity: 0; transform: scale(.6); } }

@@ -1,9 +1,8 @@
 import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { slideFrom } from '../../lib/motion/motion';
 
 /** How far the pointer goes before a press on a tab is a drag. */
 const START_PX = 5;
-const SETTLE_MS = 200;
-const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'; // --ease-out: WAAPI takes no custom property
 
 interface Drag {
   id: string;
@@ -69,12 +68,8 @@ export function useTabDrag(onMove: (id: string, index: number) => void) {
       if (!last) return;
       if (drop && last.to !== from) onMove(id, last.to);
       // From where it was let go, it slides into its place.
-      const at = el.getBoundingClientRect().left;
-      requestAnimationFrame(() => {
-        const slide = at - el.getBoundingClientRect().left;
-        if (Math.abs(slide) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        el.animate?.([{ transform: `translateX(${slide}px)` }, { transform: 'none' }], { duration: SETTLE_MS, easing: EASE_OUT });
-      });
+      const at = el.getBoundingClientRect();
+      requestAnimationFrame(() => slideFrom(el, at, 'settle'));
     };
     const up = () => end(true);
     const cancel = () => end(false);

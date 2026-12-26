@@ -18,14 +18,16 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-checkbox
   s.textContent = `
 .an-check { display: inline-flex; align-items: flex-start; gap: 9px; cursor: pointer; user-select: none; font: var(--type-ui); color: var(--text-primary); }
 .an-check__box { width: 18px; height: 18px; flex: none; border-radius: var(--radius-sm); margin-top: 1px; border: 1.5px solid var(--border-strong); background: var(--surface-raised); display: inline-flex; align-items: center; justify-content: center; transition: var(--transition-colors), transform var(--dur-instant) var(--ease-out); }
-.an-check__box svg { width: 12px; height: 12px; opacity: 0; transform: scale(0.6); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); color: var(--accent-on); }
+.an-check__box svg { width: 12px; height: 12px; opacity: 0; transition: opacity var(--dur-instant) var(--ease-out); color: var(--accent-on); }
+.an-check__box path { stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset var(--motion-enter); } /* the mark draws itself; 12 ≈ its length */
 .an-check input { position: absolute; opacity: 0; width: 0; height: 0; }
 .an-check:hover .an-check__box { border-color: var(--accent); }
 .an-check input:focus-visible + .an-check__box { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-check input:checked + .an-check__box { background: var(--accent); border-color: var(--accent); }
-.an-check input:checked + .an-check__box svg { opacity: 1; transform: scale(1); }
+.an-check input:checked + .an-check__box svg { opacity: 1; }
+.an-check input:checked + .an-check__box path, .an-check--ind .an-check__box path { stroke-dashoffset: 0; }
 .an-check--ind .an-check__box { background: var(--accent); border-color: var(--accent); }
-.an-check--ind .an-check__box svg { opacity: 1; transform: scale(1); }
+.an-check--ind .an-check__box svg { opacity: 1; }
 .an-check--done .an-check__label { color: var(--text-tertiary); text-decoration: line-through; }
 .an-check[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .an-tri { display: flex; min-width: 0; }

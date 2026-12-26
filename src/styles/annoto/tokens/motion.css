@@ -17,6 +17,16 @@
   /* Celebrations only (a finished setup step, an emptied Inbox): a small overshoot.
      Everyday UI never bounces. */
   --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* What a hand let go of, or what grows out of its place: a spring (damping .8) that goes 1.5% past the mark.
+     For position and size only, never colour or opacity. */
+  --ease-spring: linear(0, 0.065 5%, 0.209 10%, 0.378 15%, 0.54 20%, 0.679 25%, 0.79 30%, 0.873 35%, 0.932 40%, 0.97 45%, 0.994 50%, 1.008 55%, 1.014 60%, 1.014 70%, 1.009 80%, 1);
+
+  /* The four motions, each a duration and its curve: `transition: transform var(--motion-move)`. Code reads the same
+     ones (lib/motion). Leaving is shorter than arriving: the choice is made. */
+  --motion-enter:  var(--dur-base) var(--ease-out);     /* arriving */
+  --motion-exit:   var(--dur-fast) var(--ease-out);     /* leaving */
+  --motion-move:   var(--dur-base) var(--ease-in-out);  /* changing place: slow in and out is the easiest to follow */
+  --motion-settle: var(--dur-slow) var(--ease-spring);  /* let go, or grown out of its place */
 
   /* Common composites */
   --transition-colors: color var(--dur-fast) var(--ease-standard),
@@ -28,6 +38,8 @@
      Reduced motion sets them to "no movement" and keeps the fade. */
   --enter-scale: .97;
   --enter-y: 4px;
+  /* A press: the control gives a little under the pointer. */
+  --press-scale: .97;
 }
 
 /* Reduced motion keeps durations, so fades and colour changes still ease
@@ -37,6 +49,7 @@
   :root {
     --enter-scale: 1;
     --enter-y: 0px;
+    --press-scale: 1;
   }
   *, *::before, *::after {
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;

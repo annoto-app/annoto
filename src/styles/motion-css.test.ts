@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
+import { COLLAPSE_MS } from '../components/ui/Collapse';
+import { DIALOG_EXIT_MS } from '../components/ui/Dialog';
 
 const here = dirname(new URL(import.meta.url).pathname);
 const motion = readFileSync(resolve(here, 'annoto/tokens/motion.css'), 'utf8');
@@ -34,6 +36,34 @@ describe('motion tokens under reduced motion', () => {
     const base = motion.slice(0, motion.indexOf('@media'));
     expect(base).toMatch(/--enter-scale:\s*0?\.97;/);
     expect(base).toMatch(/--enter-y:\s*4px;/);
+  });
+});
+
+describe('the four motions', () => {
+  const base = motion.slice(0, motion.indexOf('@media'));
+  const ms = (name: string) => Number(base.match(new RegExp(`--dur-${name}:\\s*(\\d+)ms`))?.[1]);
+
+  it('are a duration and a curve each, and leaving is shorter than arriving', () => {
+    const step = (name: string) => base.match(new RegExp(`--motion-${name}:\\s*var\\(--dur-(\\w+)\\) var\\(--ease-[\\w-]+\\);`))?.[1] ?? '';
+    for (const name of ['enter', 'exit', 'move', 'settle']) expect(ms(step(name)), name).toBeGreaterThan(0);
+    expect(ms(step('exit'))).toBeLessThan(ms(step('enter')));
+  });
+
+  it('springs settle on the mark, and pass it by less than 3%', () => {
+    const stops = base.match(/--ease-spring:\s*linear\(([^)]+)\)/)![1].split(',').map((s) => parseFloat(s));
+    expect(stops.at(0)).toBe(0);
+    expect(stops.at(-1)).toBe(1);
+    expect(Math.max(...stops)).toBeGreaterThan(1);
+    expect(Math.max(...stops)).toBeLessThan(1.03);
+  });
+
+  it('the waits written in code match the duration they wait for', () => {
+    expect(COLLAPSE_MS).toBe(ms('fast'));
+    expect(DIALOG_EXIT_MS).toBe(ms('fast'));
+  });
+
+  it('a press gives nothing under Reduce Motion', () => {
+    expect(motion.slice(motion.indexOf('@media'))).toMatch(/--press-scale:\s*1;/);
   });
 });
 

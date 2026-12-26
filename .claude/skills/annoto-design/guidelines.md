@@ -65,19 +65,40 @@ Headings are bold with tight tracking.
 
 ## Motion
 
+Motion explains a change: where a thing went, that a press was heard, what caused what. Without such an answer there
+is none.
+
+- **What changes place moves; what a key opens appears.** A row, a mark or a card slides to its new place for the
+  mouse and the keyboard alike. A menu, a dialog or ⌘K opened from the keyboard is there at once.
+- **The action first.** The change is saved at once and the motion follows it: nothing waits for an animation, and a
+  second action starts from where things are on screen.
+- **Nothing moves at the edge of view:** no loops or pulses for attention, only for work that is really going on.
+
+| Motion | Token | For |
+|---|---|---|
+| Enter | `--motion-enter` (200ms, eased out) | Arriving: a fade with `--enter-y` or `--enter-scale` |
+| Exit | `--motion-exit` (140ms, eased out) | Leaving, the way it came |
+| Move | `--motion-move` (200ms, slow in and out) | Changing place: a tab's mark, a row closing a gap |
+| Settle | `--motion-settle` (320ms, a spring) | What a hand let go of, or what grows out of its place. Never a fade or a colour |
+
 - **Durations:** `--dur-instant` 80ms, `--dur-fast` 140ms (color, hover), `--dur-base` 200ms
   (transforms, toggles), `--dur-slow` 320ms.
 - **Curves:** `--ease-out` for things that enter or move, `--ease-standard` for color. Never bouncy,
   except `--ease-overshoot` for a rare celebration (a finished setup step, an emptied Inbox).
-- **Tokens only:** transitions take their duration from `--dur-*` and every curve is a token; a
-  keyframe choreography (onboarding, a pulsing dot) may keep its own timing. The token test enforces it.
-- **Press:** a pressed control moves down 0.5px.
-- **Reduce Motion:** every animation respects `prefers-reduced-motion`.
+- **Tokens only:** transitions and one-off animations take their duration from `--dur-*` and every curve is a token;
+  a loop and the onboarding may keep their own timing. The token test enforces it.
+- **From code:** `lib/motion` and nothing else (the token test enforces it): `slideFrom` moves an element from where
+  it was to where it is, `play` runs frames with one of the four motions, `crossfade` changes the whole page. It reads
+  the same tokens. No motion library.
+- **Only `transform`, `scale`, `translate` and `opacity`:** they do not move the page around them.
+- **Press:** a pressed button gives a little (`--press-scale`).
+- **Reduce Motion:** every animation respects `prefers-reduced-motion`: movement goes, fades and colours stay. In code,
+  ask `still()`.
 
 ## Interaction states
 
 - **Hover:** a subtle fill (`--surface-hover`) or the accent one step darker.
-- **Pressed:** a slightly stronger fill and the 0.5px move.
+- **Pressed:** a slightly stronger fill, and `--press-scale` on a button.
 - **Selected:** `--surface-selected` (indigo-tinted) with primary-weight text. The row the keyboard is on in
   a menu or list wears it too, so it never reads as a stray hover.
 - **Focus:** `outline: var(--focus-ring)` (2px indigo) with `--ring-offset`; inputs add a soft accent
@@ -112,7 +133,8 @@ Headings are bold with tight tracking.
   `<input>` with its own border and halo; place and size it from the parent (`.my-bar > .an-input-wrap`).
   A field that edits text in place (a title, a block's name, a caption) stays borderless.
 - **One of a few choices:** `Segmented` (native radios: arrow keys and screen readers work); a switch
-  between views or sections is `Tabs` (arrow keys move between tabs).
+  between views or sections is `Tabs` (arrow keys move between tabs). In both the mark slides to the new choice
+  (`useSlidingMark`).
 
 ## Icons
 

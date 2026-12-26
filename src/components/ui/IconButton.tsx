@@ -15,12 +15,12 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-iconbutt
   const s = document.createElement('style');
   s.id = 'annoto-iconbutton-css';
   s.textContent = `
-.an-iconbtn { --_s: 32px; display: inline-flex; align-items: center; justify-content: center; width: var(--_s); height: var(--_s); padding: 0; border-radius: var(--radius-md); border: 1px solid transparent; background: transparent; color: var(--text-secondary); cursor: pointer; transition: var(--transition-colors), transform var(--dur-instant) var(--ease-out); }
+.an-iconbtn { --_s: 32px; display: inline-flex; align-items: center; justify-content: center; width: var(--_s); height: var(--_s); padding: 0; border-radius: var(--radius-md); border: 1px solid transparent; background: transparent; color: var(--text-secondary); cursor: pointer; transition: var(--transition-colors), scale var(--dur-instant) var(--ease-out); }
 .an-iconbtn svg { width: 18px; height: 18px; display: block; }
 .an-iconbtn--sm { --_s: 26px; } .an-iconbtn--sm svg { width: 15px; height: 15px; }
 .an-iconbtn--lg { --_s: 38px; } .an-iconbtn--lg svg { width: 20px; height: 20px; }
 .an-iconbtn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text-primary); }
-.an-iconbtn:active:not(:disabled) { background: var(--surface-active); transform: translateY(0.5px); }
+.an-iconbtn:active:not(:disabled) { background: var(--surface-active); scale: var(--press-scale); }
 .an-iconbtn:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-iconbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .an-iconbtn--active { background: var(--accent-soft); color: var(--accent); }

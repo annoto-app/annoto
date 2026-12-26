@@ -13,13 +13,14 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-button-c
   const s = document.createElement('style');
   s.id = 'annoto-button-css';
   s.textContent = `
-.an-btn { --_h: var(--control-md); --_px: 14px; --_fs: var(--text-sm); display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: var(--_h); padding: 0 var(--_px); font-family: var(--font-sans); font-size: var(--_fs); font-weight: var(--weight-medium); line-height: 1; letter-spacing: var(--tracking-snug); border-radius: var(--radius-lg); border: 1px solid transparent; cursor: pointer; user-select: none; white-space: nowrap; transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-instant) var(--ease-out); }
+.an-btn { --_h: var(--control-md); --_px: 14px; --_fs: var(--text-sm); display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: var(--_h); padding: 0 var(--_px); font-family: var(--font-sans); font-size: var(--_fs); font-weight: var(--weight-medium); line-height: 1; letter-spacing: var(--tracking-snug); border-radius: var(--radius-lg); border: 1px solid transparent; cursor: pointer; user-select: none; white-space: nowrap; transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard), scale var(--dur-instant) var(--ease-out); }
 .an-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.an-btn:active:not(:disabled) { transform: translateY(0.5px); }
+.an-btn:active:not(:disabled) { scale: var(--press-scale); }
 .an-btn:disabled { cursor: not-allowed; opacity: 0.45; }
 .an-btn--sm { --_h: var(--control-sm); --_px: 10px; --_fs: var(--text-xs); border-radius: var(--radius-md); } /* 12px on a 28px button reads as a pill; small controls share the menu-row and icon-button radius */
 .an-btn--lg { --_h: var(--control-lg); --_px: 18px; --_fs: var(--text-base); }
 .an-btn--full { width: 100%; }
+.an-btn--full:active:not(:disabled) { scale: none; } /* 3% of a whole row is a jump */
 .an-btn__icon { display: inline-flex; flex: none; }
 .an-btn__icon svg { width: 1em; height: 1em; display: block; }
 .an-btn--primary { background: var(--accent); color: var(--accent-on); }
