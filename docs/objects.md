@@ -269,9 +269,24 @@ When the Inbox is empty, it says "Inbox zero".
 
 ## Search
 
-⌘K (Ctrl+K on Windows and Linux) searches the titles and the text of all your notes. With nothing
-typed it shows your recent objects. From the same box you can create an object, capture the
-text to today's note or to the Inbox, or open **Keyboard shortcuts**, the list of every shortcut.
+⌘K (Ctrl+K on Windows and Linux) searches the titles and the text of all your notes. Notes whose
+title matches come first; under a note found by its text, the words around the match show why. With
+nothing typed it shows your recent objects, the open one aside, so ⌘K ↵ goes back to the note
+before.
+
+The same box goes anywhere in Annoto and starts anything:
+
+| Type | To |
+| ---- | -- |
+| `calendar`, `inbox`, `tasks`, `settings`… | Open that page |
+| `today`, `tomorrow`, `friday`, `dec 12`, `2026-12-12` | Open that day's Daily note |
+| `microphone`, `shortcuts`, `obsidian`… | Open the Settings section that holds it |
+| A tag or a collection's name; `#` for tags alone | Open it |
+| `new book Dune` | Make a Book titled Dune, with the cursor in its text (any of your types) |
+| `dark`, `light` | Switch the theme |
+| Anything else | Create an object with that title, or capture the text to today's note or to the Inbox |
+
+**Keyboard shortcuts** there is the list of every shortcut.
 In the desktop app, a question typed there can be asked of your notes: see [Ask your notes](ask.md).
 
 ⌘F (Ctrl+F) finds text in the open note, a daily note too. Every match is highlighted, with how

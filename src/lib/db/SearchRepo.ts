@@ -70,19 +70,27 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
       if (!q) return [];
       const match = toMatch(q);
       if (!match) return [];
+      const literal = q.replace(/[%_\\]/g, '\\$&');
       try {
-        // snippet column 2 = body (0=object_id UNINDEXED, 1=title, 2=body)
+        // Notes named by the words come before notes that only mention them: "kit" is Kitchen renovation, not the
+        // person whose note links to it, and one whose name starts that way leads them.
+        // snippet column 2 = body (0=object_id UNINDEXED, 1=title, 2=body).
         const rows = await db.select<{ object_id: string; title: string; snippet: string }>(
           `SELECT object_id, title, snippet(search_index, 2, '', '', '…', 12) AS snippet
-           FROM search_index WHERE search_index MATCH ? ORDER BY bm25(search_index) LIMIT ?`,
-          [match, limit],
+           FROM search_index WHERE search_index MATCH ?
+           ORDER BY title LIKE ? ESCAPE '\\' DESC,
+             object_id IN (SELECT object_id FROM search_index WHERE search_index MATCH ?) DESC,
+             bm25(search_index, 0.0, 4.0, 1.0)
+           LIMIT ?`,
+          [match, `${literal}%`, `title : (${match})`, limit],
         );
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, snippet: r.snippet }));
       } catch {
-        const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
+        const like = `%${literal}%`;
         const rows = await db.select<Row>(
-          `SELECT object_id, title, body FROM search_index WHERE title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' LIMIT ?`,
-          [like, like, limit],
+          `SELECT object_id, title, body FROM search_index WHERE title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\'
+           ORDER BY title LIKE ? ESCAPE '\\' DESC LIMIT ?`,
+          [like, like, like, limit],
         );
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, snippet: (r.body ?? '').slice(0, 120) }));
       }

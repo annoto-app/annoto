@@ -13,7 +13,7 @@ close from the keyboard appears and goes at once.
 
 | Shortcut | Does | Can change |
 | -------- | ---- | ---------- |
-| ⌘K | Search or create | yes |
+| ⌘K | Search, go to a page or a day, or create (see [Search](objects.md#search)) | yes |
 | ⌘N | New object | yes |
 | ⌘T | New tab | yes |
 | ⌘W | Close the tab | yes |

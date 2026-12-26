@@ -43,6 +43,16 @@ describe('SearchRepo', () => {
     expect(byBody.map((h) => h.objectId)).toContain('a');
     expect(byBody.map((h) => h.objectId)).not.toContain('b');
   });
+  it('puts a note named by the words before one that only mentions them, however short that one is', async () => {
+    const s = await repo();
+    await s.indexObject({ objectId: 'mention', title: 'Sam Lee', body: 'Kitchen, kitchen' });
+    await s.indexObject({ objectId: 'named', title: 'Kitchen renovation', body: 'Budget is fixed; the timeline is not. Start after the holidays. '.repeat(20) });
+    await s.indexObject({ objectId: 'half', title: 'Kitchen', body: 'renovation' });
+    expect((await s.search('kit')).map((h) => h.objectId).at(-1)).toBe('mention');
+    expect((await s.search('kit ren')).map((h) => h.objectId)).toEqual(['named', 'half']);
+    await s.indexObject({ objectId: 'inside', title: 'New kit', body: '' });
+    expect((await s.search('kit')).map((h) => h.objectId).slice(-2)).toEqual(['inside', 'mention']);
+  });
   it('matches a prefix', async () => {
     const s = await repo();
     await s.indexObject({ objectId: 'a', title: 'Launch plan', body: '' });

@@ -593,6 +593,9 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .app-palette__ic { width: 30px; height: 30px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); background: var(--surface-sunken); flex: none; }
 .app-palette__ic svg { width: 16px; height: 16px; }
 .app-palette__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--weight-medium) var(--text-sm) var(--font-sans); }
+/* Why a note was found when its title doesn't say it: its words around the match. */
+.app-palette__snip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-caption); color: var(--text-tertiary); }
+.app-palette__snip mark { background: none; color: var(--text-primary); font-weight: var(--weight-semibold); }
 /* The meta gives way to what Enter does, on the chosen row only. */
 .app-palette__hint { display: none; align-items: center; flex: none; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--accent); color: var(--text-on-accent); font: var(--weight-medium) var(--text-2xs) var(--font-sans); animation: palette-swap var(--dur-fast) var(--ease-out); }
 .app-palette__row[aria-selected="true"] .app-palette__hint { display: inline-flex; }

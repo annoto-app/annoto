@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav, useLayout } from '../../stores/NavContext';
 import type { ObjectType } from '../../types/domain';
+import { focusOnOpen } from '../../lib/editor/focusOnOpen';
 
 export type OpenMode = 'replace' | 'new-tab';
 
@@ -20,6 +21,8 @@ export function useCreateObject(): { types: ObjectType[]; create: Create } {
   const create = useCallback<Create>(async (typeId, title, mode, templateId) => {
     const id = await createObject(typeId, title.trim() || undefined, templateId);
     if (!id) return; // the store reports the failure in its error banner
+    // Untitled, the title takes the caret (TitleField); titled, the text does.
+    if (title.trim()) focusOnOpen(id);
     const target = { kind: 'object' as const, objectId: id };
     if (mode === 'new-tab') openInNewTab(target);
     else openTarget(target);
