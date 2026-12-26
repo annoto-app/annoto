@@ -1,6 +1,7 @@
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { TaskRow } from '../task-row/TaskRow';
+import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import { selectDailyTasks } from '../../lib/tasks/dailyRollover';
 import { todayIso } from '../../lib/date/day';
 import { objectLabel } from '../../lib/objectLabel';
@@ -32,7 +33,11 @@ export function OverdueCard({ dayIso, dailyObjectId, due = false }: Props): Reac
   const cycleTodo = useWorkspaceSelector((s) => s.cycleTodo);
   const { openTarget } = useNav();
 
-  const { carried, dueToday } = selectDailyTasks(tasks, dayIso, dailyObjectId);
+  const { leaving, tick } = useLeavingTasks((taskId) => void cycleTodo(taskId));
+  // A to-do just ticked is still picked as if open, until it has animated out.
+  const held = leaving.size === 0 ? tasks : tasks.map((t) => (leaving.has(t.taskId) && t.state === 'done' ? { ...t, state: 'open' as const } : t));
+  const { carried, dueToday } = selectDailyTasks(held, dayIso, dailyObjectId);
+  const isDone = (taskId: string) => leaving.has(taskId) && tasks.some((t) => t.taskId === taskId && t.state === 'done');
   // Dated objects already sit in the day's agenda; Due lists the todos.
   const list = due ? dueToday.filter((t) => t.kind === 'todo') : carried;
   // Plain lines dated this day (not to-dos) — the day's own note already shows its own.
@@ -41,7 +46,6 @@ export function OverdueCard({ dayIso, dailyObjectId, due = false }: Props): Reac
   const label = due ? 'Due' : 'Overdue';
 
   const today = todayIso();
-  const handleCycle = (taskId: string) => void cycleTodo(taskId);
   const handleSelect = (objectId: string) => openTarget({ kind: 'object', objectId });
   const handlePromote = (taskId: string) =>
     document.dispatchEvent(new CustomEvent('annoto:promote-todo', { detail: { taskId } }));
@@ -51,14 +55,15 @@ export function OverdueCard({ dayIso, dailyObjectId, due = false }: Props): Reac
       <div className="day-railsec__h">
         <span className="day-railsec__dot" aria-hidden="true" />
         <span className="day-railsec__lbl">{label}</span>
-        <span className="day-railsec__n">{list.length + lines.length}</span>
+        <span className="day-railsec__n">{list.filter((t) => !isDone(t.taskId)).length + lines.length}</span>
       </div>
       {list.map((t) => (
         <TaskRow
           key={t.taskId}
-          task={t}
+          task={isDone(t.taskId) ? { ...t, state: 'done' } : t}
+          leaving={isDone(t.taskId)}
           todayStr={today}
-          onCycle={handleCycle}
+          onCycle={tick}
           onSelect={handleSelect}
           onPromote={handlePromote}
         />

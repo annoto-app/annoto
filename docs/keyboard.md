@@ -101,6 +101,23 @@ Single keys, with no ⌘, in the [Weekly review](weekly-review.md). They cannot 
 | ← / → | The week before or after |
 | T | This week |
 
+## Calendar
+
+Single keys in the Calendar. They cannot be changed.
+
+| Key | Does |
+| --- | ---- |
+| M / W / 3 | Month, week or 3 days |
+| ← / → | The period before or after |
+| T | Today |
+| ⌥ and an arrow, on an item | Move it a day (← →) or a week (↑ ↓) |
+
+## Tasks
+
+| Key | Does |
+| --- | ---- |
+| N | Add a to-do |
+
 ## Inbox
 
 These are single keys, with no ⌘, and work only in the Inbox. See [Inbox](objects.md#inbox).

@@ -26,7 +26,7 @@ export function ListSurface({ rows, view: _view, ctx, lookups, today }: SurfaceP
     <ul className="app-list">
       {rows.map((row) => {
         const d = toDisplayRow(row, lookups);
-        const leaving = ctx.leaving === row.id;
+        const leaving = ctx.leaving?.has(row.id);
         return (
           <li
             key={row.id}

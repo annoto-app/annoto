@@ -115,11 +115,19 @@ not once it has moved to the notification center. The browser app does not send 
 ## Tasks
 
 **Tasks** in the sidebar shows every to-do and every task object (see below), with the number of
-open ones beside it. It has three views:
+open ones beside it.
+
+The field on top adds a to-do to today's Daily note: press **N**, type it, press ↵. End with `!` and
+a date, a time or a rule, as in a note: `Call Ada !friday 9am`, `Water the plants !every monday`.
+
+It has three views:
 
 - **Agenda**: Overdue, Today, Upcoming, No date and Done.
 - **Board**: To do, Doing and Done. Drag a card to change its state.
 - **Table**: title, the note it comes from, and the due date.
+
+In the Agenda, a to-do you check stays in its place for a moment, so a wrong click is easy to take
+back, then goes to **Done**. When nothing is overdue or due today, the top of the list says so.
 
 Filter, sort and group them like any [collection](objects.md#collections).
 

@@ -63,7 +63,6 @@ export function CollectionEmbed({ def, current, onNavigate }: CollectionEmbedPro
   const ctx: SurfaceCtx = {
     onNavigate: (row) => onNavigate(isBlockRow(row) ? row.objectId : row.id),
     onToggle: (row) => void cycleTodo(isBlockRow(row) ? row.id : 'obj:' + row.id),
-    leaving: null,
   };
 
   if (!view) return null;

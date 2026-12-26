@@ -10,9 +10,9 @@ export interface TodoLine {
 }
 
 /**
- * A to-do typed on one line, with a day, a time or a repeat after a '!' at its end: "Call Maya !tomorrow 9am", "Water
- * the plants !every monday". It reads the '!' as the editor's menu does, taking its first pick ('!tom' is Tomorrow);
- * one that names no day stays part of the text.
+ * A to-do typed on one line, on the Home and on the Tasks page, with a day, a time or a repeat after a '!' at its end:
+ * "Call Maya !tomorrow 9am", "Water the plants !every monday". It reads the '!' as the editor's menu does, taking its
+ * first pick ('!tom' is Tomorrow); one that names no day stays part of the text.
  */
 export function parseTodoLine(line: string, today: string): TodoLine {
   const text = line.trim();

@@ -15,6 +15,8 @@ export interface TaskRowProps {
   onSelect: (objectId: string) => void;
   /** Doc-todo rows only: shows the hover "Promote" action. Ignored for object rows. */
   onPromote?: (taskId: string) => void;
+  /** Just ticked, and on its way out of the list (useLeavingTasks). */
+  leaving?: boolean;
   /** A repeating to-do done this many times (the Weekly review counts them on one row); shown past 1. */
   times?: number;
 }
@@ -25,12 +27,12 @@ export interface TaskRowProps {
  * a doc-TODO renders as plain text with its source chip and a hover
  * promote-to-Task action (spec 2026-07-04 §1).
  */
-export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect, onPromote, times = 1 }: TaskRowProps): React.ReactElement {
+export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect, onPromote, times = 1, leaving = false }: TaskRowProps): React.ReactElement {
   const done = task.state === 'done';
   const isObject = task.kind === 'object';
 
   return (
-    <div className="app-carry">
+    <div className={leaving ? 'app-carry app-carry--leave' : 'app-carry'}>
       <TriCheckbox state={task.state} onCycle={() => onCycle(task.taskId)} ariaLabel={task.text || 'Untitled'} />
 
       {isObject ? (
@@ -38,7 +40,7 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
           <ObjectRefChip objectId={task.objectId} variant="small" onSelect={onSelect} />
         </span>
       ) : (
-        <span className={`app-todo-text${done ? ' done' : ''}`}>{task.text || 'Untitled'}</span>
+        <span className={`app-todo-text${done ? ' done' : ''}`}>{leaving ? <span>{task.text || 'Untitled'}</span> : task.text || 'Untitled'}</span>
       )}
 
       {times > 1 && <span className="app-carry__times" role="img" aria-label={`Done ${times} times`} data-tooltip={`Done ${times} times`}>×{times}</span>}

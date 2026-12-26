@@ -71,7 +71,7 @@ export function TableSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
       {/* Data rows */}
       {rows.map((row) => {
         const d = toDisplayRow(row, lookups);
-        const leaving = ctx.leaving === row.id;
+        const leaving = ctx.leaving?.has(row.id);
         return (
           <div
             key={row.id}
