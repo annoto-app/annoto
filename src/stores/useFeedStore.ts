@@ -62,6 +62,8 @@ export interface FeedState {
   /** Out of sight until tomorrow morning, still open and not a to-do (Linear's snooze). */
   snooze(id: string): Promise<void>;
   undoDone(): Promise<void>;
+  /** A row marked done is open again, after its Undo is gone (Done today on the Home). */
+  reopen(id: string): Promise<void>;
   clearDone(): void;
   toDaily(id: string): Promise<void>;
   toTask(id: string, dateIso: string): Promise<void>;
@@ -178,6 +180,10 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         else if (done.until) await repo.snooze(done.id, null);
         else await repo.reopen(done.id);
         set({ lastDone: null });
+        await get().load();
+      }),
+      reopen: (id) => guard(async () => {
+        await repo.reopen(id);
         await get().load();
       }),
       clearDone: () => set({ lastDone: null }),

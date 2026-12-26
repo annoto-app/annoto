@@ -8,10 +8,11 @@ import { dayMeetings } from '../../lib/calendar/today';
 import { attachedNotes } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
 import { ViewShell } from '../shell/ViewShell';
-import { todayIso } from '../../lib/date/day';
+import { addDays, todayIso } from '../../lib/date/day';
 import { reviewableWeek, weekStart } from '../../lib/review/week';
 import { summaryParts, type SummaryPart } from '../../lib/home/summary';
 import { useIsWebBuild } from '../../stores/syncController';
+import { doneToday, isEvening, loggedDone, tomorrowText } from '../../lib/home/dayEnd';
 import { meetingAhead } from '../../lib/home/meetingAhead';
 import { todayAgenda } from '../../lib/home/agenda';
 import { todayTasks } from '../../lib/home/todayTasks';
@@ -40,6 +41,7 @@ export function HomeView() {
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const loadActivity = useWorkspaceSelector((s) => s.loadActivity);
   const items = useFeedSelector((s) => s.items);
+  const closed = useFeedSelector((s) => s.closed);
   const calendars = useCalendarSelector((s) => s.calendars);
   const days = useCalendarSelector((s) => s.days);
   const loadDay = useCalendarSelector((s) => s.loadDay);
@@ -58,7 +60,8 @@ export function HomeView() {
   const today = todayIso();
   const todoActions = useTodoActions(today);
   useHomeKeys(root, openers, todoActions);
-  useEffect(() => { void loadDay(today); }, [loadDay, today]);
+  const tomorrow = addDays(today, 1);
+  useEffect(() => { void loadDay(today); void loadDay(tomorrow); }, [loadDay, today, tomorrow]);
   const occurrences = days[today] ?? NO_OCCURRENCES;
   const calendar = dayMeetings(occurrences, calendars, today, now);
   // The Daily lists the meetings; here, the one to be in or to get ready for, and how many are left. A note that
@@ -67,6 +70,12 @@ export function HomeView() {
   const agenda = todayAgenda(objects, objectTypes, dailyNoteTypeId, today, tasks).filter((e) => !attached.has(e.object.id));
   const next = calendar.meetings.find((m) => m.next);
   const ahead = meetingAhead(calendar.meetings, now);
+  const evening = isEvening(now, ahead.left);
+  // What was ticked is logged as it happens (App.tsx), so a new read of the to-dos is when to look again.
+  const done = useMemo(() => doneToday(tasks, loggedDone(today), closed, today), [tasks, closed, today]);
+  const tomorrows = evening
+    ? tomorrowText(dayMeetings(days[tomorrow] ?? NO_OCCURRENCES, calendars, tomorrow, now).meetings, tasks.filter((t) => t.date === tomorrow && t.state !== 'done').length)
+    : null;
   const met = ahead.left < calendar.meetings.length;
   const todays = todayTasks(tasks, items, today, now);
   const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, dailyNoteTypeId, today, now });
@@ -102,7 +111,8 @@ export function HomeView() {
       <div className="home" ref={root}>
         <BriefingHeader today={today} parts={parts} calendars={!web} met={met} alert={alert} review={review} onOpen={openPart} />
         {ahead.meeting ? <MeetingCard key={ahead.meeting.occ.key} ahead={{ ...ahead, meeting: ahead.meeting }} today={today} now={now} onOpenDay={() => openPart('day')} /> : null}
-        <TodaySection rows={todays} today={today} now={now} actions={todoActions} open={openers} />
+        <TodaySection rows={todays} today={today} now={now} actions={todoActions} open={openers}
+          done={done} evening={evening} tomorrow={tomorrows} onOpenTomorrow={() => openTarget({ kind: 'day', date: tomorrow })} />
         <WaitingSection openExternal={openExternal} openNote={openNote} onConnect={openConnect} />
         <OthersSection {...openers} />
         <ProjectsSection rows={projects} openExternal={openExternal} />

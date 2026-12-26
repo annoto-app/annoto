@@ -4,15 +4,19 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { addDays } from '../../lib/date/day';
 import { objectLabel } from '../../lib/objectLabel';
 import { sourceLabel } from '../../lib/feed/syncLabel';
+import type { DoneToday } from '../../lib/home/dayEnd';
 import { keepOrder, type TodayTask } from '../../lib/home/todayTasks';
 import { dueMoment, formatTime } from '../../lib/tasks/time';
 import type { TaskItem } from '../../lib/tasks/types';
 import type { FeedItem } from '../../lib/feed/types';
+import { Button } from '../ui/Button';
+import { Collapse } from '../ui/Collapse';
 import { DueBadge } from '../ui/DueBadge';
 import { EmptyState } from '../ui/EmptyState';
 import { IconButton } from '../ui/IconButton';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { AddTodo } from './AddTodo';
+import { DoneList } from './DoneList';
 import { ItemActions } from './PersonRow';
 import { replyFor, type Openers } from './reply';
 import { DayItems, RowMenu } from './RowMenu';
@@ -81,14 +85,21 @@ interface Props {
   now: Date;
   actions: TodoActions;
   open: Openers;
+  done: DoneToday;
+  /** The day is winding down: offer to move what is left, and say what tomorrow holds. */
+  evening: boolean;
+  /** Tomorrow in a few words; null when nothing is on it. */
+  tomorrow: string | null;
+  onOpenTomorrow(): void;
 }
 
 /**
  * Today: the to-dos that need the person today, one line each, a few at a time (lib/home/todayTasks has the order).
  * Events and habits stay in the Daily note: a list of one kind of thing is what makes this one readable.
  */
-export function TodaySection({ rows, today, now, actions, open }: Props): ReactElement {
+export function TodaySection({ rows, today, now, actions, open, done, evening, tomorrow, onOpenTomorrow }: Props): ReactElement {
   const [all, setAll] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(false);
   const [added, setAdded] = useState<readonly string[]>([]);
   const ids = rows.map((r) => r.id);
   const [order, setOrder] = useState<readonly string[]>(ids);
@@ -99,6 +110,9 @@ export function TodaySection({ rows, today, now, actions, open }: Props): ReactE
   const ordered = kept.flatMap((id) => byId.get(id) ?? []);
   const shown = all ? ordered : ordered.filter((r, i) => i < CAP || added.includes(r.id));
   const hidden = ordered.length - shown.length;
+  // Late ones keep their day: moving them would hide how long they have waited.
+  const rest = rows.flatMap((r) => (r.kind === 'annoto' && !r.overdue ? [r.task] : []));
+  const doneCount = done.todos.length + done.items.length;
   const hiddenLate = ordered.filter((r) => r.overdue && !shown.includes(r)).length;
 
   return (
@@ -107,8 +121,16 @@ export function TodaySection({ rows, today, now, actions, open }: Props): ReactE
         <h2 id="home-today" className="home-sec__title" tabIndex={-1}>
           Today{rows.length > 0 ? <span className="home-sec__count">{rows.length}</span> : null}
         </h2>
+        <div className="home-sec__end">
+          {doneCount > 0 ? (
+            <button type="button" className="home-link" aria-expanded={doneOpen} onClick={() => setDoneOpen((o) => !o)}>{doneCount} done</button>
+          ) : null}
+          {evening && rest.length > 0 ? (
+            <Button variant="secondary" size="sm" onClick={() => void actions.moveAll(rest, addDays(today, 1))}>Move {rest.length} to tomorrow</Button>
+          ) : null}
+        </div>
       </div>
-      {rows.length === 0 ? <EmptyState icon={<SquareCheckBig />} title="No to-dos for today" /> : (
+      {rows.length === 0 ? <EmptyState icon={<SquareCheckBig />} title={doneCount > 0 ? 'All done for today' : 'No to-dos for today'} /> : (
         <ul className="home-list">
           {shown.map((row) => (row.kind === 'annoto'
             ? <Todo key={row.id} task={row.task} today={today} now={now} actions={actions} />
@@ -119,6 +141,10 @@ export function TodaySection({ rows, today, now, actions, open }: Props): ReactE
         <button type="button" className="home-more" onClick={() => setAll(true)}>{hiddenLate === hidden ? `+${hidden} overdue` : `+${hidden} more${hiddenLate ? `, ${hiddenLate} overdue` : ''}`}</button>
       ) : null}
       <AddTodo today={today} onAdded={(id) => setAdded((ids) => [...ids, id])} />
+      {doneCount > 0 ? <Collapse open={doneOpen}><DoneList done={done} actions={actions} /></Collapse> : null}
+      {evening && tomorrow ? (
+        <button type="button" className="home-then" data-tooltip="Open tomorrow's note" aria-description="Open tomorrow's note" onClick={onOpenTomorrow}>Tomorrow: {tomorrow}</button>
+      ) : null}
     </section>
   );
 }

@@ -16,6 +16,8 @@ export interface TodoActions {
   done(task: TaskItem): Promise<void>;
   /** Due on `date` instead. */
   moveTo(task: TaskItem, date: string): Promise<void>;
+  /** The same for several at once, with one Undo. */
+  moveAll(tasks: TaskItem[], date: string): Promise<void>;
   /** Its note, at the to-do; a Task object opens itself. */
   open(task: TaskItem): void;
 }
@@ -46,15 +48,17 @@ export function useTodoActions(today: string): TodoActions {
         if (ws.getState().tasks.find((t) => t.taskId === task.taskId)?.state === 'done') undoToast(`${task.text} · done`, () => void undo());
       });
     };
+    const move = (tasks: TaskItem[], date: string, what: string) => keepRowFocus(async () => {
+      const back = await ws.getState().setTaskDue(tasks.map((t) => ({ taskId: t.taskId, date })));
+      if (back.length === 0) return;
+      const day = date === today ? 'today' : date === addDays(today, 1) ? 'tomorrow' : shortDate(date);
+      undoToast(`${what} · moved to ${day}`, () => void ws.getState().setTaskDue(back));
+    });
     return {
       cycle: (task) => change(task, () => ws.getState().cycleTodo(task.taskId)),
       done: (task) => change(task, () => ws.getState().setTaskState(task.taskId, 'done')),
-      moveTo: (task, date) => keepRowFocus(async () => {
-        const back = await ws.getState().setTaskDue([{ taskId: task.taskId, date }]);
-        if (back.length === 0) return;
-        const day = date === today ? 'today' : date === addDays(today, 1) ? 'tomorrow' : shortDate(date);
-        undoToast(`${task.text} · moved to ${day}`, () => void ws.getState().setTaskDue(back));
-      }),
+      moveTo: (task, date) => move([task], date, task.text),
+      moveAll: (tasks, date) => move(tasks, date, `${tasks.length} ${tasks.length === 1 ? 'to-do' : 'to-dos'}`),
       open: (task) => {
         openTarget({ kind: 'object', objectId: task.objectId });
         // The Daily's editor goes by its day, not its object.
