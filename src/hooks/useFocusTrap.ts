@@ -25,6 +25,7 @@ interface FocusTrapOptions {
  * Trap keyboard focus inside a container while a modal/overlay is open:
  * - focuses the first focusable element (or the container itself) on activation,
  * - cycles Tab / Shift+Tab within the container,
+ * - keeps focus inside when the control that had it goes (a next step takes its place),
  * - routes Escape to `onEscape`,
  * - restores focus to the previously-focused element on teardown.
  *
@@ -91,8 +92,15 @@ export function useFocusTrap(
       }
     };
 
+    // The browser drops focus on the page when the focused control is removed or disabled: Esc and Tab would stop working.
+    const keepInside = new MutationObserver(() => {
+      if (document.activeElement === document.body) node.focus();
+    });
+    keepInside.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+
     node.addEventListener('keydown', onKeyDown);
     return () => {
+      keepInside.disconnect();
       node.removeEventListener('keydown', onKeyDown);
       if (addedTabindex) node.removeAttribute('tabindex');
       // Restore focus to where it was before the trap opened, as long as that

@@ -33,7 +33,7 @@ small open-source models, each picked for one job, and they run on your computer
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-  <img src="docs/images/hero-light.webp" alt="Annoto's Home: today's summary, who is waiting on you and projects in motion, with the launcher and a meeting summary on top">
+  <img src="docs/images/hero-light.webp" alt="Annoto's Home: who is waiting on you and projects in motion, with the launcher and a meeting summary on top">
 </picture>
 
 > **Status: alpha.** Things move and sometimes break. Keep a backup of what matters.
@@ -41,10 +41,9 @@ small open-source models, each picked for one job, and they run on your computer
 
 ## What it does
 
-- **A Home that shows where you stand.** Today's meetings and tasks in one line, who is waiting on
-  you, and the projects that are moving. The AI you already use (Claude Code, Claude Desktop,
-  Cursor and others) fills it from the chat, email and task tracker you connect, through a local
-  MCP server. Annoto holds no model key. [More](docs/ai.md)
+- **A Home that shows where you stand.** Who is waiting on you, your next meeting, and the projects
+  that are moving. The AI you already use fills it: add your Claude or ChatGPT accounts and choose
+  which chat, email and task tracker each one reads. Annoto holds no model key. [More](docs/ai.md)
 - **Daily notes that leave nothing behind.** One note per day with its tasks, habits and meetings.
   Open to-dos from earlier days come with you, and overdue ones stay in sight.
 - **Meetings that take their own notes.** **Join** on a meeting in the Daily note opens the call and

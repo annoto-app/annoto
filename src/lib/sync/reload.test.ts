@@ -29,7 +29,6 @@ async function stores() {
   for (const load of [s.loadObjects, s.loadObjectTypes, s.loadTags, s.loadHabitCheckins, s.loadCollectionDefs, s.loadTasks, s.loadInbox]) await load();
   const feed = createFeedStore(repos.feed, {
     captureBlock: s.captureBlock, loadTasks: s.loadTasks, today: todayIso, runRefresh: async () => {},
-    enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }),
   });
   await feed.getState().load();
   return { repos, pageTypeId, workspace, feed };

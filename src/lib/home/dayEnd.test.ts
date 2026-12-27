@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, it, expect } from 'vitest';
-import { dayMeetings } from '../calendar/today';
 import { askData, feed, task } from './fixtures';
-import { doneNames, doneToday, isEvening, logDone, loggedDone, tomorrowText } from './dayEnd';
+import { doneNames, doneToday, isEvening, logDone, loggedDone } from './dayEnd';
 
 const TODAY = '2026-12-16';
 const at = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
@@ -46,20 +45,6 @@ describe('what got done', () => {
     const done = doneToday(tasks, ['late', 'unticked'], closed, TODAY);
     expect(done.todos.map((t) => t.taskId)).toEqual(['late', 'today']);
     expect(done.items.map((i) => i.id)).toEqual(['now']);
-  });
-});
-
-describe('tomorrowText', () => {
-  const rows = (...titles: string[]) => dayMeetings(titles.map((title, i) => ({
-    key: title, calendarId: 'work', start: new Date(2026, 11, 17, 9 + i, 30).toISOString(), end: new Date(2026, 11, 17, 10 + i).toISOString(), allDay: false, title, location: null, description: null, attendees: [], videoUrl: null,
-  })), [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.example.com', address: null }], '2026-12-17', at(18)).meetings;
-
-  it('names the one meeting, or counts them from the first, then the to-dos', () => {
-    expect(tomorrowText(rows('Weekly planning'), 2)).toBe('Weekly planning at 09:30 and 2 to-dos');
-    expect(tomorrowText(rows('Weekly planning', 'Retro'), 1)).toBe('2 meetings, the first at 09:30, and 1 to-do');
-    expect(tomorrowText(rows('Weekly planning'), 0)).toBe('Weekly planning at 09:30');
-    expect(tomorrowText([], 3)).toBe('3 to-dos');
-    expect(tomorrowText([], 0)).toBeNull();
   });
 });
 

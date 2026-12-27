@@ -14,7 +14,7 @@ import { MonthGrid, DayColumns } from './CalendarDays';
 import { useReschedule } from './useReschedule';
 import { dayContents } from '../../lib/calendar/dayContents';
 import { runHomeUndo } from '../home/undoToast';
-import { useTodoActions } from '../home/useTodoActions';
+import { useTodoActions } from './useTodoActions';
 import { useMeetingActions } from '../meeting/useMeetingActions';
 import type { ItemActions } from './DayItems';
 import { isTyping } from '../../lib/keymap/isTyping';
@@ -69,7 +69,7 @@ export function CalendarView() {
     () => dayContents({ days, byDay, objects: shown, types: objectTypes, dailyNoteTypeId, tasks, ticked, occurrences, calendars, links }),
     [days, byDay, shown, objectTypes, dailyNoteTypeId, tasks, ticked, occurrences, calendars, links],
   );
-  const todos = useTodoActions(today);
+  const todos = useTodoActions();
   const { openNotes } = useMeetingActions(today);
   const itemActions: ItemActions = {
     openObject: (objectId) => openTarget({ kind: 'object', objectId }),

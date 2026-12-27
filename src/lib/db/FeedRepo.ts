@@ -14,7 +14,13 @@ export interface FeedRepo {
     clientName: string | null,
     now?: string,
     keep?: ReadonlySet<string>,
+    account?: string | null,
   ): Promise<{ upserted: number; removed: number }>;
+  /** What a source brought, and that it ever did. With `keepClosed` the rows the person closed stay, out of sight, so they
+   *  do not come back as new when the source does. */
+  removeSource(source: string, keepClosed?: boolean): Promise<void>;
+  /** Files what `from` brought under `to`, closed rows included, for a new reader of the same place. */
+  moveSource(from: string, to: string, now?: string): Promise<void>;
   close(id: string, status: 'dismissed' | 'converted', convertedRef: string | null, now?: string): Promise<void>;
   /** Undo a close: the item is open again. */
   reopen(id: string, now?: string): Promise<void>;
@@ -70,12 +76,12 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
   return {
     all,
     async syncs() {
-      const rows = await db.select<{ source: string; last_synced_at: string; client_name: string | null }>(
-        'SELECT source, last_synced_at, client_name FROM feed_sync ORDER BY source',
+      const rows = await db.select<{ source: string; last_synced_at: string; client_name: string | null; account: string | null }>(
+        'SELECT source, last_synced_at, client_name, account FROM feed_sync ORDER BY source',
       );
-      return rows.map((r) => ({ source: r.source, lastSyncedAt: r.last_synced_at, clientName: r.client_name }));
+      return rows.map((r) => ({ source: r.source, lastSyncedAt: r.last_synced_at, clientName: r.client_name, account: r.account }));
     },
-    async applySnapshot(source, incoming, clientName, now = nowIso(), keep = new Set<string>()) {
+    async applySnapshot(source, incoming, clientName, now = nowIso(), keep = new Set<string>(), account = null) {
       const { upsert, deleteIds } = planSnapshot(await all(), incoming, source, now, undefined, keep);
       for (const i of upsert) {
         await db.execute(
@@ -86,7 +92,7 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
         );
       }
       for (const id of deleteIds) await db.execute('DELETE FROM feed_items WHERE id = ?', [id]);
-      await db.execute('INSERT OR REPLACE INTO feed_sync (source, last_synced_at, client_name) VALUES (?, ?, ?)', [source, now, clientName]);
+      await db.execute('INSERT OR REPLACE INTO feed_sync (source, last_synced_at, client_name, account) VALUES (?, ?, ?, ?)', [source, now, clientName, account]);
       return { upserted: upsert.length, removed: deleteIds.length };
     },
     async reopen(id, now = nowIso()) {
@@ -106,6 +112,16 @@ export function createFeedRepo(db: SqlClient): FeedRepo {
     },
     async removeMute(id) {
       await db.execute('DELETE FROM feed_mutes WHERE id = ?', [id]);
+    },
+    async moveSource(from, to, now = nowIso()) {
+      await db.execute('DELETE FROM feed_items WHERE source = ? AND external_id IN (SELECT external_id FROM feed_items WHERE source = ?)', [from, to]);
+      await db.execute('UPDATE feed_items SET source = ?, updated_at = ? WHERE source = ?', [to, now, from]);
+      await db.execute('INSERT OR IGNORE INTO feed_sync (source, last_synced_at, client_name, account) SELECT ?, last_synced_at, client_name, account FROM feed_sync WHERE source = ?', [to, from]);
+      await db.execute('DELETE FROM feed_sync WHERE source = ?', [from]);
+    },
+    async removeSource(source, keepClosed = false) {
+      await db.execute(`DELETE FROM feed_items WHERE source = ?${keepClosed ? " AND status = 'open'" : ''}`, [source]);
+      await db.execute('DELETE FROM feed_sync WHERE source = ?', [source]);
     },
     async close(id, status, convertedRef, now = nowIso()) {
       await db.execute('UPDATE feed_items SET status = ?, converted_ref = ?, closed_at = ?, updated_at = ? WHERE id = ?', [status, convertedRef, now, now, id]);

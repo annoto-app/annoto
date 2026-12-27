@@ -5,7 +5,7 @@ import { Rolling } from '../ui/Rolling';
 import { ListMotion } from '../ui/ListMotion';
 
 interface Props {
-  /** Also the heading's id (`home-<id>`), where the sentence at the top leads. */
+  /** Also the heading's id (`home-<id>`). */
   id: HomeSectionId;
   title: string;
   count: number;
@@ -22,10 +22,10 @@ export function FoldSection({ id, title, count, end, order, children, ref }: Pro
   const folded = homeFolds[id].use();
   const body = useId();
   return (
-    <section ref={ref} className="home-sec" data-move={`section-${id}`} aria-labelledby={`home-${id}`}>
+    <section ref={ref} className={folded ? 'home-sec home-sec--folded' : 'home-sec'} data-move={`section-${id}`} aria-labelledby={`home-${id}`}>
       <ListMotion order={`${folded}|${order}`} />
       <div className="home-sec__h">
-        <h2 id={`home-${id}`} className="home-sec__title" tabIndex={-1}>
+        <h2 id={`home-${id}`} className="home-sec__title">
           <button type="button" className="home-sec__fold" aria-expanded={!folded} aria-controls={body} onClick={() => homeFolds[id].set(!folded)}>
             {title}{count > 0 ? <span className="home-sec__count"><Rolling value={count} /></span> : null}
             <ChevronDown size={14} className="home-sec__chev" aria-hidden="true" />

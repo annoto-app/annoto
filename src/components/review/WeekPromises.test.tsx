@@ -16,7 +16,7 @@ async function setup() {
   const repos = createRepos(db);
   const feed = createFeedStore(repos.feed, {
     captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso,
-    runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }),
+    runRefresh: async () => {},
   });
   return feed;
 }

@@ -130,7 +130,7 @@ function Connect(): ReactElement {
       </section>
       <section className="onb-sec" style={nth(3)}>
         <h2 className="onb-sec__t">Your AI</h2>
-        <p className="onb-sec__s">Let your own AI fill the Home with who is waiting on you. Connect it in Settings › AI whenever you like.</p>
+        <p className="onb-sec__s">Let your own AI fill the Home with who is waiting on you. Add an account in Settings › Home whenever you like.</p>
       </section>
     </>
   );

@@ -11,6 +11,8 @@ export type McpScope = 'full' | 'feed';
 // ponytail: last initialize wins; keep a per-session map if two clients interleave.
 export interface McpSession {
   clientName: string | null;
+  /** The Home account writing (its own token says so), or null for a client the person connected by hand. */
+  account?: string | null;
 }
 
 export interface McpDeps {

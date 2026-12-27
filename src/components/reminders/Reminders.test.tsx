@@ -44,7 +44,7 @@ async function mount(tasks: TaskItem[], asks: unknown[] = []) {
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
   const store = createWorkspaceStore(repos, pageTypeId);
   store.setState({ tasks });
-  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {} });
   if (asks.length) await feed.getState().setItems('slack', asks, null);
   render(
     <NavProvider>

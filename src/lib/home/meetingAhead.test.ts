@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dayMeetings, type MeetingRow } from '../calendar/today';
 import type { CalendarView } from '../calendar/client';
 import { askData, feed } from './fixtures';
-import { firstNames, isSoon, meetingAhead, meetingWhen, openBetween, waitingNames } from './meetingAhead';
+import { isSoon, meetingAhead, meetingWhen, openBetween } from './meetingAhead';
 
 const DAY = '2026-10-19';
 const at = (h: number, m = 0) => new Date(2026, 9, 19, h, m);
@@ -65,11 +65,5 @@ describe('openBetween', () => {
     const { asks, owed } = openBetween(items, ['Ada Lovelace', 'Sam Lee'], NOW);
     expect([asks.map((i) => i.id), owed.map((i) => i.id)]).toEqual([['ada'], ['sam']]);
     expect(openBetween(items, [], NOW)).toEqual({ asks: [], owed: [] });
-  });
-
-  it('names one or two people, and counts more', () => {
-    const [ada, sam, noor] = items;
-    expect([firstNames([ada]), firstNames([ada, ada, sam]), firstNames([ada, sam, noor])]).toEqual(['Ada', 'Ada and sam', '3 people']);
-    expect([waitingNames([ada, ada]), waitingNames([ada, noor])]).toEqual(['Ada is', 'Ada and Noor are']);
   });
 });

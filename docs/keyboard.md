@@ -81,14 +81,13 @@ Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
 
 | Key | Does |
 | --- | ---- |
-| J / K | Next and previous row: the meeting now or next, today's to-dos, people waiting on you, the people you wait on, then projects in motion |
+| J / K | Next and previous row: the meeting now or next, people waiting on you, the people you wait on, then projects in motion |
 | ↓ / ↑ | The same, once a row is selected |
-| ↵ | Open the row: the meeting's prep, a to-do in its note, a person's thread, or the project |
-| A | Add a to-do to today's Daily note; Esc clears the field, then leaves it |
-| E | Done: tick the to-do, or close the ask |
-| S | Put it off until tomorrow: the to-do is due tomorrow, the ask is snoozed |
-| R | Open the to-do's note, reply in the app the ask came from, or open the note a promise came from |
-| T | Today: an overdue to-do is due today, an ask goes in today's Daily note as a to-do |
+| ↵ | Open the row: the meeting's prep, a person's thread, or the project |
+| E | Done: close the ask |
+| S | Snooze the ask until tomorrow |
+| R | Reply in the app the ask came from, or open the note a promise came from |
+| T | Put the ask in today's Daily note as a to-do |
 | N | Not relevant: hide the row and the same person's rows about the same thing |
 | ⌘Z | Undo the last of these, while Undo shows |
 

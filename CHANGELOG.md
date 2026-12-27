@@ -8,6 +8,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Accounts for the Home**, in Settings › Home. Add your Claude and ChatGPT accounts, as many as you have, by signing in
+  in the browser, and choose with a switch what each one reads: Slack, Gmail, a task tracker or anything else connected to
+  it. No command to write and no token to copy. An account you already use is found by itself, and the refresh command you
+  had set keeps working ([Fill the Home](docs/ai.md#fill-the-home)).
+- **The Home says whose account its rows come from**, and when each source was last read. When one source stops coming in,
+  the line names it: before, one fresh source hid the others' age.
 - **How your notes stand, under the logo**: *On this computer*, *Synced · 2 min ago*, *Offline · changes saved here*,
   *Can't reach the server*, in place of a fixed "Local workspace" and of the line at the bottom of the sidebar. A
   click shows the server, this device, the last sync and what waits, with **Sync now**
@@ -28,6 +34,10 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Changed
 
+- **A simpler Home**: the meeting now or next, who is waiting on you, who you wait on, and your projects. The Today list
+  and the sentence at the top are gone, since today's to-dos are in the Daily note and in Tasks. Each row says in words
+  where it comes from and when it is due; its buttons show when you point at it.
+- **Settings › AI is only about your notes**: connecting an AI app to them, and what it changed there.
 - **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you
   change it. Rename a type or a property where it stands, pick its color and icon from one small panel, drag
   properties and choices into order, and take back a removed property, template or habit with **Undo**.
@@ -41,6 +51,7 @@ All notable changes to Annoto are documented here. Format follows
 
 - An update no longer restarts Annoto while you write, as it did when the download ended: it waits for **Restart to
   update** in the sidebar.
+- **Esc closes a dialog at every step.** It did nothing after a step in which the button you had clicked went away.
 
 ## [0.5.2] — 2026-12-27
 

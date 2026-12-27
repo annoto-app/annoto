@@ -1,6 +1,7 @@
 // Not relevant (docs/home.md#not-relevant): what the person told the Home to stop showing. A mute hides matching
 // rows on every device (feed_mutes syncs), and home_get_items hands the list to AI clients so they stop sending them.
 import { nameKey } from '../calendar/meetingPeople';
+import { baseSource } from './source';
 import { isThread, LOCAL_SOURCE, type FeedItem } from './types';
 
 /** `similar` = this person's rows about the same thing, from any source; `person` = everything from them in one source. */
@@ -10,7 +11,7 @@ export interface FeedMute {
   id: string;
   scope: MuteScope;
   who: string;
-  /** The source of the row it was made on; `person` mutes only this source. */
+  /** The source of the row it was made on; `person` mutes only this source, in every account that reads it. */
   source: string;
   /** The row's words; `similar` mutes rows with most of these words. */
   title: string;
@@ -37,7 +38,7 @@ export interface Mutable { source: string; who: string | null; title: string }
 export function isMuted(row: Mutable, mutes: readonly FeedMute[]): boolean {
   const who = nameKey(row.who ?? '');
   if (!who) return false;
-  return mutes.some((m) => nameKey(m.who) === who && (m.scope === 'person' ? m.source === row.source : sameWords(row.title, m.title)));
+  return mutes.some((m) => nameKey(m.who) === who && (m.scope === 'person' ? baseSource(m.source) === baseSource(row.source) : sameWords(row.title, m.title)));
 }
 
 /** The rows a person still sees: asks and owed items no mute matches. Tasks and projects are never muted. */
@@ -45,9 +46,12 @@ export function withoutMuted(items: FeedItem[], mutes: readonly FeedMute[]): Fee
   return mutes.length ? items.filter((i) => !isThread(i.data) || !isMuted(i, mutes)) : items;
 }
 
-/** The mute list as AI clients read it in home_get_items. */
-export function mutedForClients(mutes: readonly FeedMute[]): { who: string; source?: string; about?: string }[] {
-  return mutes.map((m) => (m.scope === 'person' ? { who: m.who, source: m.source } : { who: m.who, about: m.title }));
+/** The mute list as AI clients read it in home_get_items: only what was muted on rows of a source the client `reads`, so one
+ *  account's subject lines never reach another. The Home hides a muted row whoever sends it. */
+export function mutedForClients(mutes: readonly FeedMute[], reads: (source: string) => boolean = () => true): { who: string; source?: string; about?: string }[] {
+  return mutes
+    .filter((m) => reads(m.source))
+    .map((m) => (m.scope === 'person' ? { who: m.who, source: baseSource(m.source) } : { who: m.who, about: m.title }));
 }
 
 /** Not relevant this many times for one person in one source reads as "not from them, here". */
@@ -56,7 +60,7 @@ const OFFER_AFTER = 2;
 const OFFER_DAYS = 14;
 const DAY_MS = 86_400_000;
 
-export const muteKey = (m: Pick<FeedMute, 'who' | 'source'>): string => `${nameKey(m.who)}|${m.source}`;
+export const muteKey = (m: Pick<FeedMute, 'who' | 'source'>): string => `${nameKey(m.who)}|${baseSource(m.source)}`;
 
 export interface MuteOffer { who: string; source: string; title: string; times: number }
 

@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { FeedRepo } from '../lib/db/FeedRepo';
 import type { FeedItem, FeedRejection, FeedSync, RefreshStatus } from '../lib/feed/types';
-import { parseFeedItems } from '../lib/feed/parse';
+import { parseAccount, parseFeedItems } from '../lib/feed/parse';
 import { sortFeed } from '../lib/feed/sort';
 import { feedTodoBlock, type NoteLink } from '../lib/feed/todo';
 import { askProject } from '../lib/home/askProject';
@@ -10,6 +10,9 @@ import { nextMorning } from '../lib/feed/snooze';
 import { isMuted, withoutMuted, type FeedMute, type MuteScope } from '../lib/feed/mutes';
 import { newId, nowIso } from '../lib/db/ids';
 import { DEFAULT_REFRESH_INTERVAL_MIN } from '../lib/ai/snippets';
+import { overall } from '../lib/ai/accounts';
+import type { AiAccount } from '../lib/ai/client';
+import { accountOf, doubles, sourceFor } from '../lib/feed/source';
 import type { WorkspaceState } from './useWorkspaceStore';
 
 /** What the feed needs from the rest of the app (the workspace store owns daily notes and tasks). */
@@ -17,10 +20,8 @@ export interface FeedDeps {
   captureBlock: WorkspaceState['captureBlock'];
   loadTasks(): Promise<void>;
   today(): string;
-  /** Ask Rust to run the refresh command now (status arrives via `setRefresh`). */
-  runRefresh(): Promise<void>;
-  /** Save the Claude Code refresh preset; resolves to the saved command and interval. */
-  enableClaudeCode(): Promise<{ refreshCommand: string; intervalMin: number }>;
+  /** Ask Rust to read every account now, or one (how it goes arrives via `setRun`). */
+  runRefresh(account?: string): Promise<void>;
   /** The note titled `name`, so a converted item links its person and project; absent = no links. */
   findNote?(name: string): NoteLink | null;
 }
@@ -43,14 +44,15 @@ export interface FeedState {
   mutes: FeedMute[];
   /** The ask just marked done, snoozed `until` an instant, or muted, so it can be undone for a few seconds; null when there is none. */
   lastDone: { id: string; title: string; who: string | null; until?: string; mute?: FeedMute } | null;
+  /** Every account's run, as one. */
   refresh: RefreshStatus;
-  /** The user's refresh command ('' = none): when set, Annoto asks that AI itself. */
-  refreshCommand: string;
+  /** How each account's last run stands, by account id. */
+  runs: Readonly<Record<string, RefreshStatus>>;
+  /** The AI accounts that fill the Home, on this device; none on the web. */
+  accounts: readonly AiAccount[];
   intervalMin: number;
-  /** Where Claude Code is installed, or null when it isn't on the user's PATH. */
-  claudePath: string | null;
   load(): Promise<void>;
-  setItems(source: string, raw: unknown, clientName: string | null): Promise<SetItemsResult>;
+  setItems(source: string, raw: unknown, clientName: string | null, account?: unknown): Promise<SetItemsResult>;
   dismiss(id: string): Promise<void>;
   /** Promises found in `note` (lib/home/promises) replace the ones found there before, as rows of the local source.
    *  Resolves to the ones the Home shows: those no mute hides. */
@@ -69,12 +71,14 @@ export interface FeedState {
   clearDone(): void;
   toDaily(id: string): Promise<void>;
   toTask(id: string, dateIso: string): Promise<void>;
-  setRefresh(status: RefreshStatus): void;
-  setRefreshConfig(refreshCommand: string, intervalMin: number): void;
-  setClaudePath(path: string | null): void;
-  refreshNow(): Promise<void>;
-  /** One click: make Claude Code the AI Annoto asks, then ask it now. */
-  enableClaudeCode(): Promise<void>;
+  setRun(account: string, status: RefreshStatus): void;
+  setIntervalMin(intervalMin: number): void;
+  setAccounts(accounts: readonly AiAccount[]): void;
+  /** Takes an account's rows off the Home: all of them, or one source's (a connector turned off). */
+  forgetSources(account: string, source?: string): Promise<void>;
+  /** A new account reads places an AI connected by hand was reading: its rows there become the account's. */
+  takeOver(account: string, sources: readonly string[]): Promise<void>;
+  refreshNow(account?: string): Promise<void>;
 }
 
 /**
@@ -114,14 +118,16 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       mutes: [],
       lastDone: null,
       refresh: { state: 'idle', at: null, error: null },
-      refreshCommand: '',
       intervalMin: DEFAULT_REFRESH_INTERVAL_MIN,
-      claudePath: null,
+      runs: {},
+      accounts: [],
       load: async () => {
         // Promises from the person's notes are no AI client: they never say when "your AI" last wrote.
         const mutes = await repo.mutes();
-        const all = withoutMuted(await repo.all(), mutes);
-        set({ items: sortFeed(all), closed: all.filter((i) => i.status !== 'open'), mutes, syncs: (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE) });
+        const syncs = (await repo.syncs()).filter((s) => s.source !== LOCAL_SOURCE);
+        const twice = doubles(syncs);
+        const all = withoutMuted(await repo.all(), mutes).filter((i) => !twice.has(i.source));
+        set({ items: sortFeed(all), closed: all.filter((i) => i.status !== 'open'), mutes, syncs });
       },
       proposePromises: (note, found) => {
         const run = promising.then(async () => {
@@ -136,18 +142,16 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
         promising = run.then(() => undefined, () => undefined);
         return run;
       },
-      setItems: async (source, raw, clientName) => {
+      setItems: async (source, raw, clientName, account) => {
         const now = nowIso();
         const { items, rejected, keepIds } = parseFeedItems(raw, now);
         // A payload that isn't a list at all must not read as "nothing is open any more".
         const whole = rejected.find((r) => r.index === -1);
         if (whole) throw new Error(whole.reason);
-        const { removed } = await repo.applySnapshot(source, items, clientName, now, new Set(keepIds));
+        const { removed } = await repo.applySnapshot(source, items, clientName, now, new Set(keepIds), parseAccount(account));
         await get().load();
-        const { refresh } = get();
-        if (refresh.state === 'running' && !refresh.done?.includes(source)) {
-          set({ refresh: { ...refresh, done: [...(refresh.done ?? []), source] } });
-        }
+        const run = get().runs[accountOf(source)];
+        if (run?.state === 'running' && !run.done?.includes(source)) get().setRun(accountOf(source), { ...run, done: [...(run.done ?? []), source] });
         return { accepted: items.length, removed, rejected };
       },
       dismiss: (id) => guard(async () => {
@@ -198,25 +202,32 @@ export function createFeedStore(repo: FeedRepo, deps: FeedDeps) {
       // A promise due on a day keeps it: the to-do lands in today's note, dated.
       toDaily: (id) => guard(() => convert(id, get().items.find((i) => i.id === id)?.due ?? null)),
       toTask: (id, dateIso) => guard(() => convert(id, dateIso)),
-      setRefresh: (status) => set({ refresh: status }),
-      setRefreshConfig: (refreshCommand, intervalMin) => set({ refreshCommand, intervalMin }),
-      setClaudePath: (claudePath) => set({ claudePath }),
-      refreshNow: async () => {
-        try {
-          await deps.runRefresh();
-        } catch (e) {
-          set({ refresh: { state: 'error', at: nowIso(), error: e instanceof Error ? e.message : String(e) } });
-        }
+      setRun: (account, status) => {
+        const runs = { ...get().runs, [account]: status };
+        set({ runs, refresh: overall(runs) });
       },
-      enableClaudeCode: async () => {
+      setIntervalMin: (intervalMin) => set({ intervalMin }),
+      setAccounts: (accounts) => {
+        const known = new Set(accounts.map((a) => a.id));
+        const runs = Object.fromEntries(Object.entries(get().runs).filter(([id]) => known.has(id)));
+        set({ accounts, runs, refresh: overall(runs) });
+      },
+      forgetSources: (account, source) => guard(async () => {
+        const gone = (await repo.syncs()).map((s) => s.source).filter((s) => s !== LOCAL_SOURCE && accountOf(s) === account && (source === undefined || s === source));
+        for (const s of gone) await repo.removeSource(s, source !== undefined);
+        await get().load();
+      }),
+      takeOver: (account, sources) => guard(async () => {
+        const known = new Set((await repo.syncs()).map((s) => s.source));
+        for (const s of sources) if (known.has(s)) await repo.moveSource(s, sourceFor(s, account));
+        await get().load();
+      }),
+      refreshNow: async (account) => {
         try {
-          const saved = await deps.enableClaudeCode();
-          set({ refreshCommand: saved.refreshCommand, intervalMin: saved.intervalMin });
+          await deps.runRefresh(account);
         } catch (e) {
           set({ refresh: { state: 'error', at: nowIso(), error: e instanceof Error ? e.message : String(e) } });
-          return;
         }
-        await get().refreshNow();
       },
     };
   });
