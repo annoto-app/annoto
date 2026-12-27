@@ -12,7 +12,7 @@ import type { Openers } from './reply';
 import { FoldSection } from './FoldSection';
 import { MuteOffer } from './MuteOffer';
 import { SourcesLine } from './SourcesLine';
-import { Person } from './PersonRow';
+import { People } from './People';
 import { useNow } from './useNow';
 import { dismissToast } from '../toast/toastStore';
 import { undoToast } from './undoToast';
@@ -135,9 +135,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       <MuteOffer now={now} />
       {/* Promises from the person's notes come without an AI: they show before the card that offers one. */}
       {rows.length > 0 ? (
-        <ul className="home-list home-people">
-          {shown.map((row) => <Person key={row.key} list="you" row={row} items={items} today={today} now={now} open={open} />)}
-        </ul>
+        <People list="you" rows={rows} shown={shown} items={items} today={today} now={now} open={open} />
       ) : null}
       {!allPeople && rows.length > PEOPLE_CAP ? (
         <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>

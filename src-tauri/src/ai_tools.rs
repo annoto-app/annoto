@@ -1,7 +1,7 @@
 //! The command-line tools behind the Home's accounts (ai_accounts.rs): finding them, signing in, reading which
 //! connectors an account has, and the settings page's commands.
 
-use crate::ai_accounts::{account_id, claude_account, claude_connectors, codex_look, profile_dir, profile_env, Account, AccountView, Look, Provider, CLAUDE_ALONE};
+use crate::ai_accounts::{account_id, claude_account, claude_connectors, codex_look, profile_dir, profile_env, role_name, Account, AccountView, Look, Provider, CLAUDE_ALONE};
 use crate::ai_settings::{new_token, AiState};
 use crate::refresh::{kill_tree, locate, private_dir, RefreshState, WORK_DIR};
 use serde::Serialize;
@@ -405,6 +405,13 @@ pub fn ai_account_connector(ai: tauri::State<'_, AiState>, refresh: tauri::State
     refresh.stop(&id); // a reading under way has it: it begins again without
   }
   Ok(changed.view())
+}
+
+/// What the account is for, as the person says it; None: nothing in particular.
+#[tauri::command]
+pub fn ai_account_role(ai: tauri::State<'_, AiState>, id: String, role: Option<String>) -> Result<AccountView, String> {
+  let role = role.as_deref().and_then(role_name);
+  change(&ai, &id, |a| Account { role, ..a.clone() }).map(|a| a.view())
 }
 
 #[tauri::command]

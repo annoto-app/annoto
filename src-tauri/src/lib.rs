@@ -105,6 +105,7 @@ pub fn run() {
     ai_tools::ai_account_look,
     ai_tools::ai_account_sign_in,
     ai_tools::ai_account_connector,
+    ai_tools::ai_account_role,
     ai_tools::ai_account_remove,
     calendars::calendars_list,
     calendars::calendar_probe,

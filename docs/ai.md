@@ -29,6 +29,8 @@ Linear:
   choose **Check again**. Connecting is done there, once, for every app that uses your account. Something you connect
   later starts off: nothing is read before you turn it on here.
 - **Sign in again** shows when the provider has ended the sign-in, which happens now and then.
+- **Add a role** says what the account is for: **Work**, **Personal**, or any word you type. When your accounts have
+  different roles, the Home [groups its rows by them](home.md#work-personal-and-other-roles).
 - **⋯** has **Read now** and **Remove account**. An account you signed in to from Annoto is also signed out.
 
 **Read them every** sets how often: every hour unless you change it, and only while Annoto's window is open. Each

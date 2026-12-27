@@ -34,7 +34,7 @@ const TOP = [
 ];
 const ORION = feed('orion-pro', projectData({ openCount: 8, overdueCount: 8, topTasks: TOP }), { title: 'Orion Pro' });
 const row = (name: string, extra: Partial<ProjectRow> = {}): ProjectRow => ({
-  key: name, name, group: 'work', objectId: `obj-${name}`, clickup: null, signals: [], next: null, chip: null, detail: 'edited 2 days ago',
+  key: name, name, group: 'Work', objectId: `obj-${name}`, clickup: null, signals: [], next: null, chip: null, detail: 'edited 2 days ago',
   overdue: 0, lastActivity: '2026-10-17T00:00:00.000Z', waiting: [], ...extra,
 });
 const orionRow = (extra: Partial<ProjectRow> = {}) => row('Orion Pro', {
@@ -49,7 +49,7 @@ async function show(rows: ProjectRow[], openExternal = vi.fn(), withProjectType 
 
 describe('ProjectsSection', () => {
   it('groups Work, Personal, Unsorted, showing Unsorted only when it has rows', async () => {
-    await show([row('A'), row('B', { group: 'personal' })]);
+    await show([row('A'), row('B', { group: 'Personal' })]);
     expect(screen.getByText('Work')).toBeInTheDocument();
     expect(screen.getByText('Personal')).toBeInTheDocument();
     expect(screen.queryByText('Unsorted')).toBeNull();
@@ -57,7 +57,7 @@ describe('ProjectsSection', () => {
   });
 
   it('names no group when every project sits in the same one', async () => {
-    await show([row('A', { group: 'unsorted' }), row('B', { group: 'unsorted' })]);
+    await show([row('A', { group: 'Unsorted' }), row('B', { group: 'Unsorted' })]);
     expect(screen.queryByText('Unsorted')).toBeNull();
     expect(screen.getByText('A')).toBeInTheDocument();
   });

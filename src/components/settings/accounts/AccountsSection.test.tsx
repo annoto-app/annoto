@@ -11,7 +11,7 @@ import { testAccount, testConnector } from '../../../lib/ai/testAccount';
 import { AccountsSection } from './AccountsSection';
 
 const client = vi.hoisted(() => ({
-  setAiSettings: vi.fn(), checkProvider: vi.fn(), addAccount: vi.fn(), cancelSignIn: vi.fn(), saveCommand: vi.fn(), lookAgain: vi.fn(), signInAgain: vi.fn(), setConnector: vi.fn(), removeAccount: vi.fn(),
+  setAiSettings: vi.fn(), checkProvider: vi.fn(), addAccount: vi.fn(), cancelSignIn: vi.fn(), saveCommand: vi.fn(), lookAgain: vi.fn(), signInAgain: vi.fn(), setConnector: vi.fn(), setRole: vi.fn(), removeAccount: vi.fn(),
 }));
 vi.mock('../../../lib/ai/client', () => client);
 const openExternal = vi.hoisted(() => vi.fn());
@@ -115,6 +115,35 @@ describe('an account', () => {
   it('shows a connector that is not connected, which cannot be turned on', async () => {
     await setup(two);
     expect(screen.getByRole('switch', { name: 'Linear · not connected' })).toBeDisabled();
+  });
+
+  it('takes a role: one of those offered, any other typed in, or none again', async () => {
+    client.setRole.mockImplementation(async (id: string, role: string | null) => testAccount({ id, role }));
+    const { feed } = await setup([testAccount(), testAccount({ id: 'b2', email: 'maya@harbor.example', role: 'Volunteering' })]);
+    const row = within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes('maya@example.com'))!);
+    const open = () => {
+      fireEvent.click(row.getByRole('button', { name: /^Role of Claude · maya@example\.com/ }));
+      return within(screen.getByRole('dialog', { name: 'Role' }));
+    };
+
+    let picker = open();
+    expect(picker.getAllByRole('option').map((o) => o.textContent)).toEqual(['Work', 'Personal', 'Volunteering']);
+    fireEvent.click(picker.getByRole('option', { name: 'Work' }));
+    await waitFor(() => expect(row.getByRole('button', { name: 'Role of Claude · maya@example.com: Work' })).toHaveFocus());
+    expect(feed.getState().accounts.map((a) => a.role)).toEqual(['Work', 'Volunteering']);
+
+    // One already there is offered as it is written, not a second time in another case.
+    picker = open();
+    fireEvent.change(picker.getByRole('combobox'), { target: { value: 'volunteering' } });
+    expect(picker.getAllByRole('option').map((o) => o.textContent)).toEqual(['Volunteering']);
+    fireEvent.change(picker.getByRole('combobox'), { target: { value: '  Side   projects ' } });
+    fireEvent.keyDown(picker.getByRole('combobox'), { key: 'Enter' });
+    expect(await row.findByText('Side projects')).toBeInTheDocument();
+
+    picker = open();
+    fireEvent.click(picker.getByRole('option', { name: 'No role' }));
+    expect(await row.findByText('Add a role')).toBeInTheDocument();
+    expect(client.setRole.mock.calls).toEqual([['main', 'Work'], ['main', 'Side projects'], ['main', null]]);
   });
 
   it('says how its last reading went, and what to do when nothing is on', async () => {

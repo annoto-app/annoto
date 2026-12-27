@@ -2,18 +2,18 @@ import { useRef, useState, type ReactElement } from 'react';
 import { Box } from '../../lib/icons/ui';
 import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
-import { findProjectType, type ProjectGroup, type ProjectRow } from '../../lib/home/projects';
+import { findProjectType, type ProjectRow } from '../../lib/home/projects';
 import { createProjectFromClickUp } from '../../lib/home/createProject';
 import { addStarterTypes } from '../../lib/onboarding/onboarding';
 import { useCreateObject } from '../search/useCreateObject';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { FoldSection } from './FoldSection';
+import { Groups } from './Groups';
 import { ClickUpProjectSheet } from './ClickUpProjectSheet';
 import { ListMotion } from '../ui/ListMotion';
 
 const PROJECT_CAP = 8;
-const GROUPS: [ProjectGroup, string][] = [['work', 'Work'], ['personal', 'Personal'], ['unsorted', 'Unsorted']];
 
 interface Props {
   rows: ProjectRow[];
@@ -106,21 +106,14 @@ export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
   const canTrack = useWorkspaceSelector((s) => findProjectType(s.objectTypes) !== null);
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? rows : rows.slice(0, PROJECT_CAP);
-  const groups = GROUPS
-    .map(([group, label]) => [group, label, shown.filter((r) => r.group === group)] as const)
-    .filter(([, , inGroup]) => inGroup.length > 0);
+  // The rows come sorted by group.
+  const groups = [...new Set(shown.map((r) => r.group))].map((label) => ({ label, rows: shown.filter((r) => r.group === label) }));
   return (
     <FoldSection id="projects" title="Projects in motion" count={rows.length} order="">
       {rows.length === 0 ? <Empty /> : null}
-      {groups.map(([group, label, inGroup]) => (
-        <div key={group} className="home-pgroup">
-          {/* one group alone needs no heading: 'Unsorted' over every row says nothing */}
-          {groups.length > 1 ? <p className="home-pgroup__label">{label}</p> : null}
-          <ul className="home-list">
-            {inGroup.map((row) => <Project key={row.key} row={row} canTrack={canTrack} openExternal={openExternal} />)}
-          </ul>
-        </div>
-      ))}
+      <Groups groups={groups} headed={groups.length > 1}>
+        {(row) => <Project key={row.key} row={row} canTrack={canTrack} openExternal={openExternal} />}
+      </Groups>
       {!expanded && rows.length > PROJECT_CAP ? (
         <button type="button" className="home-more" onClick={() => setExpanded(true)}>+{rows.length - PROJECT_CAP} more</button>
       ) : null}
