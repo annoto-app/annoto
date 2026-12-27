@@ -75,11 +75,26 @@ function lineFor(view: EditorView, doc: PMNode, gap: Gap): Target | null {
   return { at: gap.at, left: box.left, top, width: box.width };
 }
 
+/** The lines of a drag, measured once: on a long note measuring them takes longer than a frame. */
+export interface Lines {
+  text: DOMRect;
+  all: Target[];
+}
+
+/** The lines where they are now: moved with the scroll, measured again when the note itself changed size. */
+export function linesNow(view: EditorView, gaps: Gap[], last: Lines | null): Lines {
+  const text = view.dom.getBoundingClientRect();
+  if (last && last.text.width === text.width && last.text.height === text.height) {
+    const [dx, dy] = [text.left - last.text.left, text.top - last.text.top];
+    return dx || dy ? { text, all: last.all.map((line) => ({ ...line, left: line.left + dx, top: line.top + dy })) } : last;
+  }
+  return { text, all: gaps.map((gap) => lineFor(view, view.state.doc, gap)).filter((line): line is Target => line !== null) };
+}
+
 /** The drop place nearest the pointer. */
-export function targetAt(view: EditorView, gaps: Gap[], x: number, y: number): Target | null {
-  const lines = gaps.map((gap) => lineFor(view, view.state.doc, gap)).filter((line): line is Target => line !== null);
+export function targetAt(lines: Target[], x: number, y: number): Target | null {
   if (!lines.length) return null;
-  const nearest = Math.min(...lines.map((line) => Math.abs(line.top - y)));
+  const nearest = lines.reduce((least, line) => Math.min(least, Math.abs(line.top - y)), Infinity);
   const level = lines.filter((line) => Math.abs(line.top - y) <= nearest + SAME_LINE).sort((a, b) => b.left - a.left);
   return level.find((line) => line.left <= x + DEPTH_SLACK) ?? level[level.length - 1];
 }

@@ -139,8 +139,9 @@ function moveTransaction(state: EditorState, src: Source, gap: Gap): Transaction
  */
 export function moveBlockTo(state: EditorState, from: number, to: number, dispatch: (tr: Transaction) => void): boolean {
   const src = sourceAt(state.doc, from);
+  if (!src || to === from || to === from + src.node.nodeSize) return false;
   const gap = dropGaps(state.doc, from).find((g) => g.at === to);
-  const tr = src && gap ? moveTransaction(state, src, gap) : null;
+  const tr = gap ? moveTransaction(state, src, gap) : null;
   if (tr) dispatch(tr);
   return tr !== null;
 }

@@ -4,7 +4,7 @@ import { NodeSelection, Plugin, type EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { formatCombo, isMac } from '../keymap/keymap';
 import { dropGaps, moveBlockTo, type Gap } from './blockMove';
-import { blockAtHeight, elementAt, handleSpot, targetAt, type Target } from './blockHandleGeometry';
+import { blockAtHeight, elementAt, handleSpot, linesNow, targetAt, type Lines, type Target } from './blockHandleGeometry';
 import { selectBlock } from './blockOps';
 
 // The six dots beside the block under the pointer: drag to move it, click to select it. Plain DOM on <body>,
@@ -50,6 +50,7 @@ function select(view: EditorView, state: EditorState, pos: number): void {
 
 interface Drag {
   gaps: Gap[];
+  lines: Lines | null;
   line: HTMLElement;
   veil: HTMLElement;
   ghost: HTMLElement;
@@ -170,7 +171,7 @@ class BlockHandleView {
     const veil = element('div', 'block-veil');
     document.body.append(veil, line, ghost);
     document.documentElement.classList.add('is-block-dragging');
-    this.drag = { gaps: dropGaps(this.view.state.doc, this.pos!), line, veil, ghost, target: null, frame: 0 };
+    this.drag = { gaps: dropGaps(this.view.state.doc, this.pos!), lines: null, line, veil, ghost, target: null, frame: 0 };
     this.tick();
   }
 
@@ -180,7 +181,7 @@ class BlockHandleView {
     this.autoscroll();
     const { x, y } = this.pointer;
     const source = elementAt(this.view, this.pos!)!.getBoundingClientRect();
-    drag.target = this.aim(drag.gaps, source);
+    drag.target = this.aim(drag, source);
     drag.line.hidden = !drag.target;
     if (drag.target) place(drag.line, { left: drag.target.left, top: drag.target.top - 1, width: drag.target.width });
     place(drag.veil, { left: source.left, top: source.top, width: source.width, height: source.height });
@@ -200,12 +201,13 @@ class BlockHandleView {
   }
 
   /** Nowhere outside the note's pane or the window, nowhere over the block itself, nowhere it already is. */
-  private aim(gaps: Gap[], source: DOMRect): Target | null {
+  private aim(drag: Drag, source: DOMRect): Target | null {
     const { x, y } = this.pointer;
     const pane = this.pane().getBoundingClientRect();
     if (x < Math.max(pane.left, 0) || x > Math.min(pane.right, window.innerWidth) || y < 0 || y > window.innerHeight) return null;
     if (y >= source.top && y <= source.bottom && x >= source.left - MARGIN) return null;
-    const target = targetAt(this.view, gaps, x, y);
+    drag.lines = linesNow(this.view, drag.gaps, drag.lines);
+    const target = targetAt(drag.lines.all, x, y);
     const end = this.pos! + this.view.state.doc.nodeAt(this.pos!)!.nodeSize;
     return target && target.at !== this.pos && target.at !== end ? target : null;
   }
@@ -215,7 +217,7 @@ class BlockHandleView {
     const { pos, drag } = this;
     this.pointer = { x: e.clientX, y: e.clientY, target: this.handle };
     // Where the release happened, not where the last frame drew the line.
-    const target = drag && this.aim(drag.gaps, elementAt(this.view, pos!)!.getBoundingClientRect());
+    const target = drag && this.aim(drag, elementAt(this.view, pos!)!.getBoundingClientRect());
     this.cancel();
     if (!drag) return select(this.view, this.view.state, pos!);
     if (target && moveBlockTo(this.view.state, pos!, target.at, this.view.dispatch)) this.view.focus();

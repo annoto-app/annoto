@@ -114,6 +114,15 @@ describe('moveBlockTo', () => {
     expect(move('only', at('b'))).toBe(false);
   });
 
+  it('a block dropped where it is stays, also alone in its list', () => {
+    setup(p('a'), ul(item('only')), p('b'));
+    const same = editor.state.doc;
+    expect(move('only', at('only'))).toBe(false);
+    expect(move('only', after('only'))).toBe(false);
+    expect(move('a', at('a'))).toBe(false);
+    expect(editor.state.doc.eq(same)).toBe(true);
+  });
+
   it('moves list items between bulleted and numbered lists', () => {
     setup(ul(item('a'), item('b')), p('mid'), ol(item('n')));
     move('a', after('n'));
