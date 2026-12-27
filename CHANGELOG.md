@@ -6,32 +6,72 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-27
+
+**What's new at a glance.** **Change things where you read them**: drag a block to move it, write in the cells of a
+table, click a to-do's date. **Many to-dos at once**: select them, then finish or move them together. **A meeting
+recording is read as it plays**, with who speaks and the turn you hear. **The sidebar** shows the type of each page, and
+hides when you want the room. **Overdue** is one line in today's note. And **each AI account can have a role**, such as
+Work or Personal, which the Home groups people by.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.6.0 keep syncing.
+The browser and the phone run the version your sync server serves, so update the server image to have this version
+there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
+- **Drag a block by the six dots in the margin** to move it, a list item or a to-do with all that is under it. ⌘Z
+  undoes the move ([Move a block](docs/objects.md#move-a-block)).
 - **Select many to-dos at once.** Drag across rows, or hold Cmd or Ctrl (or Shift) and click, then mark them done or
   move their date from a floating bar. One Undo takes it all back.
-- **Version history has a timeline.** Drag along it to go through a note's versions. Each notch is as tall as what
-  changed; the full list is under All versions.
+- **Click an open to-do's date in a list to change it where you read it**, in words or from the month, with Undo.
+- **Write in the cells of a table.** Arrows move between the cells, Enter or typing edits one, Tab saves and goes right,
+  Esc cancels. The header stays in view as you scroll ([Collections](docs/objects.md#collections)).
 - **A meeting recording is read as it plays.** The waveform shows who speaks, the turn you hear is lit and followed in
   the transcript, and each turn's time plays from there.
-- **A ring says how far an object is.** An object in progress, such as a project in Doing, shows how many of its to-dos
-  are done: at its title, in the top bar and in the sidebar.
+- **File the Inbox one capture after the other**, from a picker beside the row, with Undo for the last one
+  ([Inbox](docs/objects.md#inbox)).
+- **A role for each AI account**, in Settings › Home: Work, Personal, or any word you type. When your accounts have
+  different roles, the Home puts the people in Waiting on you and Waiting on others under them, and a task tracker's
+  projects under its account's role. With one account the two lists stay as they were
+  ([Work, Personal and other roles](docs/home.md#work-personal-and-other-roles)).
+- **Version history has a timeline.** Drag along it to go through a note's versions. Each notch is as tall as what
+  changed; the full list is under All versions.
+- **Hide the sidebar** with the button at the top, by dragging its edge shut, with ⌘\ or from ⌘K. Rest the pointer on
+  the window's left edge to peek at it ([The sidebar](docs/getting-started.md#the-sidebar)).
 - **The title stays in sight.** It moves into the top bar as you scroll past it, and a click there goes back to the top.
 - **A map of the note.** Where the window is too narrow for the outline, thin lines at the right edge stand for the
   note's blocks, longer ones for its headings: point at one to read where it leads, click to go there.
+- **A ring says how far an object is.** An object in progress, such as a project in Doing, shows how many of its to-dos
+  are done: at its title, in the top bar and in the sidebar.
+- **Mark a habit done on a past day**, from its dot.
 
 ### Changed
 
-- **Softer corners.** Buttons, cards, menus and dialogs have a rounder, continuous curve, where the system can draw it.
+- **Overdue** in today's note is one line in a box of its own, so it takes less room and is not mistaken for what you
+  planned or wrote for the day. It names the three to-dos chosen for today; click it to open them, with how late each is.
+- **Pages are easier to spot in the sidebar.** Each one shows the icon of its type, in the type's color, and the one you
+  have open takes that color too, in the sidebar and in its tab.
+- **Gallery cards show what is inside**: the open to-dos, the first lines, a meeting's time or a person's initials.
+- **Add tags one after the other.** The field stays open: Enter or a comma adds a tag, Backspace pressed twice takes
+  the last one off, and a pasted "a, b, c" adds three.
+- **Close several tabs without moving the mouse.** The next tab takes the place of the closed one until the pointer
+  leaves the tabs. The strip fades at an edge that hides more of them.
+- **Menus work like the system's.** One row is lit at a time, typing jumps to a row, and you can press ⋯, slide and
+  release. The `/` menu keeps its submenu open while you move towards it.
 - **The selection bar changes shape.** From formatting to a link or a rewrite, the bar grows into the next one in place.
+- **Softer corners.** Buttons, cards, menus and dialogs have a rounder, continuous curve, where the system can draw it.
 
 ### Fixed
 
-- **No stray bullets in the sidebar.** Small dots no longer show beside the objects.
 - **Undo leaves a moved to-do alone.** Undoing a repeating to-do no longer deletes its next one when you changed that
   one's day or time.
 - **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude
   Code lists an account's connectors only once they have answered, and Annoto now waits for that.
+- **Embed object** and **Link preview**: type right away. The field in the new card now has the caret; before, what you
+  typed went into the note and replaced the card.
+- Enter works again in a note you just emptied with select all and Delete.
+- **No stray bullets in the sidebar.** Small dots no longer show beside the objects.
 
 ## [0.6.0] — 2026-12-27
 
