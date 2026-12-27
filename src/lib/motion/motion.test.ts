@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { crossfade, play, slideFrom, slideTo, still } from './motion';
+import { crossfade, growFrom, play, slideFrom, slideTo, still } from './motion';
 
 const box = (left: number, top: number, width = 100, height = 20) => new DOMRect(left, top, width, height);
 let reduced = false;
@@ -54,6 +54,21 @@ describe('slideFrom', () => {
     reduced = true;
     expect(still()).toBe(true);
     expect(slideFrom(el(box(200, 0)), box(0, 0), 'move')).toBeNull();
+  });
+});
+
+describe('growFrom', () => {
+  it('goes from one size and place to the other, never by stretching', () => {
+    growFrom(el(box(200, 40, 300, 42)), box(340, 62, 20, 20), 'move');
+    const [from, to] = animate.mock.calls[0][0];
+    expect(from).toMatchObject({ width: '20px', height: '20px', translate: '140px 22px', overflow: 'clip' });
+    expect(to).toMatchObject({ width: '300px', height: '42px', translate: '0px 0px' });
+    expect(from.transform).toBeUndefined();
+  });
+
+  it('is simply the new shape under Reduce Motion', () => {
+    reduced = true;
+    expect(growFrom(el(box(0, 0, 300, 42)), box(0, 0, 20, 20), 'move')).toBeNull();
   });
 });
 

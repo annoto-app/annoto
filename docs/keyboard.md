@@ -118,6 +118,10 @@ Single keys in the Calendar. They cannot be changed.
 | --- | ---- |
 | N | Add a to-do |
 | ⌥← / ⌥→, on a card of a board | Move it to the column before or after |
+| ⇧↑ / ⇧↓, on a row | Select more to-dos, then ⌘A takes all of them and Esc lets go |
+| E, with to-dos selected | Mark them done |
+| T / S, with to-dos selected | Move them to today, or to tomorrow |
+| ⌘Z | Undo the last change to the selected to-dos, while Undo shows |
 
 ## An open image
 

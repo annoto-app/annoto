@@ -12,6 +12,15 @@ decided and who does what — and the key moments; a moment's time plays the aud
 What you promised someone in the meeting then shows on the Home, under that person (see
 [Promises from your meetings](home.md#promises-from-your-meetings)).
 
+As the recording plays, the transcript opens (unless you closed it) and the turn you are hearing is
+lit. The waveform is coloured by who is speaking, You or Others; drag along it, or rest the pointer
+on it, to read what was said there. Click a turn's time to play from that point. The transcript
+follows the audio inside its own box; scroll it yourself and it stays where you put it until you
+press **Back to now**. From the keyboard, Tab reaches the waveform (arrows move 5 seconds, Home and
+End go to either end, Space plays or pauses) and the turn times (up and down arrows move between
+them). Recordings made before Annoto kept the time of each line have no speaker colours, and their
+turns start at the minute written beside them.
+
 ## Everything stays on your computer
 
 The transcription is NVIDIA's open Parakeet TDT 0.6B v3 run by

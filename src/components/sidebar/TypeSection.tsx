@@ -66,9 +66,11 @@ export function TypeSection({ type, objects, expanded, onToggle }: Props): React
         </SidebarRow>
       </div>
       <Collapse open={expanded}>
-        {shown.map((o) => (
-          <ObjectListItem key={o.id} object={o} type={type} active={o.id === openId} level={1} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
-        ))}
+        <ul className="fav-list">
+          {shown.map((o) => (
+            <ObjectListItem key={o.id} object={o} type={type} active={o.id === openId} level={1} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
+          ))}
+        </ul>
         {objects.length === 0 ? <p className="sidebar-none">No {plural.toLowerCase()} yet</p> : null}
         {fits ? null : <SidebarItem level={1} className="sidebar-all" label={showAll ? 'Show fewer' : `Show all ${objects.length}`} onClick={() => setShowAll(!showAll)} />}
       </Collapse>

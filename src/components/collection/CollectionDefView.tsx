@@ -35,6 +35,7 @@ import { AddTodo } from '../tasks/AddTodo';
 import { TodayClear } from '../tasks/TodayClear';
 import { TasksByTopic } from '../tasks/TasksByTopic';
 import { todayTaskCount } from '../../lib/tasks/count';
+import { TaskSelection } from '../tasks/TaskSelection';
 import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
 import { ListMotion } from '../ui/ListMotion';
@@ -141,7 +142,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const agenda = surface === 'agenda';
   const taskIdOf = (row: Row) => (isBlockRow(row) ? row.id : 'obj:' + row.id);
   // Keyed on the row's id, as the surfaces are.
-  const { leaving, tick } = useLeavingTasks((rowId) => {
+  const { leaving, tick, hold } = useLeavingTasks((rowId) => {
     const row = rows.find((r) => r.id === rowId);
     if (row) void cycleTodo(taskIdOf(row));
   });
@@ -367,6 +368,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
       <div className="cv" ref={root}>
         {start}
         {isTasks && <AddTodo onAdded={setAdded} />}
+        {/* To-dos in rows (a board has its own drag). Only the agenda moves a done row away, so only there do they leave. */}
+        {source.entity === 'block' && surface !== 'board' && <TaskSelection root={root} onDone={agenda ? hold : undefined} />}
         <div className="kit-query-bar">
           <div className="q-toolbtns">
             <QPopButton

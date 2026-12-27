@@ -52,7 +52,15 @@ properties, make it another type with **Convert type** in the **⋯** menu.
 
 A note with three headings or more shows an **Outline** of them to the right of the text, when the
 window has room: click a heading (or Tab to it and press ↵) to jump there with the cursor on it. The
-heading of the part you are reading is marked as you scroll.
+heading of the part you are reading is marked as you scroll. In a narrower window a map takes its place
+at the right edge: a thin line for each block, a longer one for each heading. Point at a line to read
+where it leads, click it or drag along the lines to go there.
+
+As you scroll past the title it moves into the top bar, so you always see which object you are in.
+Click it there to go back to the top.
+
+An object in progress (its status is Doing) shows a ring at its title, in the top bar and in the
+sidebar: how many of the to-dos in its note are done.
 
 **Fold** a heading with the arrow at its left (it shows when you point at the heading), or with ⌘.
 (Ctrl+. on Windows and Linux) from the heading or any line under it: everything up to the next
@@ -183,9 +191,14 @@ over it says so, with **Move to Trash** to delete it again.
 ## Version history
 
 **Version history…** in a note's **⋯** menu, or in ⌘K (type `history`), shows the versions of the
-note this device kept, newest first, grouped by day. Each says when it was saved and on which
-device: **This device**, or **Another device** with the start of its id, as the sync banners name
-it. Up and Down move through them.
+note this device kept, on a timeline: the oldest on the left, **Now** on the right. Each notch is a
+version, and the taller it is, the more text changed since the one before. Drag along the timeline,
+or click a notch, to go through them. With the keys, Left and Right move one version, Page Up and
+Page Down five, and Home and End go to the oldest and to Now.
+
+Above the text you see when the version was saved, on which device (**This device**, or **Another
+device** with the start of its id, as the sync banners name it), why, and how many words changed.
+**All versions** lists them newest first, grouped by day.
 
 - **Changes since** compares the version with the note as it is now: lines added since show in
   green, lines removed in red and struck through, and in a line edited in place, the words.

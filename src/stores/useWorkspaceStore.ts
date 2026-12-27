@@ -41,6 +41,7 @@ import { objectQuickActions, type ObjectQuickActions } from './objectQuickAction
 import { meaningReads, type MeaningReads, type MeaningSearch } from './meaningReads';
 import { mentionActions, type MentionActions } from './mentionActions';
 import { inboxUndo, type InboxUndo } from './inboxUndo';
+import { taskBulkActions, type TaskBulkActions } from './taskBulkActions';
 import { paragraph } from '../lib/capture/blocks';
 import { isWebLink } from '../lib/webLink';
 import { importActions, type ImportActions } from './importActions';
@@ -62,7 +63,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions, AiChangeActions, MeaningReads {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, TaskBulkActions, VersionActions, AiChangeActions, MeaningReads {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -808,6 +809,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       ...objectQuickActions({ repos, get, set, guard, reindexObject }),
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
       ...inboxUndo({ repos, get, set, guard, reindexObject, bumpDocReplaced }),
+      ...taskBulkActions({ repos, get, set, guard, reindexObject, writeProperties, bumpDocReplaced }),
       ...versionActions({ repos, get, bumpDocReplaced }),
       ...aiChangeActions({ repos, get, set, bumpDocReplaced }),
       ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),

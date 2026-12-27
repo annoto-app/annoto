@@ -1,42 +1,46 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { History } from 'lucide-react';
+import { History, List } from 'lucide-react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useRunningSync } from '../../stores/syncController';
-import type { DocVersion, VersionReason } from '../../lib/db/VersionRepo';
-import { parseDoc } from '../../lib/editor/docShape';
+import type { DocVersion } from '../../lib/db/VersionRepo';
 import { docToMarkdown } from '../../lib/export/markdown';
 import { diffLines, docLines, type DiffRow, type DocLine } from '../../lib/history/versionDiff';
+import { changeShort, changeText } from '../../lib/history/timeline';
+import { deviceLabel, REASONS } from '../../lib/history/versionFacts';
 import { objectLabel } from '../../lib/objectLabel';
 import { dayLabel, timeLabel, whenLabel } from '../../lib/history/versionTime';
 import { Button } from '../ui/Button';
 import { CopyButton } from '../ui/CopyButton';
 import { EmptyState } from '../ui/EmptyState';
 import { Dialog, useDialog } from '../ui/Dialog';
+import { Popover } from '../ui/Popover';
 import { Tabs } from '../ui/Tabs';
 import { closeVersionHistory, useVersionHistory } from './historyStore';
 import { showToast } from '../toast/toastStore';
 import { VersionLines } from './VersionLines';
+import { VersionList } from './VersionList';
+import { VersionTimeline } from './VersionTimeline';
+import { useVersionTexts } from './useVersionTexts';
 
 /** How long a failure stays beside the buttons. */
 const STATUS_MS = 4000;
+/** From this many versions, a date in the middle of the timeline has room. */
+const MIDDLE_MARK_FROM = 4;
 
-const REASONS: Record<VersionReason, string | null> = {
-  edit: null,
-  merge: 'Before a sync merge',
-  import: 'Before an import',
-  restore: 'Before a restore',
-  ai: 'Before your AI changed it',
-};
+const NONE: DocVersion[] = [];
 
-/** Who saved a version: this device, or another one by the start of its id (as the sync banners say it). */
-function deviceLabel(device: string, own: string | null): string {
-  return device === '' || device === own ? 'This device' : `Another device (${device.slice(0, 6)})`;
+/** The dates under the timeline: where it starts, its middle when that is another day, and Now. */
+function marksOf(versions: readonly DocVersion[]): { step: number; label: string }[] {
+  const last = versions.length;
+  const first = dayLabel(versions[0].savedAt);
+  const step = Math.round(last / 2);
+  const middle = last >= MIDDLE_MARK_FROM ? dayLabel(versions[step].savedAt) : first;
+  const newest = dayLabel(versions[last - 1].savedAt);
+  return [{ step: 0, label: first }, ...(middle !== first && middle !== newest ? [{ step, label: middle }] : []), { step: last, label: 'Now' }];
 }
 
-type Selected = 'current' | number;
-
-/** The note's history: the versions kept on this device, each compared with the note as it is now. Restore puts one
- *  back (the note as it is goes to the history first), Copy text takes its words as Markdown. */
+/** The note's history: a timeline of the versions kept on this device, each compared with the note as it is now.
+ *  Restore puts one back (the note as it is goes to the history first), Copy text takes its words as Markdown. */
 function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement {
   const listVersions = useWorkspaceSelector((s) => s.listVersions);
   const versionText = useWorkspaceSelector((s) => s.versionText);
@@ -47,11 +51,12 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
   const dialog = useDialog(closeVersionHistory);
   const title = objectLabel(objects.find((o) => o.id === objectId)?.title ?? '');
 
-  const [versions, setVersions] = useState<DocVersion[] | null>(null);
-  const [current, setCurrent] = useState<DocLine[]>([]);
-  const [selected, setSelected] = useState<Selected>('current');
-  const [texts, setTexts] = useState<ReadonlyMap<number, string | Error>>(new Map());
+  /** Oldest first, as the timeline draws them. */
+  const [history, setHistory] = useState<{ versions: DocVersion[]; current: DocLine[] } | null>(null);
+  /** The step chosen; null: the newest version. */
+  const [step, setStep] = useState<number | null>(null);
   const [mode, setMode] = useState<'changes' | 'version'>('changes');
+  const [listOpen, setListOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -60,37 +65,60 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
   useEffect(() => {
     let live = true;
     Promise.all([listVersions(objectId), getDoc(objectId)]).then(
-      ([list, doc]) => {
-        if (!live) return;
-        setVersions(list);
-        setCurrent(docLines(doc));
-        if (list.length) setSelected(list[0].id);
-      },
+      ([list, doc]) => live && setHistory({ versions: [...list].reverse(), current: docLines(doc) }),
       (e: unknown) => live && setStatus(`Couldn't read the history: ${String(e)}`),
     );
     return () => { live = false; };
   }, [objectId, listVersions, getDoc]);
 
-  // A version's text is read when it is first shown.
-  useEffect(() => {
-    if (selected === 'current' || texts.has(selected)) return;
-    let live = true;
-    versionText(selected).then(
-      (text) => live && setTexts((m) => new Map(m).set(selected, text ?? new Error('This version is gone.'))),
-      (e: unknown) => live && setTexts((m) => new Map(m).set(selected, e instanceof Error ? e : new Error(String(e)))),
-    );
-    return () => { live = false; };
-  }, [selected, texts, versionText]);
+  const versions = history?.versions ?? NONE;
+  const current = history?.current;
+  const last = versions.length;
+  const at = step ?? Math.max(last - 1, 0);
+  const version = versions[at] ?? null; // null: the note as it is now
+  const { texts, changes } = useVersionTexts(versions, current ?? [], at, versionText);
+  const text = version ? texts.get(version.id) : undefined;
+  const read = text && 'doc' in text ? text : null;
 
-  const version = selected === 'current' ? null : versions?.find((v) => v.id === selected) ?? null;
-  const text = selected === 'current' ? undefined : texts.get(selected);
-  const doc = useMemo(() => (typeof text === 'string' ? parseDoc(text) : null), [text]);
   const rows: DiffRow[] = useMemo(() => {
-    if (selected === 'current') return current.map((line) => ({ op: 'same', line }));
-    if (!doc) return [];
-    const lines = docLines(doc);
-    return mode === 'changes' ? diffLines(lines, current) : lines.map((line) => ({ op: 'same', line }));
-  }, [selected, doc, current, mode]);
+    const lines = version ? read?.lines : current;
+    if (!lines) return [];
+    if (version && mode === 'changes') return diffLines(lines, current ?? []);
+    return lines.map((line) => ({ op: 'same', line }));
+  }, [version, read, current, mode]);
+  const broken = useMemo(
+    () => new Set(versions.flatMap((v, i) => { const t = texts.get(v.id); return t && 'error' in t ? [i] : []; })),
+    [versions, texts],
+  );
+
+  const change = changes.get(at);
+  const when = version ? `${dayLabel(version.savedAt)}, ${timeLabel(version.savedAt)}` : 'Now';
+  const size = broken.has(at) ? "can't be read" : at === 0 && version ? 'the oldest version' : change ? changeText(change) : null;
+  const facts = [
+    version ? deviceLabel(version.device, own) : 'The note as it is',
+    version ? REASONS[version.reason] : null,
+    at === 0 && version ? 'Oldest version' : change ? changeShort(change) : null,
+  ].filter(Boolean).join(' · ');
+  const compared = !!version && mode === 'changes' && !!read;
+  const unchanged = compared && rows.every((r) => r.op === 'same');
+
+  // The timeline takes the focus once the versions are in, so the keys work at once.
+  const track = useRef<HTMLDivElement>(null);
+  const hasVersions = last > 0;
+  useEffect(() => {
+    if (hasVersions) track.current?.focus({ preventScroll: true });
+  }, [hasVersions]);
+
+  const listAnchor = useRef<HTMLSpanElement>(null);
+  const closeList = (refocus: boolean) => {
+    setListOpen(false);
+    if (refocus) listAnchor.current?.querySelector('button')?.focus();
+  };
+  const pickFromList = (chosen: number) => {
+    setStep(chosen);
+    setListOpen(false);
+    track.current?.focus({ preventScroll: true });
+  };
 
   const say = useCallback((failure: string) => {
     clearTimeout(statusTimer.current);
@@ -98,30 +126,10 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
     statusTimer.current = setTimeout(() => setStatus(null), STATUS_MS);
   }, []);
 
-  const order: Selected[] = useMemo(() => ['current', ...(versions ?? []).map((v) => v.id)], [versions]);
-  const listRef = useRef<HTMLDivElement>(null);
-  // Up and Down walk the list wherever focus is (WebKit gives a clicked button no focus), but scroll the preview there.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      if ((e.target as HTMLElement | null)?.closest?.('.vh-preview')) return;
-      e.preventDefault();
-      setSelected((s) => {
-        const at = order.indexOf(s);
-        return order[Math.min(Math.max(at + (e.key === 'ArrowDown' ? 1 : -1), 0), order.length - 1)] ?? s;
-      });
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [order]);
-  useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected]);
-
   const asMarkdown = (): string => {
-    if (!doc) return '';
+    if (!read) return '';
     const byId = new Map(objects.map((o) => [o.id, o.title]));
-    return docToMarkdown(doc, {
+    return docToMarkdown(read.doc, {
       link: (id, label) => label || (id ? byId.get(id) ?? '' : ''),
       file: () => null,
       collectionName: () => null,
@@ -129,10 +137,10 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
   };
 
   const restore = async () => {
-    if (!version || typeof text !== 'string' || busy) return;
+    if (!version || !read || busy) return;
     setBusy(true);
     try {
-      const previous = await restoreVersion(objectId, text);
+      const previous = await restoreVersion(objectId, JSON.stringify(read.doc));
       showToast({
         key: 'version-restore',
         tone: 'done',
@@ -151,7 +159,6 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
     }
   };
 
-  const groups = groupByDay(versions ?? []);
   return (
     <Dialog
       control={dialog}
@@ -165,89 +172,71 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
         <>
           <span className="an-dialog__note">Versions stay on this device. They don't sync.</span>
           <span className="vh__status" role="alert">{status}</span>
-          {version ? (
-            <>
-              <CopyButton text={asMarkdown} disabled={!doc} onFail={() => say("Couldn't copy the text")}>Copy text</CopyButton>
-              <Button onClick={() => void restore()} disabled={!doc || busy}>Restore this version</Button>
-            </>
+          {hasVersions ? (
+            // Off, not gone, on the note as it is: the footer keeps its height, so the timeline doesn't move mid-drag.
+            <span className="vh__actions">
+              <CopyButton text={asMarkdown} disabled={!read} onFail={() => say("Couldn't copy the text")}>Copy text</CopyButton>
+              <Button onClick={() => void restore()} disabled={!read || busy}>Restore this version</Button>
+            </span>
           ) : null}
         </>
       }
     >
-      <div className="vh__list" role="listbox" aria-label="Versions" ref={listRef}>
-        <Row selected={selected === 'current'} onSelect={() => setSelected('current')} when="Now" label="Current version" />
-        {groups.map(([day, list]) => (
-          <div key={day} role="group" aria-label={day}>
-            <div className="vh__day" aria-hidden="true">{day}</div>
-            {list.map((v) => (
-              <Row
-                key={v.id}
-                selected={selected === v.id}
-                onSelect={() => setSelected(v.id)}
-                when={timeLabel(v.savedAt)}
-                label={deviceLabel(v.device, own)}
-                reason={REASONS[v.reason]}
-              />
-            ))}
+      {hasVersions ? (
+        <div className="vh-at">
+          <div className="vh-at__what">
+            <p className="vh-at__when">{when}</p>
+            <p className="vh-at__facts">{facts}</p>
           </div>
-        ))}
-        {versions?.length === 0 ? (
-          <EmptyState className="vh__empty" icon={<History />} title="No earlier versions yet"
-            hint="Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import, a restore or your AI changes it." />
-        ) : null}
-      </div>
-      <section className="vh-preview" aria-label="Preview" tabIndex={0}>
-        {selected === 'current' ? null : (
-          <div className="vh-preview__bar">
+          <span className="vh-at__all" ref={listAnchor} data-popover-root>
+            <Button variant="ghost" size="sm" leadingIcon={<List aria-hidden="true" />} aria-haspopup="dialog" aria-expanded={listOpen}
+              onClick={() => setListOpen((open) => !open)}>
+              All versions
+            </Button>
+            {listOpen ? (
+              <Popover label="All versions" align="end" onClose={closeList}>
+                <VersionList versions={versions} value={at} own={own} onPick={pickFromList} onClose={() => closeList(true)} />
+              </Popover>
+            ) : null}
+          </span>
+          <div className="vh-at__mode" data-off={version ? undefined : true}>
             <Tabs
               variant="segmented"
               value={mode}
               onChange={(id) => setMode(id as 'changes' | 'version')}
               tabs={[{ id: 'changes', label: 'Changes since' }, { id: 'version', label: 'This version' }]}
             />
-            {mode === 'changes' ? (
-              <span className="vh-preview__legend"><ins>Added</ins><del>Removed</del><span>since this version</span></span>
-            ) : null}
+            {/* Said here, not above the text, so the text holds still from one version to the next. */}
+            {unchanged ? <span className="vh-at__legend">No changes in the text since this version.</span>
+              : mode === 'changes' ? <span className="vh-at__legend"><ins>Added</ins><del>Removed</del><span>since this version</span></span>
+              : null}
           </div>
-        )}
-        {text instanceof Error ? <p className="vh-preview__empty" role="alert">{text.message}</p>
-          : selected !== 'current' && text === undefined ? null
-          : selected !== 'current' && !doc ? <p className="vh-preview__empty" role="alert">This version can't be read.</p>
+        </div>
+      ) : history ? (
+        <EmptyState className="vh__empty" icon={<History />} title="No earlier versions yet"
+          hint="Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import, a restore or your AI changes it." />
+      ) : null}
+      <section className="vh-preview" aria-label="Preview" tabIndex={0} aria-busy={!history || (!!version && !text)}>
+        {/* Nothing until this version's own text is in: never another's under its date. */}
+        {!history || (version && !text) ? null
+          : text && 'error' in text ? <p className="vh-preview__empty" role="alert">{text.error}</p>
           : rows.length === 0 ? <p className="vh-preview__empty">This version is empty</p>
-          : mode === 'changes' && selected !== 'current' && rows.every((r) => r.op === 'same') ? (
-            <><p className="vh-preview__same">No changes in the text since this version.</p><VersionLines rows={rows} /></>
-          ) : <VersionLines rows={rows} />}
+          // Keyed by version, so the marked words fade in again at each step; the scroll stays.
+          : <VersionLines key={`${at}-${mode}`} rows={rows} />}
       </section>
+      {hasVersions ? (
+        <VersionTimeline
+          ref={track}
+          last={last}
+          value={at}
+          onChange={setStep}
+          valueText={[when, version ? null : 'the note as it is', size].filter(Boolean).join(', ')}
+          changes={changes}
+          broken={broken}
+          marks={marksOf(versions)}
+        />
+      ) : null}
     </Dialog>
-  );
-}
-
-function groupByDay(versions: readonly DocVersion[]): [string, DocVersion[]][] {
-  const groups = new Map<string, DocVersion[]>();
-  for (const v of versions) {
-    const day = dayLabel(v.savedAt);
-    const list = groups.get(day) ?? [];
-    list.push(v);
-    groups.set(day, list);
-  }
-  return [...groups];
-}
-
-interface RowProps {
-  selected: boolean;
-  onSelect: () => void;
-  when: string;
-  label: string;
-  reason?: string | null;
-}
-
-function Row({ selected, onSelect, when, label, reason }: RowProps): ReactElement {
-  return (
-    <button type="button" role="option" aria-selected={selected} className="vh-row" onClick={onSelect}>
-      <span className="vh-row__when">{when}</span>
-      <span className="vh-row__who">{label}</span>
-      {reason ? <span className="vh-row__why">{reason}</span> : null}
-    </button>
   );
 }
 

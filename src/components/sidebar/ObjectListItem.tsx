@@ -4,6 +4,8 @@ import type { AnnotoObject, ObjectType } from '../../types/domain';
 import type { TypeColor } from '../../lib/typeColor';
 import type { ViewTarget } from '../../lib/nav/target';
 import { useLayout } from '../../stores/NavContext';
+import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { ProgressRing } from '../ui/ProgressRing';
 import { SidebarItem } from '../ui/SidebarItem';
 import type { MoreMenuItem } from '../ui/MoreMenu';
 import { SidebarRow } from './SidebarRow';
@@ -12,6 +14,8 @@ import { useObjectMenuItems, type Feedback } from '../object-view/useObjectMenuI
 import { showToast } from '../toast/toastStore';
 import { meetingDay } from '../object-chip/refMeta';
 import { formatDueLabel } from '../../lib/tasks/format';
+import { progressLabel, todoProgress } from '../../lib/tasks/progress';
+import { objectTaskState } from '../../lib/tasks/statusLabel';
 import { todayIso } from '../../lib/date/day';
 
 interface Props {
@@ -38,6 +42,9 @@ export function ObjectListItem({ object, type, active, color, icon, level, onSel
   const target: ViewTarget = { kind: 'object', objectId: object.id };
   // Two meetings of the same name are told apart by their day.
   const day = meetingDay(object, type);
+  // What is being worked on shows how far along its to-dos are.
+  const doing = !!type && objectTaskState(object.properties, type.properties) === 'doing';
+  const progress = useWorkspaceSelector((s) => (doing ? todoProgress(s.tasks, object.id) : null));
   const { favorite, copyLink, trash } = useObjectMenuItems(object, toastFeedback);
   const items: MoreMenuItem[] = [
     { id: 'new-tab', label: 'Open in new tab', icon: <SquareArrowOutUpRight />, onSelect: () => openInNewTab(target) },
@@ -47,10 +54,10 @@ export function ObjectListItem({ object, type, active, color, icon, level, onSel
   ];
   return (
     <li>
-      <SidebarRow menuLabel={`More for ${label}`} items={items} counted={day !== null}>
+      <SidebarRow menuLabel={`More for ${label}`} items={items} counted={day !== null || progress !== null}>
         <SidebarItem
           label={label}
-          count={day ? formatDueLabel(day, todayIso()) : undefined}
+          count={day ? formatDueLabel(day, todayIso()) : progress ? <><ProgressRing {...progress} /><span className="an-side__sr">, {progressLabel(progress)}</span></> : undefined}
           active={active}
           color={color}
           icon={icon}
