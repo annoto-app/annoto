@@ -27,7 +27,8 @@ async function ensureColumn(db: SqlClient, table: string, column: string, decl: 
   }
 }
 
-async function ensureSearchIndex(db: SqlClient): Promise<void> {
+/** The word index, empty when it was not there: searchCatchUp.ts fills it behind the open window. */
+export async function ensureSearchIndex(db: SqlClient): Promise<void> {
   try {
     await db.execute(
       `CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(object_id UNINDEXED, title, body, tokenize='unicode61')`,

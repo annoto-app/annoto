@@ -52,6 +52,18 @@ describe('SearchPalette', () => {
     fireEvent.click(hit);
     expect(onClose).toHaveBeenCalled();
   });
+  it('says that search is still catching up while a search finds nothing, then searches again', async () => {
+    const s = await setup();
+    let done = () => {};
+    const running = s.getState().catchUpSearch(() => new Promise<void>((resolve) => { done = resolve; }));
+    render(<NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={() => {}} /></WorkspaceProvider></NavProvider>);
+    fireEvent.change(screen.getByLabelText(/search/i), { target: { value: 'zebra' } });
+    expect(await screen.findByText('No objects match “zebra” yet: search is still catching up with your notes')).toBeInTheDocument();
+    s.setState({ runSearch: async () => s.setState({ searchResults: [{ objectId: s.getState().objects[0].id, title: 'Zebra', snippet: '' }] }) });
+    done();
+    await running;
+    expect(await screen.findByText('Roadmap')).toBeInTheDocument();
+  });
   it('new-tab mode opens a chosen object in a new tab (does not reuse the active tab)', async () => {
     const s = await setup();
     render(<NavProvider><WorkspaceProvider store={s}><TabCount /><SearchPalette open mode="new-tab" onClose={() => {}} /></WorkspaceProvider></NavProvider>);

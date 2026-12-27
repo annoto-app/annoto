@@ -6,6 +6,13 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Annoto opens at once on a large workspace.** The desktop app read every note into its search index before it showed
+  the window: about 5 seconds on 5,000 notes and 20 on 20,000, and with the screen locked a large workspace never
+  finished opening. Now the window opens first, in under a second, and search reads only what changed, in the
+  background. A start that is cut short goes on where it stopped, and a damaged search index is made anew.
+
 ## [0.5.1] — 2026-12-27
 
 **Two fixes for lost work come first.** When a connected AI rewrote a page, what you had typed there in the last few
