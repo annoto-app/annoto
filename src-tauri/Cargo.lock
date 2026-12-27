@@ -136,6 +136,7 @@ dependencies = [
  "sha2 0.10.9",
  "sherpa-onnx",
  "sonora",
+ "sqlx",
  "tauri",
  "tauri-build",
  "tauri-nspanel",
