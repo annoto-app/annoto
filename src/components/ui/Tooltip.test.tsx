@@ -57,6 +57,17 @@ describe('Tooltips', () => {
     expect(tip()).toBeNull();
   });
 
+  it('goes with its button when that is taken away and the focus moves on', () => {
+    const { more } = setup();
+    const next = document.body.appendChild(document.createElement('button'));
+    fireEvent.focusIn(more);
+    expect(tip()).not.toBeNull();
+    vi.spyOn(more, 'isConnected', 'get').mockReturnValue(false); // React's node: taken out only as far as the tooltip sees
+    act(() => next.focus());
+    expect(tip()).toBeNull();
+    next.remove();
+  });
+
   it('stays hidden when focus follows a click, and on touch', () => {
     const { star, more } = setup();
     fireEvent.pointerDown(star, { pointerType: 'mouse' });
