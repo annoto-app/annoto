@@ -135,6 +135,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const runSearch = useWorkspaceSelector((s) => s.runSearch);
+  const catchingUp = useWorkspaceSelector((s) => s.searchCatchingUp);
   const captureToToday = useWorkspaceSelector((s) => s.captureToToday);
   const captureToInbox = useWorkspaceSelector((s) => s.captureToInbox);
   const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
@@ -225,7 +226,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     if (!open) return;
     const id = setTimeout(() => void runSearch(q), 120);
     return () => clearTimeout(id);
-  }, [q, open, runSearch]);
+  }, [q, open, runSearch, catchingUp]); // again once search has caught up with the notes
   // A new list starts at its first row. In the create steps the field is the title, so typing keeps the highlight.
   const listKey = view === 'search' ? `search:${q}` : `${view}:${picking?.type.id ?? ''}`;
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on a new list only
@@ -317,13 +318,13 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     return [
       ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       ...(pages.length ? [{ label: 'Go to', entries: pages }] : []),
-      ...(hits.length || !(pages.length || lists.length || byMeaning.length) ? [{ label: 'Objects', entries: hits, empty: `No objects match “${title}”` }] : []),
+      ...(hits.length || !(pages.length || lists.length || byMeaning.length) ? [{ label: 'Objects', entries: hits, empty: catchingUp ? `No objects match “${title}” yet: search is still catching up with your notes` : `No objects match “${title}”` }] : []),
       ...(byMeaning.length ? [{ label: BY_MEANING, entries: byMeaning }] : []),
       ...(lists.length ? [{ label: 'Tags and collections', entries: lists }] : []),
       // Typed as a command ("fav", "star"…), the favorite action leads.
       { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
-  }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs]);
+  }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs, catchingUp]);
   const flat = sections.flatMap((s) => s.entries);
   useLayoutEffect(() => {
     // Where its rows would start: after Objects.

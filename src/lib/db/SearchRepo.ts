@@ -1,4 +1,6 @@
 import type { SqlClient } from './SqlClient';
+import { setMeta } from '../sync/rows';
+import { withWriteQueue } from './writeQueue';
 
 export interface SearchHit { objectId: string; title: string; snippet: string }
 
@@ -17,9 +19,15 @@ export interface SearchRepo {
   related(objectId: string, limit: number): Promise<SearchHit[]>;
   /** Of `ids`, those `objectId` neither links to nor is linked from (a link or a relation), in their order. */
   unlinked(objectId: string, ids: readonly string[]): Promise<string[]>;
-  reindexAll(rows: { objectId: string; title: string; body: string }[]): Promise<void>;
-  count(): Promise<number>;
 }
+
+/** sync_meta: how far the index is checked against the notes (searchCatchUp.ts), or that it is damaged. */
+export const SEARCH_INDEX_KEY = 'search_index';
+export const SEARCH_INDEX_DAMAGED = 'damaged';
+
+/** SQLite's words for a table it cannot read ("fts5: corruption found reading blob…", "database disk image is
+ *  malformed"): the text is all every driver passes on. */
+export const isDamage = (e: unknown): boolean => /corrupt|malformed/i.test(String(e));
 
 const tokens = (query: string): string[] => query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -66,11 +74,16 @@ export function keyTerms(counts: [string, number][], df: number[], total: number
 }
 
 export function createSearchRepo(db: SqlClient): SearchRepo {
+  /** A damaged index is made anew at the next start; until then the plain queries below answer. */
+  const noteDamage = async (e: unknown): Promise<void> => {
+    if (isDamage(e)) await setMeta(db, SEARCH_INDEX_KEY, SEARCH_INDEX_DAMAGED).catch(() => {});
+  };
   return {
-    async indexObject({ objectId, title, body }) {
+    // Queued: the catch-up at start (searchCatchUp.ts) writes the same rows.
+    indexObject: ({ objectId, title, body }) => withWriteQueue(db, async () => {
       await db.execute('DELETE FROM search_index WHERE object_id = ?', [objectId]);
       await db.execute('INSERT INTO search_index (object_id, title, body) VALUES (?, ?, ?)', [objectId, title, body]);
-    },
+    }).catch(async (e: unknown) => { await noteDamage(e); throw e; }),
     async removeObject(objectId) {
       await db.execute('DELETE FROM search_index WHERE object_id = ?', [objectId]);
     },
@@ -94,7 +107,8 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
           [match, `${literal}%`, `title : (${match})`, limit],
         );
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, snippet: r.snippet }));
-      } catch {
+      } catch (e) {
+        await noteDamage(e);
         const like = `%${literal}%`;
         const rows = await db.select<Row>(
           `SELECT object_id, title, body FROM search_index WHERE title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\'
@@ -114,7 +128,8 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
           [`body : "${words.join(' ')}"`, excludeId, limit],
         );
         return rows.map((r) => r.object_id);
-      } catch {
+      } catch (e) {
+        await noteDamage(e);
         const like = `%${phrase.trim().replace(/[%_\\]/g, '\\$&')}%`;
         const rows = await db.select<{ object_id: string }>(
           `SELECT object_id FROM search_index WHERE body LIKE ? ESCAPE '\\' AND object_id != ? LIMIT ?`,
@@ -133,7 +148,8 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
           [terms.map((t) => `${t}*`).join(' OR '), limit],
         );
         return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
-      } catch {
+      } catch (e) {
+        await noteDamage(e);
         // No FTS5: the plain table, any word in the title or the text, in no order. Tokens hold no % or _.
         const likes = terms.map((t) => `%${t}%`);
         const where = likes.map(() => 'title LIKE ? OR body LIKE ?').join(' OR ');
@@ -165,7 +181,8 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         );
         const floor = (rows[0]?.score ?? 0) * MIN_SHARE_OF_BEST;
         return rows.filter((r) => r.score <= floor).map((r) => ({ objectId: r.object_id, title: r.title, snippet: r.snippet }));
-      } catch {
+      } catch (e) {
+        await noteDamage(e);
         // ponytail: no FTS5 (the plain-table fallback), no related notes; nothing to rank them by.
         return [];
       }
@@ -178,17 +195,6 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         [JSON.stringify(ids), objectId, objectId, objectId, objectId, objectId],
       );
       return rows.map((r) => r.id);
-    },
-    // NOTE: not transactional — a throw mid-rebuild leaves the index partial; callers should treat a reindexAll error as "index empty, retry".
-    async reindexAll(rows) {
-      await db.execute('DELETE FROM search_index', []);
-      for (const r of rows) {
-        await db.execute('INSERT INTO search_index (object_id, title, body) VALUES (?, ?, ?)', [r.objectId, r.title, r.body]);
-      }
-    },
-    async count() {
-      const rows = await db.select<{ c: number }>('SELECT COUNT(*) AS c FROM search_index', []);
-      return rows[0]?.c ?? 0;
     },
   };
 }

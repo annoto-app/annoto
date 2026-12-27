@@ -9,8 +9,6 @@ export type ViewTarget =
   | { kind: 'week'; start: string }
   | { kind: 'calendar' }
   | { kind: 'tag'; tagId: string }
-  /** Every object of a type. */
-  | { kind: 'type'; typeId: string }
   | { kind: 'collection'; collectionId: string } // collectionId = a collection_def id
   | { kind: 'home' }
   | { kind: 'tasks' }
@@ -27,7 +25,6 @@ export function targetKey(t: ViewTarget): string {
     case 'day': return `day:${t.date}`;
     case 'week': return `week:${t.start}`;
     case 'tag': return `tag:${t.tagId}`;
-    case 'type': return `type:${t.typeId}`;
     case 'collection': return `collection:${t.collectionId}`;
     default: return t.kind;
   }

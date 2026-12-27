@@ -90,6 +90,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   lastTrashed: TrashEntry | null;
   /** Incremented on every successful guarded write — consumers can use it as a stable invalidation signal. */
   catalogVersion: number;
+  /** The word index is being brought up to date: a search may miss some notes until it is. */
+  searchCatchingUp: boolean;
   /**
    * Incremented whenever a store action REPLACES an object's persisted doc out-of-band
    * (i.e. not via the editor's own `saveDoc` keystroke path) — e.g. promoteTodo,
@@ -130,7 +132,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   captureBlock(dest: 'inbox' | 'today', title: string, block: ProseMirrorJSON | null): Promise<void>;
   /** Search without touching the palette's `searchResults`. */
   searchHits(query: string): Promise<SearchHit[]>;
-  reindexAllSearch(): Promise<void>;
+  /** Runs the word index's catch-up (lib/db/searchCatchUp.ts), saying so while it lasts. Never throws. */
+  catchUpSearch(run: () => Promise<void>): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
   /** Find-or-create the daily note for a date (idempotent). Lets the day view render an editor. */
   ensureDaily(dateIso: string): Promise<void>;
@@ -388,6 +391,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       trash: [],
       lastTrashed: null,
       catalogVersion: 0,
+      searchCatchingUp: false,
       docReplacedVersion: 0,
       docReplacedIds: null,
 
@@ -1075,19 +1079,17 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       runSearch: (query) => guard(async () => set({ searchResults: await repos.search.search(query) })),
 
-      reindexAllSearch: () =>
-        guard(async () => {
-          const objs = await repos.objects.findAll();
-          const docs = new Map((await repos.objectDocs.all()).map((d) => [d.objectId, d.doc]));
-          const titleOf = titleLookup(objs);
-          await repos.search.reindexAll(
-            objs.map((o) => ({
-              objectId: o.id,
-              title: o.title,
-              body: docs.has(o.id) ? docPlainText(withLiveLabels(docs.get(o.id)!, titleOf)) : '',
-            })),
-          );
-        }),
+      catchUpSearch: async (run) => {
+        set({ searchCatchingUp: true });
+        try {
+          await run();
+        } catch (e) {
+          // Search answers from the entries there are; the next start goes on.
+          console.warn('[annoto] bringing the search index up to date failed; the next start tries again:', e);
+        } finally {
+          set({ searchCatchingUp: false });
+        }
+      },
 
       captureBlock: async (dest, title, block) => {
         if (dest === 'inbox') {

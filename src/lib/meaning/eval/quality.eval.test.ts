@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestClient } from '../../db/testClient';
 import { runMigrations } from '../../db/migrations';
+import { catchUpSearch } from '../../db/searchCatchUp';
 import { createRepos } from '../../db/index';
 import { createWorkspaceStore } from '../../../stores/useWorkspaceStore';
 import { createMeaningStore } from '../../../stores/useMeaningStore';
@@ -60,7 +61,7 @@ describe.skipIf(!folder)('search by meaning, with the model', () => {
       return ws.getState();
     };
     const [words, both] = [await open(false), await open(true)];
-    await words.reindexAllSearch();
+    await catchUpSearch(db);
     return { words, both, keyOf: (id: string) => ids.get(id)!, idOf: (key: string) => [...ids].find(([, k]) => k === key)![0] };
   }
 

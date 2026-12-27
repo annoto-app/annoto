@@ -75,12 +75,6 @@ describe('SearchRepo', () => {
     const s = await repo();
     expect(await s.search('   ')).toEqual([]);
   });
-  it('reindexAll rebuilds from rows', async () => {
-    const s = await repo();
-    await s.reindexAll([{ objectId: 'a', title: 'Alpha', body: '' }, { objectId: 'b', title: 'Beta', body: '' }]);
-    expect(await s.count()).toBe(2);
-    expect((await s.search('Beta')).map((h) => h.objectId)).toEqual(['b']);
-  });
 
   describe('related', () => {
     async function vault(notes: Record<string, [string, string]>) {

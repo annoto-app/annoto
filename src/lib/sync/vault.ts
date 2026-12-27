@@ -5,6 +5,7 @@ import { SYNCED_COLUMNS_KEY } from './absorb';
 import { changePassphrase, createVaultKeys, unlock, type KdfParams, type VaultKeys } from './crypto';
 import type { Keyring } from './protocol';
 import { DERIVED_PENDING_KEY } from './derived';
+import { SEARCH_INDEX_KEY } from '../db/SearchRepo';
 import { DERIVED_TODO_KEY } from './engine';
 import { markTableDirty } from './rows';
 import { SYNCED_TABLES } from './tables';
@@ -49,10 +50,10 @@ const isConflict = (e: unknown): boolean => e instanceof Error && /\b409\b/.test
 
 /** Puts a prepared vault on the server, then marks every row for the first push. What the database agreed with an
  *  earlier vault (sync_rows, the pull cursor, the retry list) is forgotten: the new vault is empty, so nothing in it
- *  is agreed yet. Three records stay, as they describe this database, not any vault: the column snapshot, without which
+ *  is agreed yet. Four records stay, as they describe this database, not any vault: the column snapshot, without which
  *  the next update could not absorb the columns pulled from now on (absorb.ts), the sources still waiting for a
- *  link or relation target (derived.ts), which a device joining the new vault may bring, and the rows whose derived
- *  data a cut pull left to rebuild (engine.ts).
+ *  link or relation target (derived.ts), which a device joining the new vault may bring, the rows whose derived
+ *  data a cut pull left to rebuild (engine.ts), and how far the word index is checked (searchCatchUp.ts).
  *  Safe to call again after a failure: when the server already holds this very keyring the put is skipped and the
  *  local steps run again. Throws VaultExistsError, touching nothing, when the server holds another vault. */
 export async function commitSyncVault(db: SqlClient, transport: SyncTransport, pending: PendingVault): Promise<VaultKeys> {
@@ -67,7 +68,7 @@ export async function commitSyncVault(db: SqlClient, transport: SyncTransport, p
     }
   }
   await db.execute('DELETE FROM sync_rows');
-  await db.execute('DELETE FROM sync_meta WHERE key NOT IN (?, ?, ?)', [SYNCED_COLUMNS_KEY, DERIVED_PENDING_KEY, DERIVED_TODO_KEY]);
+  await db.execute('DELETE FROM sync_meta WHERE key NOT IN (?, ?, ?, ?)', [SYNCED_COLUMNS_KEY, DERIVED_PENDING_KEY, DERIVED_TODO_KEY, SEARCH_INDEX_KEY]);
   await markAllDirty(db);
   return pending.keys;
 }

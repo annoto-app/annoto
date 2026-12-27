@@ -28,10 +28,6 @@ function useTabIcon(target: ViewTarget): { icon: React.ReactNode; color?: string
     case 'week': return { icon: <Calendar size={14} /> };
     case 'day': return { icon: <DayGlyph day={Number(target.date.slice(8))} size={14} /> };
     case 'tag': return { icon: <Hash size={14} /> };
-    case 'type': {
-      const type = objectTypes.find((t) => t.id === target.typeId);
-      return { icon: resolveTypeIcon(type?.icon), color: asTypeColor(type?.color) };
-    }
     case 'collection': {
       // Its own icon and color, as in the sidebar.
       const def = collectionDefs.find((d) => d.id === target.collectionId);
@@ -66,7 +62,6 @@ function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDow
   const { selectTab, closeTab } = useLayout();
   const lookups = {
     objects: useWorkspaceSelector((s) => s.objects),
-    objectTypes: useWorkspaceSelector((s) => s.objectTypes),
     tags: useWorkspaceSelector((s) => s.tags),
     collectionDefs: useWorkspaceSelector((s) => s.collectionDefs),
   };
