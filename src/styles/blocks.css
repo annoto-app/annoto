@@ -135,7 +135,7 @@
 /* ---------- selection bar (bencho icon bar / magnifying dock) ----------
    Icon-only pill over a text selection; hover dilates the glyph and shows its
    label as a tooltip. */
-.sel-bar { display: flex; align-items: center; gap: 2px; padding: 4px; z-index: var(--z-float);
+.sel-bar { box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 4px; z-index: var(--z-float);
   background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-popover); }
 .sel-bar__btn { position: relative; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
   border: 0; padding: 0; background: none; border-radius: var(--radius-pill); color: var(--text-secondary); cursor: pointer;
@@ -146,8 +146,8 @@
 .sel-bar__btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .sel-bar__btn:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .sel-bar__sep { width: 1px; height: 18px; margin: 0 3px; background: var(--border-subtle); }
-/* Collapsed state: a small chip over the selection (microkit "expanding button");
-   opening it wipes the pill out from the centre. */
+/* Collapsed state: a small chip over the selection (microkit "expanding button"). Open, it is one box that changes
+   shape with what it holds (SelectionBar grows it): its content keeps its size and stays on the edge by the text. */
 .sel-bar:not(.sel-bar--open) { padding: 0; border: 0; background: none; box-shadow: none; }
 .sel-bar__chip { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
   border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-tertiary);
@@ -156,15 +156,16 @@
 .sel-bar__chip:hover { color: var(--accent); border-color: color-mix(in oklch, var(--accent) 40%, var(--border-subtle)); scale: 1.12; }
 .sel-bar__chip:active { scale: .94; }
 .sel-bar__chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.sel-bar--open { animation: sel-bar-open var(--dur-base) var(--ease-out) both; }
-.sel-bar--open > * { animation: sel-bar-fade var(--dur-base) var(--ease-out) 60ms both; }
+.sel-bar--open { align-items: flex-end; justify-content: center; border-radius: 21px; transition: border-radius var(--motion-move); } /* half its height: a pill, and a number that can go to the panel's */
+.sel-bar--open > * { flex: none; animation: sel-bar-fade var(--dur-base) var(--ease-out) 60ms both; }
+.sel-bar--open > .sel-bar__sep { margin-bottom: 7px; }
 @keyframes sel-chip-in { from { opacity: 0; scale: .5; } }
-@keyframes sel-bar-open { from { clip-path: inset(0 calc(50% - 10px) round var(--radius-pill)); } to { clip-path: inset(0 0 round var(--radius-pill)); } }
-@keyframes sel-bar-fade { from { opacity: 0; } }
+@keyframes sel-bar-fade { from { opacity: 0; filter: blur(4px); } }
 .sel-bar__link { display: flex; align-items: center; gap: 2px; }
 .sel-bar__link input { width: 220px; height: 30px; padding: 0 10px; border: 0; background: none; font: var(--type-ui); color: var(--text-primary); outline: none; }
 @media (prefers-reduced-motion: reduce) { .sel-bar__btn svg, .sel-bar__chip { transition: none; }
-  .sel-bar__chip, .sel-bar--open, .sel-bar--open > * { animation: none; } }
+  .sel-bar--open { transition: none; }
+  .sel-bar__chip, .sel-bar--open > * { animation: none; } }
 
 
 /* ---------- block toolbar (microkit "preview hover toolbar" + 21st.dev "border beam", ocean) ----------
@@ -341,7 +342,7 @@
 .doc-editor .ProseMirror .unknown-inline { padding: 0 4px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text-secondary); font-size: 0.9em; cursor: default; }
 .doc-editor .ProseMirror .unknown-inline.ProseMirror-selectednode { outline: var(--focus-ring); outline-offset: 1px; }
 /* Rewrite: the pill grows into a small panel (a field, the ready-made rewrites, a line of status). */
-.sel-bar:has(.sel-bar__rewrite) { border-radius: var(--radius-lg); padding: 6px; animation: none; } /* the wipe's pill clip would cut its corners */
+.sel-bar:has(.sel-bar__rewrite) { border-radius: var(--radius-lg); padding: 6px; }
 .sel-bar__rewrite { display: flex; flex-direction: column; width: 280px; }
 .sel-bar__rewrite input { height: 32px; padding: 0 10px; border: 0; border-bottom: 1px solid var(--border-subtle); background: none;
   font: var(--type-ui); color: var(--text-primary); outline: none; }

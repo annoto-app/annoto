@@ -100,7 +100,8 @@ export function RewritePanel({ editor, onClose }: { editor: Editor; onClose: () 
             className="sel-bar__rewrite-option"
             // mousedown keeps the focus in the field (a click would blur it first)
             onMouseDown={(e) => { e.preventDefault(); setActive(i); void run(p); }}
-            onMouseEnter={() => { if (!busy) setActive(i); }}
+            // move, not enter: the panel grows under a pointer that stands still
+            onMouseMove={() => { if (!busy) setActive(i); }}
           >
             {p.label}
           </li>

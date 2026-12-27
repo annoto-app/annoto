@@ -105,18 +105,23 @@ describe('RewritePanel', () => {
 describe('SelectionBarTools › Rewrite', () => {
   it('is offered in the desktop app and opens the panel', () => {
     (globalThis as { isTauri?: boolean }).isTauri = true;
-    setup((e) => <SelectionBarTools editor={e} />);
+    const onRewrite = vi.fn();
+    const view = setup((e) => <SelectionBarTools editor={e} onRewrite={onRewrite} />);
     fireEvent.mouseDown(screen.getByRole('button', { name: 'Rewrite' }));
+    expect(onRewrite).toHaveBeenCalledWith(true);
+    view.unmount();
+    editor.destroy();
+    setup((e) => <SelectionBarTools editor={e} rewrite onRewrite={onRewrite} />);
     expect(screen.getByRole('listbox', { name: 'Ready-made rewrites' })).toBeInTheDocument();
   });
 
   it('is not offered in the browser, nor where the writing model has no build', () => {
-    const view = setup((e) => <SelectionBarTools editor={e} />);
+    const view = setup((e) => <SelectionBarTools editor={e} onRewrite={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Rewrite' })).toBeNull();
     view.unmount();
     editor.destroy();
     (globalThis as { isTauri?: boolean }).isTauri = true;
-    setup((e) => <SelectionBarTools editor={e} />, { state: 'unavailable' });
+    setup((e) => <SelectionBarTools editor={e} onRewrite={() => {}} />, { state: 'unavailable' });
     expect(screen.queryByRole('button', { name: 'Rewrite' })).toBeNull();
   });
 });
@@ -130,7 +135,13 @@ describe('DocEditor › ⌘J', () => {
     await screen.findByText('hello world');
     const pm = document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor };
     act(() => { pm.editor.commands.setTextSelection({ from: 1, to: 6 }); });
-    fireEvent.keyDown(pm, { key: 'j', code: 'KeyJ', metaKey: isMac(), ctrlKey: !isMac() });
+    const press = () => fireEvent.keyDown(pm, { key: 'j', code: 'KeyJ', metaKey: isMac(), ctrlKey: !isMac() });
+    press();
+    expect(await screen.findByRole('listbox', { name: 'Ready-made rewrites' })).toBeInTheDocument();
+    // Esc goes back to the tools, and the shortcut opens it again.
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(await screen.findByRole('button', { name: 'Bold' })).toBeInTheDocument();
+    press();
     expect(await screen.findByRole('listbox', { name: 'Ready-made rewrites' })).toBeInTheDocument();
     view.unmount();
   });
