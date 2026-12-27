@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use sqlx::{Pool, Sqlite};
+use sqlx::{AssertSqlSafe, Pool, SqlSafeStr, Sqlite};
 use tauri::{AppHandle, State};
 use tauri_plugin_sql::{DbInstances, DbPool};
 
@@ -139,10 +139,11 @@ fn closest(mut found: Vec<Near>, limit: usize) -> Vec<Near> {
 
 /// Every note in the index, a page at a time: `each` gets its id and the vectors in `column`.
 async fn scan(pool: &Pool<Sqlite>, column: &'static str, mut each: impl FnMut(String, Vec<u8>)) -> Result<(), String> {
-  let sql = format!("SELECT rowid, object_id, {column} FROM meaning_index WHERE rowid > ? ORDER BY rowid LIMIT ?");
+  // Safe: the only part that is not fixed is `column`, a name written in this file.
+  let sql = AssertSqlSafe(format!("SELECT rowid, object_id, {column} FROM meaning_index WHERE rowid > ? ORDER BY rowid LIMIT ?")).into_sql_str();
   let mut last = i64::MIN;
   loop {
-    let page: Vec<(i64, String, Vec<u8>)> = sqlx::query_as(&sql).bind(last).bind(PAGE).fetch_all(pool).await.map_err(|e| e.to_string())?;
+    let page: Vec<(i64, String, Vec<u8>)> = sqlx::query_as(sql.clone()).bind(last).bind(PAGE).fetch_all(pool).await.map_err(|e| e.to_string())?;
     let Some(end) = page.last().map(|row| row.0) else { return Ok(()) };
     last = end;
     page.into_iter().for_each(|(_, id, vectors)| each(id, vectors));

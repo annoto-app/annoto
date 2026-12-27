@@ -4,7 +4,7 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { ReactRenderer } from '@tiptap/react';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { DocWikiMenu } from './DocWikiMenu';
-import { positionMenu, type FloatingMenu } from './suggestionMenu';
+import { onceLoaded, positionMenu, type FloatingMenu } from './suggestionMenu';
 import { splitAlias } from '../../lib/editor/wikilink';
 
 export const wikiPluginKey = new PluginKey('docWikiLink');
@@ -139,7 +139,7 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
               if (menu && props.clientRect) positionMenu(menu, props.clientRect);
             };
 
-            return {
+            return onceLoaded({
               onStart: (props: SuggestionProps<AnnotoObject, WikiSelection>) => {
                 active = 0;
                 results = props.items;
@@ -192,7 +192,7 @@ export const createWikiLinkSuggestion = (options: WikiLinkSuggestionOptions): Ex
                 query = '';
                 alias = null;
               },
-            };
+            });
           },
         },
       };

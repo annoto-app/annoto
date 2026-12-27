@@ -428,17 +428,23 @@ pub async fn ai_account_remove(app: AppHandle, id: String) -> Result<(), String>
 }
 
 #[cfg(all(test, unix))]
-mod tests {
+pub(crate) mod tests {
   use super::*;
+
+  /// Writes a shell script that a test runs at once. A child process does the writing: a file this process has open
+  /// is handed on when another test starts a program at that moment, and Linux refuses to run a file that is still
+  /// open for writing ("Text file busy").
+  pub(crate) fn write_script(path: &Path, body: &str) {
+    let write = r##"printf '#!/bin/sh\n%s\n' "$1" > "$0" && chmod 755 "$0""##;
+    assert!(Command::new("/bin/sh").args(["-c", write]).arg(path).arg(body).status().unwrap().success());
+  }
 
   /// A stand-in for a tool: a shell script in its own folder.
   fn script(name: &str, body: &str) -> String {
-    use std::os::unix::fs::PermissionsExt;
     let dir = std::env::temp_dir().join(format!("annoto-tool-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_script(&path, body);
     path.to_string_lossy().into_owned()
   }
 

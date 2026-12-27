@@ -40,7 +40,7 @@ describe('toggle', () => {
   });
 
   it('opens and closes from its chevron without changing the note', () => {
-    const editor = editorWith(null, toggle(p('Why the move?'), p('Rent went up.')));
+    const editor = editorWith(null, toggle(p('Why the move?'), p('Rent went up.')), p('after'));
     const before = editor.getJSON();
     chevron(editor).click();
     expect(hiddenTexts(editor)).toEqual([]);

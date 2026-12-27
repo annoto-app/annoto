@@ -48,9 +48,7 @@ export function openDatePillMenu(editor: Editor, pos: number, anchor: HTMLElemen
   editor.on('transaction', onTransaction);
   editor.on('destroy', close);
   menu.appendChild(renderer.element);
-  document.body.appendChild(menu);
-  // React rendered the field before it was in the page, where autoFocus can't take: focus it now it is.
-  menu.querySelector('input')?.focus();
+  document.body.appendChild(menu); // TipTap draws the picker right after this, so its field can take the focus
   positionMenu(menu, () => anchor.getBoundingClientRect());
 }
 

@@ -4,7 +4,7 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { ReactRenderer } from '@tiptap/react';
 import type { TagRow } from '../../lib/tags/suggest';
 import { TagSuggestMenu } from '../tag/TagSuggestMenu';
-import { positionMenu, type FloatingMenu } from './suggestionMenu';
+import { onceLoaded, positionMenu, type FloatingMenu } from './suggestionMenu';
 
 export const tagSuggestionPluginKey = new PluginKey('docTag');
 
@@ -65,7 +65,7 @@ export const createTagSuggestion = (options: TagSuggestionOptions): Extension =>
               if (menu && props.clientRect) positionMenu(menu, props.clientRect);
             };
 
-            return {
+            return onceLoaded({
               onStart: (props: SuggestionProps<TagRow, TagRow>) => {
                 active = props.query ? 0 : -1;
                 rows = props.items;
@@ -105,7 +105,7 @@ export const createTagSuggestion = (options: TagSuggestionOptions): Extension =>
                 rows = [];
                 active = 0;
               },
-            };
+            });
           },
         },
       };

@@ -11,7 +11,7 @@ import { formatDueLabel } from '../../lib/tasks/format';
 import { pillPos } from '../../lib/editor/TodoRepeat';
 import { todayIso } from '../../lib/date/day';
 import { DocDateMenu } from './DocDateMenu';
-import { positionMenu, type FloatingMenu } from './suggestionMenu';
+import { onceLoaded, positionMenu, type FloatingMenu } from './suggestionMenu';
 
 export const dateSuggestionPluginKey = new PluginKey('docDueDate');
 
@@ -267,7 +267,7 @@ export const createDateSuggestion = (): Extension =>
               if (menu && props.clientRect) positionMenu(menu, props.clientRect);
             };
 
-            return {
+            return onceLoaded({
               onStart: (props: SuggestionProps<DateItem>) => {
                 active = 0;
                 results = props.items;
@@ -317,7 +317,7 @@ export const createDateSuggestion = (): Extension =>
                 active = 0;
                 results = [];
               },
-            };
+            });
           },
         },
       };

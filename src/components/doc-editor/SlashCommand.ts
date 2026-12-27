@@ -4,7 +4,7 @@ import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@
 import { ReactRenderer } from '@tiptap/react';
 import { findEnclosingTaskItemId, isSlashGroup, searchSlash, slashMenu, type SlashEntry, type SlashItem } from '../../lib/editor/slashItems';
 import { DocSlashMenu } from './DocSlashMenu';
-import { positionMenu, type FloatingMenu } from './suggestionMenu';
+import { onceLoaded, positionMenu, type FloatingMenu } from './suggestionMenu';
 
 export const slashPluginKey = new PluginKey('docSlashCommand');
 
@@ -55,7 +55,7 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
             const current = () => items[active];
             const onPoint = (index: number, child: number | null) => { active = index; sub = child; redraw(); };
 
-            return {
+            return onceLoaded({
               onStart: (props: SuggestionProps<SlashEntry, SlashItem>) => {
                 active = 0;
                 sub = null;
@@ -111,7 +111,7 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
                 sub = null;
                 items = [];
               },
-            };
+            });
           },
         },
       };

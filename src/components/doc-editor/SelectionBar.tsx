@@ -202,8 +202,8 @@ export function SelectionBar({ editor, openFor, onOpen }: {
   };
 
   const shouldShow = ({ state }: { state: Editor['state'] }): boolean => {
-    // The bubble menu's 250ms update timer outlives the editor (TipTap clears it on destroy only
-    // from 3.33): a closed note's bar is never placed again, the window may be gone by then.
+    // A focus just before the note closes starts a 250ms timer that TipTap (3.35) never clears:
+    // a closed note's bar is never placed again, the window may be gone by then.
     if (editor.isDestroyed) return false;
     const { selection } = state;
     if (selection.empty || !(selection instanceof TextSelection)) return false;

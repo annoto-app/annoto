@@ -20,6 +20,7 @@ const table = (text: string): Json => ({ type: 'table', content: [{ type: 'table
 let editor: Editor;
 function setup(...content: Json[]) {
   editor = new Editor({ extensions: [...richDocExtensions('p'), Folding], content: { type: 'doc', content } as never });
+  editor.view.dispatch(editor.state.tr); // the editor adds its own last line at the first transaction
   return editor;
 }
 afterEach(() => editor?.destroy());

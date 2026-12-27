@@ -2,7 +2,6 @@ import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
 import Link from '@tiptap/extension-link';
 import Highlight from '@tiptap/extension-highlight';
-import Placeholder from '@tiptap/extension-placeholder';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { createLowlight, common } from 'lowlight';
 import { ReactNodeViewRenderer, type Extensions } from '@tiptap/react';
@@ -13,6 +12,7 @@ import { ObjectEmbedNode } from './ObjectEmbedNode';
 import { DueDate } from './DueDateNode';
 import { TodoRepeat } from './TodoRepeat';
 import { HeadingIconAttr } from './HeadingIcon';
+import { EmptyHint } from './EmptyHint';
 import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
 import { MEDIA_NODES } from './MediaNodes';
@@ -53,17 +53,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     TodoRepeat,
     Link.configure({ openOnClick: false }),
     Highlight,
-    // Empty todos (e.g. a template's Focus slots) always show a hint, not only at
-    // the cursor; other nodes keep the single first-line placeholder via CSS.
-    Placeholder.configure({
-      includeChildren: true,
-      showOnlyCurrent: false,
-      placeholder: ({ editor, pos }) => {
-        const $pos = editor.state.doc.resolve(pos);
-        if ($pos.parent.type.name === 'toggle' && $pos.index() === 0) return 'Toggle';
-        return $pos.parent.type.name === 'taskItem' ? 'To-do' : placeholder;
-      },
-    }),
+    EmptyHint.configure({ placeholder }),
     WikiLinkWithChip,
     QueryEmbedNode,
     ObjectEmbedNode,
