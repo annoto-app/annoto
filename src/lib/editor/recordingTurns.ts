@@ -82,7 +82,8 @@ function decorate(doc: PMNode, heard: Record<string, number>): DecorationSet {
       all.push(Decoration.widget(from + 1, () => timeButton(id, turn, i === stop), {
         side: -1, key: `${id}:${turn.at}:${turn.clock}:${turn.who}:${i === stop}`, stopEvent: () => true, ignoreSelection: true,
       }));
-      all.push(Decoration.inline(from + 1, from + 1 + turn.clock.length, { class: 'rec-turn__time' }));
+      // With the space after it: the time is a column, so the words of every turn start on one line.
+      all.push(Decoration.inline(from + 1, from + 1 + turn.clock.length + 1, { class: 'rec-turn__time' }));
     });
     return false;
   });

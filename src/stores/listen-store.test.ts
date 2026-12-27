@@ -307,6 +307,65 @@ describe('recording store', () => {
 
   const say = (emit: (e: ListenEvent) => Promise<void>, at: number, text = `Line at ${at}.`) => emit({ type: 'text', source: 'system', final: true, text, at });
 
+  it('a line read again takes the place of the first', async () => {
+    const { store, emit, storage } = await setup();
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Not so.', at: 2 });
+    await emit({ type: 'text', source: 'system', final: true, text: 'Yeah.', at: 4 });
+    await emit({ type: 'text', source: 'system', final: true, text: 'Bub.', at: 6 });
+    await emit({ type: 'text', source: 'mic', final: false, text: 'Allora', at: 8 });
+    await emit({ type: 'text', source: 'mic', final: true, again: true, text: 'Non lo so.', at: 2 });
+    // Not kept the first time: it is now. Nothing left of it: it goes.
+    await emit({ type: 'text', source: 'system', final: true, again: true, text: 'Era ora.', at: 4 });
+    await emit({ type: 'text', source: 'system', final: true, again: true, text: '', at: 6 });
+    expect(store.getState().lines).toEqual([{ source: 'mic', text: 'Non lo so.', at: 2 }, { source: 'system', text: 'Era ora.', at: 4 }]);
+    expect(store.getState().live.mic).toBe('Allora');
+    expect(JSON.parse(storage.getItem('annoto.listen.pending') ?? '{}').lines).toHaveLength(2);
+  });
+
+  it('a line read again after its part was summarized has every part made again at the stop', async () => {
+    const { store, client, emit } = await setup();
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'started', mic: true, system: true, transcribing: true });
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Not so.', at: 2 });
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Allora, passiamo al budget.', at: 301 });
+    expect(client.summaryPart).toHaveBeenCalledTimes(1);
+    await emit({ type: 'text', source: 'mic', final: true, again: true, text: 'Non lo so.', at: 2 });
+    await emit({ type: 'stopped', audio: null, seconds: 320, transcribed: true });
+    await vi.waitFor(() => expect(client.summaryWhole).toHaveBeenCalled());
+    expect(client.summaryPart.mock.calls.slice(1)).toEqual([['00:02 You: Non lo so.'], ['05:01 You: Allora, passiamo al budget.']]);
+  });
+
+  it('a line first kept when it is read again, after its part was cut, goes back to its own part', async () => {
+    const { store, client, emit } = await setup();
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'started', mic: true, system: true, transcribing: true });
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Partiamo dai costi.', at: 2 });
+    await emit({ type: 'text', source: 'system', final: true, text: 'Yeah.', at: 30 });
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Ora il calendario.', at: 60 });
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Allora, passiamo al budget.', at: 301 });
+    await emit({ type: 'text', source: 'system', final: true, again: true, text: 'Era ora.', at: 30 });
+    // Every part is made again at the stop: none is made for nothing in the meantime.
+    await emit({ type: 'text', source: 'mic', final: true, text: 'Ultimo punto.', at: 601 });
+    await flush();
+    expect(client.summaryPart).toHaveBeenCalledTimes(1);
+    await emit({ type: 'stopped', audio: null, seconds: 620, transcribed: true });
+    await vi.waitFor(() => expect(client.summaryWhole).toHaveBeenCalled());
+    expect(client.summaryPart.mock.calls.slice(1)).toEqual([
+      ['00:02 You: Partiamo dai costi.\n00:30 Others: Era ora.\n01:00 You: Ora il calendario.'],
+      ['05:01 You: Allora, passiamo al budget.'],
+      ['10:01 You: Ultimo punto.'],
+    ]);
+  });
+
+  it('the shape of the sound goes into the block', async () => {
+    const { store, emit, appended } = await setup();
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'started', mic: true, system: true, transcribing: true });
+    await emit({ type: 'stopped', audio: '/rec/1/meeting.webm', seconds: 61, transcribed: true, peaks: [0.1, 0.8] });
+    expect(appended[0][1][0].attrs?.peaks).toEqual([0.1, 0.8]);
+  });
+
   it('parts are cut every five minutes of speech', async () => {
     const { store, client, emit } = await setup();
     await store.getState().start('n1', 'Sync');
