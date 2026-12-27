@@ -1002,7 +1002,6 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
   gap: 6px;
   flex: 1;
   min-width: 0;
-  max-width: 168px;
   color: inherit;
   font: var(--type-ui);
 }
@@ -1017,6 +1016,14 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .app-tabstrip__history { display: flex; flex: none; gap: 0; margin-right: 4px; }
 .app-tabstrip__tabs { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; height: 100%; overflow-x: auto; scrollbar-width: none; }
 .app-tabstrip__tabs::-webkit-scrollbar { display: none; }
+/* Room kept while closing tabs one after another in a scrolled strip (useHeldTabs). */
+.app-tabstrip__tabs[style*="--_pad"]::after { content: ''; flex: none; width: calc(var(--_pad) - 2px); }
+/* The strip fades only on a side with tabs out of sight. */
+.app-tabstrip__tabs[data-more-start], .app-tabstrip__tabs[data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--_fade-start, 0px), #000 calc(100% - var(--_fade-end, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--_fade-start, 0px), #000 calc(100% - var(--_fade-end, 0px)), transparent); }
+.app-tabstrip__tabs[data-more-start] { --_fade-start: var(--space-6); }
+.app-tabstrip__tabs[data-more-end] { --_fade-end: var(--space-6); }
 
 /* Pane column: tab strip + the active view. */
 .app-pane {
