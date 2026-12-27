@@ -7,7 +7,7 @@ export interface SidebarItemProps {
   label: React.ReactNode;
   /** Leading icon node (object-type or section icon). */
   icon?: React.ReactNode;
-  /** Tint the icon with an object-type color. */
+  /** Tint the icon, and the row while selected, with an object-type color. */
   color?: TypeColor;
   /** Selected state. @default false */
   active?: boolean;
@@ -54,7 +54,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-sidebari
   transition: var(--transition-colors);
 }
 .an-side:hover { background: var(--surface-hover); color: var(--text-primary); }
-.an-side--active { background: var(--surface-active); color: var(--text-primary); font-weight: var(--weight-medium); }
+.an-side--active, .an-side--active:hover { background: var(--_soft, var(--surface-active)); color: var(--text-primary); font-weight: var(--weight-medium); }
 .an-side__twist { display: inline-flex; flex: none; width: 14px; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
 .an-side__twist svg { width: 11px; height: 11px; }
 .an-side__twist--open { transform: rotate(90deg); }
@@ -64,6 +64,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-sidebari
 .an-side--active .an-side__icon { color: var(--_tint, var(--text-secondary)); }
 .an-side__label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .an-side__count { flex: none; font: var(--type-caption); color: var(--text-tertiary); font-variant-numeric: tabular-nums; padding-left: 4px; }
+.an-side--active .an-side__count { color: var(--text-secondary); }
 `;
   document.head.appendChild(s);
 }
@@ -92,7 +93,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
 
   const styleVars = {
     paddingLeft: `${8 + level * 16}px`,
-    ...(color ? { '--_tint': `var(--type-${color}-solid)` } : {}),
+    ...(color ? { '--_tint': `var(--type-${color}-solid)`, '--_soft': `var(--type-${color}-soft)` } : {}),
     ...style,
   } as React.CSSProperties;
 

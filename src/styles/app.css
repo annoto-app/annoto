@@ -957,8 +957,8 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .app-tab:focus-visible { outline-offset: -2px; } /* inside: the strip clips what sticks out */
 /* Being dragged: lifted over the others, which slide aside (useTabDrag). */
 .is-sorting .app-tab { transition: transform var(--dur-base) var(--ease-out); }
-.is-sorting .app-tab.is-dragged { z-index: 1; transition: none; background: var(--surface-raised); box-shadow: var(--shadow-md); cursor: grabbing; }
-.app-tab.is-active { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+.is-sorting .app-tab.is-dragged { z-index: 1; transition: none; background: linear-gradient(var(--_soft, transparent) 0 0), var(--surface-raised); box-shadow: var(--shadow-md); cursor: grabbing; }
+.app-tab.is-active { background: var(--_soft, var(--surface-raised)); color: var(--text-primary); box-shadow: var(--shadow-xs); }
 .app-tab__main {
   display: inline-flex;
   align-items: center;
