@@ -21,7 +21,9 @@ mod dictate;
 mod echo;
 #[cfg(test)]
 mod eval;
+mod kept;
 mod leftovers;
+pub mod meaning;
 mod model;
 pub mod recorder;
 pub mod permission;
@@ -188,6 +190,7 @@ pub fn setup(app: &AppHandle) {
     std::thread::spawn(move || leftovers::setup(&models));
   }
   model::start_download(app);
+  model::resume_meaning(app);
 }
 
 /// The microphone permission as a new process reads it. The app's own process keeps the answer
@@ -228,8 +231,9 @@ pub struct SummaryLock(tauri::async_runtime::Mutex<()>);
 #[tauri::command]
 pub async fn listen_summary_part(app: AppHandle, lock: State<'_, SummaryLock>, transcript: String) -> Result<Value, String> {
   let _one = lock.0.lock().await;
-  // Its own engine: dictation's kept one lets the memory go first.
+  // Its own engine: the kept ones let the memory go first.
   tidy::cool();
+  meaning::cool();
   let result = summary::part(&model::summary_engine_dir(&app)?, &transcript).await;
   log::info!("listen: summary part {}", result.as_ref().map(|_| "ok".to_string()).unwrap_or_else(|e| format!("failed: {e}")));
   result
@@ -239,8 +243,9 @@ pub async fn listen_summary_part(app: AppHandle, lock: State<'_, SummaryLock>, t
 #[tauri::command]
 pub async fn listen_summary_whole(app: AppHandle, lock: State<'_, SummaryLock>, parts: Vec<Value>) -> Result<Value, String> {
   let _one = lock.0.lock().await;
-  // Its own engine: dictation's kept one lets the memory go first.
+  // Its own engine: the kept ones let the memory go first.
   tidy::cool();
+  meaning::cool();
   let result = summary::whole(&model::summary_engine_dir(&app)?, &parts).await;
   log::info!("listen: summary {}", result.as_ref().map(|_| "ok".to_string()).unwrap_or_else(|e| format!("failed: {e}")));
   result
@@ -347,6 +352,12 @@ pub async fn listen_audio(app: AppHandle, path: String) -> Result<String, String
 pub struct DictationState {
   running: Mutex<Option<(u64, Session)>>,
   last: AtomicU64,
+}
+
+impl DictationState {
+  pub fn is_running(&self) -> bool {
+    self.running.lock().map(|r| r.is_some()).unwrap_or(true)
+  }
 }
 
 /// Why dictation can't start now, or None when it can.

@@ -6,6 +6,16 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
+  another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
+  acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
+  A small model (350 MB) does it on your computer, reading your notes while you are not typing; nothing leaves it, and
+  nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
+- An AI you connected finds notes the same way with `search`, which says how each was found
+  ([Connect an AI](docs/ai.md#search-by-meaning)).
+
 ### Changed
 
 - **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you

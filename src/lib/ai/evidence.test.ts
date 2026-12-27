@@ -19,6 +19,12 @@ describe('evidence', () => {
     expect(shown('How much is the brochure if we wait?', '€2,050')).toEqual({ backed: true, notes: [['Harbor Print', '€1,870 if we confirm by Friday, €2,050 after.']] });
   });
 
+  it('a note found by meaning backs an answer though it shares no word with the question', () => {
+    const notes = [{ title: 'Budget call', text: 'Maya books the villa in Lucca.' }];
+    expect(evidence('Where is the retreat?', 'In Lucca.', notes).backed).toBe(false);
+    expect(evidence('Where is the retreat?', 'In Lucca.', [{ ...notes[0], near: true }])).toEqual({ backed: true, notes: [{ note: 0, lines: ['Maya books the villa in Lucca.'], words: ['Lucca'] }] });
+  });
+
   it('reads a number written the way of another language as the same number', () => {
     expect(shown('Quanto costa la brochure?', 'La brochure costa 1.870 euro.').notes[0]).toEqual(['Harbor Print', '€1,870 if we confirm by Friday, €2,050 after.']);
   });
