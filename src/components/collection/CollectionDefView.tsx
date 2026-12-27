@@ -158,7 +158,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     added,
     sort,
     onSort: (prop) => patchView({ sort: nextSort(sort, prop) }),
-    // onSetField (inline cell edit + undo) deferred — needs real property persistence.
+    editable: true,
   };
 
   // What puts a row where it is: its place in the list, and what its bucket or column goes by.

@@ -770,6 +770,13 @@ div.app-event { cursor: default; }
 .app-tr--head .app-td { font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); letter-spacing: var(--tracking-wide); }
 .app-td--title { display: flex; align-items: center; gap: 8px; }
 .app-td--date { white-space: nowrap; text-overflow: ellipsis; }
+/* A cell is the grid's stop: as tall as its row, so a click anywhere in it is that cell's. */
+.app-tr > [data-col] { align-self: stretch; align-content: center; min-height: 36px; }
+.app-tr > [data-col]:focus { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+.app-td[data-kind] { cursor: default; }
+.app-td .cell-input { width: 100%; }
+.cell-value:empty::after, .cell-date .date-btn:empty::after { content: "\00a0"; }
+.cell-date .date-btn:empty { min-width: 48px; }
 /* ── List surface ─────────────────────────────────────────────────────────── */
 .app-list { list-style: none; margin: 0 18px 40px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 .app-srow { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); font: var(--text-sm) var(--font-sans); color: var(--text-primary); transition: background var(--dur-fast) var(--ease-standard); }

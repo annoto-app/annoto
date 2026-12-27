@@ -11,6 +11,10 @@ interface DateButtonProps {
   /** Whose date it is, to screen readers. */
   about: string;
   onPick: (date: string) => Promise<void>;
+  /** Offers to take the date off. */
+  onClear?: () => Promise<void>;
+  /** Its name when there is no date to read it from. */
+  label?: string;
   /** What it reads: `trying` is the day being typed or pointed at, null the rest of the time. */
   children: (trying: string | null) => ReactNode;
 }
@@ -26,7 +30,7 @@ function handOn(id: string, at: number): void {
 }
 
 /** A date changed where it is read: the words are a button, the picker opens by it and the words follow it. */
-export function DateButton({ value, id, about, onPick, children }: DateButtonProps): ReactElement {
+export function DateButton({ value, id, about, onPick, onClear, label, children }: DateButtonProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [trying, setTrying] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -52,14 +56,15 @@ export function DateButton({ value, id, about, onPick, children }: DateButtonPro
   return (
     <span className="date-wrap" data-popover-root="">
       <button ref={button} type="button" className="date-btn" data-date={id} data-trying={trying ? '' : undefined}
-        aria-haspopup="dialog" aria-expanded={open} aria-description={`Change the date of ${about}`}
+        aria-label={label} aria-haspopup="dialog" aria-expanded={open} aria-description={`Change the date of ${about}`}
         // The row's own click and drag are not the date's.
         onClick={(e) => { e.stopPropagation(); if (open) close(true); else setOpen(true); }}>
         {children(trying)}
       </button>
       {open ? (
         <Popover label={`Due date of ${about}`} onClose={close}>
-          <DatePicker label="Due date" value={value} onPick={(date) => void pick(date)} onShow={setTrying} />
+          <DatePicker label="Due date" value={value} onPick={(date) => void pick(date)} onShow={setTrying}
+            onClear={onClear ? () => { close(true); void onClear(); } : undefined} />
         </Popover>
       ) : null}
     </span>

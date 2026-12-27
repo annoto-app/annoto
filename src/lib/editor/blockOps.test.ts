@@ -123,6 +123,9 @@ describe('clicks around cards', () => {
     const cardDom = editor.view.nodeDOM(pos) as HTMLElement;
     const button = cardDom.appendChild(document.createElement('button'));
     expect(clickOn(pos, button)).toBe(true); // handled: the control acts, selection untouched
+    const cell = cardDom.appendChild(document.createElement('div')); // a table's cell is one of its controls
+    cell.setAttribute('role', 'grid');
+    expect(clickOn(pos, cell)).toBe(true);
     expect(activeBlock(editor)).toBeNull();
     expect(clickOn(pos, cardDom)).toBe(true);
     expect(activeBlock(editor)?.pos).toBe(pos);

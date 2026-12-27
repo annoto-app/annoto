@@ -46,9 +46,9 @@ export function useMoveDate() {
     return read() === date ? () => set(before) : null;
   }
 
-  const move = async (target: DateTarget, date: string): Promise<void> => {
+  const move = async (target: DateTarget, date: string | null): Promise<void> => {
     const undo = await write(target, date);
-    if (undo) undoToast(`Moved to ${dayWord(date)}`, () => void undo());
+    if (undo) undoToast(date ? `Moved to ${dayWord(date)}` : 'Date cleared', () => void undo());
   };
 
   /** A collection row's way to move its date; undefined for one with no date to write. */

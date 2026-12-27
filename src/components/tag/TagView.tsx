@@ -206,7 +206,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
           <ListSurface
             rows={tagObjects}
             view={TAG_LIST_VIEW}
-            ctx={{ onNavigate: (row) => openTarget({ kind: 'object', objectId: row.id }), onToggle: (row) => void cycleTodo('obj:' + row.id), moveDate: forRow }}
+            ctx={{ onNavigate: (row) => openTarget({ kind: 'object', objectId: row.id }), onToggle: (row) => void cycleTodo('obj:' + row.id), moveDate: forRow, editable: true }}
             lookups={lookups}
             today={todayIso()}
           />

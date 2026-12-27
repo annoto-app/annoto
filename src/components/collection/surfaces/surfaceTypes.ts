@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Row, ViewDef } from '../../../lib/collections/types';
 import type { TypeColor } from '../../../lib/typeColor';
-import type { AnnotoObject } from '../../../types/domain';
+import type { AnnotoObject, PropertyDef } from '../../../types/domain';
 import type { TaskState } from '../../../lib/tasks/types';
 import type { SortLevel } from '../../../lib/collections/columnSort';
 
@@ -24,6 +24,8 @@ export interface RowLookups {
   choices?: (prop: string) => string[];
   /** the property ids of a row's own type, in the type's order (gallery card meta) */
   rowProps?: (row: Row) => string[];
+  /** the property a column is on a row's own type; undefined when the row's type has none */
+  def?: (row: Row, prop: string) => PropertyDef | undefined;
 }
 
 export interface SurfaceCtx {
@@ -35,7 +37,8 @@ export interface SurfaceCtx {
   onMove?: (row: Row, state: TaskState) => void; // put a row straight into a state (board drag)
   /** How a row's date is moved from the row; undefined (or none) keeps it as words. */
   moveDate?: (row: Row) => ((date: string) => Promise<void>) | undefined;
-  onSetField?: (row: Row, field: string, value: string | null) => void; // inline cell edit (table)
+  /** The table's cells are written in place (a view over the workspace); unset, they are only read. */
+  editable?: boolean;
   leaving?: ReadonlySet<string>;         // rows just done, held where they were while they animate out
   added?: string | null;                 // the row just added, marked as it arrives
 }
