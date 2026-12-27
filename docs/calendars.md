@@ -21,7 +21,7 @@ database: never in a note, never shown to the AI.
 
 The **Calendar** in the sidebar shows a month, a week or 3 days (**M**, **W**, **3**). Each day lists:
 
-- **Meetings**, by time, outlined in their calendar's color, with all-day events first. Click one for its
+- **Meetings**, by time, as chips in their calendar's color, with all-day events first. Click one for its
   Meeting note; the first click makes it, as **Notes** does in the Daily note. All-day events have no note.
 - **Objects dated that day**, as chips in their type's color. Drag one to another day to change its date.
 - **To-dos due that day**, by their date or by the day of the Daily note they are in. Tick them there: the

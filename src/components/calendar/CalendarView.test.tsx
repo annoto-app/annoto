@@ -261,6 +261,15 @@ describe('CalendarView meetings and to-dos', () => {
     expect((screen.getByRole('button', { name: '09:00 Standup' }) as HTMLElement).style.getPropertyValue('--_s')).toBe('var(--type-green-solid)');
   });
 
+  it.each(['Month', 'Week'])('%s: every item is the same soft chip, led by a dot, or by a to-do\'s box', async (view) => {
+    await renderFull([occ('Standup', 9), occ('Fair', 0, { allDay: true, start: todayIso(), end: tomorrow() })], [{ type: 'tasks', items: [due('Send the report')] }]);
+    fireEvent.click(screen.getByRole('tab', { name: view }));
+    await waitFor(() => expect(lines()).toEqual(['Fair', '09:00 Standup', 'Dune', 'Send the report']));
+    const items = [...column(todayIso()).querySelectorAll('.app-cell__events > *')];
+    items.forEach((el) => expect(el).toHaveClass('app-event'));
+    expect(items.map((el) => el.firstElementChild?.className)).toEqual(['app-event__dot', 'app-event__dot', 'app-event__dot', 'an-tri']);
+  });
+
   it("a click on a meeting makes its note, dated that day; the next one opens it again", async () => {
     const { store } = await renderFull([occ('Standup', 9)]);
     const meeting = await screen.findByRole('button', { name: '09:00 Standup' });
