@@ -6,6 +6,8 @@ import type { ImportPlan, ImportSource, ImportWorkspace } from '../lib/import/pl
 import { runImport, type DuplicateMode, type ImportProgress, type ImportSummary } from '../lib/import/importRun';
 
 export interface ImportActions {
+  /** An import is writing its notes: it goes on when Settings is left, so the line under the logo says it. */
+  importing: boolean;
   /** What is already in the workspace, for planImport. */
   importWorkspace(): ImportWorkspace;
   /** Writes an import plan, then shows what it made (also what a failed or cancelled run made). */
@@ -16,6 +18,7 @@ export interface ImportActions {
 }
 
 interface StoreSlice {
+  importing: boolean;
   pageTypeId: string;
   dailyNoteTypeId: string | null;
   objects: AnnotoObject[];
@@ -36,15 +39,19 @@ interface Deps {
 
 export function importActions({ repos, get, set, bumpDocReplaced }: Deps): ImportActions {
   return {
+    importing: false,
+
     importWorkspace: () => {
       const s = get();
       return { objects: s.objects, types: s.objectTypes, pageTypeId: s.pageTypeId, dailyNoteTypeId: s.dailyNoteTypeId };
     },
 
     importNotes: async (plan, source, mode, opts) => {
+      set(() => ({ importing: true }));
       try {
         return await runImport(repos, plan, source, mode, opts);
       } finally {
+        set(() => ({ importing: false }));
         const [objects, objectTypes] = await Promise.all([repos.objects.findAll(), repos.objectTypes.findAll()]);
         set((s) => ({ objects, objectTypes, catalogVersion: s.catalogVersion + 1 }));
         bumpDocReplaced();

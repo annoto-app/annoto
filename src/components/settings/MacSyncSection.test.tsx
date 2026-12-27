@@ -12,6 +12,7 @@ function running() {
     start: () => void order.push('start'),
     stop: async () => void order.push('stop'),
     notifyWrite: () => {},
+    pause: async () => {},
     syncNow: async () => {},
     status: () => STATUS,
     subscribe: () => () => {},
