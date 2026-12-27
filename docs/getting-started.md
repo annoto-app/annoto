@@ -63,6 +63,12 @@ holds, such as `microphone` or `shortcuts`.
 The line under the logo, at the top of the sidebar, says where your notes stand: **On this computer**, or, with sync
 on, when they last synced. Click it for the details ([Is it synced?](sync.md#is-it-synced)).
 
+## The sidebar
+
+Hide the sidebar with the button at the top left, with ⌘\ (Ctrl+\ on Windows and Linux), from ⌘K, or by dragging its
+edge to the left. The same button or shortcut brings it back. While it is hidden, rest the pointer on the window's left
+edge to peek at it.
+
 ## What Annoto downloads
 
 At launch, in the background, Annoto downloads two model packs once, so that meetings and

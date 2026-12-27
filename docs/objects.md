@@ -71,6 +71,12 @@ the outline still find words in a folded part; ⌘F and the outline open it at w
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
 
+### Move a block
+
+Point at a block and drag the six dots that show in the margin. A line shows where the block will go; let go to
+drop it there, or press Esc to leave it where it was. A list item or a to-do takes along all that is under it. ⌘Z
+undoes the move. Click the dots to select the block.
+
 ### Changing a property
 
 Click a property under the title, or reach it with Tab and press ↵:
@@ -271,7 +277,8 @@ object in a new tab, in the lists under a note too.
 
 ## Tags
 
-**Add tag** at the top of an object gives it a tag. Once you have tags, they show in the sidebar:
+**Add tag** at the top of an object gives it a tag. The field stays open for the next one: Enter or a comma adds what
+you typed, Backspace in the empty field takes the last tag off, and a pasted `a, b, c` adds three. Once you have tags, they show in the sidebar:
 a tag's page lists its objects and lets you rename it, change its color, merge it into another
 tag or delete it. After any of these but the color, **Undo** in the toast that follows takes it back.
 
@@ -289,7 +296,8 @@ brings it back. Deleting a collection never deletes its objects.
 - **List**, **Table** and **Board**, which can also be grouped
 - **Agenda**, by date
 - **Timeline**, over 30 days
-- **Gallery**, as cards with the first filled properties
+- **Gallery**, as cards that show what is inside: the open to-dos, the first lines, a meeting's time or a person's
+  initials
 
 **Filter** picks what goes in: objects or to-dos, by type, title, tags, dates, the inbox, or any
 property of the type, with and/or groups. Dates can be filtered as "is overdue", "is today", "is
@@ -297,6 +305,10 @@ this week" or "within 7 days". **Sort** and **Group** order the rest.
 
 In a table, **click a column's title** to sort by it, again for the other way round, and once more to
 stop. The collection keeps the sort, and objects without a value come last.
+
+You can write in the cells of a table too. Click a cell and move with the arrows; Enter, or typing, edits it. Then
+Enter saves and goes down, Tab saves and goes right, and Esc cancels. ⌘Enter opens the row's object, and ⌘Z undoes
+the last change. A to-do's text and a Daily note's title change only in their note.
 
 To show a collection inside a note, choose **Collection view** in the `/` menu: it stays live as
 your objects change. **Embed object** puts one object in a note, as a row that opens it.
@@ -315,13 +327,14 @@ Go through it with the keyboard:
 | Key | Does |
 | --- | ---- |
 | J / K | next and previous item |
-| T | file it as an object of a type |
+| T | file it as an object of a type, then the next one |
 | L | link it from another note |
 | E | archive it |
 | N | capture something new |
 | ⌘Z / Ctrl+Z | undo |
 
-In **File as…**, 1 to 9 pick the type on that row. In **Link to…**, what you type filters the notes,
+**File as…** opens beside the capture and goes on to the next one after each choice, until you press Esc. In it, 1 to
+9 pick the type on that row. In **Link to…**, what you type filters the notes,
 digits too; ⌘1 to ⌘9 (Ctrl on Windows and Linux) pick a row, as do ↑, ↓ and ↵.
 
 Undo, or **Undo** in the message that follows, takes the last step back whole: the item returns to
