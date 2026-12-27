@@ -33,6 +33,7 @@ control.
   device, with **Move to Trash** to delete it again and **Done** to keep it.
 - Attachments up to 25 MB sync.
 - The [Trash](objects.md#trash) is the same on every device: restore or delete for good from any of them.
+- [Search by meaning](search-by-meaning.md) is set up on each computer, and what it makes of your notes doesn't sync.
 - What you marked [Not relevant](home.md#not-relevant) on the Home stays hidden on every device. A device
   on an older version keeps showing those rows until it is updated.
 - **Change…** beside *Passphrase* (Settings › Sync, any device) keeps every device syncing; the old passphrase

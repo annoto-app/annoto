@@ -2,6 +2,7 @@ import { createTestClient } from '../db/testClient';
 import { runMigrations } from '../db/migrations';
 import { createRepos } from '../db/index';
 import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import type { MeaningSearch } from '../../stores/meaningReads';
 import { createFeedStore } from '../../stores/useFeedStore';
 import { createCalendarStore } from '../../stores/useCalendarStore';
 import type { CalendarClient } from '../calendar/client';
@@ -9,12 +10,12 @@ import { todayIso } from '../date/day';
 import { handleMcpMessage, type McpDeps, type McpScope, type McpSession } from './protocol';
 
 /** Test-only: real stores over an in-memory DB, plus a JSON-RPC helper. */
-export async function makeMcpDeps() {
+export async function makeMcpDeps({ meaning }: { meaning?: MeaningSearch } = {}) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
-  const workspace = createWorkspaceStore(repos, pageTypeId);
+  const workspace = createWorkspaceStore(repos, pageTypeId, { meaning });
   await workspace.getState().loadObjects();
   await workspace.getState().loadObjectTypes();
   await workspace.getState().loadTasks();

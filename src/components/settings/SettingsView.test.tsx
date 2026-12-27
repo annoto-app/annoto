@@ -218,8 +218,8 @@ describe('SettingsView', () => {
 
   it('on the web, General and Keyboard leave out the launcher and dictation, which need the desktop app', async () => {
     await renderWeb('general');
-    expect(screen.queryByText('Open from any app')).not.toBeInTheDocument();
-    expect(screen.getByText('Light, dark, or the same as your system')).toBeInTheDocument();
+    expect(screen.queryByText('Open the launcher from any app')).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
     document.body.innerHTML = '';
     await renderWeb('keyboard');
     expect(screen.getByText('Search or create')).toBeInTheDocument();

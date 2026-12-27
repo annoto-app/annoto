@@ -20,7 +20,7 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Annoto', words: ['theme', 'appearance', 'week', 'reminders', 'notifications', 'launcher', 'version', 'about'] },
   { id: 'types', label: 'Types', icon: Box, group: 'Annoto', words: ['properties', 'templates', 'icons', 'colors'] },
   { id: 'keyboard', label: 'Keyboard', icon: Keyboard, group: 'Annoto', words: ['shortcuts', 'keys', 'hotkeys'] },
-  { id: 'ai', label: 'AI', icon: Sparkles, group: 'Annoto', words: ['mcp', 'connect', 'notes', 'token'] },
+  { id: 'ai', label: 'AI', icon: Sparkles, group: 'Annoto', words: ['mcp', 'connect', 'notes', 'token', 'meaning', 'semantic', 'search'] },
   { id: 'home', label: 'Home', icon: Home, group: 'Your day', words: ['accounts', 'claude', 'chatgpt', 'slack', 'gmail', 'connectors', 'nudge', 'promises', 'notifications'] },
   { id: 'calendars', label: 'Calendars', icon: CalendarDays, group: 'Your day', words: ['google', 'outlook', 'icloud', 'ics', 'events'] },
   { id: 'recording', label: 'Meeting recording', icon: Mic, group: 'Your day', words: ['microphone', 'transcripts', 'speech', 'audio', 'permissions'] },

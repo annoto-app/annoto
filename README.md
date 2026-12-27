@@ -99,8 +99,10 @@ Recording, summaries and dictation use small open models, each picked for its jo
   European languages and is about 670 MB.
 - **Summaries and writing:** Qwen3.5-2B, run by llama.cpp. It is about 1.3 GB and starts only while
   it writes.
+- **[Search by meaning](docs/search-by-meaning.md),** when you turn it on: EmbeddingGemma 300M, by Google under its
+  Gemma terms, run by llama.cpp too. It is about 350 MB and finds the note about the *offsite* when you type *retreat*.
 
-They download once, in the background, and what you say or write is never sent anywhere for them.
+The first two download once, in the background, and what you say or write is never sent anywhere for them.
 For the Home, Annoto calls no AI service: the AI client you already use reads from it and writes to
 it.
 
@@ -148,7 +150,7 @@ It goes online only for these:
 - **Calendars,** when you add one: to the links you paste.
 - **Models:** in the background, from its first launch until they are complete, it downloads the
   speech and summary models once from Hugging Face and GitHub, so meetings and dictation work
-  offline.
+  offline. The model for [search by meaning](docs/search-by-meaning.md) only when you turn that on.
 
 Annoto sends your notes to no AI service: its models run on your computer, and your AI client
 connects to Annoto on `127.0.0.1`. How sync

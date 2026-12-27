@@ -107,6 +107,28 @@ describe('MCP tools', () => {
     expect(await tool('get_object', { id: 'missing' })).toMatchObject({ isError: true });
   });
 
+  it('search also finds by meaning when it is on, says which is which, and can be asked for the words alone', async () => {
+    const near: { objectId: string; score: number; pieces: number[] }[] = [];
+    const { tool } = await makeMcpDeps({ meaning: { near: async () => near, alike: async () => [] } });
+    const { id: words } = await tool('create_object', { type_name: 'page', title: 'Retreat reading', text: 'Moscow, 1812.' });
+    const { id: meaning } = await tool('create_object', { type_name: 'page', title: 'Budget call', text: 'The offsite is in Lucca.' });
+    near.push({ objectId: words, score: 0.5, pieces: [0] }, { objectId: meaning, score: 0.45, pieces: [0] });
+    expect(await tool('search', { query: 'retreat' })).toEqual({
+      results: [
+        expect.objectContaining({ id: words, found_by: 'words' }),
+        { id: meaning, title: 'Budget call', type: 'Page', snippet: 'The offsite is in Lucca.', found_by: 'meaning' },
+      ],
+      by_meaning: true,
+    });
+    expect(await tool('search', { query: 'retreat', by_meaning: false })).toEqual({ results: [expect.objectContaining({ id: words })], by_meaning: false });
+    expect(await tool('search', { query: 'retreat', by_meaning: 'yes' })).toMatchObject({ isError: true });
+  });
+
+  it('search says when the notes were not searched by meaning', async () => {
+    const { tool } = await makeMcpDeps();
+    expect(await tool('search', { query: 'retreat' })).toEqual({ results: [], by_meaning: false });
+  });
+
   it('get_object shows a linked object by its title now, after a rename', async () => {
     const { tool } = await makeMcpDeps();
     const { id: rome } = await tool('create_object', { type_name: 'page', title: 'Rome' });

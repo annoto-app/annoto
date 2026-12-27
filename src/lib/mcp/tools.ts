@@ -1,4 +1,5 @@
 import type { ProseMirrorJSON } from '../../types/domain';
+import type { SearchHit } from '../db/SearchRepo';
 import type { TaskState } from '../tasks/types';
 import { newId } from '../db/ids';
 import { docPlainText } from '../editor/doc';
@@ -239,18 +240,28 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'search',
-    description: 'Full-text search over the person\'s notes and objects.',
+    description: 'Search the person\'s notes and objects. First those holding every word of the query (found_by "words"); then, when the person has turned on search by meaning, those that say it in other words or another language, nearest first (found_by "meaning"), with the passage that says it as the snippet. A question or a short phrase works best for those. `by_meaning` in the reply says whether they were looked for: when false, try other words yourself.',
     scope: 'full',
     effect: 'reads',
-    inputSchema: obj({ query: str('Words to search for.') }, ['query']),
+    inputSchema: obj({
+      query: str('Words, a phrase or a question to search for.'),
+      by_meaning: { type: 'boolean', description: 'false: only the notes holding the words. Default true.' },
+    }, ['query']),
     async run(args, deps) {
       const st = deps.workspace.getState();
-      const hits = await st.searchHits(text(args, 'query', 200));
+      const query = text(args, 'query', 200);
+      const asked = args.by_meaning ?? true;
+      if (typeof asked !== 'boolean') throw new ToolInputError('by_meaning must be true or false');
+      const [byWords, near] = await Promise.all([st.searchHits(query), asked ? st.searchByMeaning(query) : null]);
+      const result = (foundBy: 'words' | 'meaning') => (h: SearchHit) => {
+        const typeId = st.objects.find((o) => o.id === h.objectId)?.typeId;
+        return { id: h.objectId, title: h.title, type: st.objectTypes.find((t) => t.id === typeId)?.name ?? null, snippet: h.snippet, found_by: foundBy };
+      };
+      const listed = byWords.slice(0, SEARCH_LIMIT);
+      const found = new Set(listed.map((h) => h.objectId));
       return {
-        results: hits.slice(0, SEARCH_LIMIT).map((h) => {
-          const typeId = st.objects.find((o) => o.id === h.objectId)?.typeId;
-          return { id: h.objectId, title: h.title, type: st.objectTypes.find((t) => t.id === typeId)?.name ?? null, snippet: h.snippet };
-        }),
+        results: [...listed.map(result('words')), ...(near ?? []).filter((h) => !found.has(h.objectId)).map(result('meaning'))],
+        by_meaning: near !== null,
       };
     },
   },

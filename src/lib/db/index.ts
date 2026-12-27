@@ -16,6 +16,7 @@ import { createConflictRepo, type ConflictRepo } from './ConflictRepo';
 import { createTrashRepo, type TrashRepo } from './TrashRepo';
 import { createVersionRepo, type VersionRepo } from './VersionRepo';
 import { createAiChangeRepo, type AiChangeRepo } from './AiChangeRepo';
+import { createMeaningRepo, type MeaningRepo } from './MeaningRepo';
 import { createMentionIgnoreRepo, type MentionIgnoreRepo } from './MentionIgnoreRepo';
 
 export interface Repos {
@@ -37,6 +38,7 @@ export interface Repos {
   versions: VersionRepo;
   aiChanges: AiChangeRepo;
   mentionIgnores: MentionIgnoreRepo;
+  meaning: MeaningRepo;
 }
 
 export function createRepos(db: SqlClient): Repos {
@@ -59,5 +61,6 @@ export function createRepos(db: SqlClient): Repos {
     versions: createVersionRepo(db),
     aiChanges: createAiChangeRepo(db),
     mentionIgnores: createMentionIgnoreRepo(db),
+    meaning: createMeaningRepo(db),
   };
 }

@@ -1,0 +1,134 @@
+/* Settings › Types: the list, a type's page and a template's page (components/object-studio). Nothing here has a Save
+   button, so nothing looks like a form: text is edited where it stands, and controls show on the row pointed at. */
+
+/* The way back up, in the bar: Settings › Types › Project. */
+.crumb-step { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; }
+.crumb-link { padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--radius-sm); background: none; font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-tertiary); cursor: pointer; transition: var(--transition-colors); }
+.crumb-link:hover { background: var(--surface-hover); color: var(--text-primary); }
+.crumb-link:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+
+/* Text that turns into a field when it is pointed at. As wide as its text where the browser can. */
+.quiet-field { display: block; box-sizing: content-box; width: calc(100% - 12px); min-width: 0; max-width: calc(100% - 12px); margin: 0 -6px; padding: 1px 6px; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; color: inherit; text-overflow: ellipsis; transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
+@supports (field-sizing: content) { .quiet-field { field-sizing: content; width: auto; min-width: 5ch; } }
+.quiet-field:hover { background: var(--surface-hover); }
+.quiet-field:focus { outline: none; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border-focus), var(--focus-halo); }
+.quiet-field::placeholder { color: var(--text-tertiary); }
+
+/* ── The parts of a type's page ─────────────────────────────── */
+.type-head { display: flex; align-items: center; gap: var(--space-4); }
+.type-head__id { flex: 1; min-width: 0; }
+.type-head .settings__title { margin: 0; }
+.type-head__meta { margin: 2px 0 0; font: var(--type-caption); color: var(--text-tertiary); }
+.type-badge--lg { width: 52px; height: 52px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+.type-badge--lg svg { width: 26px; height: 26px; }
+.type-head__look { display: inline-flex; }
+.type-head__look > button { display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-xl); background: none; cursor: pointer; transition: box-shadow var(--dur-fast) var(--ease-standard); }
+.type-head__look > button:is(:hover, [aria-expanded="true"]) { box-shadow: 0 0 0 2px var(--surface-app), 0 0 0 4px var(--border-strong); }
+.type-head__look > button:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+
+.type-sec { margin-top: var(--space-7); }
+.type-sec > .settings__sub { margin: 0 0 var(--space-2); }
+.type-sec > .settings__sub:has(+ .type-sec__hint) { margin-bottom: 0; }
+.type-sec__hint { margin: 0 0 var(--space-3); font: var(--type-caption); color: var(--text-tertiary); }
+.type-sec__hint code { padding: 1px 4px; border-radius: var(--radius-xs); background: var(--surface-sunken); font: var(--weight-medium) var(--text-2xs) var(--font-mono); color: var(--text-secondary); }
+
+/* The last row of a card adds one more. */
+.add-row { display: flex; align-items: center; gap: var(--space-2); min-height: 42px; color: var(--text-tertiary); }
+.add-row:not(:first-child) { border-top: 1px solid var(--border-subtle); }
+.add-row > button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 42px; padding: 0 var(--space-4); border: 0; background: none; font: var(--type-ui); color: inherit; cursor: pointer; transition: var(--transition-colors); }
+.add-row > button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.add-row > button:focus-visible { outline: var(--focus-ring); outline-offset: -4px; }
+.add-row > svg { flex: none; margin-left: var(--space-4); }
+.add-row > .quiet-field { flex: 1; margin: 0 var(--space-4) 0 -6px; font: var(--type-ui); color: var(--text-primary); }
+
+/* ── A type's properties ────────────────────────────────────── */
+.prop-def { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-height: 44px; padding: 5px var(--space-2) 5px var(--space-4); }
+.prop-def:not(:first-child) { border-top: 1px solid var(--border-subtle); }
+.prop-def__name { font: var(--type-ui-medium); color: var(--text-primary); }
+.prop-def__end { display: flex; align-items: center; gap: 2px; }
+/* The kind's icon gives way to the grip on the row pointed at. */
+.prop-def__lead { position: relative; width: 16px; height: 16px; color: var(--text-tertiary); }
+.prop-def__lead > * { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity var(--dur-fast) var(--ease-standard); }
+.prop-def__lead > .prop-def__grip { inset: -8px; opacity: 0; cursor: grab; }
+.prop-def__grip:active { cursor: grabbing; }
+@media (hover: hover) {
+  .prop-def:hover .prop-def__lead > .prop-def__grip { opacity: 1; }
+  .prop-def:hover .prop-def__grip + .prop-def__kind { opacity: 0; pointer-events: none; }
+  /* Keyboard and touch always see them; a pointer, on its row. */
+  :root:not([data-input="keyboard"]) .prop-def:not(:hover, :focus-within) :is(.an-more:not([data-open]), .an-select__chev),
+  :root:not([data-input="keyboard"]) .setup-row:not(:hover, :focus-within) .row-remove { opacity: 0; }
+}
+.prop-def .an-more, .row-remove { transition: opacity var(--dur-fast) var(--ease-standard); }
+/* Two classes: the Select's own rules are injected after this file. The box shows when it is wanted. */
+.prop-def .prop-def__pick .an-select__el { border-color: transparent; background: none; color: var(--text-secondary); }
+.prop-def .prop-def__pick .an-select__el:hover { background: var(--surface-hover); }
+.prop-def .prop-def__pick .an-select__el:focus-visible { border-color: var(--border-focus); }
+.prop-def__pick:last-of-type { width: 108px; }
+[data-dragging] { opacity: 0.4; }
+[data-drop]::after { content: ''; position: absolute; border-radius: var(--radius-pill); background: var(--accent); pointer-events: none; }
+.prop-def[data-drop]::after { left: var(--space-3); right: var(--space-3); height: 2px; }
+.prop-def[data-drop="before"]::after { top: 0; }
+.prop-def[data-drop="after"]::after { bottom: 0; }
+
+.choices { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 0 var(--space-2); list-style: none; }
+.choice { position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 2px 0 10px; border-radius: var(--radius-pill); background: var(--surface-sunken); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); cursor: grab; }
+.choice__rm { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-tertiary); cursor: pointer; transition: var(--transition-colors); }
+.choice__rm:hover { background: var(--surface-hover); color: var(--text-primary); }
+.choice__rm:focus-visible { outline: var(--focus-ring); }
+.choice[data-drop]::after { top: 3px; bottom: 3px; width: 2px; }
+.choice[data-drop="before"]::after { left: -4px; }
+.choice[data-drop="after"]::after { right: -4px; }
+.choice__add { width: 96px; margin: 0; font: var(--text-xs)/20px var(--font-sans); }
+
+/* ── Templates, as small sheets ─────────────────────────────── */
+.sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-5) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.sheet { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: var(--type-ui); color: var(--text-primary); cursor: pointer; }
+.sheet:focus-visible { outline: none; }
+.sheet:focus-visible .sheet__paper { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.sheet__paper { position: relative; display: flex; flex-direction: column; gap: 0.35em; width: 100%; aspect-ratio: 4 / 5; margin-bottom: var(--space-2); padding: 1.7em 1.8em; overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-xs); font-size: 0.6em; line-height: var(--leading-normal); color: var(--text-secondary); transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-out); }
+.sheet:hover .sheet__paper { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+/* The text runs on past the sheet. */
+.sheet__paper::after { content: ''; position: absolute; inset: auto 0 0; height: 25%; background: linear-gradient(to top, var(--surface-raised), transparent); }
+.sheet__paper > span { flex: none; }
+.sheet__title { margin-bottom: 0.3em; font: var(--weight-bold) 1.6em/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-snug); color: var(--text-primary); }
+.sheet__h { margin-top: 0.4em; font: var(--weight-bold) 1.25em/var(--leading-snug) var(--font-display); color: var(--text-primary); }
+.sheet__title + .sheet__h, .sheet__h:first-child { margin-top: 0; }
+.sheet__p { min-height: 1em; }
+.sheet__caption { color: var(--text-tertiary); }
+.sheet__todo, .sheet__bullet { position: relative; min-height: 1.5em; padding-left: 1.7em; }
+.sheet__todo::before { content: ''; position: absolute; left: 0; top: 0.25em; width: 0.95em; height: 0.95em; border: 1px solid var(--border-strong); border-radius: 0.25em; }
+/* An empty to-do is a line to write on. */
+.sheet__todo:empty::after { content: ''; position: absolute; left: 1.7em; top: 0.65em; width: 55%; height: 1px; background: var(--border-default); }
+.sheet__bullet::before { content: ''; position: absolute; left: 0.4em; top: 0.6em; width: 0.35em; height: 0.35em; border-radius: var(--radius-round); background: var(--text-tertiary); }
+.sheet__box { padding: 0.5em 0.8em; border-radius: 0.5em; background: var(--surface-sunken); }
+.sheet__box:empty { min-height: 3em; }
+.sheet__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-ui-medium); }
+.sheet__when { font: var(--type-caption); color: var(--text-tertiary); }
+.sheet--new, .sheet--new .sheet__name { color: var(--text-tertiary); }
+.sheet--new .sheet__paper { align-items: center; justify-content: center; border-style: dashed; border-color: var(--border-strong); background: none; box-shadow: none; color: inherit; }
+.sheet--new .sheet__paper::after { display: none; }
+.sheet--new:hover, .sheet--new:hover .sheet__name { color: var(--text-primary); }
+.sheet--new:hover .sheet__paper { background: var(--surface-hover); box-shadow: none; transform: none; }
+
+/* ── A template's page: the object it makes, on a sheet ─────── */
+.tpl-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.tpl-head__name { flex: 1; min-width: 0; margin: 0; }
+.tpl-head__default { display: inline-flex; align-items: center; gap: 5px; padding: 0 var(--space-2); font: var(--type-ui); color: var(--text-secondary); }
+.tpl-head__default svg { color: var(--accent); }
+.tpl-page { min-height: 360px; padding: var(--space-7) var(--space-8) var(--space-8); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+.tpl-page--day { padding-top: var(--space-5); } /* its text opens with a heading, which brings its own room */
+.tpl-page__title { font: var(--type-h2); letter-spacing: var(--tracking-tight); color: var(--text-primary); }
+.tpl-page .property-panel { margin: 0 0 var(--space-4); }
+.tpl-foot { margin: var(--space-3) var(--space-1) 0; line-height: var(--leading-relaxed); }
+@media (max-width: 640px) { .tpl-page { padding: var(--space-5) var(--space-4); } }
+
+/* ── The color and icon popover, and New type ───────────────── */
+.an-pop:has(.type-look) { width: 304px; }
+.type-look { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
+.type-look .swatch--none { --_soft: initial; --_solid: initial; } /* not the tint its panel wears */
+.type-look .swatches { justify-content: space-between; gap: 0; }
+.type-look .icon-picks { display: grid; grid-template-columns: repeat(9, 30px); justify-content: space-between; gap: 2px 0; }
+.type-look .icon-pick[aria-pressed="true"] { border-color: transparent; background: var(--_soft, var(--surface-sunken)); color: var(--_solid, var(--text-primary)); }
+.new-type { display: inline-flex; }
+.new-type__form { display: flex; flex-direction: column; padding: var(--space-2); }
+.new-type__form .type-look { padding: var(--space-3) 0; }
