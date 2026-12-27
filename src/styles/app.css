@@ -1426,12 +1426,11 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .tag-merge-row { flex-wrap: wrap; }
 .tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
 
-/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday), drawn as the note's own ── */
+/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday): today's drawn as the note's own ── */
 .also { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
 .also-h { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); }
 .also-h--late { color: var(--status-danger); }
 .also-h__n { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
-.also-h .home-link { margin-left: auto; }
 /* How late, the same words in today's note and in Tasks. */
 .late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
 /* A date that can be changed where it is read (ui/DateButton): the chip or the words, as a button. */
@@ -1455,6 +1454,20 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .also-row__about { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
 .also-row__meta b { font-weight: var(--weight-medium); color: var(--text-secondary); }
 .also-row__text:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+/* Overdue is not the day's: one line in a box, smaller than the note's text, open or not. */
+.also-late { padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--surface-hover); }
+.also-late__h { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; }
+.also-late .also-h { flex: 1; min-width: 0; margin: 0; }
+.also-late__fold { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.also-late__fold:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.also-late__fold .topic__chev { width: 18px; } /* as wide as a row's box: the words line up */
+.also-late__fold[aria-expanded='true'] .topic__chev { transform: rotate(90deg); }
+.also-late__names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-ui); color: var(--text-tertiary); }
+.also-late__fold:hover .also-late__names { color: var(--text-secondary); }
+.also-late .also-list { padding-block: var(--space-1); }
+.also-late .also-row__body { align-items: center; }
+.also-late .also-row > :first-child { margin-top: 3px; }
+.also-late .also-row__text { font: var(--type-ui); }
 
 /* ── Overdue by topic (components/tasks/TasksByTopic) ── */
 .topics { display: flex; flex-direction: column; gap: var(--space-5); }

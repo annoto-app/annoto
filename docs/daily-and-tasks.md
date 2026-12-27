@@ -42,8 +42,9 @@ remembers today's ticks on this computer, for today only.
 At the top of today's note are the to-dos of other notes, in two lists:
 
 - **Planned for today**: the ones dated today, each with the note it is in.
-- **Overdue**: how many open to-dos have a day that went by, and three of them, each with what it is about and how
-  late it is ("2 days late"). **See all** opens [Tasks](#overdue).
+- **Overdue**: one line in a box, with how many open to-dos have a day that went by and the names of three of them.
+  Click it to open the three, each with what it is about and how late it is ("2 days late"). **See all** opens
+  [Tasks](#overdue).
 
 A to-do typed in a Daily note takes that day as its date, so what you leave open tonight is overdue tomorrow.
 
