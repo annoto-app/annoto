@@ -434,6 +434,9 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           toTypeId,
           computeDefaultMapping(fromType?.properties ?? [], toType.properties, obj.properties),
         );
+        // convertObject keeps its own failure to itself: without this it would leave the Inbox unconverted.
+        const failure = get().error;
+        if (failure) throw new Error(failure);
         // Clear the inbox flag after conversion (convertObject does not touch it)
         await repos.objects.update(objectId, { inbox: false });
         set({ objects: await repos.objects.findAll() });
