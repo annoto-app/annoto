@@ -53,8 +53,8 @@ export function Popover({ label, onClose, align = 'start', children }: PopoverPr
     const root = () => marker.current?.closest('[data-popover-root]') ?? marker.current?.parentElement;
     const outside = (node: EventTarget | null) => node instanceof Node && !panel.current?.contains(node) && !root()?.contains(node);
     const leave = (e: Event) => { if (outside(e.target)) close.current(false); };
-    // It stays where it was placed: a scroll or a resize under it closes it rather than leave it adrift.
-    const adrift = (e: Event) => { if (!(e.target instanceof Node && panel.current?.contains(e.target))) close.current(false); };
+    // It stays where it was placed: a resize, or a scroll that moves its control, closes it rather than leave it adrift.
+    const adrift = (e: Event) => { if (!(e.target instanceof Node) || e.target.contains(marker.current)) close.current(false); };
     document.addEventListener('mousedown', leave);
     document.addEventListener('focusin', leave);
     window.addEventListener('scroll', adrift, true);

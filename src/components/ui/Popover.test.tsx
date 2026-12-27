@@ -33,6 +33,7 @@ describe('Popover', () => {
     expect(onClose).toHaveBeenLastCalledWith(false);
     onClose.mockClear();
     fireEvent.scroll(screen.getByRole('textbox')); // its own list
+    fireEvent.scroll(screen.getByRole('button', { name: 'Elsewhere' })); // moves nothing under it: WebKit scrolls a field's text back as it is left
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.scroll(document);
     expect(onClose).toHaveBeenCalledWith(false);

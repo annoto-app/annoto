@@ -179,8 +179,8 @@ object in the note where the to-do was.
 
 ## Habits
 
-Add habits in Settings › Types › Daily Note › Templates › **Habits**, then choose which templates
-show each one: a habit can be for every day, or only for the weekdays its template is for.
+Add habits in Settings › Types › Daily Note › *a template* › **Habits**, and turn each one on in the
+templates that show it: a habit can be for every day, or only for the weekdays its template is for.
 
 In the Daily note, each habit shows a streak (the scheduled days done in a row) and the last seven
 days. Click the last dot to check the day you are looking at. A day that is not over yet does not

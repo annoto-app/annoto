@@ -15,6 +15,12 @@ All notable changes to Annoto are documented here. Format follows
 - **Today's note has the to-dos of other notes at its top**, under *Planned for today*, not in the column beside it.
 - **Tasks groups what is overdue by project, person or note**, each with how late it is. The number beside Tasks is how
   many are for today, not all that is open.
+- **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you
+  change it. Rename a type or a property where it stands, pick its color and icon from one small panel, drag
+  properties and choices into order, and take back a removed property, template or habit with **Undo**.
+- **Templates show as small sheets**, so you can see what each one holds. A template opens as a page laid out like the
+  object it makes, with its habits under it for the Daily note.
+- **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
 
 ### Added
 
