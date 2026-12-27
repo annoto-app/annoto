@@ -1,6 +1,7 @@
 /* Annoto app surfaces — authored against semantic tokens (DS-2a).
    All color comes from src/styles/annoto/tokens; no literals here. */
 @import './blocks.css';
+@import './recording-playback.css';
 /* Native controls follow the theme (scrollbars, <select>, date inputs), and
    buttons/fields inherit text colour + font instead of the UA's black system
    font — otherwise any button without an explicit colour vanishes in dark. */
@@ -23,6 +24,24 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-resizer:hover::after { opacity: 1; transition-delay: 150ms; }
 .app-resizer:focus-visible::after, :root[data-resizing] .app-resizer::after { opacity: 1; transition-delay: 0ms; }
 :root[data-resizing], :root[data-resizing] * { cursor: col-resize !important; -webkit-user-select: none; user-select: none; }
+
+/* The sidebar put away (useSidebarHidden): off the left edge, and over the page during a peek (useSidebarPeek).
+   It starts under the tab strip, so the button that brings it back stays in sight and pins a peek. */
+.app-sidebar.is-hidden { position: relative; z-index: 5; visibility: hidden; clip-path: inset(38px -40px -40px -40px); }
+:root:not([data-platform="mac"]) .app-sidebar.is-hidden { padding-top: 46px; }
+.app-sidebar.is-peek { visibility: visible; box-shadow: var(--shadow-lg); }
+.app-edge { position: fixed; top: 38px; bottom: 0; left: 0; width: 8px; z-index: 4; }
+.app-resizer.is-hidden::before, .app-resizer.is-hidden::after { display: none; }
+/* A recording runs: the sidebar's sign of it, on the button that brings the sidebar back. */
+.sidebar-toggle { position: relative; }
+.sidebar-toggle > .rec__dot { position: absolute; top: 2px; right: 1px; width: 6px; height: 6px; }
+/* Beside no sidebar the strip leaves room for the window's own buttons. */
+:root[data-platform="mac"] .app-sidebar.is-hidden ~ .app-pane .app-tabstrip { padding-left: 78px; }
+/* The keyboard does all this at once. The delays hold the top edge until a slide out has ended. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-input="keyboard"]) .app-sidebar { transition: margin-left var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out), visibility var(--dur-base), clip-path var(--dur-instant) var(--ease-out) var(--dur-base), padding-top var(--dur-instant) var(--ease-out) var(--dur-base), box-shadow var(--dur-base); }
+  :root:not([data-input="keyboard"]) .app-tabstrip { transition: padding-left var(--dur-base) var(--ease-out); }
+}
 
 /* macOS overlay title bar: a drag strip on top of the sidebar, level with the tab strip,
    holds the traffic lights. Only the lists under it scroll, so it needs no place of its own. */
@@ -64,6 +83,16 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .app-crumb-sep { color: var(--text-tertiary); flex: none; }
 .app-crumb-cur { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page with the title on it: the bar takes the name over as that one scrolls away, at the pace of the scroll. */
+.app-crumb-up { min-width: 0; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
+.app-crumb-up:hover { background: var(--surface-hover); }
+.app-crumb-up:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+  .app-view:has(.app-crumb-up) { timeline-scope: --page-title; }
+  .object-header { view-timeline: --page-title block; }
+  .app-crumbs:has(.app-crumb-up) > :is(.app-crumb-sep, .app-crumb-up) { opacity: 0; visibility: hidden; animation: title-up linear both; animation-timeline: --page-title; animation-range: exit 30% exit 100%; }
+  @keyframes title-up { from { opacity: 0; visibility: hidden; translate: 0 calc(var(--enter-y) * 2); } to { opacity: 1; visibility: visible; translate: 0 0; } }
+}
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -283,8 +312,20 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-outline__item:hover { background: var(--surface-hover); color: var(--text-secondary); }
 .doc-outline__item[aria-current] { color: var(--text-primary); font-weight: var(--weight-medium); }
 .doc-outline__item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-/* A meeting's rail already fills that space. */
-.meeting-grid.day-grid .doc-outline { display: none; }
+/* Its narrow form (doc-editor/NoteMap): a line per block in the page's right margin. */
+.doc-map { position: absolute; top: 0; bottom: 0; width: 28px; z-index: 1; }
+.doc-map__lines { position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 160px); padding: 6px 3px 6px 0; cursor: pointer; touch-action: none; }
+.doc-map__line { position: relative; flex: 0 1 8px; min-height: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px 0 0; border: 0; background: none; cursor: inherit; }
+.doc-map__line::before { content: ''; width: 7px; height: 2px; border-radius: var(--radius-pill); background: var(--border-strong); transform-origin: right; scale: calc(1 + .5 * var(--_near)) 1; transition: scale var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-standard); }
+.doc-map__line--heading::before { width: 14px; }
+.doc-map__line[data-active]::before { background: var(--text-secondary); }
+.doc-map__line--heading[data-active]::before { background: var(--accent); }
+.doc-map__line:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: var(--radius-xs); }
+.doc-map__label { position: absolute; right: calc(100% + var(--popover-offset)); top: 50%; translate: 0 -50%; max-width: 260px; padding: 4px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-md);
+  font: var(--type-ui); font-weight: var(--weight-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .doc-map__line::before { scale: none; } }
+.app-scroll[data-map] { scrollbar-width: none; }
+@media (hover: none) { .doc-map { display: none; } } /* a finger there scrolls the note */
 .doc-editor .ProseMirror ul, .doc-editor .ProseMirror ol { margin: 0 0 0.875em; padding-left: 22px; }
 .doc-editor .ProseMirror ul { list-style: disc; }
 .doc-editor .ProseMirror ol { list-style: decimal; }
@@ -619,6 +660,9 @@ div.app-event { cursor: default; }
 .tag-bar__add { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; padding: 2px 0; }
 .tag-bar__add:hover { color: var(--text-secondary); }
 .tag-bar__add svg { flex: none; }
+/* Marked by Backspace: the next one removes it. */
+.tag-bar .an-tag.is-armed { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tag-bar__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sidebar-tags { margin-top: var(--space-4); }
 .tag-view { display: flex; flex-direction: column; gap: var(--space-2); }
 .tag-view h1 { margin: 0; font-size: var(--text-2xl); }
@@ -709,11 +753,13 @@ div.app-event { cursor: default; }
 /* Tasks page — view switcher + table/board/gallery (ported from kit QueryView) */
 .app-count { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 1px 7px; }
 .app-tasks-empty { padding: 12px 18px; }
-.app-table { margin: 0 18px 40px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.app-table { margin: 0 18px 40px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: clip; }
 .app-tr { display: grid; grid-template-columns: var(--_cols, minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr)); align-items: center; gap: 10px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
 .app-tr:last-child { border-bottom: 0; }
 .app-tr:not(.app-tr--head):hover { background: var(--surface-hover); }
-.app-tr--head { min-height: 36px; background: var(--surface-sunken); cursor: default; }
+/* The column names stay while their rows scroll under them; `clip` on the table rounds it without becoming the
+   thing the header sticks to. */
+.app-tr--head { position: sticky; top: 0; z-index: 2; min-height: 36px; background: var(--surface-sunken); cursor: default; }
 .app-tr--leave { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-standard); }
 .app-td { font: var(--text-sm) var(--font-sans); color: var(--text-primary); min-width: 0; overflow: hidden; }
 /* A column's title sorts by it: the arrow shows on hover, and stays on the sorted one. */
@@ -727,6 +773,14 @@ div.app-event { cursor: default; }
 .app-tr--head .app-td { font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); letter-spacing: var(--tracking-wide); }
 .app-td--title { display: flex; align-items: center; gap: 8px; }
 .app-td--date { white-space: nowrap; text-overflow: ellipsis; }
+/* A cell is the grid's stop: as tall as its row, so a click anywhere in it is that cell's. Scrolled to by the arrows,
+   it stops below the header that stays. */
+.app-tr > [data-col] { align-self: stretch; align-content: center; min-height: 36px; scroll-margin-top: 36px; }
+.app-tr > [data-col]:focus { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+.app-td[data-kind] { cursor: default; }
+.app-td .cell-input { width: 100%; }
+.cell-value:empty::after, .cell-date .date-btn:empty::after { content: "\00a0"; }
+.cell-date .date-btn:empty { min-width: 48px; }
 /* ── List surface ─────────────────────────────────────────────────────────── */
 .app-list { list-style: none; margin: 0 18px 40px; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 .app-srow { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); font: var(--text-sm) var(--font-sans); color: var(--text-primary); transition: background var(--dur-fast) var(--ease-standard); }
@@ -793,15 +847,29 @@ div.app-event { cursor: default; }
 .app-bcard__open::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
 .app-bcard__open:focus-visible { outline: none; }
 .app-bcard__open:focus-visible::after { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.app-bcard .an-tri { position: relative; z-index: 1; }
+.app-bcard .an-tri, .app-bcard .date-btn { position: relative; z-index: 1; }
 .app-bcard.is-done .app-bcard__title { color: var(--text-tertiary); text-decoration: line-through; }
 /* Indented under the title (18px lead + 8px gap). */
 .app-bcard__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 26px; }
 .app-bcard__src { min-width: 0; font: var(--type-caption); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 4px 18px 40px; }
 .app-gallery .app-gcard { overflow: hidden; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } /* a button centres its content: keep the cover on top */
-.app-gcard__cover { height: 80px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--_cover, var(--surface-sunken)); }
+.app-gcard { position: relative; }
+.app-gcard__open { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-lg); background: none; cursor: pointer; }
+.app-gcard .date-btn { position: relative; z-index: 1; }
+.app-gcard__cover { height: 112px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--_cover, var(--surface-sunken)); }
 .app-gcard__cover svg { width: 18px; height: 18px; color: var(--_icon, var(--text-tertiary)); }
+/* What is inside, on the cover: the first lines, the open to-dos, a meeting's time, a person's initials. */
+.app-gcard__cover--in { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: var(--space-3); overflow: hidden; font: var(--text-xs) var(--font-sans); color: var(--text-secondary); text-align: left; box-sizing: border-box; }
+.app-gcard__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.app-gcard__bar { flex: none; height: 4px; margin-bottom: var(--space-2); border-radius: var(--radius-pill); background: var(--surface-raised); overflow: hidden; }
+.app-gcard__bar span { display: block; height: 100%; background: var(--_icon, var(--accent)); }
+.app-gcard__todo { flex: none; display: flex; align-items: center; gap: 6px; line-height: 1.7; }
+.app-gcard__todo::before { content: ''; flex: none; width: 8px; height: 8px; border: 1px solid var(--text-tertiary); border-radius: 2px; }
+.app-gcard__todo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-gcard__big { margin: auto 0 0; font: var(--weight-semibold) var(--text-2xl) var(--font-sans); color: var(--_icon, var(--text-primary)); font-variant-numeric: tabular-nums; }
+.app-gcard__when { margin-bottom: auto; }
+.app-gcard__cover--in .app-gcard__initials { margin: auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-round); background: var(--surface-raised); color: var(--_icon, var(--text-primary)); font: var(--weight-semibold) var(--text-lg) var(--font-sans); }
 .app-gcard__body { padding: 11px 13px 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .app-gcard__meta { display: block; width: 100%; min-width: 0; font: var(--text-xs) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-gcard__k { margin-right: 8px; color: var(--text-tertiary); }
@@ -965,7 +1033,6 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
   gap: 6px;
   flex: 1;
   min-width: 0;
-  max-width: 168px;
   color: inherit;
   font: var(--type-ui);
 }
@@ -980,6 +1047,14 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .app-tabstrip__history { display: flex; flex: none; gap: 0; margin-right: 4px; }
 .app-tabstrip__tabs { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; height: 100%; overflow-x: auto; scrollbar-width: none; }
 .app-tabstrip__tabs::-webkit-scrollbar { display: none; }
+/* Room kept while closing tabs one after another in a scrolled strip (useHeldTabs). */
+.app-tabstrip__tabs[style*="--_pad"]::after { content: ''; flex: none; width: calc(var(--_pad) - 2px); }
+/* The strip fades only on a side with tabs out of sight. */
+.app-tabstrip__tabs[data-more-start], .app-tabstrip__tabs[data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--_fade-start, 0px), #000 calc(100% - var(--_fade-end, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--_fade-start, 0px), #000 calc(100% - var(--_fade-end, 0px)), transparent); }
+.app-tabstrip__tabs[data-more-start] { --_fade-start: var(--space-6); }
+.app-tabstrip__tabs[data-more-end] { --_fade-end: var(--space-6); }
 
 /* Pane column: tab strip + the active view. */
 .app-pane {
@@ -1105,11 +1180,14 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 @keyframes zero-draw { from { stroke-dashoffset: 23; } }
 @keyframes zero-rise { from { opacity: 0; transform: translateY(var(--enter-y)); } }
 
-/* Inbox picker (File as… / Link to…), a small Dialog: palette rows, the text in line with the title. */
-.an-dialog .an-dialog__body.ibx-picker { padding: 0 var(--space-2) var(--space-2); }
-.ibx-picker .app-palette__row { padding-inline: var(--space-4); }
-.ibx-picker__keys { display: flex; gap: var(--space-4); }
-.ibx-picker__keys .h { display: inline-flex; align-items: center; gap: 5px; }
+/* Inbox picker (File as… / Link to…), in a Popover beside its row: palette rows, a size down. */
+.ibx-pick { display: flex; flex-direction: column; gap: var(--space-1); }
+.ibx-pick__title { margin: 0; padding: var(--space-1) var(--space-2) 0; font: var(--type-caption); color: var(--text-tertiary); }
+.ibx-pick__list { max-height: min(320px, 40vh); overflow-y: auto; outline: none; }
+.ibx-pick .app-palette__row { min-height: 36px; padding: 3px var(--space-2); gap: var(--space-2); }
+.ibx-pick .app-palette__ic { width: 24px; height: 24px; }
+.ibx-pick__keys { display: flex; gap: var(--space-3); margin: 0; padding: var(--space-1) var(--space-2); font: var(--text-2xs) var(--font-sans); color: var(--text-tertiary); }
+.ibx-pick__keys span { display: inline-flex; align-items: center; gap: 4px; }
 /* Reminders' first-use explanation (components/reminders): in the bottom dock's right corner, out of the text's way,
    until it is answered or put off. */
 .reminders-intro { pointer-events: auto; align-self: flex-end; width: min(340px, 100%); padding: var(--space-3) var(--space-4);
@@ -1194,7 +1272,9 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .day-hdot { width: 13px; height: 13px; flex: none; padding: 0; border-radius: 50%; border: 1.5px solid var(--border-default); background: none; box-sizing: border-box; }
 .day-hdot[data-state="done"] { background: var(--status-success); border-color: var(--status-success); }
 .day-hdot[data-state="off"] { border-color: transparent; background: var(--surface-sunken); transform: scale(.55); }
-.day-hdot--day { cursor: pointer; transition: var(--transition-colors), transform var(--dur-fast) var(--ease-out); }
+.day-hdot--day { position: relative; cursor: pointer; transition: var(--transition-colors), transform var(--dur-fast) var(--ease-out); }
+/* The dot is small: the press reaches half the gap to each side and a little above and below. */
+.day-hdot--day::after { content: ''; position: absolute; inset: -7px -3px; }
 .day-hdot--day[data-state="pending"] { border-color: var(--accent); border-style: dashed; }
 .day-hdot--day:hover:not(:disabled) { border-color: var(--status-success); }
 .day-hdot--day:active:not(:disabled):not([data-state="off"]) { transform: scale(.94); }
@@ -1315,6 +1395,15 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .an-tri .an-check input:checked + .an-check__box {      /* done */
   background: var(--status-success-soft); border-color: var(--status-success); }
 .an-tri .an-check input:checked + .an-check__box svg { color: var(--status-success); }
+/* In progress, with to-dos of its own: a ring (ui/ProgressRing) says how many are done. The lengths are of 1 (pathLength). */
+.ring { --part: 0; flex: none; width: 18px; height: 18px; fill: none; stroke: var(--border-strong); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ring__part { stroke: var(--status-warning); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); opacity: calc(var(--part) * 100); /* no round end on an empty ring */
+  transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset var(--motion-move), stroke var(--dur-base); }
+.ring__tick { stroke: var(--status-success); stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--motion-enter), opacity var(--dur-instant); }
+:is(.app-crumb-cur, .an-side__count) > .ring { width: 14px; height: 14px; vertical-align: -2px; } /* beside a line of text */
+.app-crumb-cur > .ring { margin-right: 7px; }
+.ring[data-full] .ring__part { stroke: var(--status-success); }
+.ring[data-full] .ring__tick { stroke-dashoffset: 0; opacity: 1; transition-delay: var(--dur-fast); }
 /* Same three-state coloring for the note body's todos (restyled native inputs). */
 .doc-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:indeterminate {
   background: var(--status-warning-soft); border-color: var(--status-warning); }
@@ -1345,6 +1434,12 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .also-h .home-link { margin-left: auto; }
 /* How late, the same words in today's note and in Tasks. */
 .late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
+/* A date that can be changed where it is read (ui/DateButton): the chip or the words, as a button. */
+.date-wrap { display: inline-flex; flex: none; }
+.date-btn { display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; font: inherit; cursor: pointer; }
+.date-btn > * { transition: var(--transition-colors); }
+.date-btn:hover > *, .date-btn[aria-expanded="true"] > * { background: var(--surface-hover); color: var(--accent); }
+.date-btn[data-trying] > * { background: var(--surface-selected); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .also-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .also-row { display: flex; align-items: flex-start; gap: 10px; }
 .also-row > :first-child { flex: none; margin-top: 3px; }

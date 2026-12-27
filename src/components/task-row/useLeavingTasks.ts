@@ -12,12 +12,20 @@ export const holdLeaving = (tasks: TaskItem[], leaving: ReadonlySet<string>): Ta
  * Keeps a to-do in its place for a moment after it is done, instead of taking it from under the pointer: time to
  * see the tick, and to click again if it was the wrong one. `tick` runs `cycle` and holds the row.
  */
-export function useLeavingTasks(cycle: (taskId: string) => void): { leaving: ReadonlySet<string>; tick: (taskId: string) => void } {
+export function useLeavingTasks(cycle: (taskId: string) => void): {
+  leaving: ReadonlySet<string>;
+  tick: (taskId: string) => void;
+  /** Holds rows someone else is about to finish (many at once). */
+  hold: (taskIds: string[]) => void;
+} {
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
+  const hold = (taskIds: string[]) => {
+    setLeaving((held) => new Set([...held, ...taskIds]));
+    setTimeout(() => setLeaving((held) => new Set([...held].filter((id) => !taskIds.includes(id)))), LEAVE_MS);
+  };
   const tick = (taskId: string) => {
-    setLeaving((held) => new Set(held).add(taskId));
-    setTimeout(() => setLeaving((held) => new Set([...held].filter((id) => id !== taskId))), LEAVE_MS);
+    hold([taskId]);
     cycle(taskId);
   };
-  return { leaving, tick };
+  return { leaving, tick, hold };
 }

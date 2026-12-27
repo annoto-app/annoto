@@ -7,6 +7,8 @@ export interface CheckboxProps {
   label?: React.ReactNode;
   strikeOnCheck?: boolean;
   indeterminate?: boolean;
+  /** Drawn in place of the box. */
+  mark?: React.ReactNode;
   disabled?: boolean;
   className?: string;
   'aria-label'?: string;
@@ -21,8 +23,9 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-checkbox
 .an-check__box svg { width: 12px; height: 12px; opacity: 0; transition: opacity var(--dur-instant) var(--ease-out); color: var(--accent-on); }
 .an-check__box path { stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset var(--motion-enter); } /* the mark draws itself; 12 ≈ its length */
 .an-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.an-check__mark { display: inline-flex; flex: none; margin-top: 1px; border-radius: 50%; }
 .an-check:hover .an-check__box { border-color: var(--accent); }
-.an-check input:focus-visible + .an-check__box { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.an-check input:focus-visible + :is(.an-check__box, .an-check__mark) { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .an-check input:checked + .an-check__box { background: var(--accent); border-color: var(--accent); }
 .an-check input:checked + .an-check__box svg { opacity: 1; }
 .an-check input:checked + .an-check__box path, .an-check--ind .an-check__box path { stroke-dashoffset: 0; }
@@ -36,7 +39,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-checkbox
 }
 
 export function Checkbox(props: CheckboxProps): React.ReactElement {
-  const { checked, defaultChecked, onChange, disabled = false, label, strikeOnCheck = false, indeterminate = false, className = '', ...rest } = props;
+  const { checked, defaultChecked, onChange, disabled = false, label, strikeOnCheck = false, indeterminate = false, mark, className = '', ...rest } = props;
   const isControlled = checked !== undefined;
   const [internal, setInternal] = React.useState(!!defaultChecked);
   const isChecked = isControlled ? checked : internal;
@@ -69,17 +72,19 @@ export function Checkbox(props: CheckboxProps): React.ReactElement {
         aria-checked={indeterminate ? 'mixed' : isChecked}
         {...rest}
       />
-      <span className="an-check__box" aria-hidden="true">
-        {indeterminate ? (
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 6h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 6.2 4.6 9 10 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
+      {mark ? <span className="an-check__mark" aria-hidden="true">{mark}</span> : (
+        <span className="an-check__box" aria-hidden="true">
+          {indeterminate ? (
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6.2 4.6 9 10 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </span>
+      )}
       {label ? <span className="an-check__label">{label}</span> : null}
     </label>
   );

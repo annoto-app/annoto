@@ -27,28 +27,28 @@ async function setup() {
   return { s, repos, note, dates };
 }
 
-describe('setTaskDue', () => {
+describe('moving to-dos to another day', () => {
   it('moves several to-dos of a note at once, and its result puts them back', async () => {
     const { s, repos, note, dates } = await setup();
     const text = async () => docPlainText((await repos.objectDocs.get(note))!);
     const before = await text();
     const reloads = s.getState().docReplacedVersion;
-    const back = await s.getState().setTaskDue([{ taskId: 'pack', date: TOMORROW }, { taskId: 'book', date: TOMORROW }]);
+    const { back } = await s.getState().editTasks([{ taskId: 'pack', date: TOMORROW }, { taskId: 'book', date: TOMORROW }]);
     expect(dates()).toEqual({ pack: TOMORROW, book: TOMORROW });
     expect(s.getState().tasks.find((t) => t.taskId === 'pack')?.time).toBe('09:00');
     expect(s.getState().docReplacedVersion).toBe(reloads + 1); // an editor open on the note shows the new days
     expect(s.getState().docReplacedIds).toEqual([note]);
-    await s.getState().setTaskDue(back);
+    await s.getState().editTasks(back);
     expect(dates()).toEqual({ pack: addDays(TODAY, -2), book: TODAY });
     expect(await text()).toBe(before);
   });
 
   it('a second move to the same day changes nothing, so the first one can still be undone', async () => {
     const { s, repos, note } = await setup();
-    await s.getState().setTaskDue([{ taskId: 'pack', date: TOMORROW }]);
+    await s.getState().editTasks([{ taskId: 'pack', date: TOMORROW }]);
     const moved = await repos.objectDocs.get(note);
     const reloads = s.getState().docReplacedVersion;
-    expect(await s.getState().setTaskDue([{ taskId: 'pack', date: TOMORROW }])).toEqual([]);
+    expect((await s.getState().editTasks([{ taskId: 'pack', date: TOMORROW }])).back).toEqual([]);
     expect(await repos.objectDocs.get(note)).toEqual(moved);
     expect(s.getState().docReplacedVersion).toBe(reloads);
   });
@@ -58,10 +58,10 @@ describe('setTaskDue', () => {
     await s.getState().captureBlock('today', 'Call', todoBlock({ text: 'Call', url: null, date: null }, TODAY, 'call'));
     await s.getState().loadTasks();
     expect(dates().call).toBe(TODAY); // the note's day
-    const back = await s.getState().setTaskDue([{ taskId: 'call', date: TOMORROW }]);
+    const { back } = await s.getState().editTasks([{ taskId: 'call', date: TOMORROW }]);
     expect(dates().call).toBe(TOMORROW);
     expect(back).toEqual([{ taskId: 'call', date: null }]);
-    await s.getState().setTaskDue(back);
+    await s.getState().editTasks(back);
     expect(dates().call).toBe(TODAY);
   });
 
@@ -78,9 +78,9 @@ describe('setTaskDue', () => {
     const undated = `obj:${await type('Chore', false)}`;
     await s.getState().setPropertyValue(dated.slice(4), 'Task-due', TODAY);
     await s.getState().loadTasks();
-    const back = await s.getState().setTaskDue([{ taskId: dated, date: TOMORROW }, { taskId: undated, date: TOMORROW }, { taskId: 'gone', date: TOMORROW }]);
+    const { back } = await s.getState().editTasks([{ taskId: dated, date: TOMORROW }, { taskId: undated, date: TOMORROW }, { taskId: 'gone', date: TOMORROW }]);
     expect(dates()[dated]).toBe(TOMORROW);
-    expect(back).toEqual([{ taskId: dated, date: TODAY }]);
+    expect(back).toEqual([{ taskId: dated, property: { defId: 'Task-due', value: TODAY } }]);
     expect(s.getState().error).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { TriCheckbox } from '../../ui/TriCheckbox';
+import { DueButton } from '../../ui/DateButton';
 import { EmptyState } from '../../ui/EmptyState';
 import { Inbox } from '../../../lib/icons/ui';
 import type { Row } from '../../../lib/collections/types';
@@ -24,7 +25,10 @@ export function SurfaceTitle({ row, d, ctx }: { row: Row; d: DisplayRow; ctx: Su
   return <span className={cls}>{text}</span>;
 }
 
-export { DueBadge } from '../../ui/DueBadge';
+/** A row's date: a button that moves it where the view can, words otherwise. */
+export function SurfaceDue({ row, d, ctx, today }: { row: Row; d: DisplayRow; ctx: SurfaceCtx; today: string }): ReactElement | null {
+  return <DueButton due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} id={d.id} about={d.title || 'Untitled'} onPick={ctx.moveDate?.(row)} />;
+}
 
 /** A collection view with no rows: the same empty state in every surface, embedded or not. */
 export function SurfaceEmpty(): ReactElement {

@@ -19,9 +19,9 @@ import { emptyDoc } from '../lib/editor/content';
 import {
   addTemplate, instantiateTemplate, isBlankDoc, objectFromTemplate, pickTemplate, shouldApplyTemplate, templateFromObject, templateVars,
 } from '../lib/editor/template';
-import { docPlainText, extractTodos, extractDatedLines, linkTodo, setTodoDue, setTodoState, promoteTodoToEmbed, todoContexts, unlinkTodo, type DatedLine } from '../lib/editor/doc';
+import { docPlainText, extractTodos, extractDatedLines, linkTodo, setTodoState, promoteTodoToEmbed, todoContexts, unlinkTodo, type DatedLine } from '../lib/editor/doc';
 import { nextTaskState } from '../lib/tasks/types';
-import type { TaskDue, TaskFiling, TaskItem, TaskState } from '../lib/tasks/types';
+import type { TaskFiling, TaskItem, TaskState } from '../lib/tasks/types';
 import {
   findStatusLabelDef,
   labelChoiceForState,
@@ -41,6 +41,7 @@ import { objectQuickActions, type ObjectQuickActions } from './objectQuickAction
 import { meaningReads, type MeaningReads, type MeaningSearch } from './meaningReads';
 import { mentionActions, type MentionActions } from './mentionActions';
 import { inboxUndo, type InboxUndo } from './inboxUndo';
+import { taskBulkActions, type TaskBulkActions } from './taskBulkActions';
 import { paragraph } from '../lib/capture/blocks';
 import { isWebLink } from '../lib/webLink';
 import { importActions, type ImportActions } from './importActions';
@@ -62,7 +63,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions, AiChangeActions, MeaningReads {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, TaskBulkActions, VersionActions, AiChangeActions, MeaningReads {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -132,6 +133,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   captureBlock(dest: 'inbox' | 'today', title: string, block: ProseMirrorJSON | null): Promise<void>;
   /** Search without touching the palette's `searchResults`. */
   searchHits(query: string): Promise<SearchHit[]>;
+  /** The start of each object's text (SearchRepo.heads). */
+  noteHeads(ids: readonly string[]): Promise<Map<string, string>>;
   /** Runs the word index's catch-up (lib/db/searchCatchUp.ts), saying so while it lasts. Never throws. */
   catchUpSearch(run: () => Promise<void>): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
@@ -203,10 +206,6 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   cycleTodo(taskId: string): Promise<void>;
   /** Put a task straight into `state` (board drag between columns). Same paths as cycleTodo. */
   setTaskState(taskId: string, state: TaskState): Promise<void>;
-  /** Give each task its day (null takes it off; its time and repeat rule stay): a to-do's date pill, a Task object's date
-   *  property. An editor open on the note reloads. Resolves to the changes that put the days back; tasks that are gone,
-   *  have no date to set or are on that day already are skipped. */
-  setTaskDue(changes: TaskDue[]): Promise<TaskDue[]>;
   /** Files to-dos under a note each, by a link at the end of their line; `off` takes those links back. Resolves to the
    *  ones it did: none when it failed, and not one whose line was changed since. */
   fileTodos(filings: TaskFiling[], off?: boolean): Promise<TaskFiling[]>;
@@ -433,6 +432,9 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           toTypeId,
           computeDefaultMapping(fromType?.properties ?? [], toType.properties, obj.properties),
         );
+        // convertObject keeps its own failure to itself: without this it would leave the Inbox unconverted.
+        const failure = get().error;
+        if (failure) throw new Error(failure);
         // Clear the inbox flag after conversion (convertObject does not touch it)
         await repos.objects.update(objectId, { inbox: false });
         set({ objects: await repos.objects.findAll() });
@@ -808,6 +810,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       ...objectQuickActions({ repos, get, set, guard, reindexObject }),
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
       ...inboxUndo({ repos, get, set, guard, reindexObject, bumpDocReplaced }),
+      ...taskBulkActions({ repos, get, set, guard, reindexObject, writeProperties, bumpDocReplaced }),
       ...versionActions({ repos, get, bumpDocReplaced }),
       ...aiChangeActions({ repos, get, set, bumpDocReplaced }),
       ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),
@@ -906,42 +909,6 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
         }),
 
       setTaskState: (taskId, state) => guard(() => applyTaskState(taskId, state)),
-
-      setTaskDue: async (changes) => {
-        const back: TaskDue[] = [];
-        await guard(async () => {
-          const byNote = new Map<string, TaskDue[]>();
-          for (const change of changes) {
-            const task = get().tasks.find((t) => t.taskId === change.taskId);
-            if (!task) continue;
-            if (task.kind === 'todo') {
-              byNote.set(task.objectId, [...(byNote.get(task.objectId) ?? []), change]);
-              continue;
-            }
-            const type = get().objectTypes.find((t) => t.id === task.sourceTypeId);
-            const dateDef = type?.properties.find((d) => d.kind === 'date');
-            if (!dateDef || task.date === change.date) continue;
-            await get().setPropertyValue(task.objectId, dateDef.id, change.date);
-            back.push({ taskId: task.taskId, date: task.date });
-          }
-          const changed: string[] = [];
-          for (const [objectId, dues] of byNote) {
-            const stored = await repos.objectDocs.get(objectId);
-            if (!stored) continue;
-            // The pill's own day, not the daily note's it falls back to: putting it back takes the pill off again.
-            const days = new Map(extractTodos(stored).map((t) => [t.taskId, t.date]));
-            const known = dues.filter((d) => days.has(d.taskId) && days.get(d.taskId) !== d.date);
-            if (known.length === 0) continue;
-            await repos.objectDocs.save(objectId, known.reduce((doc, d) => setTodoDue(doc, d.taskId, d.date, undefined, todayIso()), stored));
-            back.push(...known.map((d) => ({ taskId: d.taskId, date: days.get(d.taskId) ?? null })));
-            await reindexObject(objectId);
-            changed.push(objectId);
-          }
-          await get().loadTasks();
-          if (changed.length) bumpDocReplaced(changed);
-        });
-        return back;
-      },
 
       fileTodos: async (filings, off = false) => {
         const did: TaskFiling[] = [];
@@ -1155,6 +1122,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       },
 
       searchHits: (query) => repos.search.search(query),
+      noteHeads: (ids) => repos.search.heads(ids),
       ...meaningReads({ repos, get, meaning: options.meaning }),
 
       captureToToday: (text) =>

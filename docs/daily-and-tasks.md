@@ -67,6 +67,9 @@ of the week after this), `in 3 weeks`, or a date such as `Dec 3` or `3 December 
 one date: picking another with `!` replaces it. Click the pill to change it with the mouse: the same
 menu opens, with a field on top where you can type a date or a rule as after `!`.
 
+In a list too, such as **Tasks** or a [collection](objects.md#collections), click the date of an open to-do to change
+it there: type a day (`fri`, `in 3 weeks`) or pick one. **Undo** puts the old one back.
+
 Add a time after the date: `!tomorrow 9am`, `!fri at 5pm`, `!Dec 3 14:30`. A time alone, such as
 `!9:30`, keeps the to-do's date. A bare number is not a time (`!Dec 3` is a date), so write `9am`,
 `9:30` or `at 9`. The pill and the task lists show the time after the day. Picking another date
@@ -165,6 +168,11 @@ a link to that note at the end of the to-do, and **Undo** takes it back. **Confi
 **Without a note** has the rest, folded. **File under…**, on a row the pointer or the keyboard is on, files one under a
 project or a note you pick.
 
+To change several to-dos at once, drag across their rows in the Agenda or the Table. ⌘+click or
+Ctrl+click picks one more, ⇧+click takes every row up to that one, and on a touch screen a long
+press starts. A bar at the bottom then offers **Done**, **Today**, **Tomorrow** and **Date**, with
+one **Undo** for the whole group. Esc or a click elsewhere lets go.
+
 ## Task objects
 
 An object is a task when its type has a checkbox property, or a label property whose choices
@@ -183,5 +191,6 @@ Add habits in Settings › Types › Daily Note › *a template* › **Habits**,
 templates that show it: a habit can be for every day, or only for the weekdays its template is for.
 
 In the Daily note, each habit shows a streak (the scheduled days done in a row) and the last seven
-days. Click the last dot to check the day you are looking at. A day that is not over yet does not
+days. Click the last dot to check the day you are looking at, or an earlier one to mark that day; click again to take
+the mark off. A day that is not over yet does not
 break the streak.

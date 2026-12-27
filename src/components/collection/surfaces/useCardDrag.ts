@@ -10,7 +10,7 @@ const STEP_PX = 10;
 interface Drag<C extends string> { id: string; over: C | null }
 
 /** The nearest ancestor that scrolls along an axis. */
-function scroller(el: Element, axis: 'x' | 'y'): Element | null {
+export function scroller(el: Element, axis: 'x' | 'y'): Element | null {
   for (let at = el.parentElement; at; at = at.parentElement) {
     const room = axis === 'x' ? at.scrollWidth - at.clientWidth : at.scrollHeight - at.clientHeight;
     if (room > 1 && /auto|scroll/.test(getComputedStyle(at)[axis === 'x' ? 'overflowX' : 'overflowY'])) return at;
@@ -32,9 +32,9 @@ export function useCardDrag<C extends string>(onDrop: (id: string, col: C) => vo
   useEffect(() => () => abort.current?.(), []);
 
   const pickUp = (e: ReactPointerEvent<HTMLElement>, id: string, col: C) => {
-    // Its checkbox is a control of its own.
-    if (e.button !== 0 || e.pointerType === 'touch' || (e.target instanceof Element && e.target.closest('.an-tri'))) return;
     const card = e.currentTarget;
+    // Its checkbox and its date are controls of their own; what floats over the page is not the card at all.
+    if (e.button !== 0 || e.pointerType === 'touch' || (e.target instanceof Element && (!card.contains(e.target) || e.target.closest('.an-tri, .date-btn')))) return;
     const [startX, startY] = [e.clientX, e.clientY];
     let [x, y] = [startX, startY];
     let carried: HTMLElement | null = null;

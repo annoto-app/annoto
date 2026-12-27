@@ -6,10 +6,12 @@ import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
 import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
-import { todayIso } from '../../lib/date/day';
+import { addDays, shortDate, todayIso } from '../../lib/date/day';
+import { useToasts } from '../toast/toastStore';
 import { DayHabits } from './DayHabits';
+import type { Habit } from '../../types/domain';
 
-async function setup(habitIds: string[], habits = [{ id: 'j', name: 'Journaling' }]) {
+async function setup(habitIds: string[], habits: Habit[] = [{ id: 'j', name: 'Journaling' }]) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -28,6 +30,9 @@ async function setup(habitIds: string[], habits = [{ id: 'j', name: 'Journaling'
   return { store };
 }
 
+/** The viewed day's dot: the last of the habit's row. */
+const dayDot = (habit: string) => screen.getAllByRole('button', { name: new RegExp(`^${habit},`) }).at(-1)!;
+
 describe('DayHabits', () => {
   it('renders nothing when the day tracks no habits', async () => {
     const { store } = await setup([]);
@@ -38,17 +43,17 @@ describe('DayHabits', () => {
   it('lists the day’s habits and checks one in for the day', async () => {
     const { store } = await setup(['j']);
     render(<WorkspaceProvider store={store}><DayHabits dayIso={todayIso()} /></WorkspaceProvider>);
-    const toggle = screen.getByRole('button', { name: /Journaling/ });
+    const toggle = dayDot('Journaling');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle);
     await waitFor(() => expect(store.getState().habitCheckins.has(`${todayIso()}:j`)).toBe(true));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Journaling/ })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(dayDot('Journaling')).toHaveAttribute('aria-pressed', 'true'));
   });
 
   it('does not let a future day be checked', async () => {
     const { store } = await setup(['j']);
     render(<WorkspaceProvider store={store}><DayHabits dayIso="2999-01-01" /></WorkspaceProvider>);
-    expect(screen.getByRole('button', { name: /Journaling/ })).toBeDisabled();
+    expect(dayDot('Journaling')).toBeDisabled();
   });
 
   const TWO = [{ id: 'j', name: 'Journaling' }, { id: 'w', name: 'Walk' }];
@@ -59,23 +64,51 @@ describe('DayHabits', () => {
   it('pops only the dot just checked', async () => {
     const { store } = await setup(['j', 'w'], TWO);
     render(view(store));
-    expect(screen.getByRole('button', { name: /Journaling/ })).not.toHaveClass('day-hdot--just-done');
-    fireEvent.click(screen.getByRole('button', { name: /Journaling/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Journaling/ })).toHaveClass('day-hdot--just-done'));
-    expect(screen.getByRole('button', { name: /Walk/ })).not.toHaveClass('day-hdot--just-done');
+    expect(dayDot('Journaling')).not.toHaveClass('day-hdot--just-done');
+    fireEvent.click(dayDot('Journaling'));
+    await waitFor(() => expect(dayDot('Journaling')).toHaveClass('day-hdot--just-done'));
+    expect(dayDot('Walk')).not.toHaveClass('day-hdot--just-done');
   });
 
   it('celebrates the streaks once the last habit of the day is checked, not before', async () => {
     const { store } = await setup(['j', 'w'], TWO);
     const { container } = render(view(store));
     const list = () => container.querySelector('.day-habits');
-    fireEvent.click(screen.getByRole('button', { name: /Journaling/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Journaling/ })).toHaveAttribute('aria-pressed', 'true'));
+    fireEvent.click(dayDot('Journaling'));
+    await waitFor(() => expect(dayDot('Journaling')).toHaveAttribute('aria-pressed', 'true'));
     expect(list()).not.toHaveClass('day-habits--all');
-    fireEvent.click(screen.getByRole('button', { name: /Walk/ }));
+    fireEvent.click(dayDot('Walk'));
     await waitFor(() => expect(list()).toHaveClass('day-habits--all'));
-    fireEvent.click(screen.getByRole('button', { name: /Walk/ })); // unchecking ends it
+    fireEvent.click(dayDot('Walk')); // unchecking ends it
     await waitFor(() => expect(list()).not.toHaveClass('day-habits--all'));
-    expect(screen.getByRole('button', { name: /Walk/ })).not.toHaveClass('day-hdot--just-done');
+    expect(dayDot('Walk')).not.toHaveClass('day-hdot--just-done');
+  });
+
+  it('marks and unmarks a past day late, and counts the streak again at once', async () => {
+    const { store } = await setup(['j']);
+    render(view(store));
+    const past = addDays(todayIso(), -1);
+    const dot = (state: string) => screen.getByRole('button', { name: `Journaling, ${shortDate(past)}: ${state}` });
+    expect(screen.getByRole('img', { name: 'Streak: 0' })).toBeInTheDocument();
+    fireEvent.click(dot('not done'));
+    await waitFor(() => expect(dot('done')).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.getByRole('img', { name: 'Streak: 1' })).toBeInTheDocument();
+    expect(store.getState().habitCheckins.has(`${past}:j`)).toBe(true);
+    fireEvent.click(dot('done'));
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Streak: 0' })).toBeInTheDocument());
+  });
+
+  it('offers no click on the days before a habit started', async () => {
+    const { store } = await setup(['j'], [{ id: 'j', name: 'Journaling', since: todayIso() }]);
+    render(view(store));
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('says so when a day cannot be saved', async () => {
+    const { store } = await setup(['j']);
+    store.setState({ setHabitCheckin: async () => { store.setState({ error: 'disk full' }); } });
+    render(view(store));
+    fireEvent.click(dayDot('Journaling'));
+    await waitFor(() => expect(useToasts.getState().toasts.map((t) => t.text)).toContain(`Couldn't save “Journaling” for ${shortDate(todayIso())}. disk full`));
   });
 });

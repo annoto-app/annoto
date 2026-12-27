@@ -31,8 +31,5 @@ export interface TaskItem {
   sourceTypeId: string;
 }
 
-/** A task's day to set ('yyyy-mm-dd'), or null to take it off. */
-export interface TaskDue { taskId: string; date: string | null }
-
 /** A to-do and the note to file it under. */
 export interface TaskFiling { taskId: string; targetId: string }

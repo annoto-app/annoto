@@ -40,7 +40,7 @@ function pullBack(tr: Transaction, item: PMNode, pos: number): void {
   const at = pillPos(item, pos);
   const json = after?.toJSON() as ProseMirrorJSON | undefined;
   const rule = json ? pillRule(todoPill(json)?.attrs) : null;
-  if (!after || !rule || at === null || !isUntouchedSuccessor(item.toJSON() as ProseMirrorJSON, json)) return;
+  if (!after || !rule || at === null || !isUntouchedSuccessor(item.toJSON() as ProseMirrorJSON, json, todayIso())) return;
   tr.delete(afterPos, afterPos + after.nodeSize);
   tr.setNodeMarkup(at, undefined, withRuleAttrs(item.nodeAt(at - pos - 1)?.attrs, rule));
 }

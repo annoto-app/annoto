@@ -48,11 +48,12 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
               items = props.items;
               select = (item: SlashItem) => props.command(item);
               if (active >= items.length) active = Math.max(0, items.length - 1);
-              renderer?.updateProps({ query: props.query, items, activeIndex: active, subIndex: sub, onSelect: select });
+              renderer?.updateProps({ query: props.query, items, activeIndex: active, subIndex: sub, onSelect: select, onPoint });
               if (menu && props.clientRect) positionMenu(menu, props.clientRect);
             };
-            const redraw = () => renderer?.updateProps({ activeIndex: active, subIndex: sub, onSelect: select });
+            const redraw = () => renderer?.updateProps({ activeIndex: active, subIndex: sub, onSelect: select, onPoint });
             const current = () => items[active];
+            const onPoint = (index: number, child: number | null) => { active = index; sub = child; redraw(); };
 
             return {
               onStart: (props: SuggestionProps<SlashEntry, SlashItem>) => {
@@ -62,7 +63,7 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
                 select = (item: SlashItem) => props.command(item);
                 renderer = new ReactRenderer(DocSlashMenu, {
                   editor: props.editor,
-                  props: { query: props.query, items, activeIndex: 0, subIndex: null, onSelect: select },
+                  props: { query: props.query, items, activeIndex: 0, subIndex: null, onSelect: select, onPoint },
                 });
                 menu = document.createElement('div');
                 menu.className = 'doc-suggestion-floating';

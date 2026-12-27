@@ -9,6 +9,7 @@ import type { ProseMirrorJSON } from '../../types/domain';
 import { formatRule, nextOccurrence, parseRule, type RepeatRule } from '../tasks/repeat';
 import type { TaskState } from '../tasks/types';
 import { isTime } from '../tasks/time';
+import { addDays } from '../date/day';
 
 type PMNode = ProseMirrorJSON;
 type Attrs = Record<string, unknown>;
@@ -169,9 +170,18 @@ function plainText(node: PMNode | undefined): string {
   return (node.content ?? []).map(plainText).join('');
 }
 
-/** True when `next` is still the occurrence `item` made: open, one line, same words. Only then may it go. */
-export function isUntouchedSuccessor(item: PMNode, next: PMNode | undefined): boolean {
+/** True when `due` is what `rule` gave after `from`, on `today` or a day before it (it was done some days ago). */
+function isRuleDate(rule: RepeatRule, from: string, due: string, today: string): boolean {
+  return due <= nextOccurrence(rule, from, today) && due === nextOccurrence(rule, from, addDays(due, -1));
+}
+
+/** True when `next` is still the occurrence `item` made: open, one line, same words, day and time. Only then may it go. */
+export function isUntouchedSuccessor(item: PMNode, next: PMNode | undefined, today: string): boolean {
+  const [from, to] = [todoPill(item)?.attrs, next && todoPill(next)?.attrs];
+  const rule = pillRule(to);
   return (
+    !!rule && DAY.test(pillDate(from)) && DAY.test(pillDate(to)) &&
+    isRuleDate(rule, pillDate(from), pillDate(to), today) && pillTime(from) === pillTime(to) &&
     next?.type === 'taskItem' &&
     typeof item.attrs?.id === 'string' &&
     next.attrs?.id === successorTaskId(item.attrs.id) &&
@@ -220,7 +230,7 @@ export function applyRepeat(doc: PMNode, taskId: string, prev: TaskState, next: 
     }
     const after = items[i + 1];
     const rule = after ? pillRule(todoPill(after)?.attrs) : null;
-    if (!rule || !todoPill(item) || !isUntouchedSuccessor(item, after)) return null;
+    if (!rule || !todoPill(item) || !isUntouchedSuccessor(item, after, today)) return null;
     return { ...node, content: [...items.slice(0, i), withRule(item, rule), ...items.slice(i + 2)] };
   };
   return visit(doc) ?? doc;

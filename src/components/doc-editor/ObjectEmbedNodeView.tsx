@@ -5,7 +5,8 @@ import { useNav } from '../../stores/NavContext';
 import { Input } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
 import { Search } from '../../lib/icons/ui';
-import { DueBadge } from '../ui/DueBadge';
+import { DueButton } from '../ui/DateButton';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
 import { coerceValue, getValue } from '../../lib/types/propertyValues';
@@ -37,6 +38,7 @@ export function ObjectEmbedNodeView({ node, updateAttributes }: NodeViewProps): 
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const setPropertyValue = useWorkspaceSelector((s) => s.setPropertyValue);
+  const { move } = useMoveDate();
   const { openTarget } = useNav();
 
   const [query, setQuery] = useState('');
@@ -140,7 +142,10 @@ export function ObjectEmbedNodeView({ node, updateAttributes }: NodeViewProps): 
           >
             {objectLabel(object.title)}
           </button>
-          {state !== 'done' && <DueBadge due={dueDate} today={todayStr} />}
+          {state !== 'done' && (
+            <DueButton due={dueDate} today={todayStr} id={object.id} about={objectLabel(object.title)}
+              onPick={dateDef ? (date) => move({ objectId: object.id, defId: dateDef.id }, date) : undefined} />
+          )}
         </div>
       </NodeViewWrapper>
     );

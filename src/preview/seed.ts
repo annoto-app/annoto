@@ -6,6 +6,8 @@ import { toNodes } from '../lib/mcp/blocks';
 import { newId } from '../lib/db/ids';
 import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
+import { turnParagraphs } from '../lib/listen/transcript';
+import { SAMPLE_SECONDS, sampleLines, silentWav } from './sampleRecording';
 import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
 import { pillAttrs } from '../lib/editor/repeatTodo';
 import type { FeedRepo } from '../lib/db/FeedRepo';
@@ -78,16 +80,27 @@ export async function seedPreview(): Promise<void> {
 
   const titles = new Map(st().objects.map((o) => [o.title.toLowerCase(), { id: o.id, title: o.title }]));
   const ctx = { today: todayIso(), findNote: (t: string) => titles.get(t.toLowerCase()) ?? null };
-  const write = (id: string, blocks: unknown[]) => st().saveDoc(id, { type: 'doc', content: toNodes(blocks, ctx).nodes });
+  const write = (id: string, blocks: unknown[], reason?: 'ai') =>
+    st().saveDoc(id, { type: 'doc', content: toNodes(blocks, ctx).nodes }, undefined, reason);
 
   // Two earlier drafts, so the version history has something to show: each stood still, then the next replaced it.
   const backdate = (id: string, hours: number) =>
     client.execute('UPDATE object_docs SET updated_at = ? WHERE object_id = ?', [new Date(Date.now() - hours * 3_600_000).toISOString(), id]);
+  const draft = async (hours: number, text: string, goals: string[] = []) => {
+    await write(web, [
+      { type: 'paragraph', text },
+      ...(goals.length ? [{ type: 'heading', level: 2, text: 'Goals', icon: 'target' }, { type: 'bullets', items: goals }] : []),
+    ]);
+    await backdate(web, hours);
+  };
+  await draft(170, 'We need a new website before the campaign.');
+  await draft(120, 'We need a new website before the summer campaign. [[Ada Lovelace]] owns design.');
+  await draft(75, 'We need a new website before the summer campaign. [[Ada Lovelace]] owns design. The blog stays on the old CMS for now.', ['Cut the homepage load time']);
   await write(web, [
     { type: 'paragraph', text: 'Ship the new marketing site before the summer campaign. [[Ada Lovelace]] owns design.' },
     { type: 'heading', level: 2, text: 'Goals', icon: 'target' },
     { type: 'bullets', items: ['Cut the homepage load time', 'Move the blog off the old CMS'] },
-  ]);
+  ], 'ai');
   await backdate(web, 50);
   await write(web, [
     { type: 'paragraph', text: 'Ship the new marketing site before the spring campaign. [[Ada Lovelace]] owns design, [[Sam Lee]] the build.' },
@@ -172,9 +185,11 @@ export async function seedPreview(): Promise<void> {
   };
   await write(await meetingNote('Relaunch kickoff', day(-21), [ada, maya]), [{ type: 'paragraph', text: 'Scope, owners and the spring deadline.' }]);
   const lastSync = await meetingNote('Design sync', day(-7), [ada, sam]);
+  const startedAt = `${day(-7)}T10:00:00`;
+  const attachmentId = await st().saveAttachment(silentWav(SAMPLE_SECONDS), 'Design sync.wav');
   await st().saveDoc(lastSync, { type: 'doc', content: [
-    { type: 'meetingRecording', attrs: {
-      recordingId: 'rec-preview', attachmentId: null, title: 'Design sync', duration: 1680, peaks: null, startedAt: null, lines: null, moments: null,
+    { type: 'meetingRecording', content: turnParagraphs(sampleLines, new Date(startedAt)), attrs: {
+      recordingId: 'rec-preview', attachmentId, title: 'Design sync', duration: SAMPLE_SECONDS, peaks: null, startedAt, lines: sampleLines, moments: null,
       summary: 'The homepage keeps one call to action. Ada sends the final hero mockups by Thursday; Sam starts the redirects once they are in.',
     } },
     ...toNodes([
