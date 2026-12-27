@@ -1,7 +1,7 @@
 // The Weekly review's recap (docs/weekly-review.md#recap): the week, as the writing model on this computer reads it.
-// It goes through Ask your notes' command (notes_ask, src-tauri/src/listen/ask.rs): the review's sections are its
-// "notes" and the recap is the question.
-// ponytail: Ask's prompt answers questions; a recap that reads like an answer would want a prompt of its own in Rust.
+// It goes through notes_ask (src-tauri/src/listen/ask.rs), which answers a question from given notes: the review's
+// sections are the "notes" and the recap is the question.
+// ponytail: that prompt answers questions; a recap that reads like an answer would want a prompt of its own in Rust.
 import type { TaskItem } from '../tasks/types';
 import type { TaskReview } from './week';
 

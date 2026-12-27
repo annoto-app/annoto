@@ -1,6 +1,5 @@
-//! Ask your notes (docs/ask.md): a question answered by the summary engine on this computer from the
-//! notes the window found for it in its search index. The finding is the window's; this writes the
-//! answer and says which of those notes it used.
+//! A question answered by the summary engine on this computer from the notes the window gives with it, and which of
+//! those notes it used. The Weekly review's recap asks it (docs/weekly-review.md, src/lib/review/recap.ts).
 
 use std::sync::LazyLock;
 

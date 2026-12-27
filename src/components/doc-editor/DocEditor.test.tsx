@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Editor } from '@tiptap/core';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -15,7 +15,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import type { ObjectType, ProseMirrorJSON } from '../../types/domain';
 import { DocEditor } from './DocEditor';
-import { revealLine, revealTodo, takePendingReveal } from '../../lib/editor/reveal';
+import { revealTodo, takePendingReveal } from '../../lib/editor/reveal';
 
 function paragraph(text: string): ProseMirrorJSON {
   return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
@@ -88,20 +88,6 @@ describe('DocEditor', () => {
     expect(takePendingReveal('o1')).toBeNull(); // the open editor took it at once
     revealTodo('o1', 'not-here');
     expect(takePendingReveal('o1')).toEqual({ taskId: 'not-here' });
-  });
-
-  it('opens at the line an answer came from, the caret at its start', async () => {
-    const doc: ProseMirrorJSON = { type: 'doc', content: ['Two nights in Lisbon.', 'Maya books the venue by 20 February.'].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) };
-    revealLine('o1', 'Maya books the venue by 20 February.');
-    await renderEditor(<DocEditor objectId="o1" doc={doc} onChange={() => {}} />);
-    await screen.findByText('Two nights in Lisbon.');
-    expect(takePendingReveal('o1')).toBeNull();
-    const editor = (document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor;
-    const { $from, empty } = editor.state.selection;
-    expect([empty, $from.parentOffset, $from.parent.textContent]).toEqual([true, 0, 'Maya books the venue by 20 February.']);
-    expect(document.querySelector('.doc-revealed')).toHaveTextContent('Maya books the venue by 20 February.');
-    act(() => { editor.commands.setTextSelection(1); });
-    expect(document.querySelector('.doc-revealed')).toBeNull();
   });
 
   it("renders the document's text", async () => {

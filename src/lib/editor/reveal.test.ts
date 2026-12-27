@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { richDocExtensions } from './extensions';
-import { lineStart, REVEAL_EVENT, revealLine, revealTodo, takePendingReveal, todoLineEnd, type RevealRequest } from './reveal';
+import { REVEAL_EVENT, revealTodo, takePendingReveal, todoLineEnd, type RevealRequest } from './reveal';
 
 const schema = getSchema(richDocExtensions('p'));
 
@@ -31,22 +31,6 @@ describe('reveal', () => {
     expect(takePendingReveal('other')).toBeNull();
     expect(takePendingReveal('closed')).toEqual({ taskId: 't2' });
     expect(takePendingReveal('closed')).toBeNull();
-    revealLine('closed', 'Beans');
-    expect(takePendingReveal('closed')).toEqual({ line: 'Beans' });
     document.removeEventListener(REVEAL_EVENT, take);
-  });
-
-  it('finds the paragraph or list line that holds a line of the note\'s text, a link read by its name', () => {
-    const p = (...content: object[]) => ({ type: 'paragraph', content });
-    const text = (t: string) => ({ type: 'text', text: t });
-    const doc = schema.nodeFromJSON({ type: 'doc', content: [
-      p(text('The budget is fixed. Maya  books the venue.')),
-      { type: 'bulletList', content: [{ type: 'listItem', content: [p(text('Ask '), { type: 'wikilink', attrs: { targetId: 'x', label: 'Sam Lee' } }, text(' about the trains'))] }] },
-    ] });
-    const at = (line: string) => { const pos = lineStart(doc, line); return pos === null ? null : doc.resolve(pos).parent.textContent; };
-    expect(at('Maya books the venue.')).toBe('The budget is fixed. Maya  books the venue.');
-    expect(at('Ask Sam Lee about the trains')).toBe('Ask  about the trains');
-    expect(at('Not there')).toBeNull();
-    expect(at(' ')).toBeNull();
   });
 });

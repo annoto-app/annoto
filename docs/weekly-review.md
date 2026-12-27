@@ -60,8 +60,8 @@ paragraph about the week: what got done, what the meetings decided, which promis
 still open or overdue.
 It is written only when you click, never on its own, and **Write again** asks once more.
 
-The writing model is the one that comes with [meeting recording](recording.md) and answers
-[Ask your notes](ask.md); it runs on this computer through llama.cpp on 127.0.0.1. It reads what
+The writing model is the one that comes with [meeting recording](recording.md); it runs on this
+computer through llama.cpp on 127.0.0.1. It reads what
 this page shows (the to-dos with the notes they are in, the meetings with their summaries, the
 [promises](#what-it-shows), the people's names, the notes' titles) and nothing else. Nothing
 leaves the computer. Until the model is downloaded (**Settings › Meeting recording**), the page says
@@ -94,5 +94,5 @@ the weeks in the sidebar, gives each one the date that ties it to its week, and 
 - The note: `src/lib/review/note.ts` (its body, the type, one per week); the button in
   `KeepWeekNote.tsx`.
 - The recap: `src/lib/review/recap.ts` turns the page into what the model reads, and
-  `useWeekRecap.ts` asks through Ask your notes' `notes_ask` (`src-tauri/src/listen/ask.rs`), with the
-  recap as the question.
+  `useWeekRecap.ts` sends it to `notes_ask` (`src-tauri/src/listen/ask.rs`), with the recap as the
+  question.
