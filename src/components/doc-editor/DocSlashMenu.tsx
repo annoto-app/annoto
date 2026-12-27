@@ -61,8 +61,8 @@ export function DocSlashMenu({ query, items, activeIndex = 0, subIndex = null, o
               aria-selected={i === active}
               aria-haspopup={group ? 'menu' : undefined}
               aria-expanded={group ? open === i : undefined}
-              onMouseEnter={(e) => pointer.over(i, open, e)}
-              onMouseMove={(e) => { if (i !== active) pointer.over(i, open, e); }}
+              // Moves, not enters: a menu that opens under a pointer at rest is not pointed at.
+              onMouseMove={(e) => { if (pointed?.index === i && pointed.sub === null) pointer.stop(); else pointer.over(i, open, e); }}
               onMouseDown={(e) => {
                 // mousedown (not click) so selection happens before the editor blurs.
                 e.preventDefault();
@@ -84,7 +84,7 @@ export function DocSlashMenu({ query, items, activeIndex = 0, subIndex = null, o
                       type="button"
                       role="menuitem"
                       aria-selected={j === subActive}
-                      onMouseEnter={() => { pointer.stop(); point(i, j); }}
+                      onMouseMove={() => { pointer.stop(); if (pointed?.index !== i || pointed.sub !== j) point(i, j); }}
                       onMouseDown={(e) => { e.preventDefault(); onSelect(child); }}
                     >
                       <span className="doc-slash-menu__ic" aria-hidden="true">{child.icon}</span>
