@@ -253,7 +253,8 @@ right-click on it) opens its menu: **Open in new tab**, **Add to favorites**, **
 **Related**, under them, lists up to five notes most like this one, by the words that set it apart
 from your other notes (a word in half your notes or more doesn't count). Notes it already links to,
 or that link to it, are left out. It starts folded, with a line of each note that shares the words.
-It is worked out on your device from the search index, with no model, when you open the note.
+It is worked out on your device from the search index, with no model, when you open the note. With
+[Search by meaning](search-by-meaning.md) on, notes on the same subject in other words are listed too.
 
 **Rest on a link** in a text or a property to see what it leads to: its type and title, its first
 properties and how its text starts. Move onto the card and click to open it; a key, a scroll or moving
@@ -322,7 +323,7 @@ When the Inbox is empty, it says "Inbox zero".
 ⌘K (Ctrl+K on Windows and Linux) searches the titles and the text of all your notes. Notes whose
 title matches come first; under a note found by its text, the words around the match show why. With
 nothing typed it shows your recent objects, the open one aside, so ⌘K ↵ goes back to the note
-before.
+before. To find notes that say it in other words too, turn on [Search by meaning](search-by-meaning.md).
 
 The same box goes anywhere in Annoto and starts anything:
 
