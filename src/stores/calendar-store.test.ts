@@ -67,6 +67,23 @@ describe('calendar store', () => {
     expect(store.getState().statuses.id1).toMatchObject({ error: null, eventCount: 1 });
   });
 
+  it('loads the days of a view with one query, each day with its own meetings, and reloads them after a refresh with one', async () => {
+    const trip = vevent('UID:trip', 'SUMMARY:Trip', 'DTSTART;VALUE=DATE:20261018', 'DTEND;VALUE=DATE:20261020');
+    const { store, repo, texts } = await setup({ 'https://w.example/a.ics': ics([meeting('m1', 'Standup'), trip]) });
+    await store.getState().add({ url: 'https://w.example/a.ics', name: 'Work', color: 'blue', address: null });
+    const between = vi.spyOn(repo, 'between');
+    const days = ['2026-10-17', '2026-10-18', DAY, '2026-10-20'];
+    await store.getState().loadDays(days);
+    expect(between.mock.calls).toEqual([['2026-10-17', '2026-10-20']]);
+    expect(days.map((d) => store.getState().days[d].map((o) => o.title))).toEqual([[], ['Trip'], ['Trip', 'Standup'], []]);
+
+    between.mockClear();
+    texts['https://w.example/a.ics'] = ics([meeting('m1', 'Standup')]);
+    await store.getState().refreshAll();
+    expect(between).toHaveBeenCalledTimes(1);
+    expect(days.map((d) => store.getState().days[d].map((o) => o.title))).toEqual([[], [], ['Standup'], []]);
+  });
+
   it('a link that serves a web page keeps the last good meetings and says "Not a calendar file"', async () => {
     const { store, texts } = await setup();
     await store.getState().add({ url: 'https://w.example/a.ics', name: 'Work', color: 'blue', address: null });
@@ -172,7 +189,7 @@ describe('calendar store', () => {
     const gate = new Promise<void>((r) => { open = r; });
     const atGate = new Promise<void>((r) => { reached = r; });
     // The refresh stops while re-reading the day already shown; another day loads meanwhile.
-    const repo: CalendarRepo = { ...real, onDay: async (d) => { if (d === '2026-10-18') { reached(); await gate; } return real.onDay(d); } };
+    const repo: CalendarRepo = { ...real, between: async (a, b) => { if (a === '2026-10-18') { reached(); await gate; } return real.between(a, b); } };
     const store = createCalendarStore(repo, fakeClient({ 'https://w.example/a.ics': ics([meeting('m1', 'Standup')]) }), { now: () => NOW });
     store.setState({ days: { '2026-10-18': [] } });
     const refresh = store.getState().refresh('none');

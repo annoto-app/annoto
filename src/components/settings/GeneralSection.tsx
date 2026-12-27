@@ -9,11 +9,17 @@ import { Switch } from '../ui/Switch';
 import { setRemindersOn, useRemindersOn } from '../../lib/reminders/prefs';
 import { Kbd } from '../ui/Kbd';
 import { Segmented } from '../ui/Segmented';
+import { setFirstWeekday, useFirstWeekday } from '../../lib/date/firstWeekday';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'System' },
+];
+
+const FIRST_DAYS: { value: 'sunday' | 'monday'; label: string }[] = [
+  { value: 'sunday', label: 'Sunday' },
+  { value: 'monday', label: 'Monday' },
 ];
 
 /** The app's version, once Tauri answers (nothing in a plain browser). */
@@ -27,12 +33,13 @@ function useVersion(): string | null {
   return version;
 }
 
-/** General (settings spec §3): the look, reminders and the launcher (desktop app only), and which Annoto this is. */
+/** General (settings spec §3): the look, the week's first day, reminders and the launcher (desktop app only), and which Annoto this is. */
 export function GeneralSection(): ReactElement {
   const { choice, setChoice } = useTheme();
   const version = useVersion();
   const web = useIsWebBuild();
   const reminders = useRemindersOn();
+  const firstDay = useFirstWeekday();
   useKeymap(); // the launcher row follows Settings › Keyboard
   return (
     <>
@@ -41,6 +48,12 @@ export function GeneralSection(): ReactElement {
       <ul className="setup-list">
         <SettingRow name={<span id="settings-theme">Theme</span>} about="Light, dark, or the same as your system">
           <Segmented name="settings-theme" aria-labelledby="settings-theme" value={choice} options={THEMES} onChange={setChoice} />
+        </SettingRow>
+      </ul>
+      <h3 className="settings__sub">Dates</h3>
+      <ul className="setup-list">
+        <SettingRow name={<span id="settings-first-day">Weeks start on</span>} about="In the Calendar, the date picker and the Weekly review">
+          <Segmented name="settings-first-day" aria-labelledby="settings-first-day" value={firstDay === 0 ? 'sunday' : 'monday'} options={FIRST_DAYS} onChange={(day) => setFirstWeekday(day === 'sunday' ? 0 : 1)} />
         </SettingRow>
       </ul>
       {web ? null : (

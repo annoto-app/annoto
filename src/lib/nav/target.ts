@@ -5,7 +5,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 export type ViewTarget =
   | { kind: 'object'; objectId: string }
   | { kind: 'day'; date: string }
-  /** The Weekly review of the week starting `start`, a Monday 'yyyy-mm-dd' (lib/review/week). */
+  /** The Weekly review of the week whose Monday is `start`, 'yyyy-mm-dd' (lib/review/week weekOf). */
   | { kind: 'week'; start: string }
   | { kind: 'calendar' }
   | { kind: 'tag'; tagId: string }

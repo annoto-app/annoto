@@ -6,7 +6,7 @@ import { createRepos } from '../../lib/db/index';
 import { createFeedStore } from '../../stores/useFeedStore';
 import { FeedProvider } from '../../stores/FeedContext';
 import { addDays, todayIso } from '../../lib/date/day';
-import { weekStart } from '../../lib/review/week';
+import { weekOf } from '../../lib/review/week';
 import { formatDueLabel } from '../../lib/tasks/format';
 import { WeekPromises } from './WeekPromises';
 
@@ -32,7 +32,7 @@ describe('WeekPromises', () => {
     ]);
     await feed.getState().dismiss(feed.getState().items.find((i) => i.title === 'Book the room')!.id);
     const openObject = vi.fn();
-    render(<FeedProvider store={feed}><WeekPromises start={weekStart(todayIso())} today={todayIso()} now={new Date()} openObject={openObject} /></FeedProvider>);
+    render(<FeedProvider store={feed}><WeekPromises start={weekOf(todayIso(), 1)} today={todayIso()} now={new Date()} openObject={openObject} /></FeedProvider>);
 
     expect(screen.getByRole('heading', { name: /promises/i })).toHaveTextContent('3');
     const keep = screen.getByRole('group', { name: 'Still yours to keep' });
@@ -46,9 +46,9 @@ describe('WeekPromises', () => {
 
   it('is absent when the week holds no promise, or without the Home', async () => {
     const feed = await setup();
-    const { container } = render(<FeedProvider store={feed}><WeekPromises start={weekStart(todayIso())} today={todayIso()} now={new Date()} openObject={vi.fn()} /></FeedProvider>);
+    const { container } = render(<FeedProvider store={feed}><WeekPromises start={weekOf(todayIso(), 1)} today={todayIso()} now={new Date()} openObject={vi.fn()} /></FeedProvider>);
     expect(container).toBeEmptyDOMElement();
-    const { container: bare } = render(<WeekPromises start={weekStart(todayIso())} today={todayIso()} now={new Date()} openObject={vi.fn()} />);
+    const { container: bare } = render(<WeekPromises start={weekOf(todayIso(), 1)} today={todayIso()} now={new Date()} openObject={vi.fn()} />);
     expect(bare).toBeEmptyDOMElement();
   });
 });

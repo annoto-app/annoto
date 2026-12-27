@@ -15,7 +15,7 @@
 - [Dictation](dictation.md): speak, and the words are typed where the cursor is.
 - [Rewrite](rewrite.md): shorten, fix, translate or turn into to-dos a selection, on your computer.
 - [Ask your notes](ask.md): a question answered from your notes, on your computer, with the notes it used.
-- [Calendars](calendars.md): your meetings in the Daily note, from any calendar's ICS link.
+- [Calendars](calendars.md): your meetings in the Daily note and the Calendar, from any calendar's ICS link.
 - [Connect an AI](ai.md): let the AI you already use fill the Home, through MCP.
 - [Sync between devices](sync.md): the vault, the passphrase, browsers and the phone.
 - [Import Markdown](import.md): a folder of notes or an Obsidian vault, with a preview first.

@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type ReactElement } from 'react';
 import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { monthGrid } from '../../lib/date/calendar';
 import { addDays, addMonths, formatDayLong } from '../../lib/date/day';
+import { useFirstWeekday } from '../../lib/date/firstWeekday';
 import { parseNaturalDate } from '../../lib/tasks/dates';
 import { useToday } from '../../hooks/useToday';
 import { Button } from './Button';
@@ -19,7 +20,7 @@ interface DatePickerProps {
 }
 
 const WEEK = 7;
-const INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const INITIAL = new Intl.DateTimeFormat('en-US', { weekday: 'narrow', timeZone: 'UTC' });
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const QUICK = ['Today', 'Tomorrow', 'Next week'];
 
@@ -36,7 +37,7 @@ export function DatePicker({ label, value, onPick, onClear }: DatePickerProps): 
   const day = typed?.date ?? cursor;
   const [year, month] = day.split('-').map(Number);
   const inMonth = (iso: string) => Number(iso.split('-')[1]) === month;
-  const weeks = monthGrid(year, month).filter((week) => week.some(inMonth));
+  const weeks = monthGrid(year, month, useFirstWeekday());
 
   const go = (to: string) => { setText(''); setCursor(to); };
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
@@ -63,7 +64,7 @@ export function DatePicker({ label, value, onPick, onClear }: DatePickerProps): 
         <IconButton size="sm" label="Next month" onClick={() => go(addMonths(day, 1))}><ChevronRight size={14} /></IconButton>
       </div>
       <div className="an-date__grid">
-        {INITIALS.map((d, i) => <span key={i} className="an-date__dow" aria-hidden="true">{d}</span>)}
+        {weeks[0].map((iso) => <span key={iso} className="an-date__dow" aria-hidden="true">{INITIAL.format(new Date(`${iso}T00:00:00Z`))}</span>)}
         {weeks.flat().map((iso) => (
           <button key={iso} type="button" tabIndex={-1} aria-label={formatDayLong(iso)} aria-pressed={iso === value}
             className={['an-date__day', inMonth(iso) ? '' : 'is-out', iso === today ? 'is-today' : '', iso === day && !unread ? 'is-on' : ''].filter(Boolean).join(' ')}

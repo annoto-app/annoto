@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { CalendarSearch } from 'lucide-react';
 import { useNav } from '../../stores/NavContext';
-import { addDays, todayIso } from '../../lib/date/day';
-import { weekSentence, weekStart, weekTitle } from '../../lib/review/week';
+import { addDays, firstOfWeek, todayIso } from '../../lib/date/day';
+import { useFirstWeekday } from '../../lib/date/firstWeekday';
+import { weekOf, weekSentence, weekTitle } from '../../lib/review/week';
 import { isTyping } from '../../lib/keymap/isTyping';
 import { CalendarDays, ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
@@ -31,31 +32,33 @@ const isQuiet = (r: WeekReview): boolean =>
 /** The Weekly review (docs/weekly-review.md): a week's to-dos, meetings, promises, people and notes, read back. */
 export function WeekReviewView({ target }: { target: { kind: 'week'; start: string } }): ReactElement {
   const { openTarget } = useNav();
-  // A start that is not a Monday (typed into a link, or from an older tab) shows its week.
-  const start = weekStart(target.start);
+  const first = useFirstWeekday();
+  // A start that is not a Monday (typed into a link) shows its week.
+  const monday = weekOf(target.start, first);
+  const start = firstOfWeek(monday, first);
   const review = useWeekReview(start);
   const recap = useWeekRecap(start);
   const today = todayIso();
-  const thisWeek = weekStart(today);
+  const thisWeek = weekOf(today, first);
   const { week, range } = weekTitle(start);
   const quiet = isQuiet(review);
   const [picking, setPicking] = useState(false);
   const pickButton = useRef<HTMLButtonElement>(null);
-  const goWeek = (iso: string) => openTarget({ kind: 'week', start: weekStart(iso) });
+  const goWeek = (iso: string) => openTarget({ kind: 'week', start: weekOf(iso, first) });
   const open = { object: (id: string) => openTarget({ kind: 'object', objectId: id }), day: (iso: string) => openTarget({ kind: 'day', date: iso }) };
 
   // ←/→ step a week, T comes back to this one: the calendar's keys.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') openTarget({ kind: 'week', start: addDays(start, e.key === 'ArrowLeft' ? -WEEK : WEEK) });
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') openTarget({ kind: 'week', start: addDays(monday, e.key === 'ArrowLeft' ? -WEEK : WEEK) });
       else if (e.key.toLowerCase() === 't') openTarget({ kind: 'week', start: thisWeek });
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [start, thisWeek, openTarget]);
+  }, [monday, thisWeek, openTarget]);
 
   const crumb = (
     <>
@@ -77,8 +80,8 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
         )}
       </span>
       <Button variant="secondary" size="sm" data-tooltip="This week" data-tooltip-kbd="T" aria-keyshortcuts="T" onClick={() => goWeek(today)}>This week</Button>
-      <IconButton label="Previous week" shortcut="←" onClick={() => goWeek(addDays(start, -WEEK))}><ChevronLeft size={16} /></IconButton>
-      <IconButton label="Next week" shortcut="→" onClick={() => goWeek(addDays(start, WEEK))}><ChevronRight size={16} /></IconButton>
+      <IconButton label="Previous week" shortcut="←" onClick={() => goWeek(addDays(monday, -WEEK))}><ChevronLeft size={16} /></IconButton>
+      <IconButton label="Next week" shortcut="→" onClick={() => goWeek(addDays(monday, WEEK))}><ChevronRight size={16} /></IconButton>
     </>
   );
 
@@ -92,7 +95,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
         </header>
         {quiet ? (
           <EmptyState size="page" icon={<CalendarDays />} title="A quiet week" hint="Nothing was dated, met or written in it."
-            action={start === thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => goWeek(today)}>Go to this week</Button>} />
+            action={monday === thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => goWeek(today)}>Go to this week</Button>} />
         ) : (
           <>
             <TasksSection review={review} today={today} open={open} />

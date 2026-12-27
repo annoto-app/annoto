@@ -1,23 +1,19 @@
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { addDays } from './day';
+import { addDays, firstOfWeek, type FirstWeekday } from './day';
+
+const WEEK = 7;
 
 function isIsoDay(s: unknown): s is string {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 }
 
-// 6 rows × 7 cols of ISO 'yyyy-mm-dd', Sunday-first, for the given month (1-12).
-export function monthGrid(year: number, month: number): string[][] {
-  const firstIso = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
-  const dow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Sun
-  let cursor = addDays(firstIso, -dow);
+/** The weeks the month (1-12) touches, each 7 ISO days from the day weeks start on: 4 to 6 of them. */
+export function monthGrid(year: number, month: number, first: FirstWeekday): string[][] {
+  const iso = (day: Date) => day.toISOString().slice(0, 10);
+  const last = iso(new Date(Date.UTC(year, month, 0)));
   const weeks: string[][] = [];
-  for (let w = 0; w < 6; w++) {
-    const week: string[] = [];
-    for (let d = 0; d < 7; d++) {
-      week.push(cursor);
-      cursor = addDays(cursor, 1);
-    }
-    weeks.push(week);
+  for (let start = firstOfWeek(iso(new Date(Date.UTC(year, month - 1, 1))), first); start <= last; start = addDays(start, WEEK)) {
+    weeks.push(Array.from({ length: WEEK }, (_, i) => addDays(start, i)));
   }
   return weeks;
 }
@@ -67,12 +63,10 @@ export function objectsByDay(
 export type CalendarMode = 'month' | 'week' | '3day';
 
 const THREE_DAYS = 3;
-const WEEK = 7;
 
-/** The days a column view shows: the Sunday-first week holding `anchor`, or 3 days from it. */
-export function viewDays(mode: 'week' | '3day', anchor: string): string[] {
-  const [y, m, d] = anchor.split('-').map(Number);
-  const start = mode === 'week' ? addDays(anchor, -new Date(Date.UTC(y, m - 1, d)).getUTCDay()) : anchor;
+/** The days a column view shows: the week holding `anchor`, or 3 days from it. */
+export function viewDays(mode: 'week' | '3day', anchor: string, first: FirstWeekday): string[] {
+  const start = mode === 'week' ? firstOfWeek(anchor, first) : anchor;
   return Array.from({ length: mode === 'week' ? WEEK : THREE_DAYS }, (_, i) => addDays(start, i));
 }
 
@@ -88,9 +82,9 @@ const RANGE_TITLE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'num
 const utc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 
 /** 'December 2026' for a month; 'Nov 29 – Dec 5, 2026' for the days a column view shows. */
-export function periodTitle(mode: CalendarMode, anchor: string): string {
+export function periodTitle(mode: CalendarMode, anchor: string, first: FirstWeekday): string {
   if (mode === 'month') return MONTH_TITLE.format(utc(anchor));
-  const days = viewDays(mode, anchor);
+  const days = viewDays(mode, anchor, first);
   return RANGE_TITLE.formatRange(utc(days[0]), utc(days[days.length - 1]));
 }
 

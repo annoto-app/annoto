@@ -19,7 +19,10 @@ function files(dir: string): string[] {
 
 /** `file:line` of every `title=` on an HTML element (or a component that hands it on to one). */
 function titleHints(file: string): string[] {
-  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const text = readFileSync(file, 'utf8');
+  // Parsing every component takes seconds on a busy computer: only a file with the word can have the attribute.
+  if (!/\btitle\s*=/.test(text)) return [];
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found: string[] = [];
   const visit = (n: ts.Node) => {
     if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {

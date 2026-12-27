@@ -106,6 +106,8 @@ describe('the week kept as a note', () => {
     expect(await keepWeekAsNote(ws, input({ recap: 'Something else.' }))).toBe(id);
     expect(lines(await repos.objectDocs.get(id) as ProseMirrorJSON)).toEqual(['Mine now.']);
     expect(ws.getState().objectTypes.filter((t) => t.name === 'Weekly review')).toHaveLength(1);
+    // The same week, started on its Sunday: the same note.
+    expect(await keepWeekAsNote(ws, input({ start: '2026-11-29' }))).toBe(id);
     // Another week: a note of its own.
     expect(await keepWeekAsNote(ws, input({ start: '2026-12-07' }))).not.toBe(id);
   });

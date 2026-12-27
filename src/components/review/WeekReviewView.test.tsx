@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos, type Repos } from '../../lib/db/index';
@@ -14,6 +14,7 @@ import type { ViewTarget } from '../../lib/nav/target';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { WeekReviewView } from './WeekReviewView';
 import { keepWeekAsNote } from '../../lib/review/note';
+import { setFirstWeekday } from '../../lib/date/firstWeekday';
 
 const MONDAY = '2026-11-30';
 let current: ViewTarget | null = null;
@@ -60,7 +61,7 @@ const group = (name: string) => screen.getByRole('group', { name });
 describe('WeekReviewView', () => {
   // Thursday of week 49, noon: Monday to Wednesday are past.
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 3, 12)); });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
   it('reads the week back: done (a repeat once, with its count), overdue and still open, in one sentence too', async () => {
     await setup(async (s) => {
@@ -128,6 +129,26 @@ describe('WeekReviewView', () => {
     fireEvent.change(picker, { target: { value: 'oct 15 2026' } });
     fireEvent.keyDown(picker, { key: 'Enter' });
     expect(current).toEqual({ kind: 'week', start: '2026-10-12' });
+  });
+
+  it('runs Sunday to Saturday when weeks start on Sunday, under the same number, tab and note', async () => {
+    const { s } = await setup(async (st) => {
+      const id = await st.getState().createObjectTitled('Morning routine');
+      await write(st, id, [{ type: 'tasks', items: [
+        { text: 'Sunday run', due: '2026-11-29', state: 'done' },
+        { text: 'Next Sunday run', due: '2026-12-06' },
+      ] }]);
+    });
+    expect(screen.queryByText('Sunday run')).toBeNull();
+    act(() => setFirstWeekday(0));
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.replace(/\s/g, ' ')).toBe('Week 49 Nov 29 – Dec 5, 2026');
+    expect(within(group('Done')).getByText('Sunday run')).toBeTruthy();
+    expect(screen.queryByText('Next Sunday run')).toBeNull();
+    expect(current).toEqual({ kind: 'week', start: MONDAY });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as a note' }));
+    await waitFor(() => expect(current?.kind).toBe('object'));
+    expect(s.getState().objects.find((o) => current?.kind === 'object' && o.id === current.objectId)?.title).toBe('Week 49, 2026');
   });
 
   it('keeps the week as a Weekly review note and opens it; once kept, opens that note instead', async () => {

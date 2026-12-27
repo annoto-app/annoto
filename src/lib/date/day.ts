@@ -72,6 +72,17 @@ export function dateLabel(iso: string, today: string): string {
   return iso.slice(0, 4) === today.slice(0, 4) ? shortDate(iso) : YEAR_DATE.format(new Date(y, m - 1, d));
 }
 
+/** The day weeks start on, as Date.getUTCDay counts: 0 is Sunday, 1 is Monday. */
+export type FirstWeekday = 0 | 1;
+
+const DAYS_IN_WEEK = 7;
+
+/** The first day of the week holding `iso`. */
+export function firstOfWeek(iso: string, first: FirstWeekday): string {
+  const weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  return addDays(iso, -((weekday - first + DAYS_IN_WEEK) % DAYS_IN_WEEK));
+}
+
 /** ISO-8601 week number (weeks start Monday; week 1 holds the year's first Thursday). */
 export function isoWeek(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);

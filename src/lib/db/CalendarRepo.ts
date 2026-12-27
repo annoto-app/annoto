@@ -21,6 +21,8 @@ export interface CalendarRepo {
   recordFailure(calendarId: string, error: string, now: string): Promise<void>;
   /** Occurrences touching a local day 'YYYY-MM-DD', in start order. */
   onDay(day: string): Promise<Occurrence[]>;
+  /** The same for the days from `first` to `last`, both included, in one query. */
+  between(first: string, last: string): Promise<Occurrence[]>;
   statuses(): Promise<CalendarStatus[]>;
   /** Removes the calendar's occurrences and status; meeting notes stay linked (they are the person's). */
   remove(calendarId: string): Promise<void>;
@@ -49,7 +51,7 @@ const COLUMNS = 'calendar_id, key, start_at, end_at, all_day, title, location, d
 const ROWS_PER_INSERT = 80;
 
 /** The local days an occurrence covers: an all-day end is exclusive, a timed one ending at midnight stays on its day. */
-function days(o: Occurrence): [string, string] {
+export function occurrenceDays(o: Occurrence): [string, string] {
   if (o.allDay) return [o.start, o.end > o.start ? addDays(o.end, -1) : o.start];
   const start = Date.parse(o.start);
   const end = Date.parse(o.end);
@@ -75,6 +77,10 @@ function fromRow(r: Row): Occurrence {
 }
 
 export function createCalendarRepo(db: SqlClient): CalendarRepo {
+  const between = async (first: string, last: string): Promise<Occurrence[]> => {
+    const rows = await db.select<Row>('SELECT * FROM calendar_events WHERE first_day <= ? AND last_day >= ? ORDER BY start_at, calendar_id, key', [last, first]);
+    return rows.map(fromRow);
+  };
   return {
     // Serialized, NOT a transaction: a raw BEGIN wedges the pooled tauri backend (writeQueue.ts).
     // A crash mid-way leaves a partial day that the next refresh replaces.
@@ -83,7 +89,7 @@ export function createCalendarRepo(db: SqlClient): CalendarRepo {
       for (let i = 0; i < occurrences.length; i += ROWS_PER_INSERT) {
         const chunk = occurrences.slice(i, i + ROWS_PER_INSERT);
         const params = chunk.flatMap((o) => {
-          const [first, last] = days(o);
+          const [first, last] = occurrenceDays(o);
           return [calendarId, o.key, o.start, o.end, o.allDay ? 1 : 0, o.title, o.location, o.description, JSON.stringify(o.attendees), o.videoUrl, first, last];
         });
         // OR REPLACE: a file listing one UID twice keeps the last copy instead of failing the refresh.
@@ -100,10 +106,8 @@ export function createCalendarRepo(db: SqlClient): CalendarRepo {
        ON CONFLICT(calendar_id) DO UPDATE SET last_attempt_at = excluded.last_attempt_at, error = excluded.error`,
       [calendarId, now, error],
     )),
-    async onDay(day) {
-      const rows = await db.select<Row>('SELECT * FROM calendar_events WHERE first_day <= ? AND last_day >= ? ORDER BY start_at, calendar_id, key', [day, day]);
-      return rows.map(fromRow);
-    },
+    onDay: (day) => between(day, day),
+    between,
     async statuses() {
       const rows = await db.select<{ calendar_id: string; last_attempt_at: string; last_success_at: string | null; error: string | null; event_count: number }>(
         'SELECT * FROM calendar_status ORDER BY calendar_id',

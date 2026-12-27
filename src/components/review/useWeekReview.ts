@@ -22,7 +22,7 @@ export interface WeekReview {
 type Saves = { objectId: string; at: string }[];
 
 /**
- * Everything the Weekly review shows for the week starting `start` (a Monday). To-dos and notes come from what the
+ * Everything the Weekly review shows for the week starting `start`. To-dos and notes come from what the
  * workspace already holds; the version history's save times, the week's calendar days and its meeting notes'
  * summaries are read once per week. Nothing here scans every note's text.
  */
@@ -35,14 +35,14 @@ export function useWeekReview(start: string): WeekReview {
   const getDoc = useWorkspaceSelector((s) => s.getDoc);
   const calendars = useCalendarSelector((s) => s.calendars);
   const calendarDays = useCalendarSelector((s) => s.days);
-  const loadDay = useCalendarSelector((s) => s.loadDay);
+  const loadDays = useCalendarSelector((s) => s.loadDays);
   const links = useCalendarSelector((s) => s.noteLinks);
   const memory = useCalendarSelector((s) => s.memory);
   const now = useNow(MINUTE);
   const today = todayIso();
   const days = useMemo(() => weekDays(start), [start]);
 
-  useEffect(() => { for (const day of days) void loadDay(day); }, [days, loadDay]);
+  useEffect(() => { void loadDays(days); }, [days, loadDays]);
 
   const [saves, setSaves] = useState<{ start: string; list: Saves }>({ start: '', list: [] });
   useEffect(() => {

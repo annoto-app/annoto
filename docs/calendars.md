@@ -1,8 +1,8 @@
 # Calendars
 
 Your meetings show in each Daily note's side column, with their times, who is in them, **Join**
-for video calls and **Notes** for a Meeting note that opens again from the same meeting; the
-Home's summary counts them. Annoto reads any calendar that has an ICS link, without the AI: open
+for video calls and **Notes** for a Meeting note that opens again from the same meeting. They are
+in the [Calendar](#in-the-calendar) too, and the Home's summary counts them. Annoto reads any calendar that has an ICS link, without the AI: open
 **Settings › Calendars** and paste the link.
 
 - **Google** — Settings → your calendar → Integrate calendar → Secret address in iCal format
@@ -16,6 +16,22 @@ the field: **Alex Morgan ?** when it is unsure, **Zoe ?** for someone with no no
 and on notes made earlier **+ Sam Lee** for someone known but not added. A click settles it
 (**Yes**, **No**, **Someone else…**), and Annoto remembers the answer by email, inside its own
 database: never in a note, never shown to the AI.
+
+## In the Calendar
+
+The **Calendar** in the sidebar shows a month, a week or 3 days (**M**, **W**, **3**). Each day lists:
+
+- **Meetings**, by time, outlined in their calendar's color, with all-day events first. Click one for its
+  Meeting note; the first click makes it, as **Notes** does in the Daily note. All-day events have no note.
+- **Objects dated that day**, as chips in their type's color. Drag one to another day to change its date.
+- **To-dos due that day**, by their date or by the day of the Daily note they are in. Tick them there: the
+  box goes from to do to doing to done, and **Undo** (⌘Z) takes it back. Click the words to open the note. A
+  late to-do stays on its own day. A done one is gone the next time you open the Calendar; a Task object stays,
+  crossed out.
+
+A dot beside a day's number says it has a Daily note; click the number to open the day. In the month, a
+crowded day ends with **+3 more**, which opens the day too. Weeks start on Monday, or on Sunday if you
+choose so in **Settings › General**.
 
 ## Prep
 
@@ -39,4 +55,4 @@ The links are passwords to your calendars: they never reach the database, your n
 
 The links stay in `calendars.json` in Annoto's config folder (owner-only permissions) and are
 fetched over https only by the app's Rust side (`src-tauri/src/calendars.rs`). The parsing and
-the Today selectors are in `src/lib/calendar/`.
+the Today selectors are in `src/lib/calendar/`; what the Calendar lists on a day is in `dayContents.ts` there.

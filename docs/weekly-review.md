@@ -1,14 +1,14 @@
 # Weekly review
 
 One page that reads a week back to you: the to-dos you closed, the ones that slipped, the meetings
-you had and what they decided, the people you met, and the notes you made or worked on. A week runs
-Monday to Sunday, the same week the Daily note and the Home number.
+you had and what they decided, the people you met, and the notes you made or worked on. It is the
+week the Daily note and the Home number, Monday to Sunday; choose **Sunday** in **Settings › General
+› Weeks start on** and it runs Sunday to Saturday, under the same number.
 
 ## Open it
 
 - In a Daily note, click **Week 49** under the date: that note's week.
-- In the **Calendar**'s Week view, **Review week**: the Monday to Sunday the view mostly shows (the
-  Calendar's week starts on Sunday).
+- In the **Calendar**'s Week view, **Review week**: the same seven days.
 - In **⌘K** (Ctrl+K on Windows and Linux), type *weekly* or *review* and pick **Weekly review**:
   this week, or last week on a Monday.
 - On the [Home](home.md), on Fridays **Review this week** and on Mondays **Review last week** sit

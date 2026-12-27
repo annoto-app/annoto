@@ -110,7 +110,8 @@ Single keys in the Calendar. They cannot be changed.
 | M / W / 3 | Month, week or 3 days |
 | ← / → | The period before or after |
 | T | Today |
-| ⌥ and an arrow, on an item | Move it a day (← →) or a week (↑ ↓) |
+| ⌥ and an arrow, on a dated object | Move it a day (← →) or a week (↑ ↓) |
+| ⌘Z | Undo the last move or done to-do, while Undo shows |
 
 ## Tasks
 

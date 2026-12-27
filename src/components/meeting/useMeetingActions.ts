@@ -8,14 +8,14 @@ import { useNav } from '../../stores/NavContext';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 
 export interface MeetingActions {
-  /** The meeting's note, made when it has none. */
-  openNotes(occ: Occurrence): Promise<void>;
+  /** The meeting's note, made when it has none, dated `day`. @default the hook's `date` */
+  openNotes(occ: Occurrence, day?: string): Promise<void>;
   /** Join (meeting recording spec §4.1): the call, the meeting's note, and recording into it. Where recording is not
    *  possible, only the call. */
   join(occ: Occurrence): Promise<void>;
 }
 
-/** What the Daily and the Home do with a meeting of `date`. */
+/** What the Daily, the Home and the Calendar do with a meeting of `date`. */
 export function useMeetingActions(date: string): MeetingActions {
   const ws = useWorkspaceStoreApi();
   const calendar = useCalendarStoreApi();
@@ -26,12 +26,12 @@ export function useMeetingActions(date: string): MeetingActions {
   const creating = useRef(false);
 
   /** The note's id; null when another is being made or it failed (the error shows). */
-  const noteOf = async (occ: Occurrence): Promise<string | null> => {
+  const noteOf = async (occ: Occurrence, day = date): Promise<string | null> => {
     if (creating.current) return null;
     creating.current = true;
     try {
       const { linkNote, memory, calendars } = calendar.getState();
-      return await openOrCreateMeetingNote(ws, { get: () => calendar.getState().noteLinks, link: linkNote }, occ, date, { memory, self: selfAddresses(calendars) });
+      return await openOrCreateMeetingNote(ws, { get: () => calendar.getState().noteLinks, link: linkNote }, occ, day, { memory, self: selfAddresses(calendars) });
     } catch (e) {
       ws.setState({ error: e instanceof Error ? e.message : String(e) });
       return null;
@@ -41,8 +41,8 @@ export function useMeetingActions(date: string): MeetingActions {
   };
 
   return {
-    openNotes: async (occ) => {
-      const id = await noteOf(occ);
+    openNotes: async (occ, day) => {
+      const id = await noteOf(occ, day);
       if (id) openTarget({ kind: 'object', objectId: id });
     },
     join: async (occ) => {
