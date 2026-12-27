@@ -93,8 +93,10 @@ export function useCellGrid(edit: (at: Spot) => void) {
         if (field) {
           // An editor keeps its keys; Tab saves what was typed there and goes on.
           if (e.key !== 'Tab' || !spot) return;
-          e.preventDefault();
           const input = target as HTMLInputElement;
+          // A date's picker has buttons under its field: Tab walks them, until a day is typed.
+          if (field.querySelector('.an-date') && (target.matches('button') || (!input.value && !e.shiftKey))) return;
+          e.preventDefault();
           if (field.matches('.an-pop') && input.value) input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
           const cell = cellAt(root, spot);
           if (cell) step(root, cell, 0, e.shiftKey ? -1 : 1).focus();
@@ -109,7 +111,7 @@ export function useCellGrid(edit: (at: Spot) => void) {
           step(root, from, ...move).focus();
           return;
         }
-        if (e.key === 'Enter' && mod) { e.preventDefault(); from.querySelector<HTMLElement>('.app-srow__t.link')?.click(); }
+        if (e.key === 'Enter' && mod) { e.preventDefault(); from.parentElement!.querySelector<HTMLElement>('.app-srow__t.link')?.click(); }
         else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); enter(from, open); }
         else if (e.key === ' ') { e.preventDefault(); from.querySelector<HTMLElement>('.an-tri input')?.click(); }
         // Not prevented: the key lands in the field that has just taken the focus.

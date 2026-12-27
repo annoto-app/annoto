@@ -1,4 +1,4 @@
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type { PropertyDef, AnnotoObject } from '../../../types/domain';
 import type { Row } from '../../../lib/collections/types';
 import { coerceValue, getValue, type PropertyValue } from '../../../lib/types/propertyValues';
@@ -108,23 +108,27 @@ interface CellInputProps { kind?: PropertyDef['kind']; name: string; stored: str
 
 /** A cell's text or number: Enter saves and goes down, Esc leaves what was there, leaving it saves. */
 function CellInput({ kind, name, stored, onSave, onDone }: CellInputProps): ReactElement {
+  // What it opened with: a value that changes elsewhere meanwhile is not written over by leaving the field as it was.
+  const [initial] = useState(stored);
   // Set by Enter and Esc, which end the edit themselves: the blur that follows must not.
   const ended = useRef(false);
   const end = (text: string | null, refocus: boolean, down = false) => {
     if (ended.current) return;
     ended.current = true;
-    if (text !== null && text !== stored) onSave(text);
+    if (text !== null && text !== initial) onSave(text);
     onDone(refocus, down);
   };
+  // A number field with letters in it reads as empty: that is no number to save, not a number taken off.
+  const written = (field: HTMLInputElement) => (field.validity.badInput ? null : field.value);
   return (
     <Input className="cell-input" size="sm" autoFocus type={kind === 'number' ? 'number' : 'text'} aria-label={name}
-      defaultValue={stored} onFocus={(e) => e.currentTarget.select()}
-      onBlur={(e) => end(e.currentTarget.value, false)}
+      defaultValue={initial} onFocus={(e) => e.currentTarget.select()}
+      onBlur={(e) => end(written(e.currentTarget), false)}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
         e.preventDefault();
         e.stopPropagation();
-        end(e.key === 'Enter' ? e.currentTarget.value : null, true, e.key === 'Enter');
+        end(e.key === 'Enter' ? written(e.currentTarget) : null, true, e.key === 'Enter');
       }} />
   );
 }

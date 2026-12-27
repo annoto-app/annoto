@@ -22,6 +22,7 @@ async function setup() {
       { id: 'read', name: 'Read', kind: 'checkbox' },
       { id: 'sent', name: 'Sent on', kind: 'date' },
       { id: 'about', name: 'About', kind: 'object' },
+      { id: 'pages', name: 'Pages', kind: 'number' },
     ],
   });
   const made = (await repos.objects.create({ typeId: page.id, title: 'Deep Work' })).id;
@@ -30,7 +31,7 @@ async function setup() {
   await store.getState().loadObjects();
   const def = {
     id: 'c', name: 'Pages', source: { entity: 'objects', typeIds: [page.id] }, filter: { id: 'g', op: 'and', rules: [] },
-    views: [{ id: 'v', name: 'Table', surface: 'table', cols: ['title', 'type', 'note', 'stage', 'read', 'sent', 'about'] }],
+    views: [{ id: 'v', name: 'Table', surface: 'table', cols: ['title', 'type', 'note', 'stage', 'read', 'sent', 'about', 'pages'] }],
   } as unknown as CollectionDef;
   const opened: string[] = [];
   function Table() {
@@ -39,7 +40,7 @@ async function setup() {
   }
   render(<WorkspaceProvider store={store}><Table /><Toaster /></WorkspaceProvider>);
   const object = () => store.getState().objects.find((o) => o.id === made)!;
-  return { object, opened, made };
+  return { store, object, opened, made };
 }
 
 const cell = (col: string) => document.querySelector<HTMLElement>(`.app-tr:not(.app-tr--head) [data-col="${col}"]`)!;
@@ -124,5 +125,72 @@ describe('a table written in', () => {
     await key('Enter');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(cell('type')).toHaveAttribute('aria-readonly', 'true');
+  });
+
+  it('opens the row by ⌘Enter from any of its cells', async () => {
+    const { opened, made } = await setup();
+    act(() => cell('note').focus());
+    await key('Enter', { metaKey: true, ctrlKey: true });
+    expect(opened).toEqual([made]);
+  });
+
+  it.each(['Enter', 'blur'])('keeps the number when what was typed is not one (%s)', async (way) => {
+    const { store, object, made } = await setup();
+    await act(async () => store.getState().setPropertyValue(made, 'pages', 296));
+    act(() => cell('pages').focus());
+    await key('Enter');
+    const field = screen.getByRole('spinbutton', { name: 'Pages' });
+    // What a browser says of "12e": no value, and that the text in the field is bad.
+    fireEvent.change(field, { target: { value: '' } });
+    Object.defineProperty(field, 'validity', { value: { badInput: true } });
+    if (way === 'Enter') await key('Enter');
+    else await act(async () => (field as HTMLInputElement).blur());
+    await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
+    expect(object().properties?.pages).toBe(296);
+  });
+
+  it('writes nothing over a value that changed elsewhere while its editor was open', async () => {
+    const { store, object, made } = await setup();
+    await act(async () => store.getState().setPropertyValue(made, 'pages', 296));
+    act(() => cell('pages').focus());
+    await key('Enter');
+    await act(async () => store.getState().setPropertyValue(made, 'pages', 304));
+    await key('Enter');
+    await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
+    expect(object().properties?.pages).toBe(304);
+  });
+
+  it('typing the name of a linked object does not take its link off', async () => {
+    const { store, object, made } = await setup();
+    await act(async () => store.getState().setPropertyValue(made, 'about', [made]));
+    act(() => cell('about').focus());
+    await key('Enter');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Find About' }), { target: { value: 'deep' } });
+    expect(screen.getByText('“deep” is linked already')).toBeInTheDocument();
+    await key('Enter');
+    await key('Tab');
+    expect(object().properties?.about).toEqual([made]);
+    // With nothing typed the linked ones are listed, and choosing one takes it off.
+    act(() => cell('about').focus());
+    await key('Enter');
+    fireEvent.click(screen.getByRole('option', { name: /Deep Work/ }));
+    await waitFor(() => expect(object().properties?.about ?? []).toEqual([]));
+  });
+
+  it('Tab walks the buttons of a date picker, and saves a day that was typed', async () => {
+    const { object } = await setup();
+    act(() => cell('sent').focus());
+    await key('Enter');
+    const field = screen.getByRole('textbox', { name: 'Due date' });
+    // Not prevented: the browser moves on to the picker's own buttons.
+    expect(fireEvent.keyDown(field, { key: 'Tab' })).toBe(true);
+    const tomorrow = screen.getByRole('button', { name: 'Tomorrow' });
+    act(() => tomorrow.focus());
+    expect(fireEvent.keyDown(tomorrow, { key: 'Tab' })).toBe(true);
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: 'jan 12' } });
+    await key('Tab');
+    await waitFor(() => expect(object().properties?.sent).toMatch(/-01-12$/));
+    expect(cell('about')).toHaveFocus();
   });
 });

@@ -125,6 +125,7 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
   // Block source with state grouping → fixed 3 columns (always rendered)
   if (useBlockStateColumns) {
     const byKey = (e: KeyboardEvent<HTMLElement>, row: Row, col: number) => {
+      if (!e.currentTarget.contains(e.target as Node)) return; // its date picker, drawn on the body
       const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       const to = STATE_COLS[col + step];
       if (!e.altKey || !step) return;

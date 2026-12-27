@@ -770,8 +770,9 @@ div.app-event { cursor: default; }
 .app-tr--head .app-td { font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-tertiary); letter-spacing: var(--tracking-wide); }
 .app-td--title { display: flex; align-items: center; gap: 8px; }
 .app-td--date { white-space: nowrap; text-overflow: ellipsis; }
-/* A cell is the grid's stop: as tall as its row, so a click anywhere in it is that cell's. */
-.app-tr > [data-col] { align-self: stretch; align-content: center; min-height: 36px; }
+/* A cell is the grid's stop: as tall as its row, so a click anywhere in it is that cell's. Scrolled to by the arrows,
+   it stops below the header that stays. */
+.app-tr > [data-col] { align-self: stretch; align-content: center; min-height: 36px; scroll-margin-top: 36px; }
 .app-tr > [data-col]:focus { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
 .app-td[data-kind] { cursor: default; }
 .app-td .cell-input { width: 100%; }
