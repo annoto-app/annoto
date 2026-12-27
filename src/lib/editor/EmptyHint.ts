@@ -1,21 +1,44 @@
-import { Extension, isNodeEmpty } from '@tiptap/core';
+import { Extension, getChangedRanges, isNodeEmpty } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const hintKey = new PluginKey<DecorationSet>('emptyHint');
 
-function hintDecorations(doc: PMNode, placeholder: string): DecorationSet {
+/** The hints of the empty lines between two positions. */
+function hintsIn(doc: PMNode, from: number, to: number, placeholder: string): Decoration[] {
   const noteClass = isNodeEmpty(doc) ? 'is-empty is-editor-empty' : 'is-empty';
-  const marks: Decoration[] = [];
-  doc.descendants((node, pos, parent, index) => {
+  const hints: Decoration[] = [];
+  doc.nodesBetween(from, to, (node, pos, parent, index) => {
     if (!node.isTextblock) return true;
     if (!isNodeEmpty(node)) return false;
     const own = parent?.type.name === 'taskItem' ? 'To-do' : parent?.type.name === 'toggle' && index === 0 ? 'Toggle' : placeholder;
-    marks.push(Decoration.node(pos, pos + node.nodeSize, { class: noteClass, 'data-placeholder': own }));
+    hints.push(Decoration.node(pos, pos + node.nodeSize, { class: noteClass, 'data-placeholder': own }));
     return false;
   });
-  return DecorationSet.create(doc, marks);
+  return hints;
+}
+
+const allHints = (doc: PMNode, placeholder: string): DecorationSet =>
+  DecorationSet.create(doc, hintsIn(doc, 0, doc.content.size, placeholder));
+
+/** The line an edit stayed inside, as when typing; null when it changed more than the text of one line. */
+function lineTyped(tr: Transaction): { from: number; to: number } | null {
+  const [change, ...others] = getChangedRanges(tr);
+  if (!change || others.length) return null;
+  const [$old, $new] = [tr.before.resolve(change.oldRange.from), tr.doc.resolve(change.newRange.from)];
+  const isInside = $old.parent.isTextblock && $new.parent.isTextblock && change.oldRange.to <= $old.end() && change.newRange.to <= $new.end();
+  return isInside ? { from: $new.before(), to: $new.after() } : null;
+}
+
+/** The hints after an edit. Typing reads only its own line again, so a long note keeps up; any other edit reads them all. */
+function hintsAfter(tr: Transaction, before: DecorationSet, placeholder: string): DecorationSet {
+  const { doc } = tr;
+  const line = lineTyped(tr);
+  if (!line || isNodeEmpty(doc) !== isNodeEmpty(tr.before)) return allHints(doc, placeholder);
+  const hints = before.map(tr.mapping, doc);
+  const old = hints.find(line.from, line.to).filter((hint) => hint.from === line.from && hint.to === line.to);
+  return hints.remove(old).add(doc, hintsIn(doc, line.from, line.to, placeholder));
 }
 
 /**
@@ -38,8 +61,8 @@ export const EmptyHint = Extension.create<{ placeholder: string }>({
       new Plugin<DecorationSet>({
         key: hintKey,
         state: {
-          init: (_config, state) => hintDecorations(state.doc, options.placeholder),
-          apply: (tr, hints, _before, state) => (tr.docChanged ? hintDecorations(state.doc, options.placeholder) : hints),
+          init: (_config, state) => allHints(state.doc, options.placeholder),
+          apply: (tr, hints) => (tr.docChanged ? hintsAfter(tr, hints, options.placeholder) : hints),
         },
         props: { decorations: (state) => (editor.isEditable ? hintKey.getState(state) : null) },
       }),
