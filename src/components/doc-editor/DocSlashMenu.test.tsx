@@ -44,4 +44,17 @@ describe('DocSlashMenu', () => {
     render(<DocSlashMenu query="quote" items={searchSlash('quote', ctx)} onSelect={() => {}} />);
     expect(screen.getByRole('menuitem', { name: /Quote/ }).textContent).toBe('QuoteBlock>');
   });
+
+  it('tells the keyboard where the pointer is, so Enter picks the lit row', () => {
+    const onPoint = vi.fn();
+    const { rerender } = render(<DocSlashMenu query="" items={slashMenu(ctx)} onPoint={onPoint} onSelect={() => {}} />);
+    const list = screen.getByRole('menuitem', { name: /List/ });
+    fireEvent.mouseEnter(list);
+    expect(onPoint).toHaveBeenLastCalledWith(2, null);
+    // The keyboard moves on: its row is the only one lit.
+    const items = slashMenu(ctx);
+    rerender(<DocSlashMenu query="" items={items} activeIndex={0} onPoint={onPoint} onSelect={() => {}} />);
+    rerender(<DocSlashMenu query="" items={items} activeIndex={1} onPoint={onPoint} onSelect={() => {}} />);
+    expect(screen.getAllByRole('menuitem').filter((b) => b.getAttribute('aria-selected') === 'true')).toEqual([screen.getByRole('menuitem', { name: /Heading/ })]);
+  });
 });
