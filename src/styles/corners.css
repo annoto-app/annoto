@@ -21,7 +21,7 @@
      (corners.test.ts names what is missing). */
   .lx-field, .lx-dest, .lx-tool, .lx-row__hint, .lx-rec__dot, .lx-rec__meter i,
   .doc-outline__marker, .doc-map__line::before, .due-pill, .fav-row.is-drop-before::before, .fav-row.is-drop-after::after, .swatch, .swatch::after, .choice, .choice__rm, .sheet__bullet::before, [data-drop]::after, .app-progress, .app-cell__n, .app-cell__n[data-note]::after, .app-cal-col__head[data-note] .app-cal-col__n::after, .app-event__dot, .app-cal-col__n, .app-palette__input, .app-palette__hint, .app-palette__dots, .app-count, .tasks-clear__ic, .app-srow__type, .topic__guess, .q-n, .cv-chip, .app-carry__dot::before, .app-timeline__track, .app-timeline__dot, .day-railsec__n, .day-railsec__dot, .day-hdot, .app-ag__next, .app-ag__nowbar::before, .mprep__decisions li::before, .app-cite__n, .sync-dot,
-  .bk-sw, .bk-prog, .bk-pill, .bk-step, .bk-step button, .sel-bar, .sel-bar__btn, .sel-bar__chip, .block-bar, .block-bar__btn, .audio-note__play, .audio-note__stop, .audio-note__icon, .audio-note__dot, .audio-note__spinner, .rec-block__toggle, .rec-block__legend li::before, .rec-block__back, .table-bar .an-iconbtn,
+  .bk-sw, .bk-prog, .bk-pill, .bk-step, .bk-step button, .sel-bar, .sel-bar__btn, .sel-bar__chip, .block-drop-line, .block-bar, .block-bar__btn, .audio-note__play, .audio-note__stop, .audio-note__icon, .audio-note__dot, .audio-note__spinner, .rec-block__toggle, .rec-block__legend li::before, .rec-block__back, .table-bar .an-iconbtn,
   .calendars__dot, .calendars__swatch,
   .home-chip, .home-meet__card::before, .home-sync__text::before, .home-av, .home-thread__step::before, .home-plus,
   .import-facts li::before,
