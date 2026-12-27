@@ -1,5 +1,5 @@
 /* Version history (components/history): a large Dialog; which version this is, its text, and a timeline under it. */
-.an-dialog.vh { height: min(720px, 80vh); max-height: 80vh; }
+.an-dialog.vh { --_w: 760px; height: min(720px, 80vh); max-height: 80vh; } /* the reading column, no empty half beside it */
 .an-dialog .an-dialog__body.vh__body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 
 .vh__empty { margin: var(--space-2) var(--space-6) 0; }

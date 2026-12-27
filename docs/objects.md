@@ -52,7 +52,15 @@ properties, make it another type with **Convert type** in the **⋯** menu.
 
 A note with three headings or more shows an **Outline** of them to the right of the text, when the
 window has room: click a heading (or Tab to it and press ↵) to jump there with the cursor on it. The
-heading of the part you are reading is marked as you scroll.
+heading of the part you are reading is marked as you scroll. In a narrower window a map takes its place
+at the right edge: a thin line for each block, a longer one for each heading. Point at a line to read
+where it leads, click it or drag along the lines to go there.
+
+As you scroll past the title it moves into the top bar, so you always see which object you are in.
+Click it there to go back to the top.
+
+An object in progress (its status is Doing) shows a ring at its title, in the top bar and in the
+sidebar: how many of the to-dos in its note are done.
 
 **Fold** a heading with the arrow at its left (it shows when you point at the heading), or with ⌘.
 (Ctrl+. on Windows and Linux) from the heading or any line under it: everything up to the next
