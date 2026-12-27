@@ -2,6 +2,8 @@
 // device rebuilds them for the objects a pull touched, with the same functions the app's own saves use.
 import type { Repos } from '../db/index';
 import type { SqlClient } from '../db/SqlClient';
+import { nowIso } from '../db/ids';
+import { markSearchIndexed } from '../db/searchCatchUp';
 import type { ObjectType } from '../../types/domain';
 import { docPlainText } from '../editor/doc';
 import { extractLinkEdges, withLiveLabels } from '../editor/wikilink';
@@ -121,8 +123,10 @@ async function relinkReturned(repos: Repos, db: SqlClient, changes: AppliedChang
  *  of a join (I2), so a first pull cut between a page's rows and their rebuild, by this build or an earlier one,
  *  leaves nothing out. */
 export async function rebuildAllDerived(repos: Repos, db: SqlClient): Promise<void> {
+  const startedAt = nowIso();
   const ids = await db.select<{ id: string }>('SELECT id FROM objects UNION SELECT object_id FROM search_index');
   await rebuildDerived(repos, ids.map((r) => ({ tbl: 'objects', pk: [r.id] })), db);
+  await markSearchIndexed(db, startedAt); // the start that follows has nothing to index again
 }
 
 /** Rebuilds one object's search entry, links and relations; returns the targets left out for not being here. */

@@ -3,6 +3,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { createTauriClient } from './lib/db/tauriClient';
 import { runMigrations } from './lib/db/migrations';
 import { createRepos } from './lib/db/index';
+import { catchUpSearch } from './lib/db/searchCatchUp';
 import type { SqlClient } from './lib/db/SqlClient';
 import { browserBootDeps, startSync, startWeb, startWebSync, webStoreOptions, type RunningSync, type SyncVault, type WebVault } from './lib/sync/webBoot';
 import { desktopSyncDeps, desktopSyncEnv, desktopSyncVault, liveDesktopSync, type LiveDesktopSync } from './lib/sync/desktopSync';
@@ -32,6 +33,11 @@ import { tauriDictationClient, webDictationClient } from './lib/dictation/client
 import { createDictationStore, type DictationStore } from './stores/useDictationStore';
 import { dictionaryWords, workspaceNames } from './lib/dictation/vocabulary';
 import { DictationProvider } from './stores/DictationContext';
+import { createMeaningStore, type MeaningStore } from './stores/useMeaningStore';
+import { MeaningProvider } from './stores/MeaningContext';
+import { MeaningIndexer } from './components/meaning/MeaningIndexer';
+import { tauriMeaningClient } from './lib/meaning/client';
+import { readNote } from './lib/meaning/readNote';
 import { Dictation } from './components/dictation/Dictation';
 import { TrashToast } from './components/trash/TrashToast';
 import { TagUndoToast } from './components/tag/TagUndoToast';
@@ -74,7 +80,7 @@ import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { needsTemplateChoice } from './lib/editor/template';
 
 // Memoize boot at module scope so a React StrictMode double-mount (which fires the
-// effect twice in dev) runs migrations and the search backfill exactly once, sharing
+// effect twice in dev) runs migrations and the search catch-up exactly once, sharing
 // a single store. The DB seeds are race-safe on their own, but this also avoids
 // duplicate reindexing and redundant client connections.
 interface Booted {
@@ -84,6 +90,8 @@ interface Booted {
   calendar: CalendarStore;
   listen: ListenStore;
   dictation: DictationStore;
+  /** Search by meaning; null in a browser. */
+  meaning: MeaningStore | null;
   /** The web build's background sync; null on the desktop. */
   sync: SyncController | null;
   /** The Mac's sync, running or still to set up (Settings › Sync starts and stops it in place); null on the web. */
@@ -140,6 +148,7 @@ async function bootDesktop(): Promise<Boot> {
   let onWrite = () => {};
   let deviceId: string | undefined;
   const booted = await bootWorkspace(withWriteHook(client, () => onWrite()), true, { deviceId: () => deviceId });
+  void booted.workspace.getState().catchUpSearch(() => catchUpSearch(client)); // behind the window, never before it
   /** Sync on a vault, or none: at start, and when Settings › Sync sets one up or disconnects, without a restart. */
   const launch = (v: SyncVault | null): RunningSync | null => {
     const running = v ? startSync(v, booted, desktopSyncEnv()) : null;
@@ -157,6 +166,7 @@ async function bootWeb(): Promise<Boot> {
     // The app's repos wake the scheduler once it exists; writes during the boot need no cycle (start runs one).
     let onWrite = () => {};
     const booted = await bootWorkspace(withWriteHook(vault.db, () => onWrite()), false, webStoreOptions(vault));
+    void booted.workspace.getState().catchUpSearch(() => catchUpSearch(vault.db));
     const sync = startWebSync(vault, booted);
     onWrite = sync.scheduler.notifyWrite;
     return { ...booted, sync, desktopSync: null };
@@ -170,16 +180,15 @@ async function bootWeb(): Promise<Boot> {
 async function bootWorkspace(client: SqlClient, desktop: boolean, options?: WorkspaceStoreOptions): Promise<Omit<Booted, 'sync' | 'desktopSync'>> {
   const repos = createRepos(client);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
-  const s = createWorkspaceStore(repos, pageTypeId, options);
+  // Search by meaning runs in the desktop app. Asked where its model stands without holding up the launch.
+  const meaning = desktop ? createMeaningStore({ client: tauriMeaningClient, repo: repos.meaning, read: (id) => readNote(repos, id) }) : null;
+  void meaning?.getState().init().catch((e: unknown) => console.warn('[annoto] search by meaning is not available:', e));
+  const s = createWorkspaceStore(repos, pageTypeId, { ...options, meaning: meaning?.getState() });
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
   await s.getState().loadTags();
   await s.getState().loadHabitCheckins();
   await s.getState().loadCollectionDefs();
-  // backfill the search index (guard-wrapped: a failure leaves search empty but the app still boots).
-  // Web: every save and every pull (derived.ts) keep the index, and a phone rebuilding it at each start reads
-  // every document through the worker, so it is rebuilt only when empty.
-  if (desktop || (await repos.search.count()) === 0) await s.getState().reindexAllSearch();
   await s.getState().loadTasks();
   // What is ticked from here on, in any view, is what the Home counts as done today.
   s.subscribe((now, before) => { if (now.tasks !== before.tasks) logDone(before.tasks, now.tasks, todayIso()); });
@@ -237,7 +246,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
     vocabulary: () => ({ words: dictionaryWords(), names: workspaceNames(s.getState().objects, s.getState().dailyNoteTypeId) }),
   });
   void dictation.getState().init();
-  return { workspace: s, feed, feedRepo: repos.feed, calendar, listen, dictation };
+  return { workspace: s, feed, feedRepo: repos.feed, calendar, listen, dictation, meaning };
 }
 
 /** Everything that lives under NavProvider. Exported for testing with an injected workspace store. */
@@ -323,6 +332,7 @@ export function WorkspaceShell() {
       <VersionHistory />
       <AiChangeNotice />
       <DailyPromisePass />
+      <MeaningIndexer />
       <ObjectLinks />
       {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}
       <div className="app-bottom-dock" data-move-root="">
@@ -405,10 +415,12 @@ export default function App() {
         <CalendarProvider store={booted.calendar}>
           <ListenProvider store={booted.listen}>
           <DictationProvider store={booted.dictation}>
+          <MeaningProvider store={booted.meaning}>
           <SyncProvider controller={booted.sync} desktop={booted.desktopSync}>
           <AiBridges booted={booted} />
           <TabsShell workspace={booted.workspace} />
           </SyncProvider>
+          </MeaningProvider>
           </DictationProvider>
           </ListenProvider>
         </CalendarProvider>

@@ -31,9 +31,8 @@ or deleted, but you can change their templates. A type that still has objects ca
 ⌘N (Ctrl+N on Windows and Linux), or **+** next to **Objects** in the sidebar, makes a new object:
 type a title if you like, pick its type, then its template when the type has more than one. It all
 works from the keyboard: ↑ and ↓ choose, ↵ creates, esc goes back a step. The sidebar lists the
-newest objects of each type, with how many the type has; **Show all** under them, or the type's name,
-opens [its page](#a-types-page). The arrow beside the name folds the list, and so do ← and → on the
-row. Point at an object, or reach it with Tab, and its **⋯** button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
+newest objects of each type, with how many the type has; **Show all** under them lists the rest right
+there. Click a type to fold its list, or press ← and → on its row. Point at an object, or reach it with Tab, and its **⋯** button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
 right-click on the row opens the same menu, and so do Shift+F10 and the menu key.
 
 An object page has three tabs:
@@ -55,19 +54,6 @@ An object page has three tabs:
 
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
-
-### A type's page
-
-Click a type in the sidebar, or the type at the top of an object, to see all its objects in one
-table, with its first four properties and the day each changed.
-
-- **Find in…** keeps the ones whose title holds what you type; ↵ opens the first. When there is none,
-  a button makes one with that title.
-- **Click a column's title** to sort by it, again for the other way round, and once more to go back
-  to the last changed first. Objects without a value come last. It works in a collection's table too,
-  which keeps the sort.
-- **New *type*** makes one. The **⋯** menu edits the type, or saves the list as a
-  [collection](#collections), to filter it, group it and see it as a board or a gallery.
 
 ### Changing a property
 
@@ -253,7 +239,8 @@ right-click on it) opens its menu: **Open in new tab**, **Add to favorites**, **
 **Related**, under them, lists up to five notes most like this one, by the words that set it apart
 from your other notes (a word in half your notes or more doesn't count). Notes it already links to,
 or that link to it, are left out. It starts folded, with a line of each note that shares the words.
-It is worked out on your device from the search index, with no model, when you open the note.
+It is worked out on your device from the search index, with no model, when you open the note. With
+[Search by meaning](search-by-meaning.md) on, notes on the same subject in other words are listed too.
 
 **Rest on a link** in a text or a property to see what it leads to: its type and title, its first
 properties and how its text starts. Move onto the card and click to open it; a key, a scroll or moving
@@ -285,6 +272,9 @@ brings it back. Deleting a collection never deletes its objects.
 **Filter** picks what goes in: objects or to-dos, by type, title, tags, dates, the inbox, or any
 property of the type, with and/or groups. Dates can be filtered as "is overdue", "is today", "is
 this week" or "within 7 days". **Sort** and **Group** order the rest.
+
+In a table, **click a column's title** to sort by it, again for the other way round, and once more to
+stop. The collection keeps the sort, and objects without a value come last.
 
 To show a collection inside a note, choose **Collection view** in the `/` menu: it stays live as
 your objects change. **Embed object** puts one object in a note, as a row that opens it.
@@ -322,7 +312,7 @@ When the Inbox is empty, it says "Inbox zero".
 ⌘K (Ctrl+K on Windows and Linux) searches the titles and the text of all your notes. Notes whose
 title matches come first; under a note found by its text, the words around the match show why. With
 nothing typed it shows your recent objects, the open one aside, so ⌘K ↵ goes back to the note
-before.
+before. To find notes that say it in other words too, turn on [Search by meaning](search-by-meaning.md).
 
 The same box goes anywhere in Annoto and starts anything:
 

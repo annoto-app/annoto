@@ -38,6 +38,7 @@ import type { Activity } from '../lib/home/types';
 import { canonicalJson } from '../lib/sync/canonical';
 import { mergeDoc } from '../lib/sync/mergeDoc';
 import { objectQuickActions, type ObjectQuickActions } from './objectQuickActions';
+import { meaningReads, type MeaningReads, type MeaningSearch } from './meaningReads';
 import { mentionActions, type MentionActions } from './mentionActions';
 import { inboxUndo, type InboxUndo } from './inboxUndo';
 import { paragraph } from '../lib/capture/blocks';
@@ -61,7 +62,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions, AiChangeActions {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions, AiChangeActions, MeaningReads {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -89,6 +90,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   lastTrashed: TrashEntry | null;
   /** Incremented on every successful guarded write — consumers can use it as a stable invalidation signal. */
   catalogVersion: number;
+  /** The word index is being brought up to date: a search may miss some notes until it is. */
+  searchCatchingUp: boolean;
   /**
    * Incremented whenever a store action REPLACES an object's persisted doc out-of-band
    * (i.e. not via the editor's own `saveDoc` keystroke path) — e.g. promoteTodo,
@@ -129,11 +132,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   captureBlock(dest: 'inbox' | 'today', title: string, block: ProseMirrorJSON | null): Promise<void>;
   /** Search without touching the palette's `searchResults`. */
   searchHits(query: string): Promise<SearchHit[]>;
-  /** Notes holding any of `words`, best first, with their text (Ask your notes). */
-  searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
-  /** Other objects most like this one by its distinctive words, not already linked to or from it (Related under a note). */
-  relatedNotes(objectId: string, limit: number): Promise<SearchHit[]>;
-  reindexAllSearch(): Promise<void>;
+  /** Runs the word index's catch-up (lib/db/searchCatchUp.ts), saying so while it lasts. Never throws. */
+  catchUpSearch(run: () => Promise<void>): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
   /** Find-or-create the daily note for a date (idempotent). Lets the day view render an editor. */
   ensureDaily(dateIso: string): Promise<void>;
@@ -219,6 +219,8 @@ export interface WorkspaceStoreOptions {
   /** This device's sync id: names the device on a doc a save sets aside. Read at each save: the Mac can start sync
    *  without a restart. */
   deviceId?: () => string | undefined;
+  /** Search by meaning (the desktop app, once turned on). */
+  meaning?: MeaningSearch;
 }
 
 
@@ -389,6 +391,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       trash: [],
       lastTrashed: null,
       catalogVersion: 0,
+      searchCatchingUp: false,
       docReplacedVersion: 0,
       docReplacedIds: null,
 
@@ -1076,19 +1079,17 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
 
       runSearch: (query) => guard(async () => set({ searchResults: await repos.search.search(query) })),
 
-      reindexAllSearch: () =>
-        guard(async () => {
-          const objs = await repos.objects.findAll();
-          const docs = new Map((await repos.objectDocs.all()).map((d) => [d.objectId, d.doc]));
-          const titleOf = titleLookup(objs);
-          await repos.search.reindexAll(
-            objs.map((o) => ({
-              objectId: o.id,
-              title: o.title,
-              body: docs.has(o.id) ? docPlainText(withLiveLabels(docs.get(o.id)!, titleOf)) : '',
-            })),
-          );
-        }),
+      catchUpSearch: async (run) => {
+        set({ searchCatchingUp: true });
+        try {
+          await run();
+        } catch (e) {
+          // Search answers from the entries there are; the next start goes on.
+          console.warn('[annoto] bringing the search index up to date failed; the next start tries again:', e);
+        } finally {
+          set({ searchCatchingUp: false });
+        }
+      },
 
       captureBlock: async (dest, title, block) => {
         if (dest === 'inbox') {
@@ -1114,13 +1115,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       },
 
       searchHits: (query) => repos.search.search(query),
-      searchAny: (words, limit) => repos.search.searchAny(words, limit),
-      async relatedNotes(objectId, limit) {
-        // A deleted object can linger in the index: a few spare rows cover the ones dropped here.
-        const hits = await repos.search.related(objectId, limit + 3);
-        const ids = new Set(get().objects.map((o) => o.id));
-        return hits.filter((h) => ids.has(h.objectId)).slice(0, limit);
-      },
+      ...meaningReads({ repos, get, meaning: options.meaning }),
 
       captureToToday: (text) =>
         guard(async () => {

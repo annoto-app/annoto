@@ -3,6 +3,7 @@ import { createTestClient } from '../lib/db/testClient';
 import { runMigrations } from '../lib/db/migrations';
 import { createRepos } from '../lib/db/index';
 import { createWorkspaceStore } from './useWorkspaceStore';
+import { catchUpSearch } from '../lib/db/searchCatchUp';
 import { paragraphDoc } from '../lib/editor/content';
 
 async function store() {
@@ -13,7 +14,7 @@ async function store() {
   const s = createWorkspaceStore(repos, pageTypeId);
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
-  return { s, repos, pageTypeId };
+  return { s, db, repos, pageTypeId };
 }
 
 describe('search store', () => {
@@ -51,12 +52,12 @@ describe('search store', () => {
   });
 
   it('creating a daily note indexes it for search', async () => {
-    const { s, repos } = await store();
+    const { s, db, repos } = await store();
     const dailyTypeId = s.getState().objectTypes.find((t) => t.name === 'Daily Note')!.id;
     // Create a titled daily note and load objects so the store + search index are updated.
     await repos.objects.create({ typeId: dailyTypeId, title: '2026-09-21' });
     await s.getState().loadObjects();
-    await s.getState().reindexAllSearch();
+    await s.getState().catchUpSearch(() => catchUpSearch(db));
     await s.getState().runSearch('2026-09-21');
     expect(s.getState().searchResults.length).toBeGreaterThan(0);
   });

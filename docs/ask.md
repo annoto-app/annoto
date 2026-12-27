@@ -43,7 +43,8 @@ words (about 900 characters), with its title, type and the day it changed. Meeti
 summaries count, as they are in the note. So:
 
 - Use the words your notes use. "When is the offsite?" finds a note that says *offsite*, not one
-  that only says *retreat*.
+  that only says *retreat*. With [Search by meaning](search-by-meaning.md) on, it finds both, and
+  notes in another language: the six are then chosen by words and by meaning together.
 - The model is told to use only what those notes say, and to say so when they don't answer it.
 - Questions about time ("what did I do last week?") have no words to find: the
   [Weekly review](weekly-review.md) answers those.
@@ -51,7 +52,8 @@ summaries count, as they are in the note. So:
 ## How it works
 
 - Finding the notes: `src/lib/ai/ask.ts` (the question's words, the best passages of each note) over
-  the search index (`searchAny` in `src/lib/db/SearchRepo.ts`).
+  the search index (`searchAny` in `src/lib/db/SearchRepo.ts`), joined with those found by meaning in
+  `src/stores/meaningReads.ts`.
 - The lines under the answer: `src/lib/ai/evidence.ts`.
 - Asking: `notes_ask` in `src-tauri/src/listen/mod.rs`, with its prompt in
   `src-tauri/src/listen/ask.rs`. It keeps the model loaded for two minutes, so a follow-up is quick.

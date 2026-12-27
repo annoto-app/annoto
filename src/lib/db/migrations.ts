@@ -12,6 +12,7 @@ import { moveBackTrashedAttachments, purgeExpiredTrash } from './TrashRepo';
 import { pruneClosedFeedItems } from './FeedRepo';
 import { VERSION_TABLES, pruneVersions } from './VersionRepo';
 import { AI_CHANGE_TABLES, pruneAiChanges } from './AiChangeRepo';
+import { MEANING_TABLES } from './MeaningRepo';
 import { blocksToDoc, dedupeTodoIds } from '../editor/doc';
 import { extractLinkEdges } from '../editor/wikilink';
 import { queryToFilterTree } from '../collections/migrateFilter';
@@ -27,7 +28,8 @@ async function ensureColumn(db: SqlClient, table: string, column: string, decl: 
   }
 }
 
-async function ensureSearchIndex(db: SqlClient): Promise<void> {
+/** The word index, empty when it was not there: searchCatchUp.ts fills it behind the open window. */
+export async function ensureSearchIndex(db: SqlClient): Promise<void> {
   try {
     await db.execute(
       `CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5(object_id UNINDEXED, title, body, tokenize='unicode61')`,
@@ -378,7 +380,7 @@ const OBJECT_HEALS_VERSION = '1';
 export async function runMigrations(db: SqlClient, opts: { schemaOnly?: boolean } = {}): Promise<void> {
   // First: a database a newer Annoto wrote stops here, before this version writes anything (dataFormat.ts).
   await stampDataFormat(db);
-  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017, ...MIGRATION_018, ...MIGRATION_019, ...VERSION_TABLES, ...AI_CHANGE_TABLES]) {
+  for (const stmt of [...MIGRATION_001, ...MIGRATION_002, ...MIGRATION_003, ...MIGRATION_004, ...MIGRATION_005, ...MIGRATION_006, ...MIGRATION_008, ...MIGRATION_009, ...MIGRATION_010, ...MIGRATION_011, ...MIGRATION_012, ...MIGRATION_013, ...MIGRATION_014, ...MIGRATION_015, ...MIGRATION_016, ...MIGRATION_017, ...MIGRATION_018, ...MIGRATION_019, ...VERSION_TABLES, ...AI_CHANGE_TABLES, ...MEANING_TABLES]) {
     await db.execute(stmt);
   }
   await ensureColumn(db, 'object_types', 'properties', 'TEXT');

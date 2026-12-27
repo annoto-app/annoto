@@ -6,6 +6,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
+- Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
+
 ### Added
 
 - **How your notes stand, under the logo**: *On this computer*, *Synced · 2 min ago*, *Offline · changes saved here*,
@@ -13,11 +18,42 @@ All notable changes to Annoto are documented here. Format follows
   click shows the server, this device, the last sync and what waits, with **Sync now**
   ([Is it synced?](docs/sync.md#is-it-synced)).
 - **Pause sync**, from the same place, until you resume it or Annoto opens again.
+- **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
+  another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
+  acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
+  A small model (350 MB) does it on your computer, reading your notes while you are not typing; nothing leaves it, and
+  nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
+- An AI you connected finds notes the same way with `search`, which says how each was found
+  ([Connect an AI](docs/ai.md#search-by-meaning)).
+
+## [0.5.2] — 2026-12-27
+
+**Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:
+seconds on a large workspace, and behind a locked screen it could stop at "Opening your notes…". Now the window opens
+first, and search catches up behind it.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.5.1 keep syncing.
+At the first start after the update, search reads your notes once more in the background, for a few seconds on a large
+workspace, while you work. The browser and the phone run the version your sync server serves, so update the server
+image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
+### Fixed
+
+- **Annoto opens at once on a large workspace.** The desktop app read every note into its search index before it showed
+  the window: about 5 seconds on 5,000 notes and 20 on 20,000, and with the screen locked a large workspace never
+  finished opening. Now the window opens first, in under a second, and search reads only what changed, in the
+  background. A start that is cut short goes on where it stopped, and a damaged search index is made anew.
 
 ### Changed
 
-- Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
-- Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
+- **The Calendar has its soft look back.** Meetings, dated objects and to-dos are all the same filled chip, in their
+  color, as before 0.5.1: no more outlines and black text. A to-do's box stands where the dot does.
+
+### Removed
+
+- **A type no longer has a page of its own.** Click a type in the sidebar to fold its list, as before 0.5.0;
+  **Show all** lists the rest right there. For all your books in one table, make a
+  [collection](docs/objects.md#collections).
 
 ## [0.5.1] — 2026-12-27
 

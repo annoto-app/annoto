@@ -73,6 +73,8 @@ dictation work offline:
 | Speech: Parakeet TDT 0.6B v3 | Transcribes meetings and dictation, in 25 languages | about 670 MB |
 | Summary: Qwen3.5-2B and llama.cpp | Writes meeting summaries and cleans up dictation | about 1.3 GB |
 
+A third, for [search by meaning](search-by-meaning.md) (about 350 MB), only comes when you turn that on.
+
 The files come from Hugging Face and GitHub. A download that stops picks up where it left off,
 and each file is checked before Annoto uses it. While a pack is still coming, or the microphone
 has not been allowed yet, Settings shows a dot in the sidebar and opens on **Meeting recording**.

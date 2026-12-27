@@ -3,6 +3,7 @@ import { seedPreview } from './seed';
 import { importAnswer } from './importVault';
 import { seedRefs } from './seedRefs';
 import { seedSyncVault, syncAnswer } from './syncVault';
+import { meaningAlike, meaningEmbed, meaningModel, meaningSearch } from './previewMeaning';
 
 /**
  * Dev-only: `index.html?preview` runs the whole app in a plain browser — real components,
@@ -102,6 +103,11 @@ function answer(cmd: string, args: Args): unknown {
         .sort((a, b) => b.hits - a.hits)[0];
       return best ? { text: best.text, sources: [best.i] } : { text: '', sources: [] };
     }
+    // Search by meaning (previewMeaning.ts).
+    case 'meaning_model': return meaningModel(params.get('meaning'));
+    case 'meaning_embed': return meaningEmbed(args as Parameters<typeof meaningEmbed>[0], params.get('meaning'));
+    case 'meaning_search': return meaningSearch(String(args?.question ?? ''), Number(args?.limit), (query) => sql('select', { query }));
+    case 'meaning_alike': return meaningAlike(String(args?.objectId ?? ''), Number(args?.limit), (query) => sql('select', { query }));
     case 'plugin:app|version': return '0.0.0-preview';
     // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
     case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;

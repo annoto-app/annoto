@@ -164,20 +164,24 @@ impl ModelStatus {
   }
 }
 
-/// The two things downloaded at the first launch, one after the other (spec §3): the speech model,
-/// then the summary engine (llama.cpp for this platform and the summary model for this computer).
+/// What Annoto downloads. The first two come at the first launch, one after the other (spec §3): the speech model,
+/// then the summary engine (llama.cpp for this platform and the summary model for this computer). The third only when
+/// the person turns on search by meaning (docs/search-by-meaning.md).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Pack {
   Speech,
   /// llama.cpp and one summary model, in that model's folder.
   Summary(SummaryModel),
+  /// llama.cpp and the model that turns text into vectors.
+  Meaning,
 }
 
 impl Pack {
   fn files(self) -> Vec<ModelFile> {
     match self {
       Pack::Speech => files(),
-      Pack::Summary(model) => summary_files(model),
+      Pack::Summary(model) => with_llama(model.file()),
+      Pack::Meaning => with_llama(meaning_file()),
     }
   }
 
@@ -186,6 +190,7 @@ impl Pack {
     match self {
       Pack::Speech => "model",
       Pack::Summary(_) => "summaryModel",
+      Pack::Meaning => "meaningModel",
     }
   }
 
@@ -193,10 +198,11 @@ impl Pack {
     match self {
       Pack::Speech => models_dir(app, DIR_NAME),
       Pack::Summary(model) => models_dir(app, model.dir_name()),
+      Pack::Meaning => models_dir(app, "embeddinggemma-300m"),
     }
   }
 
-  /// Downloaded, checked and — for the summary engine — unpacked.
+  /// Downloaded, checked and, where llama.cpp comes with it, unpacked.
   pub fn is_ready(self, dir: &Path) -> bool {
     is_ready(dir) && (self == Pack::Speech || crate::listen::summary::find_server(&dir.join("llama")).is_some())
   }
@@ -364,8 +370,19 @@ fn with_engine(status: ModelStatus, model: SummaryModel) -> Value {
 
 const LLAMA: &str = "https://github.com/ggml-org/llama.cpp/releases/download/b11757";
 
+/// EmbeddingGemma 300M (Google, Gemma Terms of Use), the 8-bit build llama.cpp's authors publish.
+fn meaning_file() -> ModelFile {
+  let name = "embeddinggemma-300M-Q8_0.gguf";
+  ModelFile {
+    name: name.into(),
+    url: format!("https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF/resolve/0f741b5a6585bd53aeb15cd1372c56f2a0f65e12/{name}"),
+    size: 333_590_944,
+    sha256: "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63".into(),
+  }
+}
+
 /// This platform's llama.cpp build and `model`; nothing where there is no build.
-pub fn summary_files(model: SummaryModel) -> Vec<ModelFile> {
+fn with_llama(model: ModelFile) -> Vec<ModelFile> {
   let llama = match (std::env::consts::OS, std::env::consts::ARCH) {
     ("macos", "aarch64") => Some(("llama-b11757-bin-macos-arm64.tar.gz", 16_103_460, "7213e3ad873881455e4535d8167ad5aa49262c9c6d3acd2e262974785e94156f")),
     ("macos", "x86_64") => Some(("llama-b11757-bin-macos-x64.tar.gz", 11_809_345, "e14f1f76373cc064706fb509c83795ed2b2c0792e93cc64a204da4aa3bc75d0c")),
@@ -374,7 +391,7 @@ pub fn summary_files(model: SummaryModel) -> Vec<ModelFile> {
     _ => None,
   };
   let Some((name, size, sha256)) = llama else { return Vec::new() };
-  vec![ModelFile { name: name.into(), url: format!("{LLAMA}/{name}"), size, sha256: sha256.into() }, model.file()]
+  vec![ModelFile { name: name.into(), url: format!("{LLAMA}/{name}"), size, sha256: sha256.into() }, model]
 }
 
 /// Unpacks the llama.cpp archive into `llama/` with the system's `tar` (bsdtar on Windows reads
@@ -404,7 +421,10 @@ pub struct ModelState {
   speech: Mutex<ModelStatus>,
   small: Mutex<ModelStatus>,
   large: Mutex<ModelStatus>,
+  meaning: Mutex<ModelStatus>,
   running: std::sync::atomic::AtomicBool,
+  /// The download of the model for search by meaning, while it runs: the person can stop it.
+  meaning_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
 }
 
 impl ModelState {
@@ -413,6 +433,7 @@ impl ModelState {
       Pack::Speech => &self.speech,
       Pack::Summary(SummaryModel::Small) => &self.small,
       Pack::Summary(SummaryModel::Large) => &self.large,
+      Pack::Meaning => &self.meaning,
     }
   }
 }
@@ -428,7 +449,7 @@ pub fn status(app: &AppHandle, pack: Pack) -> ModelStatus {
   app.state::<ModelState>().slot(pack).lock().map(|s| s.clone()).unwrap_or_default()
 }
 
-/// Keeps the status and tells the window, as a `listen` line `{"type":"model"|"summaryModel",…}`.
+/// Keeps the status and tells the window, as a `listen` line `{"type":"model"|"summaryModel"|"meaningModel",…}`.
 fn set(app: &AppHandle, pack: Pack, status: ModelStatus) {
   if let Ok(mut current) = app.state::<ModelState>().slot(pack).lock() {
     *current = status.clone();
@@ -436,6 +457,7 @@ fn set(app: &AppHandle, pack: Pack, status: ModelStatus) {
   let mut line = match pack {
     Pack::Speech => status.to_json(),
     Pack::Summary(_) => summary_json(app),
+    Pack::Meaning => meaning_json(app),
   };
   line["type"] = json!(pack.event());
   let _ = app.emit("listen", line);
@@ -491,6 +513,73 @@ pub fn start_download(app: &AppHandle) {
     }
     app.state::<ModelState>().running.store(false, Ordering::SeqCst);
   });
+}
+
+/// In the folder of the model for search by meaning from the moment the person asks for it until they stop it: a
+/// download cut short by a quit goes on at the next start, a stopped one waits.
+const WANTED: &str = "wanted";
+
+/// The bytes of `files` that are in `dir`, whole or in part.
+fn bytes_there(dir: &Path, files: &[ModelFile]) -> u64 {
+  files.iter().map(|f| size_of(&dir.join(&f.name)).or_else(|| size_of(&dir.join(format!("{}.part", f.name)))).unwrap_or(0)).sum()
+}
+
+/// The model for search by meaning, for the window: its status, its size and how much of it is there.
+pub fn meaning_json(app: &AppHandle) -> Value {
+  let files = Pack::Meaning.files();
+  let status = if files.is_empty() { ModelStatus::Unavailable } else { status(app, Pack::Meaning) };
+  let mut line = status.to_json();
+  line["bytes"] = json!(files.iter().map(|f| f.size).sum::<u64>());
+  line["have"] = json!(Pack::Meaning.dir(app).map(|dir| bytes_there(&dir, &files)).unwrap_or(0));
+  line
+}
+
+/// Downloads the model for search by meaning, from where an earlier download stopped.
+pub fn start_meaning(app: &AppHandle) -> Result<(), String> {
+  let state = app.state::<ModelState>();
+  let mut task = state.meaning_task.lock().map_err(|_| "The download is busy")?;
+  if task.as_ref().is_some_and(|t| !t.inner().is_finished()) {
+    return Ok(());
+  }
+  let dir = Pack::Meaning.dir(app)?;
+  std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join(WANTED), b"")).map_err(|e| e.to_string())?;
+  let app = app.clone();
+  *task = Some(tauri::async_runtime::spawn(async move { fetch_pack(&app, Pack::Meaning).await }));
+  Ok(())
+}
+
+/// Goes on with a download of it that a quit cut short.
+pub fn resume_meaning(app: &AppHandle) {
+  let cut_short = Pack::Meaning.dir(app).is_ok_and(|dir| dir.join(WANTED).exists() && !Pack::Meaning.is_ready(&dir));
+  if cut_short {
+    if let Err(e) = start_meaning(app) {
+      log::warn!("listen: could not go on with the download for search by meaning: {e}");
+    }
+  }
+}
+
+/// Stops the download; what came stays, for the next one to go on from.
+pub async fn stop_meaning(app: &AppHandle) -> Result<(), String> {
+  let task = app.state::<ModelState>().meaning_task.lock().map_err(|_| "The download is busy")?.take();
+  if let Some(task) = task {
+    task.abort();
+    // It ends at its next pause: the unpacking has none, and must not write into a folder being deleted.
+    let _ = task.await;
+  }
+  let _ = std::fs::remove_file(Pack::Meaning.dir(app)?.join(WANTED));
+  set(app, Pack::Meaning, ModelStatus::Missing);
+  Ok(())
+}
+
+/// Deletes the model, or the part of it that came. Its engine must be stopped first.
+pub async fn remove_meaning(app: &AppHandle) -> Result<(), String> {
+  stop_meaning(app).await?;
+  let dir = Pack::Meaning.dir(app)?;
+  if dir.exists() {
+    std::fs::remove_dir_all(&dir).map_err(|e| format!("Could not delete the model: {e}"))?;
+  }
+  set(app, Pack::Meaning, ModelStatus::Missing);
+  Ok(())
 }
 
 #[cfg(test)]
@@ -641,7 +730,7 @@ mod tests {
   #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
   #[test]
   fn the_summary_files_are_pinned() {
-    let files = summary_files(SummaryModel::Large);
+    let files = with_llama(SummaryModel::Large.file());
     assert_eq!(files[0].name, "llama-b11757-bin-macos-arm64.tar.gz");
     assert_eq!(files[0].size, 16_103_460);
     assert_eq!(files[0].sha256, "7213e3ad873881455e4535d8167ad5aa49262c9c6d3acd2e262974785e94156f");
@@ -650,6 +739,47 @@ mod tests {
     assert_eq!((large.name.as_str(), large.size), ("Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888));
     assert_eq!(large.sha256, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4");
     assert!(large.url.ends_with("/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf"), "{}", large.url);
+  }
+
+  #[test]
+  fn the_model_for_search_by_meaning_is_pinned_and_comes_with_llama_cpp() {
+    let model = meaning_file();
+    assert_eq!((model.name.as_str(), model.size), ("embeddinggemma-300M-Q8_0.gguf", 333_590_944));
+    assert_eq!(model.sha256, "b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63");
+    assert!(model.url.contains("/ggml-org/embeddinggemma-300M-GGUF/resolve/0f741b5a6585bd53aeb15cd1372c56f2a0f65e12/"), "{}", model.url);
+    let files = Pack::Meaning.files();
+    assert!(files.is_empty() || files[0].name.starts_with("llama-") && files[1].name == model.name);
+  }
+
+  #[test]
+  fn what_is_there_counts_whole_files_and_parts() {
+    let dir = tempdir("have");
+    std::fs::write(dir.join("a.bin"), [0u8; 30]).unwrap();
+    std::fs::write(dir.join("b.bin.part"), [0u8; 12]).unwrap();
+    let named = |name: &str| ModelFile { name: name.into(), url: String::new(), size: 40, sha256: String::new() };
+    assert_eq!(bytes_there(&dir, &[named("a.bin"), named("b.bin"), named("c.bin")]), 42);
+  }
+
+  #[test]
+  fn a_stopped_download_goes_on_from_where_it_was() {
+    let body: Vec<u8> = (0..200_000u32).map(|i| i as u8).collect();
+    let (base, seen) = serve(HashMap::from([("/m.gguf".into(), body.clone())]), false);
+    let dir = tempdir("stop");
+    let files = || vec![file(&base, "m.gguf", &body)];
+    let (into, wanted) = (dir.clone(), files());
+    let (tx, rx) = std::sync::mpsc::channel();
+    let task = tauri::async_runtime::spawn(async move {
+      let _ = download(&into, &wanted, |_| { let _ = tx.send(()); std::thread::sleep(Duration::from_millis(20)); }).await;
+    });
+    rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    task.abort();
+    let _ = tauri::async_runtime::block_on(task);
+    let have = bytes_there(&dir, &files());
+    assert!(have > 0, "nothing was kept");
+    run(&dir, &files()).0.unwrap();
+    assert_eq!(std::fs::read(dir.join("m.gguf")).unwrap(), body);
+    let asked = seen.lock().unwrap()["/m.gguf"].clone();
+    assert!(asked.len() == 1 || asked[1].is_some(), "started over: {asked:?}");
   }
 
   #[test]
