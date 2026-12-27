@@ -92,8 +92,6 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 /* ── Eyebrow: one recipe for every tiny all-caps structural label ──────────── */
 .app-section__head,
 .linked-references h2,
-.template-habits__lbl,
-.template-editor__lbl,
 .app-group__key,
 .app-palette__sec,
 .shortcut-sheet__group h3,
@@ -105,7 +103,6 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .home-eyebrow,
 .home-pgroup__label,
 .home-plist__label,
-.settings__sub,
 .mprep__h,
 .bk-pop__lbl {
   font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
@@ -398,79 +395,17 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .obj-actions__status[data-ok="false"] { color: var(--status-danger); }
 .obj-actions__msg { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; animation: zero-fade var(--dur-fast) var(--ease-out); }
 .type-picker { position: absolute; }
-.type-editor-color { display: flex; align-items: center; gap: var(--space-2); }
-.type-editor-color-label { font: var(--type-ui); color: var(--text-secondary); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatch { width: 22px; height: 22px; padding: 0; border-radius: var(--radius-pill); border: 2px solid transparent; background: var(--_soft, var(--surface-sunken)); cursor: pointer; position: relative; transition: var(--transition-colors); }
 .swatch::after { content: ''; position: absolute; inset: 4px; border-radius: var(--radius-round); background: var(--_solid, var(--text-tertiary)); }
 .swatch:hover { border-color: var(--border-strong); }
 .swatch[aria-pressed="true"] { border-color: var(--_solid, var(--text-secondary)); }
 .swatch--none::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
-/* Settings' Types section: the type list beside the editor (it was a full-window dialog). */
-/* Type editor: a label column + controls, then properties, then actions. */
-.type-editor { display: flex; flex-direction: column; gap: var(--space-2); max-width: 640px; }
-.type-editor__grid { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--space-3) var(--space-4); }
-.type-editor__grid .an-input-wrap { max-width: 280px; }
-.type-editor__lbl { font: var(--type-ui); color: var(--text-secondary); }
-.contextual-collections h3, .template-editor__head h3 { font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
-.type-editor__h { margin: var(--space-5) 0 var(--space-1); font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
 .icon-picks { display: flex; flex-wrap: wrap; gap: 4px; }
 .icon-pick { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font-size: var(--text-sm); cursor: pointer; transition: var(--transition-colors); }
 .icon-pick:hover { background: var(--surface-hover); color: var(--text-primary); }
 .icon-pick[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .icon-pick:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-.property-defs { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; }
-.property-def-line { display: flex; align-items: center; gap: var(--space-1); width: 100%; }
-.property-def-line__move { display: inline-flex; flex-direction: column; flex: none; }
-.property-def-line__move .an-iconbtn { width: 20px; height: 14px; }
-/* name | kind | remove on one line; a label's choices or an object's target type below, under them */
-.property-def-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; }
-.property-def-row > .an-select, .property-def-row > .an-input-wrap { width: 100%; min-width: 0; max-width: none; }
-.property-def-row > :nth-child(3):not(:last-child) { grid-column: 1 / 3; grid-row: 2; }
-.property-def-row > .an-iconbtn:last-child { grid-column: 3; grid-row: 1; }
-.type-editor-actions { margin-top: var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
-.type-editor__delete { margin-left: auto; color: var(--status-danger); }
-.type-editor__delete:hover { background: var(--status-danger-soft); color: var(--status-danger); }
-/* Contextual collections under the type editor: same section rhythm as Templates. */
-.contextual-collections { margin-top: var(--space-6); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.contextual-collections h3 { margin: 0; }
-.contextual-collections ul { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
-.contextual-collections li.muted { font: var(--type-caption); }
-.contextual-collections__row { display: flex; align-items: center; gap: var(--space-2); }
-.contextual-collections__summary { flex: 1; min-width: 0; font: var(--type-ui); }
-/* Type templates — chips pick one, a real doc editor framed as a sheet edits it */
-.template-editor { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
-.template-editor__head h3 { margin: 0; }
-.template-editor__head p { margin: 2px 0 0; font: var(--type-caption); }
-.template-editor__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-/* Toggle chip — one look for every pick-one/pick-many chip (template picker, Settings choices) */
-.template-chip { display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--surface-raised); font: var(--type-ui-medium); color: var(--text-secondary); cursor: pointer; transition: var(--transition-colors); }
-.template-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
-.template-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.template-chip__tag { font: var(--weight-medium) var(--text-2xs) var(--font-sans); color: var(--text-tertiary); background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 0 6px; line-height: 16px; }
-.template-chip[aria-pressed="true"] .template-chip__tag { color: var(--accent); background: var(--surface-raised); }
-.template-editor__bar { display: flex; align-items: center; gap: var(--space-2); }
-/* Text fields here are the shared Input (ui/Input); these only place and size them. */
-.template-editor__bar > .an-input-wrap, .template-editor__field > .an-input-wrap { flex: 1; min-width: 0; }
-.template-habits > .an-input-wrap { width: 160px; }
-.template-habits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.template-habits__lbl { margin-right: 4px; }
-.template-habit { display: inline-flex; align-items: center; border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--surface-raised); overflow: hidden; }
-.template-habit__toggle { border: 0; background: none; padding: 3px 4px 3px 10px; cursor: pointer; font: var(--type-ui); color: var(--text-tertiary); transition: var(--transition-colors); }
-.template-habit:has(.template-habit__toggle[aria-pressed="true"]) { border-color: color-mix(in oklch, var(--status-success) 45%, var(--border-default)); background: var(--status-success-soft); }
-.template-habit__toggle[aria-pressed="true"] { color: var(--text-primary); }
-.template-habit__rm { border: 0; background: none; padding: 3px 8px 3px 4px; cursor: pointer; color: var(--text-tertiary); font: var(--type-ui); }
-.template-habit__rm:hover { color: var(--status-danger); }
-.template-habits__hint { flex-basis: 100%; margin: 0; font: var(--type-caption); color: var(--text-tertiary); }
-.template-editor__head code { font: var(--weight-medium) var(--text-2xs) var(--font-mono); color: var(--text-secondary); background: var(--surface-sunken); border-radius: var(--radius-sm); padding: 1px 4px; }
-/* Title pattern + "Starts with" (properties, tags): label column like the property rows. */
-.template-editor__field { display: flex; align-items: center; gap: var(--space-3); }
-.template-editor__lbl { flex: none; min-width: 72px; }
-.template-defaults { display: flex; flex-direction: column; gap: var(--space-1); }
-.template-defaults .property-panel { margin: 0; padding: 0; }
-.template-defaults .tag-bar { margin: 0; }
-.template-editor__doc { border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-app); padding: var(--space-4) var(--space-5); min-height: 160px; }
-
 /* Property panel — kit .kit-props */
 .property-panel { display: flex; flex-direction: column; gap: 2px; margin: var(--space-2) 0 var(--space-4); padding: 4px 0 6px; }
 /* Read-only display value inside an inline-edit cell. */
@@ -816,13 +751,6 @@ div.app-event { cursor: default; }
 .app-gcard__k { margin-right: 8px; color: var(--text-tertiary); }
 .app-gcard__title { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); }
 .app-col.drag-over { background: var(--accent-soft); outline: 1.5px dashed var(--accent); outline-offset: var(--ring-offset); }
-
-/* A key written in running text; every other shortcut hint is the Kbd primitive (ui/Kbd.tsx), same look. */
-.template-editor__head kbd {
-  display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 6px;
-  font: var(--weight-medium) var(--text-2xs)/1 var(--font-mono); color: var(--text-tertiary);
-  background: var(--surface-sunken); border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm); }
 
 /* ============================================================
    PALETTE FOOTER — keyboard hint row at the bottom of the search palette

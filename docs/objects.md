@@ -10,8 +10,11 @@ A new workspace has two built-in types: **Page** and **Daily Note**. The
 [first-launch setup](getting-started.md#the-first-launch) can add Projects, People, Meetings and
 Books.
 
-Make your own in Settings › Types › **New type**: a name, an icon, a color and its properties.
-A property is one of these kinds:
+Make your own in Settings › Types › **New type**: a name, a color and an icon. It opens on its own
+page, where everything saves as you change it: click the name to rename the type, click its icon for
+another icon or color, and use **Add property** for what its objects hold. Drag a property by its icon
+to move it, or press Alt+↑ and Alt+↓. Its **⋯** button moves or removes it; **Undo** brings it back,
+with the values the objects had. A property is one of these kinds:
 
 | Kind | Holds |
 | ---- | ----- |
@@ -22,7 +25,10 @@ A property is one of these kinds:
 | Label | one of the choices you list, such as Todo, Doing, Done |
 | Object | a link to another object, of one type or of any type |
 
-Each type can also have **templates** for new objects, and **contextual collections** that show
+A label's choices are chips under its name: type one and press ↵, and drag them into the order you
+want.
+
+Each type can also have **templates** for new objects, and **collections** that show
 on every object of the type (see [Collections](#collections)). Built-in types can't be renamed
 or deleted, but you can change their templates. A type that still has objects can't be deleted.
 
@@ -128,9 +134,10 @@ property values and tags. A type can have several templates; one is the default.
 - **Save as template** in an object's **⋯** menu makes the object a template of its type, with its
   text, property values and tags. Its to-dos start open again. The template opens in Settings, in a
   tab next to the note, so you can name it.
-- Edit templates in Settings › Types › *the type* › **Templates**: the name, the title, what a new
-  object **starts with** (property values and tags), and the text. **Set as default** picks the
-  default.
+- Edit templates in Settings › Types › *the type* › **Templates**. Each one shows as a small sheet;
+  click it to open it, or click **New template**. The page is laid out like the object it makes: the
+  title, tags, property values and text you put there are what a new object starts with. **Set as
+  default** picks the default, and the **⋯** button deletes the template, with **Undo**.
 - Insert a template into any note with `/Template`.
 
 Three variables fill in wherever a template is used, in its title and in its text:

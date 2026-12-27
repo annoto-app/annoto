@@ -82,6 +82,7 @@ export function Tooltips(): ReactElement | null {
     const onFocusIn = (e: FocusEvent) => {
       const el = owner(e);
       if (el && Date.now() - pressedAt > PRESS_FOCUS_MS) open(el, true);
+      else if (shown && !shown.isConnected) close(); // removed with its row: no focusout said so
     };
     const onFocusOut = (e: FocusEvent) => { if (owner(e) === shown) close(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };

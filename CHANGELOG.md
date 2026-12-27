@@ -16,6 +16,15 @@ All notable changes to Annoto are documented here. Format follows
 - An AI you connected finds notes the same way with `search`, which says how each was found
   ([Connect an AI](docs/ai.md#search-by-meaning)).
 
+### Changed
+
+- **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you
+  change it. Rename a type or a property where it stands, pick its color and icon from one small panel, drag
+  properties and choices into order, and take back a removed property, template or habit with **Undo**.
+- **Templates show as small sheets**, so you can see what each one holds. A template opens as a page laid out like the
+  object it makes, with its habits under it for the Daily note.
+- **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
+
 ## [0.5.2] — 2026-12-27
 
 **Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:
