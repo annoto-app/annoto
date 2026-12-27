@@ -13,6 +13,8 @@ import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
+import { RewriteReviewBar } from './RewriteReviewBar';
+import { rewriteReview, RewriteReviewMarks } from '../../lib/editor/rewriteReview';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
@@ -139,6 +141,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       DatePillClick,
       FindInDoc,
       Revealed,
+      RewriteReviewMarks,
       // Which headings are folded is this device's, per note (never the note's content).
       Folding.configure({ noteId: objectId }),
       // eslint-disable-next-line react-hooks/refs
@@ -183,11 +186,20 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     e.preventDefault();
     setBarFor({ from, to });
   };
-  // ⌘J on a text selection opens the bar on Rewrite.
+  // ⌘J on a text selection opens the bar on Rewrite; on a text just rewritten, on that text again.
   const canRewrite = useWritingModel();
+  const rewriteAgain = (): boolean => {
+    const last = editor && rewriteReview(editor.state);
+    if (!last) return false;
+    editor.chain().focus().setTextSelection(last).run();
+    const { from, to } = editor.state.selection;
+    setBarFor({ from, to, rewrite: true });
+    return true;
+  };
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!editor || !canRewrite || comboOf(e.nativeEvent) !== REWRITE_COMBO || !(e.target as Element).closest('.ProseMirror')) return;
     const { from, to, empty } = editor.state.selection;
+    if (empty && rewriteAgain()) { e.preventDefault(); return; }
     if (empty || !(editor.state.selection instanceof TextSelection)) return;
     e.preventDefault();
     setBarFor({ from, to, rewrite: true });
@@ -296,6 +308,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       {editor && find !== null && <FindBar editor={editor} focusSignal={find} onClose={() => setFindOpen(null)} />}
       <EditorContent editor={editor} />
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
+      {editor && <RewriteReviewBar editor={editor} container={wrapRef} onAgain={rewriteAgain} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}
       {editor && outline && <NoteOutline editor={editor} container={wrapRef} />}
       {editor && <TableBar editor={editor} container={wrapRef} />}

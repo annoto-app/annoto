@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProseMirrorJSON } from '../../types/domain';
-import { diffLines, docLines, type DocLine } from './versionDiff';
+import { diffLines, docLines, type DocLine, wordDiff } from './versionDiff';
 
 const text = (t: string): ProseMirrorJSON => ({ type: 'text', text: t });
 const p = (t: string): ProseMirrorJSON => ({ type: 'paragraph', content: t ? [text(t)] : [] });
@@ -92,5 +92,16 @@ describe('diffLines', () => {
     const open: DocLine = { kind: 'task', text: 'Book venue', depth: 0, done: false };
     const rows = diffLines([open], [{ ...open, done: true }]);
     expect(rows.map((r) => r.op)).toEqual(['changed']);
+  });
+
+  it('shows neighbouring changes as one, and still spells both texts', () => {
+    const before = 'The number went from 38% to 41% after we changed the welcome email.';
+    const after = 'The number rose 3% after we changed the email.';
+    const parts = wordDiff(before, after)!;
+    expect(parts.map((p) => [p.op, p.text.trim()])).toEqual([
+      ['same', 'The number'], ['removed', 'went from 38% to 41%'], ['added', 'rose 3%'], ['same', 'after we changed the'], ['removed', 'welcome'], ['same', 'email.'],
+    ]);
+    expect(parts.filter((p) => p.op !== 'added').map((p) => p.text).join('')).toBe(before);
+    expect(parts.filter((p) => p.op !== 'removed').map((p) => p.text).join('')).toBe(after);
   });
 });

@@ -17,8 +17,20 @@ All notable changes to Annoto are documented here. Format follows
   are there with the smaller writing model too, whose answers named no note
   ([Ask your notes](docs/ask.md#check-the-answer)).
 
+- **Rewrite shows what it changed**: the new words in green and the ones that went struck through, in the text, with a
+  bar that names any number or name left out or added ("Left out 250 mg"). Keep it, undo it, or write on. The same
+  after an edit by voice ([Rewrite](docs/rewrite.md#see-what-changed)).
+
+### Changed
+
+- After a rewrite the caret is after the new text, no longer selecting it all, so the next key you press doesn't
+  replace it.
+- Version history shows neighbouring changes in a line as one, old words then new, in place of word by word.
+
 ### Fixed
 
+- **⌘J right after selecting text** could leave the caret in the note, and the ↵ meant for Rewrite then replaced the
+  selected text with an empty line.
 - **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its
   Version history first; before, text from the last few minutes could be gone.
 - Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.

@@ -6,6 +6,7 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import { linkSelectionToObject } from '../../lib/editor/linkSelection';
 import { Strikethrough, Highlighter, AtSign, Type, AudioLines, Sparkles } from 'lucide-react';
 import { RewritePanel } from './RewritePanel';
+import { BAR_KEY } from './barKey';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { DICTATE_EVENT } from '../../lib/dictation/targets';
@@ -106,7 +107,6 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
   );
 }
 
-const BAR_KEY = 'selectionBar';
 
 export interface SelectionRange {
   from: number;
