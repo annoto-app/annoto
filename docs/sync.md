@@ -23,6 +23,33 @@ control.
   keeps every recording and image of that moment, also the ones you delete later: **Delete…** beside
   *Copy from before sync* in Settings › Sync removes it once sync works for you.
 
+## Is it synced?
+
+The line under the Annoto logo, at the top of the sidebar, says how your notes stand:
+
+| It says | What it means |
+| ------- | ------------- |
+| **On this computer** | Sync is off: your notes are only here |
+| **Synced · 2 min ago** | This device and the server have the same notes, as of the last sync |
+| **Syncing…** | A sync is running. One that takes less than a second and a half doesn't show |
+| **Offline · changes saved here** | This device has no network. Your changes sync when it is back |
+| **Can't reach the server** | There is a network, but the server doesn't answer. Annoto keeps trying |
+| **Sync failed** | The server answered with an error, such as a refused password |
+| **Sync paused** | You paused it. The number is the changes waiting here |
+| **Update Annoto to sync** | Another device runs a newer Annoto that this one can't follow ([Versions](#versions)) |
+| **Sync stopped** | The server holds a different vault, or none |
+
+Point at the line to read why. In a narrow sidebar only the first words show.
+
+Click it, or reach it with Tab and press ↵, for the details: the server, this device, the last sync, the changes
+waiting and the last error. The letters after *This device* are how your other devices name it when they keep a
+version from here. From there you can **Sync now**, **Pause**, or open **Sync settings**.
+
+A pause holds sync both ways until you press **Resume**, or until Annoto opens again. Your changes stay on the device
+meanwhile.
+
+While an import runs or a meeting is being summarized, the line says so instead, unless sync needs you.
+
 ## Day to day
 
 - When two devices change the same note at the same time and the edits overlap, Annoto keeps one version

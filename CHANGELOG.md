@@ -6,6 +6,19 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **How your notes stand, under the logo**: *On this computer*, *Synced · 2 min ago*, *Offline · changes saved here*,
+  *Can't reach the server*, in place of a fixed "Local workspace" and of the line at the bottom of the sidebar. A
+  click shows the server, this device, the last sync and what waits, with **Sync now**
+  ([Is it synced?](docs/sync.md#is-it-synced)).
+- **Pause sync**, from the same place, until you resume it or Annoto opens again.
+
+### Changed
+
+- Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
+- Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
+
 ## [0.5.1] — 2026-12-27
 
 **Two fixes for lost work come first.** When a connected AI rewrote a page, what you had typed there in the last few
