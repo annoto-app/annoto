@@ -1237,11 +1237,12 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 /* Note column + flat rail: no boxed cards, a hairline separates the two */
 .day-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; margin-top: 34px; align-items: start; }
 .day-grid__col { min-width: 0; padding-right: 44px; }
-/* The day's end: what got done, on one line under the note (components/day/DayDone). */
-.day-done { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; font: var(--type-ui); color: var(--text-tertiary); animation: day-done-in var(--dur-slow) var(--ease-out); }
-.day-done svg { flex: none; width: 15px; height: 15px; color: var(--status-success); }
-.day-done b { flex: none; font-weight: var(--weight-medium); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.day-done span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The day's end: how much got done, on one line under the note that opens on what it was (components/day/DayDone). */
+.day-done { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); animation: day-done-in var(--dur-slow) var(--ease-out); }
+.day-done .also-h svg:first-child { flex: none; width: 18px; height: 15px; margin-right: 4px; color: var(--status-success); } /* as wide as a row's box: the words line up */
+.day-done .also-row__body { flex-wrap: nowrap; }
+.day-done .also-row__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.day-done .also-row__about { flex: none; }
 @keyframes day-done-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .day-done { animation: none; } }
 .day-grid__rail { display: flex; flex-direction: column; gap: 30px; padding-left: 28px; border-left: 1px solid var(--border-subtle); position: sticky; top: 8px; }
@@ -1426,11 +1427,18 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .tag-merge-row { flex-wrap: wrap; }
 .tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
 
-/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday): today's drawn as the note's own ── */
+/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday, DayRows): smaller than the note's
+   own words, so the two are not read as one ── */
 .also { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
-.also-h { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); }
-.also-h--late { color: var(--status-danger); }
-.also-h__n { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+.also-h { margin: 0; font: var(--weight-semibold) var(--text-sm)/28px var(--font-sans); color: var(--text-secondary); }
+.also-h__n { font-weight: var(--weight-regular); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.also-late .also-h { color: var(--status-danger); }
+/* A heading that opens on its rows, and what stands at its end. */
+.also-fold { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.also-fold__b { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: inherit; cursor: pointer; }
+.also-fold__b:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.also-fold__b:hover .topic__chev { color: var(--text-secondary); }
+.also-fold__b[aria-expanded='true'] .topic__chev { transform: rotate(90deg); }
 /* How late, the same words in today's note and in Tasks. */
 .late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
 /* A date that can be changed where it is read (ui/DateButton): the chip or the words, as a button. */
@@ -1440,34 +1448,20 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .date-btn:hover > *, .date-btn[aria-expanded="true"] > * { background: var(--surface-hover); color: var(--accent); }
 .date-btn[data-trying] > * { background: var(--surface-selected); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .also-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.also-row { display: flex; align-items: flex-start; gap: 10px; }
-.also-row > :first-child { flex: none; margin-top: 3px; }
+.also-row { display: flex; align-items: flex-start; gap: 10px; min-height: 28px; padding-block: 4px; box-sizing: border-box; }
+.also-row > :first-child { flex: none; margin-top: 1px; }
 .also-row > .app-carry__dot { height: 18px; align-items: center; }
-.also-row__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
-.also-row__text { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: var(--type-body); border-radius: var(--radius-sm); }
-.also-row__text:hover { color: var(--text-link); }
-.also-row__tools { display: inline-flex; align-self: center; margin-left: auto; opacity: 0; }
-.also-row:is(:hover, :focus-within) .also-row__tools { opacity: 1; }
-@media (hover: none) { .also-row__tools { opacity: 1; } }
-.also-row__meta { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
-.also-row__tools + .also-row__meta { margin-left: 0; }
-.also-row__about { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
-.also-row__meta b { font-weight: var(--weight-medium); color: var(--text-secondary); }
+.also-row__none { width: 18px; }
+.also-row__body { position: relative; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.also-row__text { padding: 0; border: 0; background: none; text-align: left; font: var(--type-ui); border-radius: var(--radius-sm); }
+button.also-row__text { cursor: pointer; }
+button.also-row__text:hover { color: var(--text-link); }
 .also-row__text:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-/* Overdue is not the day's: one line in a box, smaller than the note's text, open or not. */
-.also-late { padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--surface-hover); }
-.also-late__h { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; }
-.also-late .also-h { flex: 1; min-width: 0; margin: 0; }
-.also-late__fold { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.also-late__fold:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.also-late__fold .topic__chev { width: 18px; } /* as wide as a row's box: the words line up */
-.also-late__fold[aria-expanded='true'] .topic__chev { transform: rotate(90deg); }
-.also-late__names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-ui); color: var(--text-tertiary); }
-.also-late__fold:hover .also-late__names { color: var(--text-secondary); }
-.also-late .also-list { padding-block: var(--space-1); }
-.also-late .also-row__body { align-items: center; }
-.also-late .also-row > :first-child { margin-top: 3px; }
-.also-late .also-row__text { font: var(--type-ui); }
+.also-row__about { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+/* Over the end of the last line: in the flow they would leave an empty line under a long row. */
+.also-row__tools { position: absolute; right: 0; bottom: -4px; display: inline-flex; padding-left: var(--space-2); background: var(--surface-app); opacity: 0; }
+.also-row:is(:hover, :focus-within) .also-row__tools { opacity: 1; }
+@media (hover: none) { .also-row__tools { position: static; align-self: center; margin: -4px 0 -4px auto; opacity: 1; } }
 
 /* ── Overdue by topic (components/tasks/TasksByTopic) ── */
 .topics { display: flex; flex-direction: column; gap: var(--space-5); }

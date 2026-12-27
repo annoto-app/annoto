@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, it, expect } from 'vitest';
 import { askData, feed, task } from './fixtures';
-import { doneNames, doneToday, isEvening, logDone, loggedDone } from './dayEnd';
+import { doneToday, isEvening, logDone, loggedDone } from './dayEnd';
 
 const TODAY = '2026-12-16';
 const at = (h: number, m = 0) => new Date(2026, 11, 16, h, m);
@@ -45,13 +45,5 @@ describe('what got done', () => {
     const done = doneToday(tasks, ['late', 'unticked'], closed, TODAY);
     expect(done.todos.map((t) => t.taskId)).toEqual(['late', 'today']);
     expect(done.items.map((i) => i.id)).toEqual(['now']);
-  });
-});
-
-describe('doneNames', () => {
-  it('names a to-do by its words and an ask by who asked', () => {
-    const todos = [task('t', 'n', TODAY, { text: 'Book the venue', state: 'done' }), task('u', 'n', TODAY, { text: '', state: 'done' })];
-    const items = [feed('a', askData(), { who: 'Ada', title: 'Approve the mockups' }), feed('b', askData(), { title: 'Fix the footer' })];
-    expect(doneNames({ todos, items })).toEqual(['Book the venue', 'Untitled', 'Ada: Approve the mockups', 'Fix the footer']);
   });
 });
