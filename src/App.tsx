@@ -180,7 +180,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   // Search by meaning runs in the desktop app. Asked where its model stands without holding up the launch.
   const meaning = desktop ? createMeaningStore({ client: tauriMeaningClient, repo: repos.meaning, read: (id) => readNote(repos, id) }) : null;
   void meaning?.getState().init().catch((e: unknown) => console.warn('[annoto] search by meaning is not available:', e));
-  const s = createWorkspaceStore(repos, pageTypeId, options);
+  const s = createWorkspaceStore(repos, pageTypeId, { ...options, meaning: meaning?.getState() });
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
   await s.getState().loadTags();

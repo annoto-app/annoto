@@ -15,6 +15,8 @@ export interface SearchRepo {
   /** Other objects most like this one by its distinctive words (BM25 over the index), best first,
    *  leaving out those it links to or from (a link or a relation). Related notes under a note. */
   related(objectId: string, limit: number): Promise<SearchHit[]>;
+  /** Of `ids`, those `objectId` neither links to nor is linked from (a link or a relation), in their order. */
+  unlinked(objectId: string, ids: readonly string[]): Promise<string[]>;
   reindexAll(rows: { objectId: string; title: string; body: string }[]): Promise<void>;
   count(): Promise<number>;
 }
@@ -25,6 +27,13 @@ const tokens = (query: string): string[] => query.toLowerCase().split(/[^\p{L}\p
 function toMatch(query: string): string {
   return tokens(query).map((t) => `${t}*`).join(' ');
 }
+
+/** Not the object itself, and no link or relation between the two. */
+const NOT_LINKED = (column: string) => `${column} != ?
+             AND ${column} NOT IN (SELECT target_object_id FROM links WHERE source_object_id = ?)
+             AND ${column} NOT IN (SELECT source_object_id FROM links WHERE target_object_id = ?)
+             AND ${column} NOT IN (SELECT target_object_id FROM relations WHERE source_object_id = ?)
+             AND ${column} NOT IN (SELECT source_object_id FROM relations WHERE target_object_id = ?)`;
 
 interface Row { object_id: string; title: string; body: string }
 
@@ -150,11 +159,7 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         // bm25 is negative, lower is better.
         const rows = await db.select<{ object_id: string; title: string; snippet: string; score: number }>(
           `SELECT object_id, title, snippet(search_index, 2, '', '', '…', 12) AS snippet, bm25(search_index, 0.0, 2.0, 1.0) AS score FROM search_index
-           WHERE search_index MATCH ? AND object_id != ?
-             AND object_id NOT IN (SELECT target_object_id FROM links WHERE source_object_id = ?)
-             AND object_id NOT IN (SELECT source_object_id FROM links WHERE target_object_id = ?)
-             AND object_id NOT IN (SELECT target_object_id FROM relations WHERE source_object_id = ?)
-             AND object_id NOT IN (SELECT source_object_id FROM relations WHERE target_object_id = ?)
+           WHERE search_index MATCH ? AND ${NOT_LINKED('object_id')}
            ORDER BY score LIMIT ?`,
           [terms.map((t) => `"${t}"`).join(' OR '), objectId, objectId, objectId, objectId, objectId, limit],
         );
@@ -164,6 +169,15 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         // ponytail: no FTS5 (the plain-table fallback), no related notes; nothing to rank them by.
         return [];
       }
+    },
+    async unlinked(objectId, ids) {
+      if (!ids.length) return [];
+      // One JSON parameter holds any number of ids; json_each's key keeps their order.
+      const rows = await db.select<{ id: string }>(
+        `SELECT value AS id FROM json_each(?) WHERE ${NOT_LINKED('value')} ORDER BY key`,
+        [JSON.stringify(ids), objectId, objectId, objectId, objectId, objectId],
+      );
+      return rows.map((r) => r.id);
     },
     // NOTE: not transactional — a throw mid-rebuild leaves the index partial; callers should treat a reindexAll error as "index empty, retry".
     async reindexAll(rows) {

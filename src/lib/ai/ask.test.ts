@@ -34,6 +34,15 @@ describe('passages', () => {
     expect(out.length).toBeLessThanOrEqual(300); // the piece around it, not the whole transcript
   });
 
+  it('takes the lines found by meaning first, then those holding the words', () => {
+    const body = ['Offsite', 'Maya books the venue.', 'Lunch at noon.', 'The retreat is in spring.'].join('\n');
+    expect(passages(body, ['retreat'], 200, ['Offsite', 'Maya books the venue.', 'Gone since.'])).toBe('Offsite\nMaya books the venue.\nThe retreat is in spring.');
+    expect(passages(body, ['retreat'], 30, ['Maya books the venue.'])).toBe('Maya books the venue.');
+    // Pieces under one heading each bring it: it is read once.
+    expect(passages(body, [], 40, ['Offsite', 'Maya books the venue.', 'Offsite', 'Lunch at noon.'])).toBe('Offsite\nMaya books the venue.');
+    expect(passages(body, [], 200, ['Offsite', 'Lunch at noon.', 'Offsite', 'Offsite'])).toBe('Offsite\nLunch at noon.');
+  });
+
   it('gives the start of a note that matched only by its title', () => {
     expect(passages('First line.\nSecond line.', ['offsite'], 15)).toBe('First line.');
   });

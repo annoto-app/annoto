@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav, useLayout } from '../../stores/NavContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -13,6 +13,7 @@ import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { objectLabel } from '../../lib/objectLabel';
 import type { ObjectType } from '../../types/domain';
+import type { SearchHit } from '../../lib/db/SearchRepo';
 import type { ViewTarget } from '../../lib/nav/target';
 import { needsTemplateChoice, templateOptions, templateTitle, templateVars, type TemplateOption } from '../../lib/editor/template';
 import { useCreateObject, type OpenMode } from './useCreateObject';
@@ -28,6 +29,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { refMeta } from '../object-chip/refMeta';
 import { listsFor, newOfType, pagesFor, sectionsFor, startsWords, type Place } from './places';
 import { useAskNotes } from './useAskNotes';
+import { useNearNotes } from './useNearNotes';
 import { AskAnswer } from './AskAnswer';
 import { revealLine } from '../../lib/editor/reveal';
 import { IconButton } from '../ui/IconButton';
@@ -80,6 +82,10 @@ type Entry =
 interface Section { label: string; entries: Entry[]; empty?: string }
 
 const RECENT_COUNT = 6;
+/** Notes that say what was typed in other words (docs/search-by-meaning.md): under those that hold the words. */
+const BY_MEANING = 'By meaning';
+/** The notes found by meaning that the words did not find already. */
+const notListed = (near: readonly SearchHit[], results: readonly SearchHit[]): SearchHit[] => near.filter((n) => !results.some((r) => r.objectId === n.objectId));
 /** A search that asks for the favorite action rather than an object. */
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
@@ -250,6 +256,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const openObject = currentTarget.kind === 'object'
     ? objects.find((o) => o.id === currentTarget.objectId && o.typeId !== dailyNoteTypeId)
     : undefined;
+  // By meaning comes in under the rows the words found, so the rows below it move: the selection moves with its row.
+  const nearFrom = useRef(0);
+  const near = useNearNotes(open && view === 'search' ? title : '', (found) => {
+    const added = notListed(found, results).length;
+    setActive((a) => (a >= nearFrom.current ? a + added : a));
+  });
   const sections: Section[] = useMemo(() => {
     if (view === 'template' && picking) {
       const { type } = picking;
@@ -288,6 +300,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...promisesEntry, ...weekEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h) => objectEntry(h.objectId, h.title, titleMatches(h.title, title) ? undefined : h.snippet));
+    const byMeaning = notListed(near, results).map((h) => ({ ...objectEntry(h.objectId, h.title, h.snippet), key: `near:${h.objectId}` }));
     const toEntry = (place: Place): Entry => ({ key: place.id, kind: 'place', place });
     const pages = pagesFor(title, todayIso()).map(toEntry);
     const lists = listsFor(title, tags, collectionDefs).map(toEntry);
@@ -304,13 +317,19 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     return [
       ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       ...(pages.length ? [{ label: 'Go to', entries: pages }] : []),
-      ...(hits.length || !(pages.length || lists.length) ? [{ label: 'Objects', entries: hits, empty: `No objects match “${title}”` }] : []),
+      ...(hits.length || !(pages.length || lists.length || byMeaning.length) ? [{ label: 'Objects', entries: hits, empty: `No objects match “${title}”` }] : []),
+      ...(byMeaning.length ? [{ label: BY_MEANING, entries: byMeaning }] : []),
       ...(lists.length ? [{ label: 'Tags and collections', entries: lists }] : []),
       // Typed as a command ("fav", "star"…), the favorite action leads.
       { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
-  }, [view, title, types, objects, results, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs]);
+  }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs]);
   const flat = sections.flatMap((s) => s.entries);
+  useLayoutEffect(() => {
+    // Where its rows would start: after Objects.
+    const at = sections.findIndex((s) => s.label === 'Objects');
+    nearFrom.current = sections.slice(0, at < 0 ? sections.findIndex((s) => s.label !== 'Ask' && s.label !== 'Go to') : at + 1).flatMap((s) => s.entries).length;
+  }, [sections]);
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });

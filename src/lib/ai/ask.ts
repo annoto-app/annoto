@@ -3,8 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 /*
  * Ask your notes (docs/ask.md): the search index finds the notes that hold the question's words, the best
  * passages of each go to the writing model on this computer (src-tauri/src/listen/ask.rs), and it answers
- * from them, naming the ones it used. No embeddings: the words have to be in the notes.
- * ponytail: keyword retrieval; a question worded unlike the notes finds less. Local embeddings are the upgrade.
+ * from them, naming the ones it used. With search by meaning on (docs/search-by-meaning.md), so do the notes that say
+ * it in other words (stores/meaningReads.ts); without it, the words have to be in the notes.
  */
 
 /** Notes read for one answer, and how much of each: about 1,500 tokens in all, quick on the processor alone. */
@@ -56,14 +56,16 @@ export function textChunks(body: string): string[] {
 
 /**
  * The parts of `body` that hold the most of `words`, in their order, up to `max` characters; the start of
- * the note when none do (it matched by its title).
+ * the note when none do (it matched by its title). `lead`: lines to take before those, most wanted first.
  */
-export function passages(body: string, words: string[], max = NOTE_CHARS): string {
+export function passages(body: string, words: string[], max = NOTE_CHARS, lead: readonly string[] = []): string {
   const pieces = textChunks(body);
   const score = (c: string) => { const low = c.toLowerCase(); return words.filter((w) => low.includes(w)).length; };
   const ranked = pieces.map((text, at) => ({ text, at, hits: score(text) }));
-  const matching = ranked.filter((p) => p.hits > 0).sort((a, b) => b.hits - a.hits || a.at - b.at);
-  const order = matching.length ? matching : ranked;
+  // Once each: pieces under one heading all bring it.
+  const leading = [...new Set(lead)].flatMap((l) => ranked.filter((p) => p.text === l));
+  const matching = ranked.filter((p) => p.hits > 0 && !leading.includes(p)).sort((a, b) => b.hits - a.hits || a.at - b.at);
+  const order = leading.length || matching.length ? [...leading, ...matching] : ranked;
   const picked = order.reduce<{ at: number; text: string }[]>((out, p) => {
     const used = out.reduce((n, q) => n + q.text.length + 1, 0);
     return used + p.text.length <= max || out.length === 0 ? [...out, { at: p.at, text: p.text.slice(0, max) }] : out;
@@ -83,10 +85,12 @@ export interface Hit {
   objectId: string;
   title: string;
   body: string;
+  /** Found by meaning: the lines nearest to the question, the nearest first. */
+  lead?: string[];
 }
 
 export function askNotes(hits: Hit[], words: string[], heading: (hit: Hit) => string): AskNote[] {
-  return hits.slice(0, ASK_NOTES).map((h) => ({ objectId: h.objectId, title: h.title, heading: heading(h), text: passages(h.body, words) }));
+  return hits.slice(0, ASK_NOTES).map((h) => ({ objectId: h.objectId, title: h.title, heading: heading(h), text: passages(h.body, words, NOTE_CHARS, h.lead) }));
 }
 
 /** The model's answer; `sources` index the notes it was given. */
