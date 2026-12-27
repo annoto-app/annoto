@@ -6,6 +6,8 @@ import { toNodes } from '../lib/mcp/blocks';
 import { newId } from '../lib/db/ids';
 import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
+import { turnParagraphs } from '../lib/listen/transcript';
+import { SAMPLE_SECONDS, sampleLines, silentWav } from './sampleRecording';
 import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
 import { pillAttrs } from '../lib/editor/repeatTodo';
 import type { FeedRepo } from '../lib/db/FeedRepo';
@@ -172,9 +174,11 @@ export async function seedPreview(): Promise<void> {
   };
   await write(await meetingNote('Relaunch kickoff', day(-21), [ada, maya]), [{ type: 'paragraph', text: 'Scope, owners and the spring deadline.' }]);
   const lastSync = await meetingNote('Design sync', day(-7), [ada, sam]);
+  const startedAt = `${day(-7)}T10:00:00`;
+  const attachmentId = await st().saveAttachment(silentWav(SAMPLE_SECONDS), 'Design sync.wav');
   await st().saveDoc(lastSync, { type: 'doc', content: [
-    { type: 'meetingRecording', attrs: {
-      recordingId: 'rec-preview', attachmentId: null, title: 'Design sync', duration: 1680, peaks: null, startedAt: null, lines: null, moments: null,
+    { type: 'meetingRecording', content: turnParagraphs(sampleLines, new Date(startedAt)), attrs: {
+      recordingId: 'rec-preview', attachmentId, title: 'Design sync', duration: SAMPLE_SECONDS, peaks: null, startedAt, lines: sampleLines, moments: null,
       summary: 'The homepage keeps one call to action. Ada sends the final hero mockups by Thursday; Sam starts the redirects once they are in.',
     } },
     ...toNodes([

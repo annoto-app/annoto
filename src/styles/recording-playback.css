@@ -1,0 +1,48 @@
+/* A meeting recording read as it plays: who speaks along the waveform, the turn being heard in the transcript. */
+
+/* The two speakers differ in hue and in lightness. */
+.rec-block { --speaker-you: var(--accent); --speaker-others: color-mix(in oklch, var(--type-teal-solid) 78%, var(--neutral-0)); }
+
+.rec-wave { position: relative; }
+.rec-wave .audio-wave { touch-action: none; gap: min(2px, .35%); border-radius: var(--radius-sm); }
+.rec-wave .audio-wave__bar { min-width: 0; }
+.rec-wave .audio-wave:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.rec-wave .audio-wave__bar[data-who] { opacity: .38; transition: opacity var(--dur-fast) var(--ease-standard); }
+.rec-wave .audio-wave__bar[data-who="you"] { background: var(--speaker-you); }
+.rec-wave .audio-wave__bar[data-who="others"] { background: var(--speaker-others); }
+.rec-wave .audio-wave__bar--on[data-who] { opacity: 1; }
+
+/* The words at the point: above the waveform, over whatever is there. */
+.rec-wave__said { position: absolute; bottom: calc(100% + 6px); z-index: 3; width: max-content; max-width: min(320px, 90%); padding: 6px 12px;
+  border-radius: var(--radius-lg); background: var(--surface-raised); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-md);
+  font: var(--type-caption); color: var(--text-primary); pointer-events: none; transition: opacity var(--motion-enter); }
+@starting-style { .rec-wave__said:not([data-key]) { opacity: 0; } }
+.rec-wave__said p { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.rec-wave__said span { margin-right: 7px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+
+.rec-block__under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.rec-block__legend { display: flex; gap: 12px; margin: 0 8px 0 auto; padding: 0; list-style: none; font: var(--text-xs) var(--font-sans); color: var(--text-secondary); }
+.rec-block__legend li { display: inline-flex; align-items: center; gap: 5px; }
+.rec-block__legend li::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--speaker-you); }
+.rec-block__legend li[data-who="others"]::before { background: var(--speaker-others); }
+
+/* The transcript scrolls in its own area, so following the audio never moves the note. */
+.rec-block__text { position: relative; }
+.rec-block__body { max-height: min(360px, 45vh); overflow-y: auto; }
+.doc-editor .ProseMirror .rec-block__body p { position: relative; padding: 4px 8px; margin: 0 0 2px; border-radius: var(--radius-md);
+  transition: background-color var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard); }
+.doc-editor .ProseMirror .rec-block__body p.rec-turn--now { background: var(--surface-hover); color: var(--text-primary); }
+.rec-turn__time { font-variant-numeric: tabular-nums; color: var(--accent); }
+/* The button lies over the time it plays from. */
+.rec-time { position: absolute; top: 4px; left: 5px; width: calc(5ch + 6px); height: 1.5em; padding: 0; border: 0; border-radius: var(--radius-sm);
+  background: transparent; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
+@media (hover: hover) { .rec-time:hover { background: color-mix(in oklch, var(--accent) 14%, transparent); } }
+.rec-time:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+@media (pointer: coarse) { .rec-time { top: -2px; height: calc(1.5em + 12px); } }
+
+.rec-block__back { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; height: 30px; padding: 0 14px; white-space: nowrap; border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle); background: var(--surface-raised); box-shadow: var(--shadow-md); cursor: pointer;
+  font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-primary); transition: opacity var(--motion-enter); }
+@starting-style { .rec-block__back { opacity: 0; } }
+.rec-block__back:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+@media print { .rec-block__body { max-height: none; } .rec-block__back { display: none; } }

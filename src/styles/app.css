@@ -1,6 +1,7 @@
 /* Annoto app surfaces — authored against semantic tokens (DS-2a).
    All color comes from src/styles/annoto/tokens; no literals here. */
 @import './blocks.css';
+@import './recording-playback.css';
 /* Native controls follow the theme (scrollbars, <select>, date inputs), and
    buttons/fields inherit text colour + font instead of the UA's black system
    font — otherwise any button without an explicit colour vanishes in dark. */
