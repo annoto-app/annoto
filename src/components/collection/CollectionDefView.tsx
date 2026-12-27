@@ -33,6 +33,8 @@ import { todayIso } from '../../lib/date/day';
 import { TASKS_ID, isBuiltinCollection } from '../../lib/collections/collectionSeeds';
 import { AddTodo } from '../tasks/AddTodo';
 import { TodayClear } from '../tasks/TodayClear';
+import { TasksByTopic } from '../tasks/TasksByTopic';
+import { todayTaskCount } from '../../lib/tasks/count';
 import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
 import { ListMotion } from '../ui/ListMotion';
@@ -264,16 +266,15 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
       {resolveTypeIcon(icon || null)} Collection
     </span>
   );
-  // Tasks counts what is still to do, as its row in the sidebar does.
   const shownRows = isTasks ? rows.map((row) => toDisplayRow(row, lookups)) : [];
-  const openCount = shownRows.filter((d) => !d.done).length;
   // The rows still animating out count as left: the line comes once the list is still.
-  const dueNow = shownRows.filter((d) => d.due !== null && d.due <= today && (!d.done || leaving.has(d.id))).length;
+  const dueNow = shownRows.filter((d) => d.due === today && (!d.done || leaving.has(d.id))).length;
   const doneToday = shownRows.filter((d) => d.done && d.due === today).length;
   const titleNode = builtin ? (
     <>
       {def.name}
-      <span className="app-count">{isTasks ? openCount : rows.length}</span>
+      {/* Tasks counts today's, as its row in the sidebar does; each group below has its own count. */}
+      {isTasks && todayTaskCount(tasks, today) === 0 ? null : <span className="app-count">{isTasks ? todayTaskCount(tasks, today) : rows.length}</span>}
     </>
   ) : (
     <>
@@ -434,7 +435,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
             <>
             {/* Keyed on the view and its filter: another view is another page, and a filter changes with every key typed. */}
             <ListMotion key={`${view.id}|${JSON.stringify(tree)}`} order={order} />
-            <CollectionSurface
+            {isTasks && agenda ? <TasksByTopic rows={rows} view={view} ctx={ctx} lookups={lookups} today={today} /> : <CollectionSurface
               rows={rows}
               view={view}
               ctx={ctx}
@@ -442,7 +443,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
               today={today}
               group={groupResult}
               groupLabel={groupLabel}
-            />
+            />}
             </>
           )
         )}

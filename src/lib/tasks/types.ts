@@ -1,3 +1,5 @@
+import type { TodoContext } from '../editor/doc';
+
 export type TaskState = 'open' | 'doing' | 'done';
 
 export const TASK_STATES: readonly TaskState[] = ['open', 'doing', 'done'];
@@ -22,6 +24,8 @@ export interface TaskItem {
   repeat?: string | null;
   /** Its time of day, 'HH:MM' (lib/tasks/time); absent or null when it has none. */
   time?: string | null;
+  /** For a to-do in a Daily note: what it links to and what stands over it can say what it is about (lib/tasks/topics). */
+  context?: TodoContext;
   kind: 'todo' | 'object';
   sourceTitle: string;
   sourceTypeId: string;
@@ -29,3 +33,6 @@ export interface TaskItem {
 
 /** A task's day to set ('yyyy-mm-dd'), or null to take it off. */
 export interface TaskDue { taskId: string; date: string | null }
+
+/** A to-do and the note to file it under. */
+export interface TaskFiling { taskId: string; targetId: string }

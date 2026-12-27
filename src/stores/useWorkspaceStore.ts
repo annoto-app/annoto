@@ -19,9 +19,9 @@ import { emptyDoc } from '../lib/editor/content';
 import {
   addTemplate, instantiateTemplate, isBlankDoc, objectFromTemplate, pickTemplate, shouldApplyTemplate, templateFromObject, templateVars,
 } from '../lib/editor/template';
-import { docPlainText, extractTodos, extractDatedLines, setTodoDue, setTodoState, promoteTodoToEmbed, type DatedLine } from '../lib/editor/doc';
+import { docPlainText, extractTodos, extractDatedLines, linkTodo, setTodoDue, setTodoState, promoteTodoToEmbed, todoContexts, unlinkTodo, type DatedLine } from '../lib/editor/doc';
 import { nextTaskState } from '../lib/tasks/types';
-import type { TaskDue, TaskItem, TaskState } from '../lib/tasks/types';
+import type { TaskDue, TaskFiling, TaskItem, TaskState } from '../lib/tasks/types';
 import {
   findStatusLabelDef,
   labelChoiceForState,
@@ -207,6 +207,9 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
    *  property. An editor open on the note reloads. Resolves to the changes that put the days back; tasks that are gone,
    *  have no date to set or are on that day already are skipped. */
   setTaskDue(changes: TaskDue[]): Promise<TaskDue[]>;
+  /** Files to-dos under a note each, by a link at the end of their line; `off` takes those links back. Resolves to the
+   *  ones it did: none when it failed, and not one whose line was changed since. */
+  fileTodos(filings: TaskFiling[], off?: boolean): Promise<TaskFiling[]>;
   promoteTodo(taskId: string, toTypeId: string): Promise<void>;
   searchObjects(query: string): Promise<AnnotoObject[]>;
   /** Create a titled object of `typeId` (defaults to Page); resolves to its id. */
@@ -479,7 +482,10 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           const sourceObj = objectsById.get(objectId);
           if (!sourceObj) return [];
           // An empty checkbox (e.g. a template's unfilled Focus slot) is not a task.
-          return extractTodos(withLiveLabels(doc, (id) => objectsById.get(id)?.title)).filter((t) => t.text.length > 0).map((t): TaskItem => ({
+          const live = withLiveLabels(doc, (id) => objectsById.get(id)?.title);
+          // Only a Daily note's to-dos need it: any other note is itself what its to-dos are about.
+          const contexts = sourceObj.typeId === dailyTypeId ? todoContexts(live) : null;
+          return extractTodos(live).filter((t) => t.text.length > 0).map((t): TaskItem => ({
             taskId: t.taskId,
             objectId,
             text: t.text,
@@ -487,6 +493,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
             date: effectiveTaskDate(t.date, sourceObj, dailyTypeId),
             repeat: t.repeat,
             time: t.time,
+            context: contexts?.get(t.taskId),
             kind: 'todo',
             sourceTitle: sourceObj.title || 'Untitled',
             sourceTypeId: sourceObj.typeId,
@@ -934,6 +941,39 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           if (changed.length) bumpDocReplaced(changed);
         });
         return back;
+      },
+
+      fileTodos: async (filings, off = false) => {
+        const did: TaskFiling[] = [];
+        await guard(async () => {
+          const titles = liveTitles();
+          const byNote = new Map<string, TaskFiling[]>();
+          for (const f of filings) {
+            const task = get().tasks.find((t) => t.taskId === f.taskId && t.kind === 'todo');
+            if (task) byNote.set(task.objectId, [...(byNote.get(task.objectId) ?? []), f]);
+          }
+          const changed: string[] = [];
+          for (const [objectId, list] of byNote) {
+            const stored = await repos.objectDocs.get(objectId);
+            if (!stored) continue;
+            let doc = stored;
+            const applied = list.filter((f) => {
+              const next = off ? unlinkTodo(doc, f.taskId, f.targetId) : linkTodo(doc, f.taskId, f.targetId, titles(f.targetId) ?? '');
+              const isNew = JSON.stringify(next) !== JSON.stringify(doc);
+              doc = next;
+              return isNew;
+            });
+            if (applied.length === 0) continue;
+            await repos.objectDocs.save(objectId, doc);
+            await repos.links.syncForObject(objectId, extractLinkEdges(doc));
+            await reindexObject(objectId);
+            changed.push(objectId);
+            did.push(...applied);
+          }
+          await get().loadTasks();
+          if (changed.length) bumpDocReplaced(changed);
+        });
+        return did;
       },
 
       promoteTodo: (taskId, toTypeId) =>

@@ -35,6 +35,9 @@ export function isoDayOf(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+// A Date's local time of day, 'HH:MM' (24 hours).
+export const hhmm = (d: Date): string => [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
+
 // The host's local calendar day as ISO 'yyyy-mm-dd'.
 export function todayIso(): string {
   return isoDayOf(new Date());

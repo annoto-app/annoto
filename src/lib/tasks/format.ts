@@ -1,6 +1,6 @@
 /**
  * Shared task-display formatting utilities.
- * Kept separate so both TasksView and DailyTasks can import without creating
+ * Kept separate so both the lists and the editor can import without creating
  * a circular dependency through the component tree.
  */
 import { formatTime, isTime } from './time';

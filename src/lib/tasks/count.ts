@@ -1,15 +1,5 @@
 import type { TaskItem } from './types';
 
-/**
- * Single source of truth for the "open task" metric (#37).
- *
- * The Tasks badge (Sidebar/Home) and the Tasks list (the seeded `tasks`
- * collection_def: block source filtered by `state unchecked`) must always
- * agree. The collection's `unchecked` op resolves to `state !== 'done'`
- * (see engine.ts) over the same TaskItem set projected via `taskItemsToRows`
- * (a 1:1 mapping). Counting open tasks with the IDENTICAL predicate here
- * guarantees the badge can never diverge from the visible list.
- */
-export function openTaskCount(tasks: TaskItem[]): number {
-  return tasks.reduce((n, t) => (t.state !== 'done' ? n + 1 : n), 0);
-}
+/** The number beside Tasks, in the sidebar and on the page: what is open for today. All that is open from before would
+ *  only grow, and says nothing about the day. */
+export const todayTaskCount = (tasks: TaskItem[], today: string): number => tasks.filter((t) => t.state !== 'done' && t.date === today).length;

@@ -70,8 +70,8 @@ describe('the Tasks page', () => {
     card.remove();
   });
 
-  it('counts what is still to do, and offers no way to rename or delete the page', async () => {
-    const store = await setup([{ text: 'Reply to Maya', date: today }, { text: 'Book the venue', date: null }]);
+  it('counts what is open for today, and offers no way to rename or delete the page', async () => {
+    const store = await setup([{ text: 'Reply to Maya', date: today }, { text: 'Send the report', date: today }, { text: 'Book the venue', date: null }]);
     await act(() => store.getState().setTaskState(store.getState().tasks[0].taskId, 'done'));
     expect(screen.getByRole('main', { name: 'Tasks' }).querySelector('.app-topbar .app-count')).toHaveTextContent('1');
     expect(screen.queryByRole('textbox', { name: 'Collection name' })).toBeNull();

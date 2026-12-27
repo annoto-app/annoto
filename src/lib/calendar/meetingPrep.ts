@@ -75,7 +75,7 @@ export function prepPeople(attendees: Attendee[], noteId: string | null, objects
 }
 
 /** " ada lovelace " — letters and digits only, accents dropped, padded so a phrase matches whole words. */
-const words = (s: string): string => ` ${nameKey(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+export const words = (s: string): string => ` ${nameKey(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
 /**
  * The phrases that name these people in a to-do: each full title, and a first name too when no
