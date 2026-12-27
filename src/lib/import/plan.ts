@@ -156,9 +156,9 @@ export async function planImport(
 
   for (let i = 0; i < heads.length; i++) {
     if (i % PARSE_SLICE === 0) {
-      checkAbort(opts.signal);
       opts.onProgress?.({ done: paths.length + i, total });
       await yieldToUi();
+      checkAbort(opts.signal); // after the pause: that is when Cancel can be pressed
     }
     const h = heads[i];
     const warn = (kind: WarningKind, detail?: string) => warnings.push({ kind, path: h.path, ...(detail ? { detail } : {}) });

@@ -33,6 +33,7 @@ All notable changes to Annoto are documented here. Format follows
   selected text with an empty line.
 - **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its
   Version history first; before, text from the last few minutes could be gone.
+- **Cancel** in Settings › Import, pressed just as the reading ended, now cancels.
 - Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
 
 ## [0.5.0] — 2026-12-27
