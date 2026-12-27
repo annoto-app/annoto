@@ -24,6 +24,11 @@ image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)
   finished opening. Now the window opens first, in under a second, and search reads only what changed, in the
   background. A start that is cut short goes on where it stopped, and a damaged search index is made anew.
 
+### Changed
+
+- **The Calendar has its soft look back.** Meetings, dated objects and to-dos are all the same filled chip, in their
+  color, as before 0.5.1: no more outlines and black text. A to-do's box stands where the dot does.
+
 ### Removed
 
 - **A type no longer has a page of its own.** Click a type in the sidebar to fold its list, as before 0.5.0;
