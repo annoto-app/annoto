@@ -33,10 +33,10 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.11.2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-log = "2"
-tauri-plugin-sql = { version = "2.4.0", features = ["sqlite"] }
+tauri-plugin-sql = { version = "2.7.0", features = ["sqlite"] }
 # Search by meaning (src/listen/meaning.rs) reads its index off the window's thread, through the plugin's own pool:
-# the same version the plugin uses.
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
+# the same version the plugin uses, so a new sqlx here waits for the plugin's.
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite"] }
 # ~2.5: newer releases need @tauri-apps/api / tauri 2.12.
 tauri-plugin-opener = "~2.7"
 tiny_http = "0.12"
