@@ -158,7 +158,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
             <IconButton label="New object" size="sm" onClick={() => onNewObject?.()}><DsIcon name="Plus" size={15} /></IconButton>
           </div>
           {nonDailyTypes.map((t) => (
-            <TypeSection key={t.id} type={t} objects={byType.get(t.id) ?? NONE} expanded={isExpanded(t.id)} onToggle={() => toggleType(t.id)} nav={nav} />
+            <TypeSection key={t.id} type={t} objects={byType.get(t.id) ?? NONE} expanded={isExpanded(t.id)} onToggle={() => toggleType(t.id)} />
           ))}
         </div>
 

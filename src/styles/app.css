@@ -51,9 +51,6 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumb-cur { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
-/* An object's type: opens the type's page. */
-.app-crumb-tag--link { border: 0; cursor: pointer; transition: box-shadow var(--dur-fast) var(--ease-standard); }
-.app-crumb-tag--link:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }
 .app-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .app-doc { max-width: var(--content-max); margin: 0 auto; padding: 28px 28px 80px; }
@@ -953,11 +950,6 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .app-carry__promote:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
 
 /* ── Tab strip (Phase 2) ─────────────────────────────────────────── */
-/* A type's page: the field over its table. */
-.type-bar { display: flex; padding: 12px 18px; }
-.type-bar > .an-input-wrap { width: min(280px, 100%); }
-.type-more { display: flex; margin: calc(-1 * var(--space-5)) auto var(--space-8); }
-
 .app-tabstrip {
   display: flex;
   align-items: center;
