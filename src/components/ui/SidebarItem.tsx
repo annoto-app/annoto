@@ -7,7 +7,7 @@ export interface SidebarItemProps {
   label: React.ReactNode;
   /** Leading icon node (object-type or section icon). */
   icon?: React.ReactNode;
-  /** Tint the icon, and the row while selected, with an object-type color. */
+  /** Tint the icon, and the row under the pointer or selected, with an object-type color. */
   color?: TypeColor;
   /** Selected state. @default false */
   active?: boolean;
@@ -53,7 +53,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-sidebari
   font: var(--type-ui); color: var(--text-secondary); text-decoration: none;
   transition: var(--transition-colors);
 }
-.an-side:hover { background: var(--surface-hover); color: var(--text-primary); }
+.an-side:hover { background: var(--_hover, var(--surface-hover)); color: var(--text-primary); }
 .an-side--active, .an-side--active:hover { background: var(--_soft, var(--surface-active)); color: var(--text-primary); font-weight: var(--weight-medium); }
 .an-side__twist { display: inline-flex; flex: none; width: 14px; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
 .an-side__twist svg { width: 11px; height: 11px; }
@@ -93,7 +93,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
 
   const styleVars = {
     paddingLeft: `${8 + level * 16}px`,
-    ...(color ? { '--_tint': `var(--type-${color}-solid)`, '--_soft': `var(--type-${color}-soft)` } : {}),
+    ...(color ? { '--_tint': `var(--type-${color}-solid)`, '--_soft': `var(--type-${color}-soft)`, '--_hover': `color-mix(in oklab, var(--type-${color}-soft) 60%, transparent)` } : {}),
     ...style,
   } as React.CSSProperties;
 
