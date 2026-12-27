@@ -3,21 +3,26 @@
 /* The two speakers differ in hue and in lightness. */
 .rec-block { --speaker-you: var(--accent); --speaker-others: color-mix(in oklch, var(--type-teal-solid) 78%, var(--neutral-0)); }
 
-.rec-wave { position: relative; }
-.rec-wave .audio-wave { touch-action: none; gap: min(2px, .35%); border-radius: var(--radius-sm); }
-.rec-wave .audio-wave__bar { min-width: 0; }
-.rec-wave .audio-wave:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.rec-wave .audio-wave__bar[data-who] { opacity: .38; transition: opacity var(--dur-fast) var(--ease-standard); }
-.rec-wave .audio-wave__bar[data-who="you"] { background: var(--speaker-you); }
-.rec-wave .audio-wave__bar[data-who="others"] { background: var(--speaker-others); }
-.rec-wave .audio-wave__bar--on[data-who] { opacity: 1; }
+/* The bars are drawn once. What is still to hear is the same bars, fainter, through a mask: one value a frame. */
+@property --rec-ahead { syntax: "<number>"; initial-value: 1; inherits: false; }
+.rec-wave { position: relative; margin: 4px 0 2px; }
+.rec-wave__bars { container-type: inline-size; height: 52px; padding: 2px 0; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }
+.rec-wave__bars:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.rec-wave__shape { display: flex; align-items: center; justify-content: space-between; height: 100%; transition: --rec-ahead var(--dur-base) var(--ease-standard);
+  mask-image: linear-gradient(to right, #000 var(--heard), rgb(0 0 0 / var(--rec-ahead)) 0); }
+.rec-wave__bars[data-heard] .rec-wave__shape { --rec-ahead: .35; }
+.rec-wave__bar { flex: none; width: 2px; min-height: 3px; border-radius: var(--radius-pill); background: var(--accent); }
+.rec-wave__bar[data-who="you"] { background: var(--speaker-you); }
+.rec-wave__bar[data-who="others"] { background: var(--speaker-others); }
+/* No room for them all: every other one, so they stay bars. */
+@container (max-width: 480px) { .rec-wave__bar:nth-child(even) { display: none; } }
 
 /* The words at the point: above the waveform, over whatever is there. */
 .rec-wave__said { position: absolute; bottom: calc(100% + 6px); z-index: 3; width: max-content; max-width: min(320px, 90%); padding: 6px 12px;
   border-radius: var(--radius-lg); background: var(--surface-raised); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-md);
   font: var(--type-caption); color: var(--text-primary); pointer-events: none; transition: opacity var(--motion-enter); }
 @starting-style { .rec-wave__said:not([data-key]) { opacity: 0; } }
-.rec-wave__said p { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.doc-editor .ProseMirror .rec-wave__said p { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rec-wave__said span { margin-right: 7px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
 
 .rec-block__under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }

@@ -58,7 +58,7 @@ function lineOf(node: Node, depth: number, quoted: boolean): DocLine[] {
     case 'horizontalRule': return line('rule', '');
     case 'image': return line('media', str(a.alt) || str(a.caption) || 'Image');
     case 'audioNote': return line('media', str(a.title) || 'Audio note');
-    case 'meetingRecording': return [...line('media', `Recording: ${str(a.title) || 'Untitled'}`), ...linesOf(node.content ?? [], depth, quoted)];
+    case 'meetingRecording': return [...line('media', ['Recording', str(a.title)].filter(Boolean).join(': ')), ...linesOf(node.content ?? [], depth, quoted)];
     case 'decision': return line('paragraph', `Decision: ${str(a.name) || 'Untitled'}`);
     case 'tracker': return line('paragraph', `${str(a.name) || 'Tracker'}: ${Number(a.value) || 0} / ${Number(a.goal) || 0}`);
     case 'linkPreview': return line('paragraph', str(a.title) || str(a.url));

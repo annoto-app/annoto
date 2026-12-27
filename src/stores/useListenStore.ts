@@ -292,7 +292,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
     };
 
     /** Writes the recording block into the note, once; its id, or null when there was nothing to keep. */
-    async function write(pending: Pending, audio: string | null, seconds: number, missing: string | null = null): Promise<string | null> {
+    async function write(pending: Pending, audio: string | null, seconds: number, missing: string | null = null, peaks: number[] | null = null): Promise<string | null> {
       const notices: string[] = [];
       let attachmentId: string | null = null;
       if (audio) {
@@ -308,7 +308,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
       let recordingId: string | null = null;
       if (attachmentId || notices.length || pending.lines.length) {
         recordingId = crypto.randomUUID();
-        const block = recordingBlock({ recordingId, attachmentId, title: pending.noteTitle, duration: seconds, startedAt: pending.startedAt, lines: pending.lines, notices });
+        const block = recordingBlock({ recordingId, attachmentId, duration: seconds, peaks, startedAt: pending.startedAt, lines: pending.lines, notices });
         try {
           await deps.appendToNote(pending.noteId, [block]);
         } catch (e) {
@@ -322,7 +322,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
     }
 
     /** Writes the recording into its note and goes idle; `note` is what to tell the person after. */
-    async function finish(audio: string | null, seconds: number, note: string | null = null, transcribed = true): Promise<void> {
+    async function finish(audio: string | null, seconds: number, note: string | null = null, transcribed = true, peaks: number[] | null = null): Promise<void> {
       const { noteId, noteTitle, startedAt, lines } = get();
       let error = note;
       let finished: Finished | null = null;
@@ -330,7 +330,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
       const s = session;
       try {
         if (noteId && startedAt) {
-          recordingId = await write({ noteId, noteTitle: noteTitle ?? '', startedAt, lines }, audio, seconds, transcribed ? null : noTranscript(get().model));
+          recordingId = await write({ noteId, noteTitle: noteTitle ?? '', startedAt, lines }, audio, seconds, transcribed ? null : noTranscript(get().model), peaks);
           // A crash keeps what was heard, but is not announced as done. No audio length: the clock's.
           const ran = seconds > 0 ? seconds : Math.round((deps.now().getTime() - Date.parse(startedAt)) / 1000);
           if (!note) finished = { noteId, seconds: ran, kind: lines.length > 0 ? 'transcript' : recordingId ? 'recording' : 'nothing' };
@@ -387,7 +387,7 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
         case 'stopped':
           finishing = true;
           set({ status: 'stopping' });
-          void finish(e.audio, e.seconds, null, e.transcribed);
+          void finish(e.audio, e.seconds, null, e.transcribed, e.peaks ?? null);
           return;
         case 'error':
           set({ error: e.message });

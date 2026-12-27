@@ -45,9 +45,9 @@ describe('transcript', () => {
 
   it('a recording block holds its notices, then the transcript, and keeps the raw lines', () => {
     const lines = [{ source: 'mic' as const, text: 'Hi.', at: 0 }];
-    const block = recordingBlock({ recordingId: 'r1', attachmentId: null, title: 'Sync', duration: 7300, startedAt: new Date(2026, 9, 19, 10).toISOString(), lines, notices: ['The audio was too long to attach.'] });
+    const block = recordingBlock({ recordingId: 'r1', attachmentId: null, duration: 7300, peaks: [0.2, 1], startedAt: new Date(2026, 9, 19, 10).toISOString(), lines, notices: ['The audio was too long to attach.'] });
     expect(block.type).toBe('meetingRecording');
-    expect(block.attrs).toMatchObject({ recordingId: 'r1', attachmentId: null, duration: 7300, lines, summary: null, moments: null });
+    expect(block.attrs).toMatchObject({ recordingId: 'r1', attachmentId: null, title: '', duration: 7300, lines, summary: null, moments: null });
     expect(block.content?.map((p) => p.content?.map((t) => t.text).join(''))).toEqual(['The audio was too long to attach.', '10:00 You: Hi.']);
   });
 });

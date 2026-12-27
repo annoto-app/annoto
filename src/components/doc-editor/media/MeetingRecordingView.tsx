@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { Selection } from '@tiptap/pm/state';
 import { ChevronRight } from '../../../lib/icons/ui';
-import { AUDIO_BARS } from '../../../lib/media/media';
 import { saidAt } from '../../../lib/listen/playback';
 import type { Line } from '../../../lib/listen/types';
 import { RECORDING_SEEK_EVENT, NOW_CLASS, setPlayhead, transcriptOf, type RecordingSeek } from '../../../lib/editor/recordingTurns';
@@ -10,9 +9,7 @@ import { useAttachmentUrl } from './useAttachmentUrl';
 import { AudioPlayer } from './AudioNoteView';
 import { RecordingWave } from './RecordingWave';
 import { useFollow } from './useFollow';
-
-/** Bars of a recording: finer than an audio note's, for the changes of speaker to show. */
-const SPEAKER_BARS = 96;
+import { useRecordingShape } from './useRecordingShape';
 
 /** A transcript turn starts with its clock time: "10:01 Others: …". */
 const TURN = /^(\d{2}:\d{2}) /;
@@ -20,7 +17,11 @@ const TURN = /^(\d{2}:\d{2}) /;
 /** The recording block: the audio on top, the transcript below it, closed until opened. */
 export function MeetingRecordingView({ node, updateAttributes, editor, getPos }: NodeViewProps): ReactElement {
   const recordingId = node.attrs.recordingId as string | null;
-  const audio = useAttachmentUrl(node.attrs.attachmentId as string | null);
+  const attachmentId = node.attrs.attachmentId as string | null;
+  const audio = useAttachmentUrl(attachmentId);
+  const duration = node.attrs.duration as number;
+  // Only once the audio is here, so that one still on another device is asked for once.
+  const bars = useRecordingShape(node.attrs.peaks as number[] | null, audio.status === 'ready' ? attachmentId : null, duration);
   const lines = node.attrs.lines as Line[] | null;
   const [open, setOpen] = useState(false);
   const [seek, setSeek] = useState<{ seconds: number } | null>(null);
@@ -101,7 +102,6 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
     follow();
     body.current?.querySelector<HTMLElement>(`.${NOW_CLASS} .rec-time`)?.focus({ preventScroll: true });
   };
-  const bars = (node.attrs.peaks as number[] | null) ?? Array<number>(lines?.length ? SPEAKER_BARS : AUDIO_BARS).fill(0.35);
   const shown = open || count === 0;
 
   return (
@@ -111,14 +111,14 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
         onMouseDown={(e) => { if ((e.target as Element).closest('button, [role="slider"]')) e.preventDefault(); }}>
         {audio.status === 'ready' ? (
           <div onPlayCapture={() => { if (!closedByHand.current && count > 0) setOpen(true); }}>
-            <AudioPlayer url={audio.url} duration={node.attrs.duration as number} bars={bars}
+            <AudioPlayer url={audio.url} duration={duration} bars={bars}
               title={(node.attrs.title as string) || ''} onChange={({ title }) => { if (title !== undefined) updateAttributes({ title }); }}
               playFrom={seek} fallbackName="Recording" kind="recording" onTime={light}
               wave={(w) => <RecordingWave {...w} bars={bars} lines={lines} said={said} />} />
           </div>
         ) : (
           <div className="audio-note audio-note--busy">
-            {audio.status === 'loading' && node.attrs.attachmentId ? <><span className="audio-note__spinner" /><span>Loading…</span></> : <span>No audio for this recording</span>}
+            {audio.status === 'loading' && attachmentId ? <><span className="audio-note__spinner" /><span>Loading…</span></> : <span>No audio for this recording</span>}
           </div>
         )}
         <div className="rec-block__under">

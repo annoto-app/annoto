@@ -358,6 +358,14 @@ describe('recording store', () => {
     ]);
   });
 
+  it('the shape of the sound goes into the block', async () => {
+    const { store, emit, appended } = await setup();
+    await store.getState().start('n1', 'Sync');
+    await emit({ type: 'started', mic: true, system: true, transcribing: true });
+    await emit({ type: 'stopped', audio: '/rec/1/meeting.webm', seconds: 61, transcribed: true, peaks: [0.1, 0.8] });
+    expect(appended[0][1][0].attrs?.peaks).toEqual([0.1, 0.8]);
+  });
+
   it('parts are cut every five minutes of speech', async () => {
     const { store, client, emit } = await setup();
     await store.getState().start('n1', 'Sync');
