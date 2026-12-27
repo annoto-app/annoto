@@ -35,7 +35,7 @@
 @media (pointer: coarse) { .many-bar__act { min-height: 44px; } }
 /* A phone: the number alone, and no icons beside the words. */
 @media (max-width: 520px) {
-  .many-bar { border-radius: var(--radius-lg); }
+  .many-bar { border-radius: var(--radius-lg); corner-shape: squircle; }
   .many-bar__word { display: none; }
   .many-bar__act { padding: 0 8px; }
   .many-bar__act > svg { display: none; }
