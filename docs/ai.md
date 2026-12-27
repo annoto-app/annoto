@@ -46,6 +46,15 @@ reads a note's tables and toggles back in the shape it writes them, so it can ch
 again. Before it writes, it reads Annoto's writing guide (`get_writing_guide`): conclusion first,
 plain sentences, a native block only where it adds a function.
 
+### Search by meaning
+
+`search` finds the notes holding the words your AI looks for. With [Search by meaning](search-by-meaning.md) turned on,
+it also finds those that say it in other words or in another language, with the passage that does. Each result says how
+it was found (`found_by`: `words` or `meaning`), and `by_meaning` in the reply says whether notes were looked for that
+way: when it is `false`, your AI knows to try other words itself. It can ask for the words alone with `by_meaning: false`.
+
+### To-dos, promises and meetings
+
 It can add a to-do to today's daily note (`add_todo`) and change any to-do (`update_task`): done or
 not, its due date, and a time on that date, such as 09:30. The desktop app reminds you at that time
 ([Reminders](daily-and-tasks.md#reminders)). A time with no date goes on today. `list_tasks` gives

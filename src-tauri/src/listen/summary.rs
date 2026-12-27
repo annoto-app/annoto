@@ -172,12 +172,23 @@ impl Drop for Server {
   }
 }
 
+/// What an engine is started for: writing text, or turning text into vectors (meaning.rs).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Job {
+  Write,
+  Embed,
+}
+
 /// The engine's command line: this computer only, behind `key`, without the slots page (it shows
 /// what is being summarized).
-fn server_args(model: &Path, port: u16, threads: usize, key: &str) -> Vec<String> {
+fn server_args(model: &Path, port: u16, threads: usize, key: &str, job: Job) -> Vec<String> {
   let mut args = vec!["-m".to_string(), model.to_string_lossy().into_owned()];
   for arg in ["--host", "127.0.0.1", "--port", &port.to_string(), "-c", "16384", "-ngl", "99", "--threads", &threads.to_string(), "--api-key", key, "--no-slots", "--no-webui"] {
     args.push(arg.to_string());
+  }
+  if job == Job::Embed {
+    // Sixteen texts at once, each with room for 1,024 tokens: five times as fast as one by one on a graphics chip.
+    args.extend(["--embeddings", "-np", "16", "-b", "2048", "-ub", "2048"].map(String::from));
   }
   args
 }
@@ -188,7 +199,7 @@ fn new_key() -> Result<String, String> {
   Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-pub(super) fn start(dir: &Path) -> Result<Server, String> {
+pub(super) fn start(dir: &Path, job: Job) -> Result<Server, String> {
   let missing = || "The summary engine is not installed yet".to_string();
   let bin = find_server(&dir.join("llama")).ok_or_else(missing)?;
   let model = model_in(dir).ok_or_else(missing)?;
@@ -196,7 +207,7 @@ pub(super) fn start(dir: &Path) -> Result<Server, String> {
   let threads = std::thread::available_parallelism().map(|n| (n.get() / 2).max(2)).unwrap_or(2);
   let key = new_key()?;
   let mut command = Command::new(&bin);
-  command.args(server_args(&model, port, threads, &key)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+  command.args(server_args(&model, port, threads, &key, job)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
   // A console program: without this, Windows opens a console window over the call each time.
   #[cfg(windows)]
   {
@@ -270,7 +281,7 @@ pub(super) async fn complete_chat(base: &str, key: &str, messages: Vec<Value>, s
 
 /// Notes and moments for one part of a meeting (lines "mm:ss Who: text").
 pub async fn part(dir: &Path, transcript: &str) -> Result<Value, String> {
-  let server = start(dir)?;
+  let server = start(dir, Job::Write)?;
   ready(&server).await?;
   let mut value = complete(&server.base, &server.key, &part_system(transcript), transcript, &PART_SCHEMA, 800).await?;
   let said: HashSet<String> = transcript.lines().filter_map(|l| l.split_once(' ').map(|(at, _)| at.to_string())).collect();
@@ -287,7 +298,7 @@ pub async fn whole(dir: &Path, parts: &[Value]) -> Result<Value, String> {
   let known: HashSet<String> = parts.iter().flat_map(|p| p["moments"].as_array().into_iter().flatten()).filter_map(|m| m["at"].as_str().map(str::to_string)).collect();
   let text: String = parts.iter().flat_map(|p| std::iter::once(&p["notes"]).chain(p["moments"].as_array().into_iter().flatten().map(|m| &m["line"]))).filter_map(Value::as_str).collect::<Vec<_>>().join("\n");
   let system = format!("{WHOLE_SYSTEM} {}", write_in(language_of(&text)));
-  let server = start(dir)?;
+  let server = start(dir, Job::Write)?;
   ready(&server).await?;
   let parts = serde_json::to_string_pretty(parts).map_err(|e| e.to_string())?;
   let mut value = complete(&server.base, &server.key, &system, &parts, &WHOLE_SCHEMA, 1600).await?;
@@ -374,7 +385,7 @@ pub(super) mod tests {
 
   #[test]
   fn the_engine_answers_only_this_computer_with_its_key_and_shows_no_slots() {
-    let args = server_args(Path::new("m.gguf"), 4321, 4, "k1");
+    let args = server_args(Path::new("m.gguf"), 4321, 4, "k1", Job::Write);
     let after = |flag: &str| args.iter().position(|a| a == flag).map(|i| args[i + 1].as_str());
     assert_eq!(after("--host"), Some("127.0.0.1"));
     assert_eq!(after("--api-key"), Some("k1"));
