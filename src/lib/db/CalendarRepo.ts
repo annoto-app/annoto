@@ -83,9 +83,8 @@ export function createCalendarRepo(db: SqlClient): CalendarRepo {
   };
   return {
     // Serialized, NOT a transaction: a raw BEGIN wedges the pooled tauri backend (writeQueue.ts).
-    // A crash mid-way leaves a partial day that the next refresh replaces.
+    // A crash mid-way leaves some of the old ones, which the next refresh removes.
     replace: (calendarId, occurrences, now) => withWriteQueue(db, async () => {
-      await db.execute('DELETE FROM calendar_events WHERE calendar_id = ?', [calendarId]);
       for (let i = 0; i < occurrences.length; i += ROWS_PER_INSERT) {
         const chunk = occurrences.slice(i, i + ROWS_PER_INSERT);
         const params = chunk.flatMap((o) => {
@@ -95,6 +94,8 @@ export function createCalendarRepo(db: SqlClient): CalendarRepo {
         // OR REPLACE: a file listing one UID twice keeps the last copy instead of failing the refresh.
         await db.execute(`INSERT OR REPLACE INTO calendar_events (${COLUMNS}) VALUES ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`, params);
       }
+      // The old ones go last: whoever reads the day meanwhile never finds it empty.
+      await db.execute('DELETE FROM calendar_events WHERE calendar_id = ? AND key NOT IN (SELECT value FROM json_each(?))', [calendarId, JSON.stringify(occurrences.map((o) => o.key))]);
       await db.execute(
         `INSERT INTO calendar_status (calendar_id, last_attempt_at, last_success_at, error, event_count) VALUES (?, ?, ?, NULL, ?)
          ON CONFLICT(calendar_id) DO UPDATE SET last_attempt_at = excluded.last_attempt_at, last_success_at = excluded.last_success_at, error = NULL, event_count = excluded.event_count`,
