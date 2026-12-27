@@ -6,17 +6,31 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-27
+
+**Two fixes for lost work come first.** When a connected AI rewrote a page, what you had typed there in the last few
+minutes could be gone; now the page as it was always goes to its Version history first. And when you filed two Inbox
+captures quickly, the first could stay unfiled; now each one is filed at once.
+
+**What's new at a glance.** Check what an AI does and take it back: **Settings › AI** lists what your AI changed in your
+notes, each with **Undo**, **Ask your notes** shows the lines behind its answer, and **Rewrite** shows what it changed.
+The **Calendar** has your **meetings** and your **due to-dos**, to tick right there, and **weeks start on Monday**, or on
+Sunday if you choose it in Settings › General. And things move where they go: rows slide to their new place, a board's
+card lifts and follows your hand, and **an image opens** as large as the window allows.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.5.0 keep syncing.
+The browser and the phone run the version your sync server serves, so update the server image to have this version
+there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
 - **Changes by your AI** in Settings › AI: what a connected AI wrote in your notes in the last 30 days, each with
   **Undo**, which keeps what you typed since. When it changes the page you are looking at, a note says so, with Undo
   ([Connect an AI](docs/ai.md#changes-by-your-ai)).
-
 - **Ask your notes shows the lines behind its answer**: under each note, the words that say it, so you can check at a
   glance; a note opens at that line. It says when your notes only come close. Annoto finds the lines itself, so they
   are there with the smaller writing model too, whose answers named no note
   ([Ask your notes](docs/ask.md#check-the-answer)).
-
 - **Rewrite shows what it changed**: the new words in green and the ones that went struck through, in the text, with a
   bar that names any number or name left out or added ("Left out 250 mg"). Keep it, undo it, or write on. The same
   after an edit by voice ([Rewrite](docs/rewrite.md#see-what-changed)).
@@ -52,16 +66,16 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Fixed
 
-- **⌘J right after selecting text** could leave the caret in the note, and the ↵ meant for Rewrite then replaced the
-  selected text with an empty line.
 - **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its
   Version history first; before, text from the last few minutes could be gone.
+- The Inbox files at once: it used to wait for the row to fade first, and a second capture filed within that
+  moment left the first one unfiled.
+- **⌘J right after selecting text** could leave the caret in the note, and the ↵ meant for Rewrite then replaced the
+  selected text with an empty line.
 - **Cancel** in Settings › Import, pressed just as the reading ended, now cancels.
 - Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
 - With the focus on a to-do's box, the page's single keys work (**N** in Tasks, ← and → in the Weekly review);
   before, they did nothing there.
-- The Inbox files at once: it used to wait for the row to fade first, and a second capture filed within that
-  moment left the first one unfiled.
 
 ## [0.5.0] — 2026-12-27
 
