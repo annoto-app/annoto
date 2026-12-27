@@ -37,4 +37,5 @@ Run lint, type-check and tests before you say a change is done.
 - Everything in the repository is English. Test data is fictional.
 - No telemetry, and no network call the README's Privacy section does not list.
 - Design changes follow `.claude/skills/annoto-design/` (tokens, components, copy rules).
+- A change people notice gets a note in its own file in `changelog.d/`. Only a release edits `CHANGELOG.md`.
 - Commit messages: `type: what changes` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`).
