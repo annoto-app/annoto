@@ -826,8 +826,19 @@ div.app-event { cursor: default; }
 .app-bcard__src { min-width: 0; font: var(--type-caption); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 4px 18px 40px; }
 .app-gallery .app-gcard { overflow: hidden; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } /* a button centres its content: keep the cover on top */
-.app-gcard__cover { height: 80px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--_cover, var(--surface-sunken)); }
+.app-gcard__cover { height: 112px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--_cover, var(--surface-sunken)); }
 .app-gcard__cover svg { width: 18px; height: 18px; color: var(--_icon, var(--text-tertiary)); }
+/* What is inside, on the cover: the first lines, the open to-dos, a meeting's time, a person's initials. */
+.app-gcard__cover--in { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: var(--space-3); overflow: hidden; font: var(--text-xs) var(--font-sans); color: var(--text-secondary); text-align: left; box-sizing: border-box; }
+.app-gcard__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.app-gcard__bar { flex: none; height: 4px; margin-bottom: var(--space-2); border-radius: var(--radius-pill); background: var(--surface-raised); overflow: hidden; }
+.app-gcard__bar span { display: block; height: 100%; background: var(--_icon, var(--accent)); }
+.app-gcard__todo { flex: none; display: flex; align-items: center; gap: 6px; line-height: 1.7; }
+.app-gcard__todo::before { content: ''; flex: none; width: 8px; height: 8px; border: 1px solid var(--text-tertiary); border-radius: 2px; }
+.app-gcard__todo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-gcard__big { margin: auto 0 0; font: var(--weight-semibold) var(--text-2xl) var(--font-sans); color: var(--_icon, var(--text-primary)); font-variant-numeric: tabular-nums; }
+.app-gcard__when { margin-bottom: auto; }
+.app-gcard__cover--in .app-gcard__initials { margin: auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-round); background: var(--surface-raised); color: var(--_icon, var(--text-primary)); font: var(--weight-semibold) var(--text-lg) var(--font-sans); }
 .app-gcard__body { padding: 11px 13px 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .app-gcard__meta { display: block; width: 100%; min-width: 0; font: var(--text-xs) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-gcard__k { margin-right: 8px; color: var(--text-tertiary); }

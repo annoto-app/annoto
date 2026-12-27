@@ -14,6 +14,9 @@ export function useWorkspaceSelector<T>(selector: (s: WorkspaceState) => T): T {
   return useWorkspace(store, selector);
 }
 
+/** For parts that also render on their own, with rows handed to them (the collection surfaces). */
+export const useOptionalWorkspaceStore = (): WorkspaceStore | null => useContext(Ctx);
+
 export function useWorkspaceStoreApi(): WorkspaceStore {
   const store = useContext(Ctx);
   if (!store) throw new Error('WorkspaceProvider missing');

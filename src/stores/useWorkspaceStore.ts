@@ -133,6 +133,8 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   captureBlock(dest: 'inbox' | 'today', title: string, block: ProseMirrorJSON | null): Promise<void>;
   /** Search without touching the palette's `searchResults`. */
   searchHits(query: string): Promise<SearchHit[]>;
+  /** The start of each object's text (SearchRepo.heads). */
+  noteHeads(ids: readonly string[]): Promise<Map<string, string>>;
   /** Runs the word index's catch-up (lib/db/searchCatchUp.ts), saying so while it lasts. Never throws. */
   catchUpSearch(run: () => Promise<void>): Promise<void>;
   createDatedObject(typeId: string, dateIso: string): Promise<string>;
@@ -1160,6 +1162,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       },
 
       searchHits: (query) => repos.search.search(query),
+      noteHeads: (ids) => repos.search.heads(ids),
       ...meaningReads({ repos, get, meaning: options.meaning }),
 
       captureToToday: (text) =>

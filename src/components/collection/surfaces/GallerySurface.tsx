@@ -1,7 +1,9 @@
-import type { CSSProperties, ReactElement } from 'react';
+import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
 import { DueBadge, SurfaceEmpty } from './SurfaceBits';
+import { useCardPreviews } from './cardPreviews';
+import { useOptionalWorkspaceStore } from '../../../stores/WorkspaceContext';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row, ViewDef } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
@@ -21,7 +23,19 @@ function cardMeta(row: Row, view: ViewDef, lookups: RowLookups): { label: string
     .slice(0, META_LINES);
 }
 
-export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps): ReactElement {
+type GridProps = SurfaceProps & { previewOf?: (row: Row) => ReactNode };
+
+/** A grid whose covers show what is in each card; outside a workspace they keep the type's icon. */
+function LiveGallery(props: SurfaceProps): ReactElement {
+  return <Grid {...props} previewOf={useCardPreviews(props.rows, props.today)} />;
+}
+
+export function GallerySurface(props: SurfaceProps): ReactElement {
+  return useOptionalWorkspaceStore() ? <LiveGallery {...props} /> : <Grid {...props} />;
+}
+
+function Grid({ rows, view, ctx, lookups, today, previewOf }: GridProps): ReactElement {
+  const coverId = useId();
   if (rows.length === 0) {
     return <SurfaceEmpty />;
   }
@@ -39,6 +53,8 @@ export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps
             } as CSSProperties)
           : {};
 
+        const preview = previewOf?.(row);
+
         return (
           <Card
             key={row.id}
@@ -50,9 +66,10 @@ export function GallerySurface({ rows, view, ctx, lookups, today }: SurfaceProps
             className="app-gcard"
             onClick={() => ctx.onNavigate?.(row)}
             aria-label={objectLabel(d.title)}
+            aria-describedby={preview ? `${coverId}-${row.id}` : undefined}
           >
-            <span className="app-gcard__cover" style={coverStyle} aria-hidden="true">
-              {d.icon ?? null}
+            <span id={`${coverId}-${row.id}`} className={preview ? 'app-gcard__cover app-gcard__cover--in' : 'app-gcard__cover'} style={coverStyle} aria-hidden="true">
+              {preview || d.icon}
             </span>
             <span className="app-gcard__body">
               <span className="app-gcard__title">{objectLabel(d.title)}</span>
