@@ -15,7 +15,7 @@ export const RECORDING_SEEK_EVENT = 'annoto:recording-seek';
 export interface RecordingSeek { recordingId: string; seconds: number; here?: boolean }
 
 export function seekRecording(recordingId: string, seconds: number, here = false): void {
-  document.dispatchEvent(new CustomEvent<RecordingSeek>(RECORDING_SEEK_EVENT, { detail: { recordingId, seconds, here } }));
+  document.dispatchEvent(new CustomEvent<RecordingSeek>(RECORDING_SEEK_EVENT, { detail: { recordingId, seconds, ...(here && { here }) } }));
 }
 
 export const NOW_CLASS = 'rec-turn--now';
