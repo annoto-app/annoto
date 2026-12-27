@@ -39,6 +39,16 @@ describe('TriCheckbox', () => {
     expect(label.closest('label')).not.toHaveClass('an-check--done');
   });
 
+  it('in progress with to-dos of its own, shows and says how many are done; not once it is done itself', () => {
+    const progress = { done: 1, total: 4 };
+    const { container, rerender } = render(<TriCheckbox state="doing" onCycle={() => {}} ariaLabel="Website relaunch" progress={progress} />);
+    expect(screen.getByRole('checkbox', { name: 'Website relaunch, 1 of 4 to-dos done' })).toBePartiallyChecked();
+    expect(container.querySelector('.ring')).toHaveStyle({ '--part': '0.25' });
+    rerender(<TriCheckbox state="done" onCycle={() => {}} ariaLabel="Website relaunch" progress={progress} />);
+    expect(screen.getByRole('checkbox', { name: 'Website relaunch' })).toBeChecked();
+    expect(container.querySelector('.ring')).toBeNull();
+  });
+
   it('wraps in a span with class an-tri', () => {
     const { container } = render(<TriCheckbox state="open" onCycle={() => {}} />);
     expect(container.querySelector('.an-tri')).not.toBeNull();

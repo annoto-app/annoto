@@ -21,6 +21,7 @@ import { useTagRows } from '../tag/useTagRows';
 import { Button } from '../ui/Button';
 import { ObjectActions } from './ObjectActions';
 import { ViewShell } from '../shell/ViewShell';
+import { ProgressRing } from '../ui/ProgressRing';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { useIsWebBuild } from '../../stores/syncController';
 import { useExportObject } from '../export/useExportObject';
@@ -29,6 +30,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { formatDayLong } from '../../lib/date/day';
 import { asTaskState, nextTaskState } from '../../lib/tasks/types';
+import { todoProgress } from '../../lib/tasks/progress';
 import { resolveTaskDef, taskStateFromLabel, nextLabelChoice } from '../../lib/tasks/statusLabel';
 import { still } from '../../lib/motion/motion';
 import { objectLabel } from '../../lib/objectLabel';
@@ -54,6 +56,7 @@ export function ObjectView({ target }: ObjectViewProps) {
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const renameObject = useWorkspaceSelector((s) => s.renameObject);
+  const progress = useWorkspaceSelector((s) => todoProgress(s.tasks, target.objectId));
   const error = useWorkspaceSelector((s) => s.error);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const saveDoc = useWorkspaceSelector((s) => s.saveDoc);
@@ -257,13 +260,13 @@ export function ObjectView({ target }: ObjectViewProps) {
 
   return (
     <ObjectViewDataProvider value={data}>
-      <ViewShell label="Object" crumb={crumb} title={objectLabel(active.title)} titleInPage actions={actions} doc className="app-view--read">
+      <ViewShell label="Object" crumb={crumb} title={<>{taskState === 'doing' && progress ? <ProgressRing {...progress} /> : null}{objectLabel(active.title)}</>} titleInPage actions={actions} doc className="app-view--read">
         {banner}
         <ConflictBanner objectId={active.id} />
         <div className="object-header app-title">
           {taskState !== null ? (
             <div className="app-task-head" data-done={String(taskState === 'done')}>
-              <TriCheckbox state={taskState} onCycle={cycleTitleState} ariaLabel={objectLabel(active.title)} />
+              <TriCheckbox state={taskState} onCycle={cycleTitleState} ariaLabel={objectLabel(active.title)} progress={progress} />
               <TitleField objectId={active.id} value={active.title} onCommit={(v) => renameObject(target.objectId, v)} />
             </div>
           ) : (

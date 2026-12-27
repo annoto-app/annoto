@@ -1338,6 +1338,15 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .an-tri .an-check input:checked + .an-check__box {      /* done */
   background: var(--status-success-soft); border-color: var(--status-success); }
 .an-tri .an-check input:checked + .an-check__box svg { color: var(--status-success); }
+/* In progress, with to-dos of its own: a ring (ui/ProgressRing) says how many are done. The lengths are of 1 (pathLength). */
+.ring { --part: 0; flex: none; width: 18px; height: 18px; fill: none; stroke: var(--border-strong); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ring__part { stroke: var(--status-warning); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); opacity: calc(var(--part) * 100); /* no round end on an empty ring */
+  transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset var(--motion-move), stroke var(--dur-base); }
+.ring__tick { stroke: var(--status-success); stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--motion-enter), opacity var(--dur-instant); }
+:is(.app-crumb-cur, .an-side__count) > .ring { width: 14px; height: 14px; vertical-align: -2px; } /* beside a line of text */
+.app-crumb-cur > .ring { margin-right: 7px; }
+.ring[data-full] .ring__part { stroke: var(--status-success); }
+.ring[data-full] .ring__tick { stroke-dashoffset: 0; opacity: 1; transition-delay: var(--dur-fast); }
 /* Same three-state coloring for the note body's todos (restyled native inputs). */
 .doc-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:indeterminate {
   background: var(--status-warning-soft); border-color: var(--status-warning); }
