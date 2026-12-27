@@ -52,12 +52,13 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.obj-linked { font-variant-numeric: tabular-nums; }
+.obj-linked .an-btn__icon svg { width: 16px; height: 16px; }
 .app-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .app-doc { max-width: var(--content-max); margin: 0 auto; padding: 28px 28px 80px; }
 /* Notes/pages read in a narrower measure than dashboards (home keeps --content-max). */
 .app-view--read .app-doc { max-width: var(--content-read); }
 .app-title { font: var(--type-h1); letter-spacing: var(--tracking-tight); margin: 0 0 14px; }
-.app-tabs-wrap { margin: 0 0 18px; }
 /* Object title: the editable Input renders as the big borderless page title */
 .object-header.app-title { margin: 0 0 14px; }
 .object-title { flex: 1; margin: 0; text-wrap: balance; font: var(--type-h1); letter-spacing: var(--tracking-tight); outline: none; border-radius: var(--radius-sm); }
@@ -332,6 +333,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-date-menu__empty { margin: 0; padding: 6px var(--space-2); font: var(--type-ui); color: var(--text-tertiary); }
 li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: var(--text-tertiary); }
 .linked-references { margin-top: 28px; border-top: 1px solid var(--border-default); padding-top: var(--space-4); }
+.linked-references:focus { outline: none; } /* the focus lands here from the top bar's count: a place, not a control */
 .linked-references h2 { display: flex; align-items: center; gap: 6px; }
 .linked-references h2 svg { color: var(--accent); }
 .linked-references ul { list-style: none; padding: 0; }
@@ -473,12 +475,40 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 
 /* Property panel — kit .kit-props */
 .property-panel { display: flex; flex-direction: column; gap: 2px; margin: var(--space-2) 0 var(--space-4); padding: 4px 0 6px; }
+/* Under an object's title, a sheet between two hairlines: each property's name over its value, then the tags. Without
+   properties it is only the tags' line. What changes a value (the ✕ of a tag or a link, the + of a link) shows on hover
+   in room that is there already, so nothing on the sheet moves. */
+.object-meta { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 var(--space-5); }
+.object-meta:has(.an-prop) { align-items: flex-start; gap: 14px 36px; padding: 14px 34px 14px 0; border-block: 1px solid var(--border-subtle); }
+.object-meta > .property-panel { display: contents; }
+.object-meta .an-prop { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; min-height: 0; padding: 0; }
+.object-meta :is(.an-prop__key, .object-meta__name) { height: auto; font: var(--text-xs)/1.35 var(--font-sans); color: var(--text-tertiary); }
+.object-meta .an-prop__key > [aria-hidden] { display: none !important; } /* the name says it: the kind's icon is for Settings */
+.object-meta .an-prop__val { min-height: 26px; }
+.object-meta button.an-prop__val { width: auto; }
+.object-meta .an-prop--editing .an-prop__val { width: 220px; max-width: 100%; }
+.object-meta__tags { display: flex; flex-direction: column; gap: 3px; }
+.object-meta:not(:has(.an-prop)) .object-meta__name { display: none; }
+.object-meta .tag-bar { margin: 0; min-height: 26px; }
+.object-meta .tag-bar:has(.an-tag) .tag-bar__add { font-size: 0; } /* beside tags, its plus is enough */
+.object-meta__add { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
+.object-meta__add:hover { color: var(--text-secondary); }
+.object-meta__add:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+/* On the sheet, its plus alone at the right end; the words are in its tooltip. */
+.object-meta:has(.an-prop) .object-meta__add { position: absolute; top: 14px; right: 0; width: 26px; height: 26px; font-size: 0; }
+.object-meta:has(.an-prop) .object-meta__add:hover { background: var(--surface-hover); }
+/* A link's own chip only: a Meeting's proposed people are .object-ref-chip too, with a + where the ✕ would land. */
+@media (hover: hover) {
+  .object-meta :is(.an-tag, .object-refs > .chips > .object-ref-chip) { position: relative; }
+  .object-meta :is(.an-tag__remove, .object-refs > .chips > .object-ref-chip:not(.object-ref-chip--missing) > .an-iconbtn) { position: absolute; left: 3px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; margin: 0; padding: 0; align-items: center; justify-content: center; opacity: 0; }
+  .object-meta :is(.an-tag, .object-refs > .chips > .object-ref-chip):is(:hover, :focus-within) > :is(.an-tag__remove, .an-iconbtn) { opacity: 1; }
+  .object-meta .an-tag:is(:hover, :focus-within) .an-tag__hash, .object-meta .object-refs > .chips > .object-ref-chip:not(.object-ref-chip--missing):is(:hover, :focus-within) .an-obj__icon { opacity: 0; }
+  .object-meta .object-ref-chip ~ .prop-anchor { width: 0; opacity: 0; } /* in the gap before the next property */
+  .object-meta .an-prop:is(:hover, :focus-within, :has(.object-add[aria-expanded="true"])) .object-ref-chip ~ .prop-anchor { opacity: 1; }
+  .object-meta .object-ref-chip ~ .prop-anchor .object-add { flex: none; width: 20px; padding: 0; justify-content: center; }
+}
 /* Read-only display value inside an inline-edit cell. */
 .property-display { font-size: var(--text-sm); color: var(--text-primary); }
-/* "+ Add property" / "+ Add to collection" ghost affordance — kit .kit-add-task */
-.property-add, .app-add-prop { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: none; border: 0; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; padding: 2px 0; }
-.property-add:hover, .app-add-prop:hover { color: var(--text-secondary); }
-.property-add svg, .app-add-prop svg { flex: none; }
 /* Progress meter + empty hint — kit .kit-progress / .kit-empty */
 .app-progress { width: 120px; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
 .app-progress span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }

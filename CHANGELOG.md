@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **An object is one page.** The Content, Properties and Backlinks tabs are gone: the first already showed what the
+  other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
+  starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
+
 ## [0.5.2] — 2026-12-27
 
 **Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:
