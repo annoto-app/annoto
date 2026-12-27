@@ -30,6 +30,8 @@ All notable changes to Annoto are documented here. Format follows
 - **No stray bullets in the sidebar.** Small dots no longer show beside the objects.
 - **Undo leaves a moved to-do alone.** Undoing a repeating to-do no longer deletes its next one when you changed that
   one's day or time.
+- **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude
+  Code lists an account's connectors only once they have answered, and Annoto now waits for that.
 
 ## [0.6.0] — 2026-12-27
 
