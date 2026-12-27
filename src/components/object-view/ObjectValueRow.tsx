@@ -6,13 +6,11 @@ import { propertyKindIcon } from '../../lib/icons/propertyKindIcon';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { Plus, X } from '../../lib/icons/ui';
 import { objectLabel } from '../../lib/objectLabel';
-import { titleHolds } from '../../lib/titleHolds';
 import { asTypeColor } from '../../lib/typeColor';
 import { GoneObjectChip } from '../object-chip/GoneObjectChip';
 import { IconButton } from '../ui/IconButton';
-import { ListPicker, type PickOption } from '../ui/ListPicker';
 import { ObjectChip } from '../ui/ObjectChip';
-import { Popover } from '../ui/Popover';
+import { ObjectPicker } from './ObjectPicker';
 import { PropertyRow } from '../ui/PropertyRow';
 
 interface Props {
@@ -31,13 +29,9 @@ interface Props {
   onRestore?: (id: string) => void;
 }
 
-const CREATE = 'create';
-const MAX_FOUND = 8;
-
 /** A property that links objects: their chips, and a picker over the ones of its type. */
 export function ObjectValueRow({ def, label, ids, objects, objectTypes, onNavigate, onSetValue, onCreateObject, extra, onRemove, trash, onRestore }: Props): ReactElement {
   const [picking, setPicking] = useState(false);
-  const [query, setQuery] = useState('');
   const add = useRef<HTMLButtonElement>(null);
 
   const remove = (id: string) => {
@@ -46,33 +40,7 @@ export function ObjectValueRow({ def, label, ids, objects, objectTypes, onNaviga
   };
   const close = (refocus: boolean) => {
     setPicking(false);
-    setQuery('');
     if (refocus) add.current?.focus();
-  };
-
-  const typed = query.trim();
-  const target = objectTypes.find((t) => t.id === def.targetTypeId);
-  const iconOf = (typeId: string) => {
-    const type = objectTypes.find((t) => t.id === typeId);
-    const color = asTypeColor(type?.color);
-    return <span className="an-pop__ic" style={color ? { color: `var(--type-${color}-solid)` } : undefined} aria-hidden="true">{resolveTypeIcon(type?.icon)}</span>;
-  };
-  // Before anything is typed, the last changed: the person just written about is a click away.
-  const found = !picking ? [] : objects
-    .filter((o) => !o.inbox && !ids.includes(o.id) && (!def.targetTypeId || o.typeId === def.targetTypeId) && (typed === '' || titleHolds(o.title, typed)))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, MAX_FOUND);
-  const isNew = typed !== '' && !objects.some((o) => o.typeId === def.targetTypeId && objectLabel(o.title).toLowerCase() === typed.toLowerCase());
-  const options: PickOption[] = [
-    ...found.map((o) => ({ id: o.id, content: <>{iconOf(o.typeId)}<span className="an-pop__t">{objectLabel(o.title)}</span></> })),
-    ...(target && isNew && onCreateObject
-      ? [{ id: CREATE, separated: true, content: <><Plus size={14} aria-hidden="true" /> <span className="an-pop__t">New {target.name} “{typed}”</span></> }] : []),
-  ];
-
-  const pick = (id: string) => {
-    close(true);
-    if (id !== CREATE) { onSetValue(def.id, [...ids, id]); return; }
-    if (target) void onCreateObject?.(typed, target.id).then((made) => { if (made) onSetValue(def.id, [...ids, made]); });
   };
 
   return (
@@ -97,10 +65,8 @@ export function ObjectValueRow({ def, label, ids, objects, objectTypes, onNaviga
               {ids.length === 0 ? <span>Empty</span> : <Plus size={14} aria-hidden />}
             </button>
             {picking && (
-              <Popover label={`Add ${label}`} onClose={close}>
-                <ListPicker label={`Find ${label}`} placeholder={target ? `Find or add a ${target.name.toLowerCase()}…` : 'Find an object…'} query={query} onQuery={setQuery}
-                  options={options} onPick={pick} empty={typed ? `Nothing matches “${typed}”` : 'Nothing to link yet'} />
-              </Popover>
+              <ObjectPicker def={def} label={label} ids={ids} objects={objects} objectTypes={objectTypes} onClose={close}
+                onIds={(next) => onSetValue(def.id, next)} onCreateObject={onCreateObject} />
             )}
           </span>
         </div>

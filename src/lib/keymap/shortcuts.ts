@@ -21,6 +21,7 @@ const GROUPS: readonly Group[] = [
     rows: [
       { action: 'search' },
       { action: 'newObject' },
+      { action: 'sidebar' },
       { action: 'newTab' },
       { action: 'closeTab' },
       { action: 'reopenTab' },

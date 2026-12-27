@@ -11,7 +11,7 @@ export const HOLD_MS = 450;
 /** The rows of the list and table surfaces. */
 const ROWS = '.app-srow[data-move], .app-tr[data-move]';
 /** Where a press is someone else's: a box to tick, a field, anything floating over the list. */
-const OWN_PRESS = 'input, textarea, select, [contenteditable="true"], .an-tri, .an-pop, .many-bar';
+const OWN_PRESS = 'input, textarea, select, [contenteditable="true"], .an-tri, .date-btn, .cell-date, .an-pop, .many-bar';
 /** Where keys are someone else's. */
 export const OWN_KEYS = '.an-pop, [role="menu"], [role="dialog"], [aria-modal="true"]';
 
@@ -182,6 +182,8 @@ export function useRowSelection(root: RefObject<HTMLElement | null>, described: 
         else toggle(idOf(row));
         return;
       }
+      // A date is changed on its own: what is selected stays.
+      if (target?.closest('.date-btn, .cell-date')) return;
       // With a finger there are no modifiers: while some are picked, a tap picks or drops one.
       if (row && now.current.size && (e as PointerEvent).pointerType === 'touch') { stopHere(e); return toggle(idOf(row)); }
       clear();
@@ -201,7 +203,8 @@ export function useRowSelection(root: RefObject<HTMLElement | null>, described: 
         const next = list[Math.max(0, Math.min(list.length - 1, list.indexOf(row) + step))];
         stopHere(e);
         extend(idOf(next), now.current.size && anchor.current ? anchor.current : idOf(row));
-        next.querySelector<HTMLElement>('.app-srow__t, button')?.focus();
+        // A table's row is focused by its first cell.
+        (next.querySelector<HTMLElement>('[role="gridcell"]') ?? next.querySelector<HTMLElement>('.app-srow__t, button'))?.focus();
       } else if (!now.current.size) return;
       else if (e.key === 'Escape') { stopHere(e); clear(); }
       else if (e.key.toLowerCase() === 'a' && (isMac() ? e.metaKey : e.ctrlKey)) { stopHere(e); select(ids()); }

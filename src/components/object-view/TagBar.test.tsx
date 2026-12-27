@@ -11,6 +11,8 @@ import type { ViewTarget } from '../../lib/nav/target';
 import { ObjectViewDataProvider } from '../../stores/ViewDataContext';
 import type { ObjectViewData } from '../../stores/useViewData';
 import { TagBar } from './TagBar';
+import { runHomeUndo } from '../home/undoToast';
+import { useToasts } from '../toast/toastStore';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { const nav = useNav(); captured = nav.currentTarget; return null; }
@@ -217,6 +219,85 @@ describe('TagBar', () => {
       expect(screen.getAllByRole('option').every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true);
       fireEvent.keyDown(input, { key: 'Enter' });
       expect((await store.getState().getObjectTags(objectId)).map((t) => t.name)).toEqual(['devlog']);
+    });
+  });
+
+  describe('one after the other', () => {
+    async function open(...existing: string[]) {
+      const { store, objectId } = await setup();
+      for (const name of existing) await store.getState().addTag(objectId, name);
+      render(
+        <NavProvider initial={{ kind: 'object', objectId }}>
+          <WorkspaceProvider store={store}>
+            <StoreLinkedObjectViewProvider objectId={objectId}>
+              <TagBar />
+            </StoreLinkedObjectViewProvider>
+          </WorkspaceProvider>
+        </NavProvider>,
+      );
+      if (existing.length) await screen.findByRole('button', { name: `#${existing[0]}` });
+      fireEvent.click(screen.getByRole('button', { name: /add tag/i }));
+      const input = screen.getByRole('combobox', { name: 'Add tag' });
+      const names = async () => (await store.getState().getObjectTags(objectId)).map((t) => t.name);
+      return { store, objectId, input, names };
+    }
+
+    it('stays open and empty after Enter', async () => {
+      const { input, names } = await open();
+      fireEvent.change(input, { target: { value: 'alpha' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(input).toHaveValue('');
+      fireEvent.change(input, { target: { value: 'beta' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await waitFor(async () => expect(await names()).toEqual(['alpha', 'beta']));
+      expect(screen.getByRole('combobox', { name: 'Add tag' })).toBe(input);
+    });
+
+    it('adds on a comma, and a pasted list adds each once', async () => {
+      const { store, input, names } = await open('alpha');
+      fireEvent.change(input, { target: { value: 'beta,' } });
+      expect(input).toHaveValue('');
+      fireEvent.change(input, { target: { value: 'ALPHA, gamma, delta, Gamma' } });
+      await waitFor(async () => expect(await names()).toEqual(['alpha', 'beta', 'delta', 'gamma']));
+      expect(store.getState().tags).toHaveLength(4);
+    });
+
+    it('Backspace in the empty field marks the last tag, then removes it, with Undo', async () => {
+      const { input, names } = await open('alpha', 'beta');
+      fireEvent.keyDown(input, { key: 'Backspace' });
+      expect(screen.getByText('beta').closest('.an-tag')).toHaveClass('is-armed');
+      expect(await names()).toEqual(['alpha', 'beta']);
+      fireEvent.keyDown(input, { key: 'Backspace' });
+      await waitFor(async () => expect(await names()).toEqual(['alpha']));
+      await waitFor(() => expect(useToasts.getState().toasts[0]?.text).toBe('Removed #beta'));
+      runHomeUndo();
+      await waitFor(async () => expect(await names()).toEqual(['alpha', 'beta']));
+    });
+
+    it('typing lets go of the marked tag, and a held Backspace removes nothing', async () => {
+      const { input, names } = await open('alpha');
+      fireEvent.keyDown(input, { key: 'Backspace' });
+      fireEvent.keyDown(input, { key: 'Backspace', repeat: true });
+      fireEvent.change(input, { target: { value: 'x' } });
+      expect(screen.getByText('alpha').closest('.an-tag')).not.toHaveClass('is-armed');
+      expect(await names()).toEqual(['alpha']);
+    });
+
+    it('Esc closes without adding and puts the focus back on Add tag', async () => {
+      const { input, names } = await open();
+      fireEvent.change(input, { target: { value: 'nope' } });
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.getByRole('button', { name: /add tag/i })).toHaveFocus();
+      expect(await names()).toEqual([]);
+    });
+
+    it('closes when you leave it', async () => {
+      const { input, names } = await open();
+      fireEvent.change(input, { target: { value: 'left' } });
+      fireEvent.blur(input);
+      expect(screen.queryByRole('combobox')).toBeNull();
+      await waitFor(async () => expect(await names()).toEqual(['left']));
     });
   });
 });

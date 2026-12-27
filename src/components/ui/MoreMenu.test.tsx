@@ -129,4 +129,46 @@ describe('MoreMenu', () => {
     expect(screen.getByRole('menu')).not.toHaveAttribute('data-anchor');
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
+
+  it('typing the first letters jumps to the action, and a space in the middle does not pick it', () => {
+    const onSelect = vi.fn();
+    render(<MoreMenu items={items(onSelect)} />);
+    fireEvent.click(trigger());
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'd' });
+    expect(item('Delete')).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'x', timeStamp: 0 });
+    expect(item('Delete')).toHaveFocus();
+  });
+
+  it('lights one row: the one under the pointer, or none once it leaves', () => {
+    render(<MoreMenu items={items()} />);
+    fireEvent.click(trigger());
+    fireEvent.pointerMove(item('Copy link'));
+    expect(item('Copy link')).toHaveFocus();
+    fireEvent.pointerLeave(screen.getByRole('menu'));
+    expect(screen.getByRole('menu')).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
+    expect(item('Delete')).toHaveFocus();
+  });
+
+  it('pressed, slid onto an action and released, it picks it in one gesture', () => {
+    const onSelect = vi.fn();
+    render(<MoreMenu items={items(onSelect)} />);
+    fireEvent.pointerDown(trigger(), { button: 0, pointerType: 'mouse', clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(item('Copy link'), { clientX: 0, clientY: 60 });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('a plain click still opens it and leaves it open, with no row lit', () => {
+    render(<MoreMenu items={items()} />);
+    fireEvent.pointerDown(trigger(), { button: 0, pointerType: 'mouse', clientX: 5, clientY: 5 });
+    fireEvent.pointerUp(trigger(), { clientX: 5, clientY: 5 });
+    fireEvent.click(trigger(), { detail: 1 });
+    expect(screen.getByRole('menu')).toHaveFocus();
+    fireEvent.pointerDown(trigger(), { button: 0, pointerType: 'mouse' });
+    fireEvent.click(trigger(), { detail: 1 });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
 });

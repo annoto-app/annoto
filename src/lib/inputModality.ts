@@ -21,6 +21,11 @@ function isModifierOnly(e: KeyboardEvent): boolean {
   return e.key === 'Shift' || e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt';
 }
 
+/** For what the pointer does without pressing (resting on an edge), which neither listener sees. */
+export function usedPointer(): void {
+  setKeyboard(false);
+}
+
 /** True when the last thing the person did was press a key (not a modifier alone) rather than the pointer. */
 export function lastInputWasKeyboard(): boolean {
   return keyboard;

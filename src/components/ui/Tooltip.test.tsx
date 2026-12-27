@@ -68,6 +68,16 @@ describe('Tooltips', () => {
     next.remove();
   });
 
+  it('stays hidden while a button is held: a drag that takes the pointer is told it is over its handle again', () => {
+    const { more } = setup();
+    hover(more);
+    act(() => { vi.advanceTimersByTime(TOOLTIP_DELAY_MS); });
+    fireEvent.pointerDown(more, { pointerType: 'mouse', buttons: 1 });
+    fireEvent.pointerOver(more, { pointerType: 'mouse', buttons: 1 });
+    act(() => { vi.advanceTimersByTime(TOOLTIP_DELAY_MS); });
+    expect(tip()).toBeNull();
+  });
+
   it('stays hidden when focus follows a click, and on touch', () => {
     const { star, more } = setup();
     fireEvent.pointerDown(star, { pointerType: 'mouse' });

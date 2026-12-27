@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactElement, type RefObject }
 import { createPortal } from 'react-dom';
 import { CalendarDays, Check, AlarmClock, Sun } from 'lucide-react';
 import { useToday } from '../../hooks/useToday';
-import { addDays, shortDate } from '../../lib/date/day';
+import { addDays } from '../../lib/date/day';
+import { dayWord } from './useMoveDate';
 import { lastInputWasKeyboard } from '../../lib/inputModality';
 import { isTyping } from '../../lib/keymap/isTyping';
 import type { TaskEdit } from '../../stores/taskBulkActions';
@@ -65,8 +66,7 @@ export function TaskSelection({ root, onDone }: Props): ReactElement {
     finish(ids.map((taskId) => ({ taskId, state: 'done' })), (n) => `${n} done`);
   };
   const moveTo = (date: string) => {
-    const day = date === today ? 'today' : date === addDays(today, 1) ? 'tomorrow' : shortDate(date);
-    finish([...selected].map((taskId) => ({ taskId, date })), (n) => `${n} moved to ${day}`);
+    finish([...selected].map((taskId) => ({ taskId, date })), (n) => `${n} moved to ${dayWord(date, today)}`);
   };
 
   // The Home's letters, on what is selected; ⌘Z takes back what the toast offers to.

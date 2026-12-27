@@ -192,7 +192,7 @@ export function ObjectView({ target }: ObjectViewProps) {
           <ConflictBanner objectId={active.id} />
           {editor}
           <div className="app-divider" />
-          <TagBar />
+          <TagBar key={active.id} />
           <PropertyPanel object={active} />
           <DueCard dayIso={active.title} dailyObjectId={active.id} />
           <LinkedReferences />
@@ -242,7 +242,7 @@ export function ObjectView({ target }: ObjectViewProps) {
       ) : null}
       <div className="object-meta">
         <PropertyPanel object={active} />
-        <div className="object-meta__tags"><span className="object-meta__name">Tags</span><TagBar /></div>
+        <div className="object-meta__tags"><span className="object-meta__name">Tags</span><TagBar key={active.id} /></div>
         {/* In Settings, since every object of the type gets it. A built-in type's properties are fixed. */}
         {type && !type.isBuiltin ? (
           <button type="button" className="object-meta__add" data-tooltip={type.properties.length > 0 ? 'Add property' : undefined} onClick={() => openTarget({ kind: 'settings', section: 'types', typeId: type.id })}>

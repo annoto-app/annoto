@@ -21,6 +21,7 @@ close from the keyboard appears and goes at once.
 | ⌘[ | Go back in the tab (or the mouse's back button) | yes |
 | ⌘] | Go forward in the tab (or the mouse's forward button) | yes |
 | ⌘L | Copy a link to the open object | yes |
+| ⌘\ | Show or hide the sidebar | yes |
 | ⌘/ | Show every shortcut | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ← / → on a tab | Previous or next tab; with ⌥, move the tab | no |
@@ -74,6 +75,16 @@ file or from a terminal keeps its headings, lists, to-dos (`- [ ]`), quotes, cod
 | ⇧ and an arrow | Select cells; ⌫ on whole rows or columns deletes them |
 
 See [Tables](objects.md#tables).
+
+In a table of a [collection](objects.md#collections):
+
+| Shortcut | Does |
+| -------- | ---- |
+| ↑ ↓ ← → | Move between the cells |
+| ↵, or typing | Edit the cell |
+| Tab / ⇧Tab | While editing, save and go to the next or previous cell |
+| Esc | While editing, cancel |
+| ⌘↵ | Open the row's object |
 
 ## Home
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import type { AnnotoObject } from '../../types/domain';
 import { DayGlyph } from '../../lib/icons/DayGlyph';
 import { useToday } from '../../hooks/useToday';
@@ -6,6 +6,8 @@ import { useTheme } from '../../hooks/useTheme';
 import { useCollapsedTypes } from '../../hooks/useCollapsedTypes';
 import { useSidebarWidth } from '../../hooks/useSidebarWidth';
 import { SidebarResizer } from './SidebarResizer';
+import { setSidebarHidden, useSidebarHidden } from '../../hooks/useSidebarHidden';
+import { useSidebarPeek } from './useSidebarPeek';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { useNav, useLayout } from '../../stores/NavContext';
@@ -86,6 +88,12 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const { isExpanded, toggle: toggleType } = useCollapsedTypes();
   const { width, setWidth } = useSidebarWidth();
   useKeymap(); // the search hint follows Settings › Keyboard
+  const hidden = useSidebarHidden();
+  const navRef = useRef<HTMLElement>(null);
+  const { peek, edge } = useSidebarPeek(hidden, width, navRef, currentTarget);
+  // Hidden, it waits just off the window's left edge; a peek slides it back over the page.
+  const place = { width, marginLeft: hidden ? -width : undefined, translate: peek ? `${width}px` : undefined };
+  const state = hidden ? (peek ? ' is-hidden is-peek' : ' is-hidden') : '';
 
   const nonDailyTypes = objectTypes.filter((t) => t.id !== dailyNoteTypeId);
   const byType = useMemo(() => {
@@ -117,7 +125,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
 
   return (
     <>
-    <nav aria-label="Objects" className="app-sidebar" style={{ width }}>
+    <nav ref={navRef} aria-label="Objects" className={`app-sidebar${state}`} style={place} inert={hidden && !peek}>
       <div className="app-titlebar" data-tauri-drag-region aria-hidden="true" />
       <header className="app-ws">
         <WorkspaceStatus onSettings={() => openTarget({ kind: 'settings', section: 'sync' })} />
@@ -197,7 +205,8 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
         <SidebarItem icon={<DsIcon name="Settings" />} label="Settings" dot={setup} active={currentTarget.kind === 'settings'} {...nav({ kind: 'settings' })} />
       </footer>
     </nav>
-    <SidebarResizer width={width} onResize={setWidth} />
+    <SidebarResizer width={width} onResize={setWidth} hidden={hidden} onHide={setSidebarHidden} />
+    {hidden && !peek ? <div className="app-edge" aria-hidden="true" {...edge} /> : null}
     </>
   );
 }

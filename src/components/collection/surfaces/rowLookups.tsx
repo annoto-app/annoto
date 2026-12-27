@@ -73,6 +73,7 @@ export function buildRowLookups(types: ObjectType[], objects: AnnotoObject[] = [
     isDate: (prop) => DATE_COLS.has(prop) || propDef(types, prop)?.kind === 'date',
     choices: (prop) => propDef(types, prop)?.choices ?? [],
     rowProps: (row) => (isBlockRow(row) ? [] : types.find((t) => t.id === (row as AnnotoObject).typeId)?.properties.map((p) => p.id) ?? []),
+    def: (row, prop) => (isBlockRow(row) ? undefined : types.find((t) => t.id === (row as AnnotoObject).typeId)?.properties.find((p) => p.id === prop)),
     colLabel: (prop) => BUILTIN_LABELS[prop] ?? propDef(types, prop)?.name ?? prop,
   };
 }

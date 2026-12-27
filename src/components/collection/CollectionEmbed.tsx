@@ -1,4 +1,5 @@
 import { useMemo, type ReactElement } from 'react';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { CollectionSurface } from './surfaces/CollectionSurface';
 import { buildRowLookups, isBlockRow } from './surfaces/rowLookups';
@@ -25,7 +26,7 @@ export interface CollectionEmbedProps {
 }
 
 /**
- * Read-only render of a collection definition's first view, run live against the
+ * Live render of a collection definition's first view, run live against the
  * store via the F1 engine (so it never goes stale after the def is edited). `$self`
  * binds to the host object. Used by the in-document query/collection embed.
  */
@@ -60,9 +61,12 @@ export function CollectionEmbed({ def, current, onNavigate }: CollectionEmbedPro
 
   const lookups = useMemo(() => buildRowLookups(types, objects, today), [types, objects, today]);
 
+  const { forRow } = useMoveDate();
   const ctx: SurfaceCtx = {
     onNavigate: (row) => onNavigate(isBlockRow(row) ? row.objectId : row.id),
     onToggle: (row) => void cycleTodo(isBlockRow(row) ? row.id : 'obj:' + row.id),
+    moveDate: forRow,
+    editable: true,
   };
 
   if (!view) return null;
