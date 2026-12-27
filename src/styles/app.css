@@ -293,8 +293,20 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-outline__item:hover { background: var(--surface-hover); color: var(--text-secondary); }
 .doc-outline__item[aria-current] { color: var(--text-primary); font-weight: var(--weight-medium); }
 .doc-outline__item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-/* A meeting's rail already fills that space. */
-.meeting-grid.day-grid .doc-outline { display: none; }
+/* Its narrow form (doc-editor/NoteMap): a line per block in the page's right margin. */
+.doc-map { position: absolute; top: 0; bottom: 0; width: 28px; z-index: 1; }
+.doc-map__lines { position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 160px); padding: 6px 3px 6px 0; cursor: pointer; touch-action: none; }
+.doc-map__line { position: relative; flex: 0 1 8px; min-height: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px 0 0; border: 0; background: none; cursor: inherit; }
+.doc-map__line::before { content: ''; width: 7px; height: 2px; border-radius: var(--radius-pill); background: var(--border-strong); transform-origin: right; scale: calc(1 + .5 * var(--_near)) 1; transition: scale var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-standard); }
+.doc-map__line--heading::before { width: 14px; }
+.doc-map__line[data-active]::before { background: var(--text-secondary); }
+.doc-map__line--heading[data-active]::before { background: var(--accent); }
+.doc-map__line:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: var(--radius-xs); }
+.doc-map__label { position: absolute; right: calc(100% + var(--popover-offset)); top: 50%; translate: 0 -50%; max-width: 260px; padding: 4px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-md);
+  font: var(--type-ui); font-weight: var(--weight-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .doc-map__line::before { scale: none; } }
+.app-scroll[data-map] { scrollbar-width: none; }
+@media (hover: none) { .doc-map { display: none; } } /* a finger there scrolls the note */
 .doc-editor .ProseMirror ul, .doc-editor .ProseMirror ol { margin: 0 0 0.875em; padding-left: 22px; }
 .doc-editor .ProseMirror ul { list-style: disc; }
 .doc-editor .ProseMirror ol { list-style: decimal; }
