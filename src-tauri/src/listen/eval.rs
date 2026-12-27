@@ -99,7 +99,7 @@ fn words(text: &str) -> Vec<String> {
 }
 
 /// Word error rate of `heard` against `said`.
-fn wer(said: &str, heard: &str) -> f32 {
+pub(super) fn wer(said: &str, heard: &str) -> f32 {
   let (a, b) = (words(said), words(heard));
   let mut row: Vec<usize> = (0..=b.len()).collect();
   for i in 1..=a.len() {
@@ -149,7 +149,20 @@ fn meeting_wavs(dir: &std::path::Path) -> (PathBuf, PathBuf) {
   (write("mic.wav", &mic), write("call.wav", &call))
 }
 
-/// Lines as the app keeps them: (source, at, text), in time order.
+/// The recorder's final lines as the app keeps them: (source, at, text), in time order. A line read
+/// again takes the place of the first.
+pub(super) fn kept(events: &[Value]) -> Vec<(String, f64, String)> {
+  let mut out: Vec<(String, f64, String)> = Vec::new();
+  for event in events.iter().filter(|e| e["final"] == true) {
+    let line = (event["source"].as_str().unwrap().to_string(), event["at"].as_f64().unwrap(), event["text"].as_str().unwrap().to_string());
+    out.retain(|l| (&l.0, l.1) != (&line.0, line.1));
+    out.push(line);
+  }
+  out.retain(|l| !l.2.is_empty());
+  out.sort_by(|a, b| a.1.total_cmp(&b.1));
+  out
+}
+
 fn transcribed(model: &std::path::Path, mic: &std::path::Path, call: &std::path::Path) -> Vec<(String, f64, String)> {
   let lines: Arc<Mutex<Vec<Value>>> = Arc::default();
   let sink = lines.clone();
@@ -157,15 +170,8 @@ fn transcribed(model: &std::path::Path, mic: &std::path::Path, call: &std::path:
   super::transcribe::transcribe_wav(&engine, mic, Source::Mic).unwrap();
   super::transcribe::transcribe_wav(&engine, call, Source::System).unwrap();
   engine.finish();
-  let mut out: Vec<(String, f64, String)> = lines
-    .lock()
-    .unwrap()
-    .iter()
-    .filter(|l| !l["text"].as_str().unwrap_or_default().is_empty())
-    .map(|l| (l["source"].as_str().unwrap().to_string(), l["at"].as_f64().unwrap(), l["text"].as_str().unwrap().to_string()))
-    .collect();
-  out.sort_by(|a, b| a.1.total_cmp(&b.1));
-  out
+  let events = lines.lock().unwrap();
+  kept(&events)
 }
 
 fn mmss(at: f64) -> String {

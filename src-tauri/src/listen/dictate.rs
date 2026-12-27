@@ -34,7 +34,12 @@ where
   let (tx, rx) = mpsc::channel();
   let mic = in_time(DEVICE_START, move || open_mic(tx)).map_err(|e| format!("The microphone did not start: {e}"))?;
   emit(json!({ "type": "started", "mic": true, "system": false, "transcribing": true }));
-  let engine = Engine::load(model_dir, emit.clone())?;
+  // Dictation types each line as it comes: one read again later has nowhere to go.
+  let lines: Emit = {
+    let emit = emit.clone();
+    Arc::new(move |event| if event["again"] != true { emit(event) })
+  };
+  let engine = Engine::load(model_dir, lines)?;
   let stop = Arc::new(AtomicBool::new(false));
   let levels = Arc::new(Levels::default());
 

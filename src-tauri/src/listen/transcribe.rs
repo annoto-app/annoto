@@ -1,7 +1,8 @@
 //! Transcription (meeting recording spec §3): Silero VAD cuts each source's speech into lines — a
-//! pause of 0.5 s or 20 s of speech ends one — and one decoder thread runs Parakeet TDT 0.6B v3 over
+//! pause of 1 s or 30 s of speech ends one — and one decoder thread runs Parakeet TDT 0.6B v3 over
 //! them in order, for both sources. While a line is being spoken, what was said so far is decoded
-//! about every 1.5 s, when nothing else waits for the decoder.
+//! about every 1.5 s, when nothing else waits for the decoder. Short lines are read after earlier
+//! speech, which keeps the engine on the meeting's language (`primer.rs`).
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use serde_json::{json, Value};
 use sherpa_onnx::{OfflineRecognizer, OfflineRecognizerConfig, OfflineTransducerModelConfig, SileroVadModelConfig, VadModelConfig, VoiceActivityDetector};
 
 use super::audio::{WavReader, RATE};
+use super::primer::{Primer, Said};
 
 /// Where the lines go: one JSON object each.
 pub type Emit = Arc<dyn Fn(Value) + Send + Sync>;
@@ -69,6 +71,25 @@ struct Job {
   is_final: bool,
 }
 
+/// The words said in `samples` from `from` seconds on.
+fn words_from(recognizer: &OfflineRecognizer, samples: &[f32], from: f32) -> String {
+  let stream = recognizer.create_stream();
+  stream.accept_waveform(RATE as i32, samples);
+  recognizer.decode(&stream);
+  let Some(heard) = stream.get_result() else { return String::new() };
+  if from <= 0.0 {
+    return heard.text.trim().to_string();
+  }
+  after(&heard.tokens, &heard.timestamps.unwrap_or_default(), from)
+}
+
+/// The words of `tokens` (pieces of words, a new word's first one opening with a space) timed from
+/// `from` seconds on. What comes before the first whole word is left out: it ends the one before.
+fn after(tokens: &[String], times: &[f32], from: f32) -> String {
+  let later = tokens.iter().zip(times).filter(|(_, at)| **at >= from).map(|(token, _)| token.replace('▁', " "));
+  later.skip_while(|token| !token.starts_with(' ')).collect::<String>().trim().to_string()
+}
+
 /// The loaded model and its decoder thread. Drop every `Listener` before `finish`.
 pub struct Engine {
   jobs: Sender<Job>,
@@ -90,22 +111,30 @@ impl Engine {
     let queued = Arc::new(AtomicUsize::new(0));
     let waiting = queued.clone();
     let decoder = std::thread::spawn(move || {
+      let decode = |samples: &[f32], from: f32| words_from(&recognizer, samples, from);
+      let say = |source: Source, is_final: bool, text: &str, at: f64| json!({ "type": "text", "source": source.as_str(), "final": is_final, "text": text, "at": at });
+      // A line already said, read again now that the language is known: its text takes the place of the first.
+      let correct = |lines: Vec<(Said, String)>| {
+        for (line, text) in lines {
+          let mut event = say(line.source, true, &text, line.at);
+          event["again"] = json!(true);
+          emit(event);
+        }
+      };
+      let mut primer = Primer::default();
       for job in inbox {
         // An empty final is a segment not worth decoding: it only clears the line shown while spoken.
-        let text = if job.samples.is_empty() {
-          String::new()
-        } else {
-          let stream = recognizer.create_stream();
-          stream.accept_waveform(RATE as i32, &job.samples);
-          recognizer.decode(&stream);
-          stream.get_result().map(|r| r.text.trim().to_string()).unwrap_or_default()
-        };
-        waiting.fetch_sub(1, Ordering::SeqCst);
+        let text = if job.samples.is_empty() { String::new() } else { primer.read(job.source, &job.samples, &decode) };
         // A final line always goes out — empty, it clears the line shown while it was spoken.
         if job.is_final || !text.is_empty() {
-          emit(json!({ "type": "text", "source": job.source.as_str(), "final": job.is_final, "text": text, "at": job.at }));
+          emit(say(job.source, job.is_final, &text, job.at));
         }
+        if job.is_final {
+          correct(primer.learn(Said { source: job.source, at: job.at, samples: job.samples }, &text, &decode));
+        }
+        waiting.fetch_sub(1, Ordering::SeqCst);
       }
+      correct(primer.last(&decode));
     });
     Ok(Engine { jobs, queued, decoder, vad_model: dir.join("silero_vad.onnx") })
   }
@@ -338,6 +367,15 @@ mod tests {
   }
 
   #[test]
+  fn the_words_after_a_cut_start_with_a_whole_one() {
+    let after = |tokens: &[&str], times: &[f32]| super::after(&tokens.iter().map(ToString::to_string).collect::<Vec<_>>(), times, 3.1);
+    assert_eq!(after(&[" negozi", ".", " Va", " bene", "."], &[2.4, 3.2, 3.4, 3.6, 3.8]), "Va bene.");
+    // The earlier speech ended mid-word: what the engine made of its end belongs to it.
+    assert_eq!(after(&[" pre", "oc", "cup", "azione", ".", "▁Non", "▁lo", "▁so", "."], &[3.0, 3.2, 3.2, 3.2, 3.2, 3.4, 3.5, 3.7, 3.8]), "Non lo so.");
+    assert_eq!(after(&[" ord", "ata", "."], &[3.0, 3.1, 3.2]), "");
+  }
+
+  #[test]
   fn reading_waits_for_the_decoder_to_catch_up() {
     let queued = Arc::new(AtomicUsize::new(5));
     let decoder = queued.clone();
@@ -379,6 +417,51 @@ mod tests {
     assert!(lines.iter().all(|l| l["source"] == "mic" && l["final"] == true), "{lines:?}");
     let at: Vec<f64> = lines.iter().map(|l| l["at"].as_f64().unwrap()).collect();
     assert!(at.windows(2).all(|w| w[0] <= w[1]), "{at:?}");
+  }
+
+  /// `samples` in a room: its noise 12 dB under the voice, the same at every run.
+  fn in_a_room(samples: &[f32]) -> Vec<f32> {
+    let voice: Vec<f32> = samples.iter().copied().filter(|s| s.abs() > 0.005).collect();
+    let rms = (voice.iter().map(|s| s * s).sum::<f32>() / voice.len() as f32).sqrt();
+    // Uniform noise of amplitude a has an RMS of a/√3; 12 dB under is a quarter.
+    let amp = rms / 4.0 * 3f32.sqrt();
+    let mut seed = 7u32;
+    let mut noise = || {
+      seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+      (seed as f32 / u32::MAX as f32 * 2.0 - 1.0) * amp
+    };
+    samples.iter().map(|s| s + noise()).collect()
+  }
+
+  /// Lines of an everyday conversation, each its own line to the voice detector: (word error rate, what was kept).
+  fn conversation(model: &Path, said: &[&str]) -> Option<(f32, String)> {
+    let wav = speech(&said.join(" [[slnc 1700]] "), "Alice")?;
+    let samples = in_a_room(&crate::listen::audio::read_wav(&wav).unwrap());
+    let (emit, events) = collect();
+    let engine = Engine::load(model, emit).unwrap();
+    let mut listener = engine.listener(Source::System, false).unwrap();
+    listener.feed(&samples);
+    listener.flush();
+    drop(listener);
+    engine.finish();
+    let lines = crate::listen::eval::kept(&events.lock().unwrap());
+    let heard = lines.into_iter().map(|l| l.2).collect::<Vec<_>>().join(" ");
+    Some((crate::listen::eval::wer(&said.join(" "), &heard), heard))
+  }
+
+  #[test]
+  fn short_italian_lines_are_not_taken_for_english() {
+    let Some(model) = test_model() else { return };
+    let long = "Allora, oggi dobbiamo decidere la data di uscita della nuova versione per i negozi.";
+    let short = ["Ma dai.", "Non lo so.", "Senti un po'.", "Sono d'accordo.", "Lo faccio io.", "Hai ragione.", "Dimmi tutto.", "Fammi vedere.", "Ma sei sicuro?", "Io direi di no."];
+    // The language known from the start; only from the middle; and never but from the short lines together.
+    let first = [&[long][..], &short].concat();
+    let middle = [&short[..5], &[long], &short[5..]].concat();
+    for said in [&first[..], &middle, &short] {
+      let Some((wer, heard)) = conversation(&model, said) else { return };
+      println!("{:.1}% {heard}", wer * 100.0);
+      assert!(wer < 0.25, "{:.1}% {heard}", wer * 100.0);
+    }
   }
 
   #[test]

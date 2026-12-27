@@ -467,16 +467,16 @@ fn record(out: &Path, model_dir: &Path, emit: &Emit) -> Result<(), String> {
     None => model::is_ready(model_dir) && transcribe_after(model_dir, &sources, emit),
   };
   let file = out.join("meeting.webm");
-  let (audio, seconds) = match audio::encode_webm(&[mic_wav.clone(), call_wav.clone()], &file) {
-    Ok(seconds) => (json!(file.to_string_lossy()), seconds),
+  let (audio, seconds, peaks) = match audio::encode_webm(&[mic_wav.clone(), call_wav.clone()], &file) {
+    Ok(made) => (json!(file.to_string_lossy()), made.seconds, json!(made.peaks.iter().map(|p| (f64::from(*p) * 100.0).round() / 100.0).collect::<Vec<_>>())),
     Err(message) => {
       warn(emit, message);
-      (Value::Null, 0.0)
+      (Value::Null, 0.0, Value::Null)
     }
   };
   let _ = std::fs::remove_file(&mic_wav);
   let _ = std::fs::remove_file(&call_wav);
-  emit(json!({ "type": "stopped", "audio": audio, "seconds": seconds, "transcribed": transcribed }));
+  emit(json!({ "type": "stopped", "audio": audio, "seconds": seconds, "transcribed": transcribed, "peaks": peaks }));
   Ok(())
 }
 
