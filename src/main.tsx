@@ -19,12 +19,14 @@ import './styles/peek.css'
 import './styles/viewer.css'
 import './styles/updates.css'
 import './styles/selection.css'
+import './styles/phone.css' // last: it overrides the others
 import './lib/inputModality' // <html data-input>: menus keep their entrance for the pointer
 import App from './App.tsx'
 import { Tooltips } from './components/ui/Tooltip'
 
 // macOS draws the window with an overlay title bar (tauri.conf titleBarStyle): CSS keeps room for the traffic lights.
-if (/Mac/.test(navigator.userAgent)) document.documentElement.dataset.platform = 'mac'
+// "Macintosh", not "Mac": a phone's browser says "like Mac OS X" and has none.
+if (/Macintosh/.test(navigator.userAgent)) document.documentElement.dataset.platform = 'mac'
 
 // Dev-only browser preview with synthetic data (src/preview/); a build never includes it.
 const preview = import.meta.env.DEV && new URLSearchParams(location.search).has('preview')

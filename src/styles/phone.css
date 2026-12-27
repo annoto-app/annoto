@@ -1,0 +1,71 @@
+/* ============================================================
+   ANNOTO — PHONE
+   The app in a window as narrow as a phone. The desktop window never gets this small (tauri.conf minWidth). The rules
+   for touch, at the end, follow the pointer at any width: a phone on its side, a tablet, a touch-first computer.
+   Last in main.tsx: it overrides the other stylesheets.
+   ============================================================ */
+
+.app-drawer-scrim { display: none; }
+
+@media (max-width: 640px) {
+  /* Sized for a finger. */
+  :root { --row-height: 42px; --control-sm: 34px; --control-md: 40px; }
+
+  /* The sidebar is a drawer over the page (useSidebarHidden). Its slide is the one it always had. */
+  nav.app-sidebar[aria-label="Objects"] { position: fixed; inset: 0 auto 0 0; z-index: var(--z-overlay); max-width: 85vw; clip-path: none; box-shadow: var(--shadow-lg); }
+  :root:not([data-platform="mac"]) nav.app-sidebar.is-hidden { padding-top: 10px; box-shadow: none; }
+  .app-resizer, .app-edge { display: none; }
+  .app-drawer-scrim { display: block; position: fixed; inset: 0; z-index: calc(var(--z-overlay) - 1); background: var(--surface-overlay); transition: opacity var(--dur-base) var(--ease-out), visibility var(--dur-base); }
+  .app-sidebar.is-hidden ~ .app-drawer-scrim { opacity: 0; visibility: hidden; }
+  .app-search { height: 40px; }
+
+  .app-tabstrip { height: 46px; }
+  .app-tabstrip .an-iconbtn { --_s: 38px; }
+
+  /* The title and the buttons share a line while both fit; then the buttons take one of their own. */
+  .app-topbar { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; gap: 4px 12px; padding: 6px 16px; }
+  .app-crumbs { flex: 1 1 auto; }
+  .app-crumb-up { flex: 1 1 0; width: 0; } /* the page's own title, there only once it has scrolled away: no line for it */
+  .app-topbar__actions { max-width: 100%; flex-wrap: wrap; }
+
+  .app-doc, .app-view--day .app-doc { padding: 20px 20px 80px; }
+  .ibx { padding-inline: 16px; }
+
+  /* Inbox and Trash: the words first, their buttons under them. */
+  .ibx-item, .trash .ibx-item { flex-wrap: wrap; align-items: flex-start; }
+  .ibx-item__body { flex-basis: calc(100% - 42px); }
+  .ibx-item__acts { width: 100%; padding-left: 38px; opacity: 1; }
+
+  /* Home: what waits under the words, not beside them. */
+  .home-person__line:not(.home-project, .home-ptask, .home-pperson) { grid-template-columns: 24px minmax(0, 1fr); }
+  .home-person__line:not(.home-project, .home-ptask, .home-pperson) > .home-end { grid-column: 2; flex-wrap: wrap; justify-content: space-between; }
+  .day-head__nav { flex-wrap: wrap; }
+
+  /* A day of the month is 40px wide: its items are dots, and the whole day opens. */
+  .app-cal { padding: 12px 8px; }
+  .app-cal--month .app-cell { position: relative; padding: 4px; }
+  .app-cal--month .app-cell__n { position: static; }
+  .app-cal--month .app-cell__n::before { content: ''; position: absolute; inset: 0; }
+  .app-cal--month .app-cell__n[data-note]::after { left: auto; right: 6px; top: 12px; }
+  .app-cal--month .app-cell__events { flex-flow: row wrap; align-items: center; padding: 2px 4px; pointer-events: none; }
+  .app-cal--month .app-event { padding: 0; background: none; }
+  .app-cal--month .app-event--todo .an-check { padding: 0; }
+  .app-cal--month :is(.app-event__lb, .app-cal-more) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* still read aloud */
+  /* Seven columns do not fit either: the week is a list of days. */
+  .app-cal-cols[style*="7"] { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .app-cal-cols[style*="7"] .app-cal-col { border-right: 0; }
+  .app-cal-cols[style*="7"] .app-cal-col + .app-cal-col { border-top: 1px solid var(--border-subtle); }
+  .app-cal-cols[style*="7"] .app-cal-col__head { border-bottom: 0; }
+}
+
+/* A finger rests on nothing and holds no keys: no key hints. */
+@media (hover: none) {
+  .ibx-hints, .app-palette__foot, .ibx-pick__keys, .ibx-cap__key, .tasks-add__key, .app-search .an-kbd, button .an-kbd { display: none; }
+}
+
+@media (pointer: coarse) {
+  html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  button, a, [role="button"] { touch-action: manipulation; }
+  /* Safari zooms the page into a field whose text is under 16px, and stays there. */
+  input, textarea, select { font-size: var(--text-base) !important; }
+}

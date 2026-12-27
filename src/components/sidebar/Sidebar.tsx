@@ -8,6 +8,7 @@ import { useSidebarWidth } from '../../hooks/useSidebarWidth';
 import { SidebarResizer } from './SidebarResizer';
 import { setSidebarHidden, useSidebarHidden } from '../../hooks/useSidebarHidden';
 import { useSidebarPeek } from './useSidebarPeek';
+import { DrawerScrim } from './DrawerScrim';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { useNav, useLayout } from '../../stores/NavContext';
@@ -207,6 +208,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
     </nav>
     <SidebarResizer width={width} onResize={setWidth} hidden={hidden} onHide={setSidebarHidden} />
     {hidden && !peek ? <div className="app-edge" aria-hidden="true" {...edge} /> : null}
+    <DrawerScrim page={currentTarget} />
     </>
   );
 }

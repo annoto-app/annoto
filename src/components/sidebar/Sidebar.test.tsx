@@ -14,6 +14,8 @@ import { createListenStore, type ListenStore } from '../../stores/useListenStore
 import { ListenProvider } from '../../stores/ListenContext';
 import { SyncControllerContext } from '../../stores/syncController';
 import type { SyncController } from '../../lib/sync/lock';
+import { setSidebarHidden } from '../../hooks/useSidebarHidden';
+import { stubNarrow } from '../../hooks/testNarrow';
 
 type SidebarExtraProps = Partial<React.ComponentProps<typeof Sidebar>>;
 
@@ -392,5 +394,25 @@ describe('Sidebar', () => {
     expect(captured).toEqual({ kind: 'trash' });
     await act(() => store.getState().deleteForGood());
     expect(screen.queryByRole('button', { name: /^trash/i })).toBeNull();
+  });
+
+  it('on a phone, closes over the page once a page is chosen, even the open one, and on a tap beside it or Escape', async () => {
+    stubNarrow(true);
+    await renderSidebar();
+    const open = () => act(() => setSidebarHidden(false));
+    const shut = () => screen.getByRole('navigation', { name: 'Objects', hidden: true }).hasAttribute('inert');
+    expect(shut()).toBe(true);
+    for (const row of ['Calendar', 'Calendar', 'Tasks']) {
+      open();
+      expect(shut()).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: row }));
+      expect(shut()).toBe(true);
+    }
+    open();
+    fireEvent.click(document.querySelector('.app-drawer-scrim')!);
+    expect(shut()).toBe(true);
+    open();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(shut()).toBe(true);
   });
 });
