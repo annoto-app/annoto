@@ -107,6 +107,13 @@ running.
 
 ## Updates
 
-At launch Annoto asks GitHub Releases whether a newer version exists. When one does, the sidebar
-shows **Update to** and the version number; one click installs it and restarts the app. Annoto
-does not update while it is recording a meeting.
+At launch Annoto asks GitHub Releases whether a newer version exists. When one does, the bottom of the sidebar
+shows **Update to** and the version number. Click it to download the update. A thin line under the logo shows how far
+it is, and you can go on with your notes.
+
+When the download ends, the sidebar shows **Restart to update**. Click it when you are ready: Annoto restarts in the
+new version, with your notes as you left them. It never restarts by itself, and it does not restart while it is
+recording a meeting.
+
+After an update, **What's new** says what changed, in the versions you skipped too. To read it again, go to
+**Settings › General** and choose **What's new**.

@@ -109,7 +109,8 @@ it.
 ## Download
 
 Get the installer for your system from the [latest release](https://github.com/annoto-app/annoto/releases/latest). Annoto then
-updates itself: a newer version shows in the sidebar, and one click installs it.
+updates itself: a newer version shows in the sidebar and downloads while you work, and after the restart Annoto says
+what changed.
 
 | System | Installer | Notes |
 | ------ | --------- | ----- |

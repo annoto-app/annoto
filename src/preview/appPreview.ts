@@ -5,6 +5,8 @@ import { importAnswer } from './importVault';
 import { seedRefs } from './seedRefs';
 import { seedSyncVault, syncAnswer } from './syncVault';
 import { meaningAlike, meaningEmbed, meaningModel, meaningSearch } from './previewMeaning';
+import { APP_VERSION } from '../lib/updates/news';
+import { offersUpdate, previewDownload, previewNews, previewRestart, type PreviewChannel } from './updatePreview';
 
 /**
  * Dev-only: `index.html?preview` runs the whole app in a plain browser — real components,
@@ -111,8 +113,10 @@ function answer(cmd: string, args: Args): unknown {
     case 'meaning_search': return meaningSearch(String(args?.question ?? ''), Number(args?.limit), (query) => sql('select', { query }));
     case 'meaning_alike': return meaningAlike(String(args?.objectId ?? ''), Number(args?.limit), (query) => sql('select', { query }));
     case 'plugin:app|version': return '0.0.0-preview';
-    // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
-    case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
+    // ?preview&update offers this same version as if the preview were older; its restart is a reload (updatePreview.ts).
+    case 'update_check': return offersUpdate() ? APP_VERSION : null;
+    case 'update_download': return previewDownload(args?.onProgress as PreviewChannel);
+    case 'update_restart': return previewRestart();
     // ?preview&sync (syncVault.ts); `&host=` names the server, for a long one.
     case 'sync_config_get': return params.has('sync') ? { url: `https://${params.get('host') ?? 'notes.example.org'}` } : null;
     case 'sync_request': return syncAnswer(String(args?.path), (args?.body ?? null) as string | null);
@@ -130,6 +134,7 @@ function answer(cmd: string, args: Args): unknown {
 }
 
 export async function installAppPreview(): Promise<void> {
+  previewNews();
   document.documentElement.classList.add('app-preview');
   mockWindows('main');
   mockIPC((cmd, args) => answer(cmd, args as Args), { shouldMockEvents: true });

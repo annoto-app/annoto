@@ -1,0 +1,70 @@
+/* ---------- the update: a line under the logo, the restart's page, and What's new ----------
+   The page is the sidebar's logo grown to the size of the window: the mark in the accent, on a breath of the same
+   colour, with rings a tone apart. Where they stand comes from --upd-x, --upd-y and --upd-k (their scale), so the page and the
+   header of What's new draw one picture at two sizes (components/updates/fold.ts takes one to the other). */
+.app-ws { position: relative; }
+.upd-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; overflow: hidden; border-radius: var(--radius-pill); background: var(--border-default); transition: opacity var(--motion-enter); }
+.upd-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; transition: transform var(--dur-slow) linear; }
+@starting-style { .upd-bar { opacity: 0; } }
+
+.upd, .news .an-dialog__head { --upd-field: color-mix(in oklab, var(--accent) 6%, var(--surface-raised)); --upd-ring: var(--accent); --upd-step: 5%; --upd-ink: var(--accent); --upd-text: var(--text-primary); }
+[data-theme="dark"] :is(.upd, .news .an-dialog__head) { --upd-field: color-mix(in oklab, var(--accent) 12%, var(--surface-raised)); --upd-step: 6%; }
+.upd-rings { position: absolute; inset: 0; }
+.upd-rings > i { position: absolute; inset: 0; background: color-mix(in oklab, var(--upd-ring) var(--upd-step), transparent); clip-path: circle(calc(var(--_r) * var(--upd-k, 1)) at var(--upd-x) var(--upd-y)); }
+.upd-rings > :nth-child(1) { --_r: 640px; }
+.upd-rings > :nth-child(2) { --_r: 430px; }
+.upd-rings > :nth-child(3) { --_r: 270px; }
+
+/* the page */
+.upd { --upd-x: 50%; --upd-y: calc(50% - 72px); position: fixed; inset: 0; z-index: calc(var(--z-tooltip) + 1); overflow: hidden; outline: none;
+  background: var(--upd-field); color: var(--upd-text); -webkit-user-select: none; user-select: none; cursor: default; }
+.upd-mark { position: absolute; left: calc(var(--upd-x) - 72px); top: calc(var(--upd-y) - 36px); width: 144px; height: 144px; overflow: visible; color: var(--upd-ink); }
+.upd__words { position: absolute; left: 0; right: 0; top: calc(var(--upd-y) + 136px); padding: 0 var(--space-6); text-align: center; }
+.upd__title { margin: 0; font: var(--type-h2); letter-spacing: var(--tracking-snug); }
+.upd__line { margin: var(--space-1) 0 0; font: var(--type-ui); }
+@media (prefers-reduced-motion: no-preference) {
+  /* the rings breathe outwards while the installer works */
+  .upd-rings > i { animation: upd-breathe 2.4s var(--ease-in-out) infinite; }
+  .upd-rings > :nth-child(2) { animation-delay: 150ms; }
+  .upd-rings > :nth-child(1) { animation-delay: 300ms; }
+  .news .upd-rings > i { animation: none; }
+}
+@keyframes upd-breathe { 50% { clip-path: circle(calc(var(--_r) * 1.05) at var(--upd-x) var(--upd-y)); } }
+
+/* What's new: the page's picture as the dialog's header, the mark at 56px */
+.news.an-dialog { --_w: 600px; }
+.news .an-dialog__head { --upd-k: .3889; --upd-x: 60px; --upd-y: 42px; position: relative; isolation: isolate; overflow: hidden; min-height: 112px; padding: 0 var(--space-4) 0 var(--space-6);
+  gap: var(--space-4); border-bottom: 0; background: var(--upd-field); color: var(--upd-text); }
+.news .an-dialog__icon { color: var(--upd-ink); }
+.news .an-dialog__icon > svg { width: 56px; height: 56px; }
+.news .an-dialog__icon > .upd-rings { z-index: -1; }
+.news .an-dialog__title { font: var(--type-h3); color: inherit; }
+.news .an-dialog__head > .an-iconbtn { align-self: flex-start; margin-top: var(--space-4); color: inherit; }
+.news .an-dialog__head > .an-iconbtn:hover { background: color-mix(in oklab, currentColor 14%, transparent); color: inherit; }
+.news--arriving.an-dialog { transition: none; } /* it is under the page's colour: nothing to see it arrive */
+.an-scrim:has(> .news--arriving) { transition: none; }
+.news--arriving :is(.an-dialog__title, .an-iconbtn) { animation: news-in var(--dur-slow) var(--ease-out) 600ms both; } /* as the colour lands (fold.ts FOLD_MS) */
+@keyframes news-in { from { opacity: 0; } }
+.news .an-dialog__body { padding: 0; }
+.news__notes { padding: var(--space-5) var(--space-6) var(--space-6); outline: none; color: var(--text-secondary); }
+html[data-input="keyboard"] .news__notes:focus-visible { box-shadow: inset 0 0 0 var(--ring-width) var(--border-focus); }
+.news__notes strong { font-weight: var(--weight-semibold); color: var(--text-primary); }
+.news__notes a { color: var(--text-link); text-decoration: none; }
+.news__notes a:hover { text-decoration: underline; }
+.news__notes code { padding: 1px 4px; border-radius: var(--radius-sm); background: var(--code-bg); font-family: var(--font-mono); font-size: .9em; color: var(--code-text); }
+.news__intro { margin: 0 0 var(--space-3); font: var(--type-body); color: var(--text-primary); }
+.news__group { --_c: var(--type-indigo-solid); --_s: var(--type-indigo-soft); margin-top: var(--space-5); }
+.news__group--changed { --_c: var(--type-blue-solid); --_s: var(--type-blue-soft); }
+.news__group--fixed { --_c: var(--type-teal-solid); --_s: var(--type-teal-soft); }
+.news__group--removed { --_c: var(--type-slate-solid); --_s: var(--type-slate-soft); }
+.news__kind { width: fit-content; margin: 0 0 var(--space-3); padding: 2px 10px; border-radius: var(--radius-pill); background: var(--_s); font: var(--weight-medium) var(--text-xs)/var(--leading-normal) var(--font-sans); color: var(--text-primary); }
+.news__group ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.news__group li { position: relative; padding-left: var(--space-4); }
+.news__group li::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--_c); }
+.news__older { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.news__older > summary { cursor: pointer; font: var(--type-ui-medium); color: var(--text-primary); border-radius: var(--radius-sm); }
+.news__older > summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.news__older > summary > span { margin-left: var(--space-1); font-weight: var(--weight-regular); color: var(--text-tertiary); }
+.news__older[open] > summary { margin-bottom: var(--space-3); }
+/* The reminders question waits its turn: in a small window it would cover Continue. */
+:root:has(.news) .reminders-intro { visibility: hidden; }

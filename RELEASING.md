@@ -32,7 +32,8 @@ The number is in four places that must agree:
 
 1. **Be green.** `main` passes CI (lint, type-check, tests, Rust build on three systems).
 2. **Update the changelog.** Move the `## [Unreleased]` items into a new
-   `## [x.y.z] — YYYY-MM-DD` section in [CHANGELOG.md](CHANGELOG.md).
+   `## [x.y.z] — YYYY-MM-DD` section in [CHANGELOG.md](CHANGELOG.md). The app shows that section as
+   **What's new** after the update; a test fails when the version has none.
 3. **Bump the version** in the four places above (`npm version x.y.z --no-git-tag-version` also updates
    `package-lock.json`; a Rust build updates `src-tauri/Cargo.lock`).
 4. **Commit:** `chore(release): v0.2.0`.
