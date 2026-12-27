@@ -20,6 +20,11 @@ All notable changes to Annoto are documented here. Format follows
   nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
 - An AI you connected finds notes the same way with `search`, which says how each was found
   ([Connect an AI](docs/ai.md#search-by-meaning)).
+- **An update downloads while you work.** Click **Update to** in the sidebar: a thin line under the logo fills as it
+  downloads. Click **Restart to update** when it suits you: the logo grows to fill the window, and Annoto comes back
+  in the new version ([Updates](docs/getting-started.md#updates)).
+- **What's new** after an update: what changed in this version, and in the ones you skipped. Settings › General
+  has it too.
 
 ### Changed
 
@@ -31,6 +36,11 @@ All notable changes to Annoto are documented here. Format follows
 - **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
 - Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
 - Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
+
+### Fixed
+
+- An update no longer restarts Annoto while you write, as it did when the download ended: it waits for **Restart to
+  update** in the sidebar.
 
 ## [0.5.2] — 2026-12-27
 
