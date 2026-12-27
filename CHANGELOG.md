@@ -6,8 +6,21 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Overdue is short in today's note.** It used to list all that was late, which grew every night and buried the day.
+  Now it is three to-dos, no more than one for each project, person or note, each with how late it is, then how many
+  there are in all and **See all** for the rest. When you deal with one, no other takes its place
+  ([Planned for today, and Overdue](docs/daily-and-tasks.md#planned-for-today-and-overdue)).
+- **Today's note has the to-dos of other notes at its top**, under *Planned for today*, not in the column beside it.
+- **Tasks groups what is overdue by project, person or note**, each with how late it is. The number beside Tasks is how
+  many are for today, not all that is open.
+
 ### Added
 
+- **Tasks suggests which note an overdue to-do belongs to**, from the notes' titles and, when Search by meaning is on,
+  from what they say. One click files it, with Undo; **File under…** files any other by hand
+  ([Overdue](docs/daily-and-tasks.md#overdue)).
 - **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
   another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
   acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
@@ -15,6 +28,10 @@ All notable changes to Annoto are documented here. Format follows
   nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
 - An AI you connected finds notes the same way with `search`, which says how each was found
   ([Connect an AI](docs/ai.md#search-by-meaning)).
+
+### Fixed
+
+- Today's meetings no longer go missing for a moment while a calendar is being refreshed.
 
 ## [0.5.2] — 2026-12-27
 
