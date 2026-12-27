@@ -3,7 +3,8 @@ import { parseMcpRequest } from './useMcpBridge';
 
 describe('parseMcpRequest', () => {
   it('accepts a well-formed request from the Rust endpoint', () => {
-    expect(parseMcpRequest({ id: 3, scope: 'feed', body: '{}' })).toEqual({ id: 3, scope: 'feed', body: '{}' });
+    expect(parseMcpRequest({ id: 3, scope: 'feed', body: '{}', account: 'main' })).toEqual({ id: 3, scope: 'feed', body: '{}', account: 'main' });
+    expect(parseMcpRequest({ id: 3, scope: 'full', body: '{}' })).toMatchObject({ account: null });
   });
 
   it('rejects missing id, unknown scope and non-string body', () => {

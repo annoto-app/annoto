@@ -22,7 +22,7 @@ async function setup(items: unknown[]) {
   await ws.getState().loadObjectTypes();
   const feed = createFeedStore(repos.feed, {
     captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso,
-    runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }),
+    runRefresh: async () => {},
   });
   await feed.getState().setItems('gmail', items, 'Claude Code');
   const open = { openExternal: vi.fn(), openNote: vi.fn() };
@@ -41,7 +41,7 @@ describe('OthersSection', () => {
   it('one row per person who owes something, the longest waiting first, with how long', async () => {
     await setup([owed('q', 'Noor', { title: 'Send the venue quote', occurred_at: daysAgo(4) }), owed('r', 'Priya'), owed('s', 'noor ')]);
     expect(screen.getByRole('heading', { name: /waiting on others/i })).toHaveTextContent('2');
-    const lines = screen.getAllByRole('button', { name: /via Email/ });
+    const lines = screen.getAllByRole('button', { name: /noor|priya/i });
     expect(lines.map((l) => l.textContent)).toEqual([expect.stringMatching(/^Noor.*\+1.*Send the venue quote$/), expect.stringMatching(/^Priya/)]);
     expect(within(lines[0].closest('li')!).getByLabelText('waiting 4 days')).toBeInTheDocument();
   });

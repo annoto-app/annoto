@@ -4,7 +4,7 @@
 /* The Home reads a step larger than the app's UI: text, avatars, rows and gaps together. */
 .home { max-width: calc(var(--content-read) + var(--space-10) * 4); zoom: 1.12; }
 
-/* Header: date and week on one line, the day in one sentence below. */
+/* Header: date and week on one line. */
 .home-head { margin: 0 0 var(--space-5); }
 .home-head__line { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 .home-date { margin: 0; font: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
@@ -12,15 +12,16 @@
 /* Fridays and Mondays: the week's review, beside the week number. */
 .home-textlink.home-review { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
 .home-textlink.home-review:hover { color: var(--text-link); }
-.home-summary { margin: var(--space-1) 0 0; font: var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
-/* Each part of the sentence leads to where it is listed (.home-textlink); the late project stays red. */
-.home-summary .home-summary__alert, .home-summary .home-summary__alert:hover { color: var(--status-danger); font-weight: var(--weight-semibold); }
 
 /* Sections */
 /* Rows keep their text on the title's edge; hover fills hang into the gutter */
 .home-sec { margin: var(--space-6) calc(-1 * var(--space-2)) 0; }
+/* Folded: one quiet line, close to the next. */
+.home-sec--folded { margin-top: var(--space-4); }
+.home-sec--folded + .home-sec--folded { margin-top: 0; }
+.home-sec--folded .home-sec__title { font: var(--weight-medium) var(--text-sm)/var(--leading-snug) var(--font-sans); letter-spacing: normal; color: var(--text-secondary); }
 .home-sec__h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-1); padding: 0 var(--space-2); min-height: 28px; }
-.home-sec__title { margin: 0; font: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); }
+.home-sec__title { flex: none; margin: 0; white-space: nowrap; font: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); }
 .home-sec__count { margin-left: var(--space-2); font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
 /* The title folds its section. The arrow shows on hover or focus, and always while folded. */
 .home-sec__fold { display: inline-flex; align-items: baseline; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; border-radius: var(--radius-sm); }
@@ -62,7 +63,6 @@
 .home-key { font: var(--weight-semibold) var(--text-xs) var(--font-mono); color: var(--text-secondary); }
 .home-chip { padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-hover); font-size: var(--text-2xs); color: var(--text-secondary); white-space: nowrap; }
 .home-chip--late { background: var(--status-danger-soft); color: var(--status-danger); }
-.home-chip--project { background: var(--type-orange-soft); color: var(--type-orange-solid); }
 .home-more { margin: var(--space-1) 0 0 var(--space-2); padding: 0; border: 0; background: none; font: var(--text-xs) var(--font-sans); color: var(--text-link); cursor: pointer; border-radius: var(--radius-sm); }
 /* A link inside a sentence: the sentence's own colour with a quiet underline, the link colour on hover. */
 .home-textlink { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; text-decoration: underline 1px color-mix(in oklch, currentColor 35%, transparent); text-underline-offset: 3px; border-radius: var(--radius-sm); transition: color var(--dur-fast) var(--ease-standard), text-decoration-color var(--dur-fast) var(--ease-standard); }
@@ -90,39 +90,24 @@
 .home-then:hover { color: var(--text-link); }
 .home-meet__title:focus-visible, .home-then:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 
-/* Today: one line per to-do, all of one shape: its box, what it is, where it is written in grey; a day only when late.
-   Buttons show on the row the pointer or the keyboard is on, in room kept for them. */
-.home-todo { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); font: var(--text-sm)/var(--leading-snug) var(--font-sans); transition: background var(--dur-fast) var(--ease-standard); }
-.home-todo:hover, .home-todo:focus-within { background: var(--surface-hover); }
-.home-todo > .an-tri, .home-todo__glyph { flex: none; justify-content: center; width: 24px; }
-.home-todo__glyph { color: var(--text-tertiary); }
-.home-todo__main { flex: 0 1 auto; display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
-.home-todo__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.home-todo__main > .home-key { flex: none; }
-.home-todo__text, .home-todo__src { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The name keeps its words before the note it is in does. */
-.home-todo__src { flex-shrink: 4; font-size: var(--text-xs); color: var(--text-tertiary); }
-.home-todo__due { display: inline-flex; flex: none; }
-.home-todo > .home-actions { margin-left: auto; opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
-.home-todo:is(:hover, :focus-within) > .home-actions, .home-todo > .home-actions:has([aria-expanded="true"]) { opacity: 1; }
-@media (hover: none) { .home-todo > .home-actions { opacity: 1; } }
-
-.home-sec__end { display: flex; align-items: center; gap: var(--space-3); }
-.home-donelist .home-todo__text { color: var(--text-tertiary); text-decoration: line-through; }
-
-.home-add { display: flex; align-items: center; gap: var(--space-3); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); }
-.home-add:focus-within { background: var(--surface-hover); }
-.home-add__icon { flex: none; width: 24px; color: var(--text-tertiary); }
-.home-add__input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text-primary); font: var(--text-sm)/var(--leading-snug) var(--font-sans); }
-.home-add__input::placeholder { color: var(--text-tertiary); }
-.home-add__hint { flex: none; visibility: hidden; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
-.home-add:focus-within .home-add__hint { visibility: visible; }
-
 /* Waiting on you: refresh line in the section header */
 .home-sync { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
-.home-sync__text { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-1) 0 0; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-sync__where { display: inline-flex; min-width: 0; }
+.home-sync__text { display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; background: none; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); cursor: pointer; border-radius: var(--radius-sm); transition: color var(--dur-fast) var(--ease-standard); }
+.home-sync__text:is(:hover, [aria-expanded="true"]) { color: var(--text-primary); }
+.home-sync__text:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.home-sync__text > svg { flex: none; }
 .home-sync__text::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: var(--radius-round); background: var(--status-success); }
 .home-sync__text--stale::before { background: var(--status-warning); }
+/* Where the AI's rows come from: the account, then each source with its own and its age. */
+.home-from { padding: var(--space-2) var(--space-3); font: var(--text-xs)/var(--leading-snug) var(--font-sans); color: var(--text-tertiary); }
+.home-from p { margin: 0; }
+.home-from__who { font-weight: var(--weight-semibold); color: var(--text-primary); overflow-wrap: anywhere; }
+.home-from__acct + .home-from__acct { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.home-from ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
+.home-from li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: baseline; min-height: 22px; }
+.home-from__name { color: var(--text-secondary); }
+.home-from > .an-btn { margin: var(--space-2) 0 0 calc(-1 * var(--space-2)); }
 .home-sync__text--running::before { background: var(--accent); }
 .home-sync__text--error { color: var(--text-secondary); }
 .home-sync__text--error::before { background: var(--status-danger); }
@@ -131,11 +116,11 @@
 .home-sync__details pre { margin: var(--space-2) 0 0; padding: var(--space-3); max-height: 12rem; overflow: auto; white-space: pre-wrap; border-radius: var(--radius-md); background: var(--surface-sunken); font: var(--text-xs)/var(--leading-relaxed) var(--font-mono); }
 
 
-/* One line per person; actions float over the line on hover/focus instead of taking a line. */
+/* One line per person; its buttons take the place of the facts at its end on hover/focus (.home-end). */
 .home-person__line {
   position: relative;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   column-gap: var(--space-3);
   align-items: center;
   min-height: 32px;
@@ -145,7 +130,6 @@
 }
 .home-person__line:hover, .home-person__line:focus-within { background: var(--surface-hover); }
 .home-av { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--type-violet-soft); color: var(--type-violet-solid); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); }
-.home-av__src { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid var(--border-subtle); border-radius: var(--radius-round); background: var(--surface-raised); color: var(--text-secondary); }
 .home-person__main { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: var(--text-sm)/var(--leading-snug) var(--font-sans); cursor: pointer; }
 .home-person__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
 .home-person__main .home-plus { margin-left: var(--space-2); vertical-align: 1px; }
@@ -159,10 +143,17 @@
 .home-thread__quote { margin: var(--space-1) 0 0; font: italic var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-primary); }
 .home-person__text { margin: 0; font: var(--text-sm)/var(--leading-snug) var(--font-sans); }
 .home-person__who { font-weight: var(--weight-semibold); }
-/* Urgent = a dot on the avatar, so every name starts on the same line */
-.home-av__urgent { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--status-danger); box-shadow: 0 0 0 2px var(--surface-app); }
 .home-ask { color: var(--text-primary); }
-.home-person__tags { display: flex; align-items: center; gap: var(--space-2); }
+/* Facts and buttons share one cell: nothing moves or is covered when they swap. */
+.home-end { display: grid; align-items: center; justify-items: end; }
+.home-end > * { grid-area: 1 / 1; }
+.home-end__facts { display: flex; align-items: center; gap: var(--space-2); font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; transition: opacity var(--dur-fast) var(--ease-standard); }
+.home-end__facts .home-wait { min-width: 3ch; text-align: right; }
+.home-urgent { color: var(--status-danger); font-weight: var(--weight-semibold); }
+.home-end > .home-actions { opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.home-person__line:is(:hover, :focus-within) .home-actions, .home-actions:has([aria-expanded="true"]) { opacity: 1; }
+.home-person__line:is(:hover, :focus-within) .home-end__facts, .home-end:has(.home-actions [aria-expanded="true"]) > .home-end__facts { opacity: 0; }
+@media (hover: none) { .home-end { display: flex; gap: var(--space-2); } .home-end > .home-actions, .home-person__line .home-end__facts { opacity: 1 !important; } }
 .home-plus { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-pill); font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); }
 .home-person__main:hover .home-plus { color: var(--text-primary); border-color: var(--border-strong); }
 .home-wait { font: var(--text-xs) var(--font-mono); color: var(--text-secondary); white-space: nowrap; }
@@ -203,4 +194,4 @@
 .home-plist__foot { display: flex; gap: var(--space-4); padding: var(--space-1) var(--space-2) 0; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
 .home-plist__foot .home-link { color: var(--text-link); }
 
-@media (prefers-reduced-motion: reduce) { .home-row, .home-person__line, .home-link, .home-textlink, .home-todo, .home-todo > .home-actions, .home-sec__chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .home-row, .home-person__line, .home-link, .home-textlink, .home-sec__chev { transition: none; } }

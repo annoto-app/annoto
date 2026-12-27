@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { makeMcpDeps } from './testDeps';
+import { testAccount, testConnector } from '../ai/testAccount';
 import { REFRESH_HOME_RULES, SERVER_INSTRUCTIONS } from './rules';
 import { extractTodos } from '../editor/doc';
 import { addDays, todayIso } from '../date/day';
@@ -190,6 +191,28 @@ describe('MCP tools', () => {
     ] }, 'feed');
     const got = await tool('home_get_items', {}, 'feed');
     expect(got.known_projects).toEqual([{ external_id: 'orion-pro', name: 'Orion Pro' }]);
+  });
+
+  it('an account reads and writes only its own rows, under plain source names', async () => {
+    const { tool, feed, session } = await makeMcpDeps();
+    await tool('home_set_items', { source: 'gmail', items: [{ kind: 'ask', external_id: 'm1', who: 'Ada Lovelace', ask: 'Sign the lease' }, { kind: 'project', external_id: 'lease', name: 'New office' }] }, 'feed');
+    session.account = 'b2';
+    feed.getState().setAccounts([testAccount({ id: 'b2', connectors: [testConnector('Gmail'), testConnector('Slack', { on: false })] })]);
+    expect(await tool('home_get_items', {}, 'feed')).toMatchObject({ open: [], known_projects: [] });
+    await tool('home_set_items', { source: 'gmail', items: [{ kind: 'ask', external_id: 'm2', who: 'Noor Haddad', ask: 'Review the deck' }] }, 'feed');
+    expect((await tool('home_get_items', {}, 'feed')).open).toEqual([expect.objectContaining({ source: 'gmail', external_id: 'm2' })]);
+    expect(feed.getState().items.map((i) => [i.source, i.externalId]).sort()).toEqual([['gmail', 'lease'], ['gmail', 'm1'], ['gmail@b2', 'm2']]);
+    // Turned off while a run was going: its rows must not come back.
+    expect(await tool('home_set_items', { source: 'slack', items: [] }, 'feed')).toMatchObject({ isError: true, text: expect.stringContaining('turned "slack" off') });
+    feed.getState().setAccounts([]);
+    expect(await tool('home_set_items', { source: 'gmail', items: [] }, 'feed')).toMatchObject({ isError: true, text: expect.stringContaining('was removed') });
+  });
+
+  it('a client connected by hand cannot take over a source an account fills', async () => {
+    const { tool, feed } = await makeMcpDeps();
+    feed.getState().setAccounts([testAccount()]);
+    expect(await tool('home_set_items', { source: 'gmail', items: [] }, 'full')).toMatchObject({ isError: true });
+    expect(await tool('home_set_items', { source: 'notion', items: [] }, 'full')).toMatchObject({ accepted: 0 });
   });
 
   it('home_set_items schema accepts kind and the new fields', async () => {

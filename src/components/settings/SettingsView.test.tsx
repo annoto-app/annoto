@@ -203,7 +203,7 @@ describe('SettingsView', () => {
 
   it('on the web, the desktop-only sections say so and offer nothing that cannot work', async () => {
     for (const [section, title, gone] of [
-      ['ai', 'AI', 'Refresh command'],
+      ['ai', 'AI', 'Set up'],
       ['calendars', 'Calendars', 'Add calendar'],
       ['recording', 'Meeting recording', 'Test'],
     ] as const) {

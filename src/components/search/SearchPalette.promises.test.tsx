@@ -47,7 +47,7 @@ async function setup({ model = { state: 'ready' } as ModelState, withFeed = true
   await s.getState().saveDoc(budget, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'I send Ines the offsite budget.' }] }] });
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
-  const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {} });
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
   const dictation = createStore(() => ({ phase: 'idle', toggle: () => {} })) as unknown as DictationStore;
   useToasts.setState({ toasts: [] });

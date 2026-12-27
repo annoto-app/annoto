@@ -418,7 +418,7 @@ describe('web sync', () => {
     await workspace.getState().loadObjectTypes();
     const feed = createFeedStore(repos.feed, {
       captureBlock: workspace.getState().captureBlock, loadTasks: workspace.getState().loadTasks, today: todayIso,
-      runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }),
+      runRefresh: async () => {},
     });
     const env = { isVisible: () => true, onVisible: () => () => {}, reload: vi.fn(), warn: vi.fn(), ...extra };
     const sync = startWebSync(vault, { workspace, feed }, env);

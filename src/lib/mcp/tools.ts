@@ -8,6 +8,7 @@ import { noteTitled, todoBlock } from '../feed/todo';
 import { LOCAL_SOURCE, noteOf } from '../home/promises';
 import { isThread } from '../feed/types';
 import { mutedForClients, withoutMuted } from '../feed/mutes';
+import { baseSource, sourceFor } from '../feed/source';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoDue, setTodoState } from '../editor/doc';
 import { describeRule, parseRule } from '../tasks/repeat';
@@ -157,15 +158,17 @@ export const TOOLS: ToolDef[] = [
     scope: 'feed',
     effect: 'reads',
     inputSchema: obj({}),
-    async run(_args, deps) {
-      const all = await deps.feedRepo.all();
+    async run(_args, deps, session) {
       const mutes = await deps.feedRepo.mutes();
+      // An account sees its own rows and the person's promises, under the plain source names it writes them with.
+      const own = (source: string) => source === LOCAL_SOURCE || sourceFor(baseSource(source), session.account ?? null) === source;
+      const all = (await deps.feedRepo.all()).filter((i) => own(i.source));
       return {
         rules: REFRESH_HOME_RULES,
         // A muted row is out of the person's sight: it is listed under muted, not as open.
-        open: sortFeed(withoutMuted(all, mutes)).map((i) => ({ source: i.source, external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
-        closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: i.source, external_id: i.externalId, closed_at: i.closedAt })),
-        muted: mutedForClients(mutes),
+        open: sortFeed(withoutMuted(all, mutes)).map((i) => ({ source: baseSource(i.source), external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
+        closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: baseSource(i.source), external_id: i.externalId, closed_at: i.closedAt })),
+        muted: mutedForClients(mutes, own),
         // Reusing these keeps project rows and stored ids stable across runs.
         known_projects: [...new Map(all.filter((i) => i.data.kind === 'project').map((i) => [i.externalId, { external_id: i.externalId, name: i.title }])).values()],
       };
@@ -178,6 +181,7 @@ export const TOOLS: ToolDef[] = [
     effect: 'adds',
     inputSchema: obj({
       source: { type: 'string', pattern: SOURCE_RE.source, description: 'The connector\'s name in lowercase, e.g. "slack", "gmail", "linear".' },
+      account: str('Whose data this is, so the person can tell accounts apart: the mailbox address for email, the workspace name for a chat or a tracker.'),
       items: {
         type: 'array',
         maxItems: 100,
@@ -219,7 +223,18 @@ export const TOOLS: ToolDef[] = [
       const source = typeof args.source === 'string' ? args.source : '';
       if (!SOURCE_RE.test(source)) throw new ToolInputError('source must be a lowercase id like "slack"');
       if (source === LOCAL_SOURCE) throw new ToolInputError(`source "${LOCAL_SOURCE}" is Annoto's own (promises found in the person's notes): use your connector's name`);
-      return { ...(await deps.feed.getState().setItems(source, args.items, session.clientName)) };
+      const feed = deps.feed.getState();
+      const account = session.account ?? null;
+      // Two writers of one mailbox would list every ask twice.
+      if (account === null && feed.accounts.some((a) => a.connectors.some((c) => c.source === source && c.on && c.ready))) {
+        throw new ToolInputError(`An account in Settings › Home already fills "${source}": leave this source out`);
+      }
+      if (account !== null && !feed.accounts.some((a) => a.id === account)) throw new ToolInputError('This account was removed from Annoto: stop here');
+      // Turned off while this run was already reading.
+      if (feed.accounts.find((a) => a.id === account)?.connectors.some((c) => c.source === source && !c.on)) {
+        throw new ToolInputError(`The person turned "${source}" off for this account: leave it out`);
+      }
+      return { ...(await feed.setItems(sourceFor(source, account), args.items, session.clientName, args.account)) };
     },
   },
   {
