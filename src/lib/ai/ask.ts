@@ -42,8 +42,8 @@ export function looksLikeQuestion(text: string): boolean {
   return t.endsWith('?') || (QUESTION_START.test(t) && t.split(/\s+/).length >= 3);
 }
 
-/** A note's text in pieces of about CHUNK_CHARS, cut at a sentence where it can be. */
-function chunks(body: string): string[] {
+/** A text's lines, those over about CHUNK_CHARS cut at a sentence where it can be. */
+export function textChunks(body: string): string[] {
   return body.split('\n').map((l) => l.trim()).filter(Boolean).flatMap((line) => {
     if (line.length <= CHUNK_CHARS) return [line];
     const sentences = line.match(/[^.!?]+[.!?]*\s*/g) ?? [line];
@@ -59,7 +59,7 @@ function chunks(body: string): string[] {
  * the note when none do (it matched by its title).
  */
 export function passages(body: string, words: string[], max = NOTE_CHARS): string {
-  const pieces = chunks(body);
+  const pieces = textChunks(body);
   const score = (c: string) => { const low = c.toLowerCase(); return words.filter((w) => low.includes(w)).length; };
   const ranked = pieces.map((text, at) => ({ text, at, hits: score(text) }));
   const matching = ranked.filter((p) => p.hits > 0).sort((a, b) => b.hits - a.hits || a.at - b.at);
