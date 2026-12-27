@@ -21,7 +21,6 @@ function readTarget(v: unknown): ViewTarget | null {
   if (t.kind === 'day' && day(t.date)) return { kind: 'day', date: t.date };
   if (t.kind === 'week' && day(t.start)) return { kind: 'week', start: t.start };
   if (t.kind === 'tag' && text(t.tagId)) return { kind: 'tag', tagId: t.tagId };
-  if (t.kind === 'type' && text(t.typeId)) return { kind: 'type', typeId: t.typeId };
   if (t.kind === 'collection' && text(t.collectionId)) return { kind: 'collection', collectionId: t.collectionId };
   if (t.kind === 'settings') return { kind: 'settings', section: SETTINGS_SECTIONS.find((s) => s === t.section) };
   return null;

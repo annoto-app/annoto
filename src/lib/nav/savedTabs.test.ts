@@ -32,8 +32,8 @@ describe('savedTabs', () => {
 
   it('leaves out what is gone, and what it does not know', () => {
     const settings: ViewTarget = { kind: 'settings', section: 'export' };
-    localStorage.setItem('annoto-tabs', JSON.stringify({ day: TODAY, active: 4, targets: [
-      note, { kind: 'planner' }, { kind: 'day', date: '<b>' }, null, settings, { kind: 'settings', section: 'nope' },
+    localStorage.setItem('annoto-tabs', JSON.stringify({ day: TODAY, active: 5, targets: [
+      note, { kind: 'type', typeId: 'book' }, { kind: 'planner' }, { kind: 'day', date: '<b>' }, null, settings, { kind: 'settings', section: 'nope' },
     ] }));
     expect(savedTabs(TODAY, (t) => t.kind !== 'object')).toEqual({ targets: [settings, { kind: 'settings', section: undefined }], active: 0 });
     saveTabs({ targets: [note], active: 0 }, TODAY);

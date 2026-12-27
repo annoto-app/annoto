@@ -20,23 +20,24 @@ async function setup(objects: AnnotoObject[], { at, type = BOOK, expanded = true
   const page = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
   const store = createWorkspaceStore(repos, page);
   const onToggle = vi.fn();
-  const open = vi.fn();
   render(
     <NavProvider initial={at}><WorkspaceProvider store={store}>
-      <TypeSection type={type} objects={objects} expanded={expanded} onToggle={onToggle} nav={(target) => ({ onClick: () => open(target), onAuxClick: () => {} })} />
+      <TypeSection type={type} objects={objects} expanded={expanded} onToggle={onToggle} />
     </WorkspaceProvider></NavProvider>,
   );
-  return { onToggle, open };
+  return { onToggle };
 }
 const rows = () => screen.getAllByRole('listitem').map((li) => within(li).getAllByRole('button')[0].textContent);
 
 describe('TypeSection', () => {
-  it('shows the newest few and leads to the rest', async () => {
-    const { open } = await setup(books(30));
+  it('shows the newest few, and the rest in place when asked', async () => {
+    await setup(books(30));
     expect(rows()).toHaveLength(SHOWN);
     expect(rows()[0]).toBe('Book 0');
     fireEvent.click(screen.getByRole('button', { name: 'Show all 30' }));
-    expect(open).toHaveBeenCalledWith({ kind: 'type', typeId: 'book' });
+    expect(rows()).toHaveLength(30);
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(rows()).toHaveLength(SHOWN);
   });
 
   it('shows one more than the few rather than a row that says so', async () => {
@@ -50,16 +51,15 @@ describe('TypeSection', () => {
     expect(rows().at(-1)).toBe('Book 25');
   });
 
-  it('opens its page from its name, and folds with the arrows', async () => {
-    const { open, onToggle } = await setup(books(2));
+  it('folds from its name, and with the arrows', async () => {
+    const { onToggle } = await setup(books(2));
     const name = screen.getByRole('button', { name: /^Books/ });
     fireEvent.click(name);
-    expect(open).toHaveBeenCalledWith({ kind: 'type', typeId: 'book' });
-    expect(onToggle).not.toHaveBeenCalled();
-    fireEvent.keyDown(name, { key: 'ArrowRight' }); // already open
-    expect(onToggle).not.toHaveBeenCalled();
-    fireEvent.keyDown(name, { key: 'ArrowLeft' });
     expect(onToggle).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(name, { key: 'ArrowRight' }); // already open
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(name, { key: 'ArrowLeft' });
+    expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
   it('says when there are none', async () => {
