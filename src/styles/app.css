@@ -32,6 +32,9 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-sidebar.is-peek { visibility: visible; box-shadow: var(--shadow-lg); }
 .app-edge { position: fixed; top: 38px; bottom: 0; left: 0; width: 8px; z-index: 4; }
 .app-resizer.is-hidden::before, .app-resizer.is-hidden::after { display: none; }
+/* A recording runs: the sidebar's sign of it, on the button that brings the sidebar back. */
+.sidebar-toggle { position: relative; }
+.sidebar-toggle > .rec__dot { position: absolute; top: 2px; right: 1px; width: 6px; height: 6px; }
 /* Beside no sidebar the strip leaves room for the window's own buttons. */
 :root[data-platform="mac"] .app-sidebar.is-hidden ~ .app-pane .app-tabstrip { padding-left: 78px; }
 /* The keyboard does all this at once. The delays hold the top edge until a slide out has ended. */
