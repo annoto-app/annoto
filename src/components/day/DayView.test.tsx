@@ -315,7 +315,14 @@ describe('DayView', () => {
       const view = <CalendarProvider store={calendar}><NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></CalendarProvider>;
       return { store, view, ...render(view) };
     }
-    const late = () => screen.findByRole('region', { name: 'Overdue' });
+    const folded = () => screen.findByRole('region', { name: 'Overdue' });
+    /** Overdue, opened: it starts as one line. */
+    const late = async () => {
+      const region = await folded();
+      const fold = within(region).queryByRole('button', { name: /^Overdue/, expanded: false });
+      if (fold) fireEvent.click(fold);
+      return region;
+    };
     const textsIn = (region: HTMLElement | null) => [...(region?.querySelectorAll('.also-row__text') ?? [])].map((e) => e.textContent);
     const texts = async () => textsIn(await late());
 
@@ -325,9 +332,35 @@ describe('DayView', () => {
       const planned = screen.getByRole('region', { name: 'Planned for today' });
       expect(textsIn(planned)).toEqual(['send the report']);
       expect(planned).toHaveTextContent('Launch plan');
-      expect((await late()).querySelector('h2')).toHaveTextContent(/^Overdue2$/); // both are here: nothing more to see
+      expect((await late()).querySelector('h2')).toHaveTextContent(/^Overdue 2$/); // both are here: nothing more to see
       expect([...(await late()).querySelectorAll('.late')].map((e) => e.textContent)).toEqual(['1 day late', '5 weeks late']);
       expect(within(screen.getByRole('complementary', { name: 'Day at a glance' })).queryByText('send the report')).toBeNull();
+    });
+
+    it('keeps overdue to one line that names the few, until it is opened', async () => {
+      await mountToday();
+      const fold = await within(await folded()).findByRole('button', { name: 'Overdue 2', expanded: false });
+      expect(fold).toHaveTextContent('left open yesterday, ask Ada for the icons');
+      expect(within(await folded()).queryAllByRole('checkbox')).toEqual([]);
+      fireEvent.click(fold);
+      expect(fold).toHaveAttribute('aria-expanded', 'true');
+      expect(fold).toHaveTextContent(/^Overdue 2$/);
+      expect(within(await folded()).getAllByRole('checkbox')).toHaveLength(2);
+    });
+
+    it('leaves the total and See all once the day’s few are dealt with', async () => {
+      const { store } = await mountToday([], async (st, { daily }) => {
+        for (const ago of [2, 3]) await st().saveDoc(await st().createObject(daily, addDays(todayIso(), -ago)), todoDoc(`left ${ago} days ago`));
+      });
+      await waitFor(async () => expect(await texts()).toHaveLength(3));
+      for (let n = 3; n > 0; n--) {
+        fireEvent.click(within(await folded()).getAllByRole('button', { name: 'Not today' })[0]);
+        await waitFor(async () => expect(within(await folded()).queryAllByRole('button', { name: 'Not today' }).length).toBe(n - 1));
+      }
+      expect(store.getState().tasks.filter((t) => t.state === 'open' && t.date! < todayIso())).toHaveLength(4);
+      expect(within(await folded()).queryByRole('button', { name: /^Overdue/ })).toBeNull();
+      fireEvent.click(within(await folded()).getByRole('button', { name: 'See all' }));
+      expect(captured).toEqual({ kind: 'tasks' });
     });
 
     it('says who an overdue one is about, and does not list it again under a meeting with them', async () => {
@@ -351,7 +384,7 @@ describe('DayView', () => {
 
     it('sends one away for the day, and keeps it away when the note is opened again', async () => {
       const { view, unmount } = await mountToday();
-      fireEvent.click(within((await screen.findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Not today' }));
+      fireEvent.click(within((await within(await late()).findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Not today' }));
       await waitFor(async () => expect(await texts()).toEqual(['ask Ada for the icons']));
       unmount();
       render(view);
@@ -363,7 +396,7 @@ describe('DayView', () => {
         for (const ago of [2, 3]) await st().saveDoc(await st().createObject(daily, addDays(todayIso(), -ago)), todoDoc(`left ${ago} days ago`));
       });
       await waitFor(async () => expect(await texts()).toEqual(['left open yesterday', 'left 2 days ago', 'left 3 days ago']));
-      expect((await late()).querySelector('h2')).toHaveTextContent('Overdue4See all');
+      expect((await late()).querySelector('h2')).toHaveTextContent(/^Overdue 4$/);
       await act(() => store.getState().setTaskState(store.getState().tasks.find((t) => t.text === 'left open yesterday')!.taskId, 'done'));
       unmount();
       render(view);
@@ -404,7 +437,7 @@ describe('DayView', () => {
 
     it('moves one to today, in the note it was written in', async () => {
       const { store } = await mountToday();
-      fireEvent.click(within((await screen.findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Do it today' }));
+      fireEvent.click(within((await within(await late()).findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Do it today' }));
       await waitFor(() => expect(store.getState().tasks.find((t) => t.text === 'left open yesterday')).toMatchObject({ date: todayIso(), sourceTitle: addDays(todayIso(), -1) }));
       await waitFor(() => expect(textsIn(screen.getByRole('region', { name: 'Planned for today' }))).toContain('left open yesterday'));
       expect(await texts()).toEqual(['ask Ada for the icons']);

@@ -6,6 +6,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Overdue** in today's note is one line in a box of its own, so it takes less room and is not mistaken for what you
+  planned or wrote for the day. It names the three to-dos chosen for today; click it to open them, with how late each is.
+
 ## [0.6.0] — 2026-12-27
 
 **What's new at a glance.** **Overdue is a list you can deal with**: three to-dos in today's note, each with how late it
