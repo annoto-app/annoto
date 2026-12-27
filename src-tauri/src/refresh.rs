@@ -1,11 +1,13 @@
-//! Optional refresh command (spec 2026-10-18 §6.7): run while the window is shown, at
-//! most every N minutes, plus on demand. The command line is written by the user in
-//! the Connect AI panel; it gets the feed-only token, so whatever it reads (Slack,
-//! email — attacker-reachable text) cannot make it read notes through Annoto.
+//! Refreshing the Home (spec 2026-10-18 §6.7): each account (ai_accounts.rs) reads its connectors in turn, while the
+//! window is shown, at most every N minutes, plus on demand. A run gets the account's own feed-only token, so whatever
+//! it reads (chat, email: attacker-reachable text) cannot make it read notes through Annoto.
 
+use crate::ai_accounts::{profile_env, run_args, Account, Provider};
 use crate::ai_settings::{write_private, AiState};
+use crate::ai_tools::{find_cli, look_again, program, work_dir};
 use crate::mcp::McpBridge;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -21,25 +23,18 @@ const POLL: Duration = Duration::from_millis(100);
 const STDERR_TAIL: usize = 2000;
 /// After the command ends, how long to wait for the rest of its stderr.
 const STDERR_GRACE: Duration = Duration::from_secs(2);
-const CONFIG_FILE: &str = "refresh-mcp.json";
+/// How long to wait for a reading told to stop: it may still be asking its tool who is signed in.
+const STOP_LIMIT: Duration = Duration::from_secs(60);
+const QUIT_LIMIT: Duration = Duration::from_secs(2);
 /// Empty, private working folder for the run, so file access can't wander into `/` or the home folder.
-const WORK_DIR: &str = "refresh-workdir";
+pub const WORK_DIR: &str = "refresh-workdir";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum RunOutcome {
   Ok,
   Failed { code: Option<i32>, stderr_tail: String },
   TimedOut,
-  Skipped,
-}
-
-/// Clears the running flag however the run ends.
-struct RunningGuard<'a>(&'a AtomicBool);
-
-impl Drop for RunningGuard<'_> {
-  fn drop(&mut self) {
-    self.0.store(false, Ordering::SeqCst);
-  }
+  Stopped,
 }
 
 fn tail(bytes: &[u8]) -> String {
@@ -52,7 +47,7 @@ fn tail(bytes: &[u8]) -> String {
 }
 
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The user's login shell, so a GUI-launched app finds CLIs (e.g. `claude`) on their PATH.
 /// Each run gets its own process group (Unix) so a timeout can stop everything it started.
@@ -77,7 +72,7 @@ fn shell_command(cmd: &str) -> Command {
 }
 
 /// Stop the run and everything it spawned (the shell alone would leave `claude` running).
-fn kill_tree(child: &mut std::process::Child) {
+pub fn kill_tree(child: &mut std::process::Child) {
   #[cfg(unix)]
   {
     // SAFETY: killpg only sends a signal; the id is our own child's process group
@@ -102,12 +97,13 @@ fn kill_tree(child: &mut std::process::Child) {
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The first line of a shell lookup that is an absolute path to an existing file
-/// (interactive shells may print banners or escape codes first).
+/// (interactive shells may print banners or escape codes first). On Windows npm puts a shell script
+/// with no extension next to the `.cmd` that starts.
 fn first_existing_path(stdout: &[u8]) -> Option<String> {
   String::from_utf8_lossy(stdout)
     .lines()
     .map(str::trim)
-    .find(|l| Path::new(l).is_absolute() && Path::new(l).is_file())
+    .find(|l| Path::new(l).is_absolute() && Path::new(l).is_file() && (cfg!(unix) || Path::new(l).extension().is_some()))
     .map(str::to_string)
 }
 
@@ -182,18 +178,8 @@ pub fn locate(name: &str) -> Option<String> {
   }
 }
 
-#[tauri::command]
-pub fn ai_detect_claude() -> Option<String> {
-  locate("claude")
-}
-
-/// Run `cmd` once unless a run is already in flight. Kills it after `timeout`.
-pub fn run_once(cmd: &str, env: &[(&str, String)], cwd: Option<&Path>, timeout: Duration, running: &AtomicBool) -> RunOutcome {
-  if running.swap(true, Ordering::SeqCst) {
-    return RunOutcome::Skipped;
-  }
-  let _guard = RunningGuard(running);
-  let mut command = shell_command(cmd);
+/// Run `command` once. Kills it after `timeout`, or as soon as `stop` is set.
+pub fn run_once(mut command: Command, env: &[(&str, String)], cwd: Option<&Path>, timeout: Duration, stop: &AtomicBool) -> RunOutcome {
   command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
   for (k, v) in env {
     command.env(k, v);
@@ -219,7 +205,7 @@ pub fn run_once(cmd: &str, env: &[(&str, String)], cwd: Option<&Path>, timeout: 
   let status = loop {
     match child.try_wait() {
       Ok(Some(status)) => break Some(status),
-      Ok(None) if started.elapsed() >= timeout => {
+      Ok(None) if started.elapsed() >= timeout || stop.load(Ordering::SeqCst) => {
         kill_tree(&mut child);
         let _ = child.wait();
         break None;
@@ -231,6 +217,7 @@ pub fn run_once(cmd: &str, env: &[(&str, String)], cwd: Option<&Path>, timeout: 
   // Bounded: a grandchild that escaped the kill could otherwise hold stderr open forever.
   let err = tail(&stderr_rx.recv_timeout(STDERR_GRACE).unwrap_or_default());
   match status {
+    None if stop.load(Ordering::SeqCst) => RunOutcome::Stopped,
     None => RunOutcome::TimedOut,
     Some(s) if s.success() => RunOutcome::Ok,
     Some(s) => RunOutcome::Failed { code: s.code(), stderr_tail: err },
@@ -248,6 +235,7 @@ pub fn mcp_config_json(endpoint: &str, feed_token: &str) -> String {
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct RefreshEvent {
+  account: String,
   state: &'static str,
   at_ms: u64,
   error: Option<String>,
@@ -255,10 +243,59 @@ pub struct RefreshEvent {
 
 #[derive(Default)]
 pub struct RefreshState {
-  running: AtomicBool,
-  last: Mutex<Option<RefreshEvent>>,
+  /// One run at a time: accounts share the feed, and a person's quota.
+  turn: Mutex<()>,
+  /// The account being read, and whether that reading must stop.
+  reading: Mutex<Option<String>>,
+  stop: AtomicBool,
+  /// Annoto is quitting: nothing begins any more.
+  closing: AtomicBool,
+  /// How each account's last run stands.
+  last: Mutex<HashMap<String, RefreshEvent>>,
   /// When the last run started (scheduled or ↻), by the wall clock.
   last_started: Mutex<Option<SystemTime>>,
+}
+
+impl RefreshState {
+  fn begin(&self, account: &str) {
+    let mut reading = self.reading.lock().unwrap_or_else(|e| e.into_inner());
+    *reading = Some(account.into());
+    self.stop.store(self.closing.load(Ordering::SeqCst), Ordering::SeqCst);
+  }
+
+  /// The reading is over; true when it was asked to stop.
+  fn end(&self) -> bool {
+    let mut reading = self.reading.lock().unwrap_or_else(|e| e.into_inner());
+    *reading = None;
+    self.stop.load(Ordering::SeqCst)
+  }
+
+  /// Stops the reading of `account` if it is under way: what it may read has changed.
+  pub fn stop(&self, account: &str) {
+    let reading = self.reading.lock().unwrap_or_else(|e| e.into_inner());
+    if reading.as_deref() == Some(account) {
+      self.stop.store(true, Ordering::SeqCst);
+    }
+  }
+
+  fn wait_while(&self, limit: Duration, busy: impl Fn(Option<&str>) -> bool) {
+    let until = Instant::now() + limit;
+    while Instant::now() < until && busy(self.reading.lock().unwrap_or_else(|e| e.into_inner()).as_deref()) {
+      std::thread::sleep(POLL);
+    }
+  }
+
+  pub fn stop_and_wait(&self, account: &str) {
+    self.stop(account);
+    self.wait_while(STOP_LIMIT, |reading| reading == Some(account));
+  }
+
+  /// Quitting: a tool left behind would go on reading with nobody to stop it.
+  pub fn close(&self) {
+    self.closing.store(true, Ordering::SeqCst);
+    self.stop.store(true, Ordering::SeqCst);
+    self.wait_while(QUIT_LIMIT, |reading| reading.is_some());
+  }
 }
 
 /// Whether a run is due: never ran, or the last one is `interval` old by the wall clock.
@@ -268,12 +305,12 @@ pub fn is_due(last: Option<SystemTime>, now: SystemTime, interval: Duration) -> 
   last.map_or(true, |t| now.duration_since(t).map_or(true, |elapsed| elapsed >= interval))
 }
 
-/// Whether the scheduler should start a run: a command is set, the window is shown and
+/// Whether the scheduler should start a run: an account has something to read, the window is shown and
 /// the last run is old. A run reads three sources for minutes on the person's AI quota,
 /// so nothing runs for a list nobody is looking at; coming back to an old list starts one
 /// on the next tick.
-pub fn should_schedule(command: &str, window_shown: bool, last: Option<SystemTime>, now: SystemTime, interval: Duration) -> bool {
-  !command.trim().is_empty() && window_shown && is_due(last, now, interval)
+pub fn should_schedule(has_accounts: bool, window_shown: bool, last: Option<SystemTime>, now: SystemTime, interval: Duration) -> bool {
+  has_accounts && window_shown && is_due(last, now, interval)
 }
 
 /// The main window is on screen (not closed to the background, not minimized).
@@ -283,7 +320,7 @@ fn main_window_shown(app: &AppHandle) -> bool {
     .map_or(false, |w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
 }
 
-fn private_dir(dir: &Path) -> std::io::Result<()> {
+pub fn private_dir(dir: &Path) -> std::io::Result<()> {
   std::fs::create_dir_all(dir)?;
   #[cfg(unix)]
   {
@@ -297,52 +334,79 @@ fn now_ms() -> u64 {
   SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-fn report(app: &AppHandle, state: &'static str, error: Option<String>) {
-  let event = RefreshEvent { state, at_ms: now_ms(), error };
-  *app.state::<RefreshState>().last.lock().unwrap_or_else(|e| e.into_inner()) = Some(event.clone());
+fn report(app: &AppHandle, account: &str, state: &'static str, error: Option<String>) {
+  let event = RefreshEvent { account: account.into(), state, at_ms: now_ms(), error };
+  app.state::<RefreshState>().last.lock().unwrap_or_else(|e| e.into_inner()).insert(account.into(), event.clone());
   let _ = app.emit_to("main", "ai://refresh", event);
 }
 
-fn run(app: &AppHandle) {
+/// One account's run: see who is signed in and what is connected now (it may have changed outside Annoto; two seconds,
+/// and no model is asked), then let its tool fill the Home.
+fn run_account(app: &AppHandle, account: &Account) -> Result<(), String> {
   let ai = app.state::<AiState>();
-  let settings = ai.snapshot();
-  let cmd = settings.refresh_command.trim().to_string();
-  if cmd.is_empty() {
-    return;
+  let endpoint = ai.endpoint().ok_or("Annoto's MCP endpoint is not running.")?;
+  let by_command = account.provider == Provider::Command;
+  let account = if by_command { account.clone() } else { look_again(&ai, &account.id)? };
+  if !by_command && !account.can_read() {
+    return Err("None of its sources can be reached: sign in again, or check that they are still connected".into());
   }
-  let refresh = app.state::<RefreshState>();
-  if refresh.running.load(Ordering::SeqCst) {
-    return;
-  }
-  let Some(endpoint) = ai.endpoint() else {
-    report(app, "error", Some("Annoto's MCP endpoint is not running.".into()));
-    return;
+  let cwd = work_dir(&ai)?;
+  let config = ai.dir.join(format!("refresh-mcp-{}.json", account.id));
+  write_private(&config, &mcp_config_json(&endpoint, &account.token)).map_err(|e| format!("Could not write the run's settings: {e}"))?;
+  let command = if by_command {
+    shell_command(&account.command)
+  } else {
+    let mut command = program(&find_cli(account.provider)?, &profile_env(&account, &ai.dir));
+    command.args(run_args(&account, &endpoint, &config));
+    command
   };
-  let config = ai.dir.join(CONFIG_FILE);
-  if let Err(e) = write_private(&config, &mcp_config_json(&endpoint, &settings.feed_token)) {
-    report(app, "error", Some(format!("Could not write {CONFIG_FILE}: {e}")));
-    return;
+  // Claude Code has it all in the file, and would pass these on to the other servers it starts.
+  let env = match account.provider {
+    Provider::Claude => vec![],
+    _ => vec![("ANNOTO_MCP_URL", endpoint), ("ANNOTO_FEED_TOKEN", account.token.clone()), ("ANNOTO_MCP_CONFIG", config.to_string_lossy().into_owned())],
+  };
+  let outcome = run_once(command, &env, Some(&cwd), RUN_TIMEOUT, &app.state::<RefreshState>().stop);
+  let _ = std::fs::remove_file(&config); // it holds the token
+  match outcome {
+    RunOutcome::Ok | RunOutcome::Stopped => Ok(()),
+    RunOutcome::Failed { code, stderr_tail } => Err(format!("Exited with {}\n{stderr_tail}", code.map_or("signal".to_string(), |c| c.to_string())).trim().to_string()),
+    RunOutcome::TimedOut => Err("Timed out after 5 min".into()),
   }
-  let work_dir = ai.dir.join(WORK_DIR);
-  if let Err(e) = private_dir(&work_dir) {
-    report(app, "error", Some(format!("Could not create {WORK_DIR}: {e}")));
-    return;
-  }
-  *refresh.last_started.lock().unwrap_or_else(|e| e.into_inner()) = Some(SystemTime::now());
-  report(app, "running", None);
-  let env = [
-    ("ANNOTO_MCP_URL", endpoint),
-    ("ANNOTO_FEED_TOKEN", settings.feed_token),
-    ("ANNOTO_MCP_CONFIG", config.to_string_lossy().into_owned()),
-  ];
-  match run_once(&cmd, &env, Some(&work_dir), RUN_TIMEOUT, &refresh.running) {
-    RunOutcome::Ok => report(app, "ok", None),
-    RunOutcome::Failed { code, stderr_tail } => {
-      let code = code.map_or("signal".to_string(), |c| c.to_string());
-      report(app, "error", Some(format!("Exited with {code}\n{stderr_tail}").trim().to_string()));
+}
+
+/// Reads one account as it is now. Told to stop, it begins again with what is left to read: a connector was turned off,
+/// or the account is gone.
+fn read_account(app: &AppHandle, id: &str) {
+  let refresh = app.state::<RefreshState>();
+  while !refresh.closing.load(Ordering::SeqCst) {
+    // First begin, then see whether it is still there: a removal in between is seen one way or the other.
+    refresh.begin(id);
+    let Some(account) = app.state::<AiState>().snapshot().accounts.into_iter().find(|a| a.id == id) else {
+      refresh.end();
+      refresh.last.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+      return;
+    };
+    report(app, id, "running", None);
+    let result = if account.is_ready() { run_account(app, &account) } else { Ok(()) };
+    if refresh.end() {
+      continue;
     }
-    RunOutcome::TimedOut => report(app, "error", Some("Timed out after 5 min".into())),
-    RunOutcome::Skipped => {}
+    match result {
+      Ok(()) => report(app, id, "ok", None),
+      Err(e) => report(app, id, "error", Some(e)),
+    }
+    return;
+  }
+}
+
+/// Every account in turn, or only `only`. Call with the turn held.
+fn run(app: &AppHandle, only: Option<&str>) {
+  if only.is_none() {
+    *app.state::<RefreshState>().last_started.lock().unwrap_or_else(|e| e.into_inner()) = Some(SystemTime::now());
+  }
+  let accounts = app.state::<AiState>().snapshot().accounts;
+  for account in accounts.iter().filter(|a| only.map_or(a.is_ready(), |id| id == a.id)) {
+    read_account(app, &account.id);
   }
 }
 
@@ -356,28 +420,34 @@ pub fn start(app: &AppHandle) {
     loop {
       let settings = app.state::<AiState>().snapshot();
       let interval = Duration::from_secs(u64::from(settings.interval_min) * 60);
-      let last = *app.state::<RefreshState>().last_started.lock().unwrap_or_else(|e| e.into_inner());
-      // No command yet: nothing ran, so a newly saved command runs on the next tick.
-      if should_schedule(&settings.refresh_command, main_window_shown(&app), last, SystemTime::now(), interval) {
-        run(&app);
+      let refresh = app.state::<RefreshState>();
+      let last = *refresh.last_started.lock().unwrap_or_else(|e| e.into_inner());
+      if should_schedule(settings.accounts.iter().any(Account::is_ready), main_window_shown(&app), last, SystemTime::now(), interval) {
+        let _turn = refresh.turn.lock().unwrap_or_else(|e| e.into_inner());
+        run(&app, None);
       }
       std::thread::sleep(TICK);
     }
   });
 }
 
+/// Read now: every account, or one (just added). Waits for a run under way to end.
 #[tauri::command]
-pub fn ai_refresh_now(app: AppHandle) -> Result<(), String> {
-  if app.state::<AiState>().snapshot().refresh_command.trim().is_empty() {
-    return Err("No refresh command set".into());
+pub fn ai_refresh_now(app: AppHandle, account: Option<String>) -> Result<(), String> {
+  if app.state::<AiState>().snapshot().accounts.is_empty() {
+    return Err("No account to ask yet".into());
   }
-  std::thread::spawn(move || run(&app));
+  std::thread::spawn(move || {
+    let refresh = app.state::<RefreshState>();
+    let _turn = refresh.turn.lock().unwrap_or_else(|e| e.into_inner());
+    run(&app, account.as_deref());
+  });
   Ok(())
 }
 
 #[tauri::command]
-pub fn ai_refresh_status(state: tauri::State<'_, RefreshState>) -> Option<RefreshEvent> {
-  state.last.lock().unwrap_or_else(|e| e.into_inner()).clone()
+pub fn ai_refresh_status(state: tauri::State<'_, RefreshState>) -> Vec<RefreshEvent> {
+  state.last.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
 }
 
 #[cfg(all(test, unix))]
@@ -385,7 +455,7 @@ mod tests {
   use super::*;
 
   fn run(cmd: &str, env: &[(&str, String)], timeout: Duration) -> RunOutcome {
-    run_once(cmd, env, None, timeout, &AtomicBool::new(false))
+    run_once(shell_command(cmd), env, None, timeout, &AtomicBool::new(false))
   }
 
   #[test]
@@ -452,17 +522,34 @@ mod tests {
   }
 
   #[test]
-  fn second_run_is_skipped_while_running() {
-    let running = AtomicBool::new(true);
-    assert_eq!(run_once("exit 0", &[], None, Duration::from_secs(1), &running), RunOutcome::Skipped);
-    assert!(running.load(Ordering::SeqCst));
+  fn a_run_told_to_stop_ends_at_once() {
+    let stop = AtomicBool::new(false);
+    let started = Instant::now();
+    std::thread::scope(|s| {
+      s.spawn(|| {
+        std::thread::sleep(Duration::from_millis(200));
+        stop.store(true, Ordering::SeqCst);
+      });
+      assert_eq!(run_once(shell_command("sleep 5"), &[], None, Duration::from_secs(5), &stop), RunOutcome::Stopped);
+    });
+    assert!(started.elapsed() < Duration::from_secs(2));
   }
 
   #[test]
-  fn running_flag_is_released_after_a_run() {
-    let running = AtomicBool::new(false);
-    run_once("exit 0", &[], None, Duration::from_secs(5), &running);
-    assert!(!running.load(Ordering::SeqCst));
+  fn only_the_account_being_read_is_stopped() {
+    let state = RefreshState::default();
+    state.begin("a1");
+    state.stop("b2");
+    assert!(!state.end());
+    state.begin("a1");
+    state.stop("a1");
+    assert!(state.end());
+    state.stop("a1");
+    state.begin("a1");
+    assert!(!state.end(), "a stop asked before a reading began is not for it");
+    state.close();
+    state.begin("a1");
+    assert!(state.end(), "nothing begins while Annoto quits");
   }
 
   #[test]
@@ -477,7 +564,7 @@ mod tests {
     std::fs::create_dir_all(&dir).unwrap();
     let real = dir.canonicalize().unwrap();
     let cmd = format!("test \"$(pwd -P)\" = \"{}\"", real.display());
-    assert_eq!(run_once(&cmd, &[], Some(&dir), Duration::from_secs(5), &AtomicBool::new(false)), RunOutcome::Ok);
+    assert_eq!(run_once(shell_command(&cmd), &[], Some(&dir), Duration::from_secs(5), &AtomicBool::new(false)), RunOutcome::Ok);
   }
 
   #[test]
@@ -523,9 +610,9 @@ mod tests {
     let now = SystemTime::now();
     let hour = Duration::from_secs(3600);
     let old = Some(now - 2 * hour);
-    assert!(should_schedule("claude -p x", true, old, now, hour));
-    assert!(!should_schedule("claude -p x", false, old, now, hour), "hidden window: nobody is looking");
-    assert!(!should_schedule("claude -p x", true, Some(now - hour / 2), now, hour), "not due yet");
-    assert!(!should_schedule("  ", true, None, now, hour), "no command");
+    assert!(should_schedule(true, true, old, now, hour));
+    assert!(!should_schedule(true, false, old, now, hour), "hidden window: nobody is looking");
+    assert!(!should_schedule(true, true, Some(now - hour / 2), now, hour), "not due yet");
+    assert!(!should_schedule(false, true, None, now, hour), "no account to ask");
   }
 }

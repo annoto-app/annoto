@@ -64,6 +64,9 @@ function threadData(r: Record<string, unknown>, kind: ThreadKind): ThreadData {
   };
 }
 
+/** The account a source was read from, as sent with its items: a short line of text, or null. */
+export const parseAccount = (value: unknown): string | null => clip(value, MAX_LABEL);
+
 function clip(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
   const s = value.trim();

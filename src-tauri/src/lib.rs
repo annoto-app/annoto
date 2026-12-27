@@ -1,5 +1,9 @@
 #[cfg(desktop)]
+mod ai_accounts;
+#[cfg(desktop)]
 mod ai_settings;
+#[cfg(desktop)]
+mod ai_tools;
 #[cfg(desktop)]
 mod anywhere;
 #[cfg(desktop)]
@@ -92,7 +96,15 @@ pub fn run() {
     ai_settings::ai_regenerate_tokens,
     refresh::ai_refresh_now,
     refresh::ai_refresh_status,
-    refresh::ai_detect_claude,
+    ai_tools::ai_accounts,
+    ai_tools::ai_provider,
+    ai_tools::ai_account_add,
+    ai_tools::ai_account_cancel,
+    ai_tools::ai_account_command,
+    ai_tools::ai_account_look,
+    ai_tools::ai_account_sign_in,
+    ai_tools::ai_account_connector,
+    ai_tools::ai_account_remove,
     calendars::calendars_list,
     calendars::calendar_probe,
     calendars::calendar_add,
@@ -172,6 +184,7 @@ pub fn run() {
         app.manage(ai_settings::AiState::new(dir, settings));
         app.manage(mcp::McpBridge::default());
         app.manage(refresh::RefreshState::default());
+        app.manage(ai_tools::SignIn::default());
         mcp::start(app.handle());
         refresh::start(app.handle());
       }
@@ -185,7 +198,7 @@ pub fn run() {
       setup_tray(app.handle())?;
       Ok(())
     })
-    // Closing the main window hides it: the MCP endpoint and the refresh command keep
+    // Closing the main window hides it: the MCP endpoint and the reading of accounts keep
     // running (spec 2026-10-18 §6.9). Quit from the app menu / ⌘Q or the tray.
     .on_window_event(|window, event| {
       if window.label() == "main" {
@@ -197,13 +210,14 @@ pub fn run() {
     })
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
-    .run(|_app, event| {
+    .run(|app, event| {
       #[cfg(target_os = "macos")]
       if let tauri::RunEvent::Reopen { .. } = event {
-        show_main(_app);
+        show_main(app);
       }
       if let tauri::RunEvent::Exit = event {
         listen::summary::stop_all();
+        tauri::Manager::state::<refresh::RefreshState>(app).close();
       }
     });
 }

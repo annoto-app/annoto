@@ -39,7 +39,7 @@ straight to the [Home](home.md).
    Try a capture: it lands in your Inbox.
 4. **Meetings and AI.** Both are optional. Here you see the speech model download and give
    Annoto the microphone and call-audio permissions for [meeting recording](recording.md).
-   **Your AI** points to Settings › AI (see [Connect an AI](ai.md)).
+   **Your AI** points to Settings › Home, where you add an account (see [Fill the Home](ai.md#fill-the-home)).
 5. **You're set.** Three things to try: `[ ]` makes a to-do in any note, `[[` links another
    note, and ⌘K (Ctrl+K on Windows and Linux) finds or creates anything. **Open today's note**
    takes you to today's [Daily note](daily-and-tasks.md).

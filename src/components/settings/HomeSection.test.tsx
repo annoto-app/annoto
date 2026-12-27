@@ -14,7 +14,7 @@ async function setup() {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
-  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {} });
   await feed.getState().setItems('slack', [
     { kind: 'ask', external_id: 'p', who: 'Jordan Reyes', ask: 'Join the lunch poll' },
     { kind: 'ask', external_id: 'd', who: 'Noor Haddad', ask: 'Review the deck' },

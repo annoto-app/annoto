@@ -24,7 +24,7 @@ async function mount(tasks: TaskItem[], now: Date, meetingsLeft = 0, withFeed = 
   store.setState({ tasks });
   const line = <WorkspaceProvider store={store}><DayDone today={TODAY} now={now} meetingsLeft={meetingsLeft} /></WorkspaceProvider>;
   if (!withFeed) return render(line);
-  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {} });
   feed.setState({ closed: [item('a1', askData(), { title: 'Approve the mockups', who: 'Ada', status: 'dismissed', closedAt: at(11).toISOString() })] });
   return render(<FeedProvider store={feed}>{line}</FeedProvider>);
 }

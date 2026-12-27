@@ -2,32 +2,31 @@ import { useEffect } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import type { FeedStore } from '../../stores/useFeedStore';
 import type { RefreshStatus } from '../feed/types';
-import { detectClaude, getAiSettings, getRefreshStatus, setAiSettings, type RefreshEvent } from './client';
-import { currentPlatform, upgradedPreset } from './snippets';
+import { getAccounts, getAiSettings, getRefreshStatus, type RefreshEvent } from './client';
 
 export function toRefreshStatus(e: RefreshEvent): RefreshStatus {
   return { state: e.state, at: new Date(e.atMs).toISOString(), error: e.error };
 }
 
-/** Keep the feed's refresh status and config in step with Rust. No-op outside Tauri. */
+/** Keep the feed's accounts, and how their runs stand, in step with Rust. No-op outside Tauri. */
 export function useAiEvents(feed: FeedStore): void {
   useEffect(() => {
     if (!('__TAURI_INTERNALS__' in window)) return;
     let alive = true;
-    void Promise.all([getAiSettings(), getRefreshStatus(), detectClaude()])
-      .then(async ([loaded, last, claudePath]) => {
-        // An older Claude Code preset lacks tools added since (e.g. ClickUp comments for mentions).
-        const upgraded = upgradedPreset(loaded.refreshCommand, currentPlatform());
-        const settings = upgraded ? await setAiSettings(upgraded, loaded.intervalMin) : loaded;
+    const warn = (e: unknown) => console.warn('Annoto could not read the AI accounts.', e);
+    const readAccounts = () => getAccounts().then((accounts) => { if (alive) feed.getState().setAccounts(accounts); });
+    void Promise.all([getAiSettings(), getRefreshStatus(), readAccounts()])
+      .then(([settings, runs]) => {
         if (!alive) return;
-        feed.getState().setRefreshConfig(settings.refreshCommand, settings.intervalMin);
-        feed.getState().setClaudePath(claudePath);
-        if (last) feed.getState().setRefresh(toRefreshStatus(last));
+        feed.getState().setIntervalMin(settings.intervalMin);
+        for (const run of runs) feed.getState().setRun(run.account, toRefreshStatus(run));
       })
-      .catch((e: unknown) => feed.getState().setRefresh({ state: 'error', at: new Date().toISOString(), error: e instanceof Error ? e.message : String(e) }));
+      .catch(warn);
     const unlisten = listen<RefreshEvent>('ai://refresh', ({ payload }) => {
-      feed.getState().setRefresh(toRefreshStatus(payload));
-      if (payload.state === 'ok') void feed.getState().load();
+      feed.getState().setRun(payload.account, toRefreshStatus(payload));
+      if (payload.state === 'running') return;
+      void feed.getState().load();
+      readAccounts().catch(warn); // a run also reads who is signed in and what is connected
     });
     return () => {
       alive = false;

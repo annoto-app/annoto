@@ -9,6 +9,7 @@ import { noteTitled } from '../lib/feed/todo';
 import { addDays, todayIso } from '../lib/date/day';
 import { LOCAL_SOURCE, type FoundPromise } from '../lib/home/promises';
 import type { FeedItem } from '../lib/feed/types';
+import { testAccount } from '../lib/ai/testAccount';
 
 async function setup() {
   const db = createTestClient();
@@ -19,13 +20,12 @@ async function setup() {
   await ws.getState().loadObjects();
   await ws.getState().loadObjectTypes();
   const runRefresh = vi.fn(async () => {});
-  const enableClaudeCode = vi.fn(async () => ({ refreshCommand: 'claude -p "go"', intervalMin: 20 }));
-  const feed = createFeedStore(repos.feed, { captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh, enableClaudeCode });
+  const feed = createFeedStore(repos.feed, { captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh });
   await feed.getState().setItems('slack', [
     { external_id: 'a', title: 'Check the OEM build', url: 'https://slack.com/a', urgency: 'now' },
     { external_id: 'b', title: 'Send Thursday slides', urgency: 'today' },
   ], 'Claude Code');
-  return { ws, feed, repos, runRefresh, enableClaudeCode };
+  return { ws, feed, repos, runRefresh };
 }
 
 async function todaysTodos(ws: Awaited<ReturnType<typeof setup>>['ws']) {
@@ -41,7 +41,6 @@ describe('feed store', () => {
     await ws.getState().loadObjects();
     const linked = createFeedStore(repos.feed, {
       captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh: async () => {},
-      enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }),
       findNote: (name) => noteTitled(ws.getState().objects, ws.getState().dailyNoteTypeId, name),
     });
     await linked.getState().setItems('slack', [{ kind: 'ask', external_id: 'k', who: 'Tom', ask: 'Confirm the knob', where: '#orion', url: 'https://slack.com/k', excerpt: 'Is the logo the only blocker?' }], null);
@@ -123,38 +122,72 @@ describe('feed store', () => {
     expect((await repos.feed.all()).find((i) => i.id === id)!.status).toBe('dismissed');
   });
 
-  it('starts idle and stores refresh status and config', async () => {
+  it('starts idle; the runs of all accounts read as one, and a removed account takes its run along', async () => {
     const { feed } = await setup();
-    expect(feed.getState().refresh).toEqual({ state: 'idle', at: null, error: null });
-    feed.getState().setRefresh({ state: 'running', at: '2026-10-18T09:00:00.000Z', error: null });
-    feed.getState().setRefreshConfig('claude -p "go"', 30);
-    feed.getState().setClaudePath('/usr/local/bin/claude');
-    expect(feed.getState()).toMatchObject({ refresh: { state: 'running' }, refreshCommand: 'claude -p "go"', intervalMin: 30, claudePath: '/usr/local/bin/claude' });
+    const st = feed.getState();
+    expect(st.refresh).toEqual({ state: 'idle', at: null, error: null });
+    st.setAccounts([testAccount(), testAccount({ id: 'b2' })]);
+    st.setRun('main', { state: 'ok', at: '2026-12-01T09:00:00.000Z', error: null });
+    st.setRun('b2', { state: 'error', at: '2026-12-01T08:00:00.000Z', error: 'signed out' });
+    expect(feed.getState().refresh).toMatchObject({ state: 'error', error: 'signed out' });
+    st.setRun('main', { state: 'running', at: '2026-12-01T10:00:00.000Z', error: null });
+    expect(feed.getState().refresh.state).toBe('running');
+    st.setAccounts([testAccount({ id: 'b2' })]);
+    expect(feed.getState().runs).toEqual({ b2: expect.objectContaining({ state: 'error' }) });
   });
 
-  it('refreshNow runs the command and surfaces a launch failure as an error status', async () => {
+  it('two accounts keep their rows of one source apart; removing an account or a source takes only its rows', async () => {
+    const { feed } = await setup();
+    const st = feed.getState();
+    const mail = (id: string) => [{ external_id: id, title: `Mail ${id}` }];
+    await st.setItems('gmail', mail('m1'), null);
+    await st.setItems('gmail@b2', mail('m2'), null);
+    await st.setItems('github@b2', mail('g1'), null);
+    const ids = () => feed.getState().items.map((i) => i.externalId).sort();
+    await st.setItems('gmail', [], null);
+    expect(ids()).toEqual(['a', 'b', 'g1', 'm2']);
+    await st.forgetSources('b2', 'gmail@b2');
+    expect(ids()).toEqual(['a', 'b', 'g1']);
+    await st.forgetSources('b2');
+    expect(ids()).toEqual(['a', 'b']);
+    expect(feed.getState().syncs.map((s) => s.source).sort()).toEqual(['gmail', 'slack']);
+  });
+
+  it('what the person closed stays closed when a source is turned off and on, and when a new account takes a source over', async () => {
+    const { feed } = await setup();
+    const st = feed.getState();
+    const both = [{ external_id: 'a', title: 'Check the OEM build' }, { external_id: 'b', title: 'Send Thursday slides' }];
+    const open = () => feed.getState().items.map((i) => `${i.source} ${i.externalId}`);
+    await st.dismiss(feed.getState().items.find((i) => i.externalId === 'a')!.id);
+    await st.forgetSources('main', 'slack');
+    expect([open(), feed.getState().syncs]).toEqual([[], []]);
+    await st.setItems('slack', both, null);
+    expect(open()).toEqual(['slack b']);
+
+    await st.takeOver('b2', ['slack', 'gmail']);
+    expect(open()).toEqual(['slack@b2 b']);
+    expect(feed.getState().syncs.map((s) => s.source)).toEqual(['slack@b2']);
+    await st.setItems('slack@b2', both, null);
+    expect(open()).toEqual(['slack@b2 b']);
+  });
+
+  it('one mailbox read by two accounts is on the Home once', async () => {
+    const { feed } = await setup();
+    const mail = [{ external_id: 'm1', title: 'Sign the lease' }];
+    await feed.getState().setItems('gmail', mail, null, 'maya@example.com');
+    await feed.getState().setItems('gmail@b2', mail, null, 'maya@example.com');
+    expect(feed.getState().items.filter((i) => i.externalId === 'm1').map((i) => i.source)).toEqual(['gmail@b2']);
+    await feed.getState().dismiss(feed.getState().items.find((i) => i.externalId === 'm1')!.id);
+    expect(feed.getState().items.filter((i) => i.externalId === 'm1')).toEqual([]);
+  });
+
+  it('refreshNow reads the accounts and surfaces a launch failure as an error status', async () => {
     const { feed, runRefresh } = await setup();
     await feed.getState().refreshNow();
     expect(runRefresh).toHaveBeenCalledTimes(1);
-    runRefresh.mockRejectedValueOnce(new Error('No refresh command set'));
+    runRefresh.mockRejectedValueOnce(new Error('No account to read'));
     await feed.getState().refreshNow();
-    expect(feed.getState().refresh).toMatchObject({ state: 'error', error: 'No refresh command set' });
-  });
-
-  it('enableClaudeCode saves the Claude Code command and asks it right away', async () => {
-    const { feed, runRefresh, enableClaudeCode } = await setup();
-    await feed.getState().enableClaudeCode();
-    expect(enableClaudeCode).toHaveBeenCalledTimes(1);
-    expect(feed.getState()).toMatchObject({ refreshCommand: 'claude -p "go"', intervalMin: 20 });
-    expect(runRefresh).toHaveBeenCalledTimes(1);
-  });
-
-  it('enableClaudeCode reports a failure as an error status', async () => {
-    const { feed, runRefresh, enableClaudeCode } = await setup();
-    enableClaudeCode.mockRejectedValueOnce(new Error('could not write ai.json'));
-    await feed.getState().enableClaudeCode();
-    expect(feed.getState().refresh).toMatchObject({ state: 'error', error: 'could not write ai.json' });
-    expect(runRefresh).not.toHaveBeenCalled();
+    expect(feed.getState().refresh).toMatchObject({ state: 'error', error: 'No account to read' });
   });
 
   it('setItems refuses a non-array payload without touching the list', async () => {
@@ -168,12 +201,12 @@ describe('feed store', () => {
 
   it('setItems marks its source done while a refresh runs, once per source', async () => {
     const { feed } = await setup();
-    feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null });
+    feed.getState().setRun('main', { state: 'running', at: new Date().toISOString(), error: null });
     await feed.getState().setItems('slack', [], null);
     await feed.getState().setItems('gmail', [], null);
     await feed.getState().setItems('slack', [], null);
     expect(feed.getState().refresh.done).toEqual(['slack', 'gmail']);
-    feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null });
+    feed.getState().setRun('main', { state: 'running', at: new Date().toISOString(), error: null });
     expect(feed.getState().refresh.done ?? []).toEqual([]);
   });
 

@@ -42,16 +42,17 @@ fn same(a: &str, b: &str) -> bool {
   a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-pub fn scope_for(auth: Option<&str>, s: &AiSettings) -> Option<Scope> {
+/// What the token may do and, for a Home account's own token, which account is writing.
+pub fn scope_for(auth: Option<&str>, s: &AiSettings) -> Option<(Scope, Option<String>)> {
   let token = auth?.strip_prefix("Bearer ")?.trim();
   if token.is_empty() {
     None
   } else if same(token, &s.full_token) {
-    Some(Scope::Full)
+    Some((Scope::Full, None))
   } else if same(token, &s.feed_token) {
-    Some(Scope::Feed)
+    Some((Scope::Feed, None))
   } else {
-    None
+    s.accounts.iter().find(|a| same(token, &a.token)).map(|a| (Scope::Feed, Some(a.id.clone())))
   }
 }
 
@@ -109,6 +110,7 @@ pub fn mcp_ready(bridge: tauri::State<'_, McpBridge>) {
 struct McpRequest<'a> {
   id: u64,
   scope: &'a str,
+  account: Option<String>,
   body: String,
 }
 
@@ -132,7 +134,7 @@ fn empty(status: u16) -> Response<std::io::Cursor<Vec<u8>>> {
   Response::from_string("").with_status_code(status)
 }
 
-fn forward(app: &AppHandle, scope: Scope, body: String) -> Response<std::io::Cursor<Vec<u8>>> {
+fn forward(app: &AppHandle, scope: Scope, account: Option<String>, body: String) -> Response<std::io::Cursor<Vec<u8>>> {
   let bridge = app.state::<McpBridge>();
   if app.get_webview_window(MAIN_WINDOW).is_none() || !bridge.is_ready() {
     return empty(503).with_header(Header::from_bytes("Retry-After", "2").expect("static header"));
@@ -140,7 +142,7 @@ fn forward(app: &AppHandle, scope: Scope, body: String) -> Response<std::io::Cur
   let id = bridge.next.fetch_add(1, Ordering::SeqCst);
   let (tx, rx) = channel();
   bridge.pending.lock().unwrap_or_else(|e| e.into_inner()).insert(id, tx);
-  if app.emit_to(MAIN_WINDOW, "mcp://request", McpRequest { id, scope: scope.as_str(), body }).is_err() {
+  if app.emit_to(MAIN_WINDOW, "mcp://request", McpRequest { id, scope: scope.as_str(), account, body }).is_err() {
     bridge.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
     return empty(503);
   }
@@ -165,12 +167,12 @@ fn handle(app: &AppHandle, mut req: Request, port: u16) {
     let settings = app.state::<AiState>().snapshot();
     match scope_for(header(&req, "Authorization"), &settings) {
       None => empty(401).with_header(Header::from_bytes("WWW-Authenticate", "Bearer").expect("static header")),
-      Some(scope) => {
+      Some((scope, account)) => {
         let mut body = String::new();
         match req.as_reader().take(MAX_BODY + 1).read_to_string(&mut body) {
           Err(_) => empty(400),
           Ok(n) if n as u64 > MAX_BODY => empty(413),
-          Ok(_) => forward(app, scope, body),
+          Ok(_) => forward(app, scope, account, body),
         }
       }
     }
@@ -206,18 +208,21 @@ pub fn start(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::ai_accounts::{Account, Provider};
   use crate::ai_settings::AiSettings;
   use std::sync::mpsc::channel;
 
   fn settings() -> AiSettings {
-    AiSettings { port: 47821, full_token: "f".repeat(64), feed_token: "e".repeat(64), refresh_command: String::new(), interval_min: 15 }
+    let accounts = vec![Account::new("a1".into(), Provider::Claude, None, "d".repeat(64))];
+    AiSettings { port: 47821, full_token: "f".repeat(64), feed_token: "e".repeat(64), refresh_command: String::new(), interval_min: 15, accounts }
   }
 
   #[test]
   fn scope_for_maps_tokens() {
     let s = settings();
-    assert_eq!(scope_for(Some(&format!("Bearer {}", "f".repeat(64))), &s), Some(Scope::Full));
-    assert_eq!(scope_for(Some(&format!("Bearer {}", "e".repeat(64))), &s), Some(Scope::Feed));
+    assert_eq!(scope_for(Some(&format!("Bearer {}", "f".repeat(64))), &s), Some((Scope::Full, None)));
+    assert_eq!(scope_for(Some(&format!("Bearer {}", "e".repeat(64))), &s), Some((Scope::Feed, None)));
+    assert_eq!(scope_for(Some(&format!("Bearer {}", "d".repeat(64))), &s), Some((Scope::Feed, Some("a1".into()))));
     assert_eq!(scope_for(Some("Bearer nope"), &s), None);
     assert_eq!(scope_for(Some(&format!("Basic {}", "f".repeat(64))), &s), None);
     assert_eq!(scope_for(Some("Bearer "), &s), None);
