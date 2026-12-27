@@ -6,8 +6,28 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-27
+
+**What's new at a glance.** **Overdue is a list you can deal with**: three to-dos in today's note, each with how late it
+is, and all of them by project, person or note in Tasks. **Search by meaning** finds the note that says it in other words
+or in another language, on your computer, once you turn it on. **The Home is calmer**, and you choose in Settings which
+Claude and ChatGPT accounts fill it. **An object is one page**, with its properties under the title. **A line under the
+logo** says whether your notes are synced. And from the next update on, Annoto downloads it while you work and restarts
+only when you ask.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.5.2 keep syncing.
+The browser and the phone run the version your sync server serves, so update the server image to have this version
+there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Added
 
+- **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
+  another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
+  acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
+  A small model (350 MB) does it on your computer, reading your notes while you are not typing; nothing leaves it, and
+  nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
+- An AI you connected finds notes the same way with `search`, which says how each was found
+  ([Connect an AI](docs/ai.md#search-by-meaning)).
 - **Tasks suggests which note an overdue to-do belongs to**, from the notes' titles and, when Search by meaning is on,
   from what they say. One click files it, with Undo; **File under…** files any other by hand
   ([Overdue](docs/daily-and-tasks.md#overdue)).
@@ -22,13 +42,6 @@ All notable changes to Annoto are documented here. Format follows
   click shows the server, this device, the last sync and what waits, with **Sync now**
   ([Is it synced?](docs/sync.md#is-it-synced)).
 - **Pause sync**, from the same place, until you resume it or Annoto opens again.
-- **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
-  another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
-  acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
-  A small model (350 MB) does it on your computer, reading your notes while you are not typing; nothing leaves it, and
-  nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
-- An AI you connected finds notes the same way with `search`, which says how each was found
-  ([Connect an AI](docs/ai.md#search-by-meaning)).
 - **An update downloads while you work.** Click **Update to** in the sidebar: a thin line under the logo fills as it
   downloads. Click **Restart to update** when it suits you: the logo grows to fill the window, and Annoto comes back
   in the new version ([Updates](docs/getting-started.md#updates)).
@@ -44,21 +57,21 @@ All notable changes to Annoto are documented here. Format follows
 - **Today's note has the to-dos of other notes at its top**, under *Planned for today*, not in the column beside it.
 - **Tasks groups what is overdue by project, person or note**, each with how late it is. The number beside Tasks is how
   many are for today, not all that is open.
+- **An object is one page.** The Content, Properties and Backlinks tabs are gone: the first already showed what the
+  other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
+  starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
 - **A simpler Home**: the meeting now or next, who is waiting on you, who you wait on, and your projects. The Today list
   and the sentence at the top are gone, since today's to-dos are in the Daily note and in Tasks. Each row says in words
   where it comes from and when it is due; its buttons show when you point at it.
-- **Settings › AI is only about your notes**: connecting an AI app to them, and what it changed there.
 - **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you
   change it. Rename a type or a property where it stands, pick its color and icon from one small panel, drag
   properties and choices into order, and take back a removed property, template or habit with **Undo**.
 - **Templates show as small sheets**, so you can see what each one holds. A template opens as a page laid out like the
   object it makes, with its habits under it for the Daily note.
 - **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
+- **Settings › AI is only about your notes**: connecting an AI app to them, and what it changed there.
 - Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
 - Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
-- **An object is one page.** The Content, Properties and Backlinks tabs are gone: the first already showed what the
-  other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
-  starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
 
 ### Fixed
 
