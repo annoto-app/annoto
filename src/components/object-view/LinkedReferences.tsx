@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Link2 } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useObjectViewData } from '../../stores/ViewDataContext';
@@ -14,8 +13,11 @@ interface MergedReference {
   relationPropertyIds: string[];
 }
 
-/** `empty` shows when nothing links here; without it the section is left out (the footer under a note). */
-export function LinkedReferences({ empty = null }: { empty?: ReactNode }) {
+/** The section's id: the top bar's count goes down to it. */
+export const LINKED_REFERENCES_ID = 'linked-references';
+
+/** Under a note, the objects that link to it; left out when none does. */
+export function LinkedReferences() {
   const { backlinks, incomingRelations: incoming } = useObjectViewData();
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
@@ -55,9 +57,9 @@ export function LinkedReferences({ empty = null }: { empty?: ReactNode }) {
     merged.push(row);
   }
 
-  if (merged.length === 0) return <>{empty}</>; // no empty footer under every note: only the Backlinks tab says so
+  if (merged.length === 0) return null; // no empty footer under every note
   return (
-    <section aria-label="Linked references" className="linked-references">
+    <section id={LINKED_REFERENCES_ID} tabIndex={-1} aria-label="Linked references" className="linked-references">
       <h2>
         <Link2 size={14} aria-hidden="true" />
         Linked references

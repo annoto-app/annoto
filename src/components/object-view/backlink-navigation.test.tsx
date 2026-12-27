@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
@@ -48,8 +48,12 @@ describe('REPRO backlink navigation in ObjectView', () => {
     // On Target: title field shows 'Target'
     await waitFor(() => expect((screen.getByLabelText(/title/i) as HTMLHeadingElement).textContent).toBe('Target'));
 
-    // Linked references live under the Backlinks tab
-    fireEvent.click(screen.getByRole('tab', { name: /backlinks/i }));
+    // The top bar counts them and goes down to them.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    fireEvent.click(await screen.findByRole('button', { name: '1 linked reference' }));
+    expect(scrolled.mock.contexts).toEqual([screen.getByRole('region', { name: 'Linked references' })]);
+    expect(screen.getByRole('region', { name: 'Linked references' })).toHaveFocus();
     // Click the linked reference
     fireEvent.click(screen.getByText(/Source/));
 
