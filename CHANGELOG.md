@@ -41,10 +41,15 @@ All notable changes to Annoto are documented here. Format follows
 - **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
 - Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
 - Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
+- **An object is one page.** The Content, Properties and Backlinks tabs are gone: the first already showed what the
+  other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
+  starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
 
 ### Fixed
 
 - **Esc closes a dialog at every step.** It did nothing after a step in which the button you had clicked went away.
+- **The outline marks the right heading.** A click on a heading could mark one further down when sections were short,
+  and the mark ran back and through every section on its way. It also marked headings hidden in a folded section.
 
 ## [0.5.2] — 2026-12-27
 

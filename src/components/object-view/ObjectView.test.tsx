@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -355,25 +355,31 @@ describe('ObjectView', () => {
   });
 });
 
-describe('ObjectView › Properties', () => {
-  it('Add property opens Settings at Types', async () => {
+describe('ObjectView › one page', () => {
+  it('has no tabs: properties, tags and the note follow the title', async () => {
     await renderTaskObject();
-    fireEvent.click(screen.getByRole('tab', { name: /Properties/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Add property/ }));
-    expect(captured).toEqual({ kind: 'settings', section: 'types' });
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Properties' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add tag/ })).toBeInTheDocument();
+    expect(await screen.findByTestId('doc-editor')).toBeInTheDocument();
   });
 
-  it('a type with no properties says so, with Add property as its action', async () => {
-    await renderView();
-    fireEvent.click(screen.getByRole('tab', { name: /Properties/ }));
-    expect(screen.getByText('No properties yet').closest('.an-empty')).toContainElement(screen.getByRole('button', { name: /Add property/ }));
+  it('Add property beside the properties opens the type in Settings, also when it has none yet', async () => {
+    const { store, taskTypeId } = await renderTaskObject();
+    await act(() => store.getState().updateType(taskTypeId, { properties: [] }));
+    expect(screen.queryByRole('region', { name: 'Properties' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add property' }));
+    expect(captured).toEqual({ kind: 'settings', section: 'types', typeId: taskTypeId });
   });
-});
 
-describe('ObjectView › Backlinks', () => {
-  it('says so when nothing links here yet', async () => {
+  it('a Page, whose properties are fixed, offers none to add', async () => {
+    const { store } = await renderView();
+    await act(() => store.getState().loadObjectTypes());
+    expect(screen.queryByRole('button', { name: 'Add property' })).toBeNull();
+  });
+
+  it('says nothing of links until one leads here', async () => {
     await renderView();
-    fireEvent.click(screen.getByRole('tab', { name: /Backlinks/ }));
-    expect(screen.getByText('No backlinks yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /linked reference/i })).toBeNull();
   });
 });

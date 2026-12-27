@@ -81,7 +81,7 @@ export function PropertyValueRow({ def, value, onSetValue, onAddChoice, objects,
     const state = (coerceValue('checkbox', value) as TaskState | null) ?? 'open';
     return (
       <PropertyRow label={label} icon={icon}>
-        <TriCheckbox state={state} label={label} onCycle={() => onSetValue(def.id, nextTaskState(state))} />
+        <TriCheckbox state={state} ariaLabel={label} onCycle={() => onSetValue(def.id, nextTaskState(state))} />
       </PropertyRow>
     );
   }

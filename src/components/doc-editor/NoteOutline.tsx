@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
+import { isHidden } from '../../lib/editor/folding';
 import { docOutline, type OutlineHeading } from '../../lib/editor/outline';
+import { still } from '../../lib/motion/motion';
 
 /** Fewer headings than this and the note is short enough to read without one. */
 const MIN_HEADINGS = 3;
@@ -24,8 +26,8 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
   const headings = useMemo(() => docOutline(doc), [doc]);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(-1);
-  /** The heading last jumped to from the outline, -1 once you scroll back up. */
-  const jumped = useRef(-1);
+  /** The heading last clicked here. It stays marked on the way to it, then for as long as it is above the reading line. */
+  const jumped = useRef<{ el: HTMLElement; onTheWay: boolean } | null>(null);
   const shown = headings.length >= MIN_HEADINGS;
 
   // Room right of the text column, up to the scrolling pane's edge (its scrollbar excluded).
@@ -45,31 +47,56 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     return () => watch.disconnect();
   }, [container]);
 
-  // The section being read: the last heading above the reading line. Near the note's end a heading
-  // can't scroll up to that line, so the one just jumped to stays marked until you scroll back up.
+  // The section being read: the last heading above the reading line. Over the note's last screenful the line goes
+  // down to the pane's bottom, so the headings that can't scroll up to it get their turn too.
   useEffect(() => {
-    const pane = container.current?.closest('.app-scroll');
-    if (!pane || !shown) return;
+    const column = container.current;
+    const pane = column?.closest('.app-scroll');
+    if (!column || !pane || !shown) return;
     let frame = 0;
-    let lastTop = pane.scrollTop;
     const update = () => {
       frame = 0;
-      const line = pane.getBoundingClientRect().top + pane.clientHeight * READING_LINE;
+      const top = pane.getBoundingClientRect().top;
+      const furthest = pane.scrollHeight - pane.clientHeight;
+      const lastScreen = Math.min(furthest, pane.clientHeight);
+      const end = lastScreen > 0 ? Math.max(0, 1 - (furthest - pane.scrollTop) / lastScreen) : 0;
+      const line = top + pane.clientHeight * (READING_LINE + (1 - READING_LINE) * end);
       let at = -1;
       for (const [i, h] of headings.entries()) {
+        if (isHidden(editor.state, h.pos)) continue; // folded: not laid out, it would measure 0
         const el = editor.view.nodeDOM(h.pos);
         if (!(el instanceof HTMLElement) || el.getBoundingClientRect().top > line) break;
         at = i;
       }
-      const atEnd = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
-      if (pane.scrollTop < lastTop && !atEnd) jumped.current = -1;
-      lastTop = pane.scrollTop;
-      setActive(atEnd && jumped.current > at ? jumped.current : at);
+      const jump = jumped.current;
+      if (jump) {
+        const y = jump.el.getBoundingClientRect().top;
+        const there = y >= top && y <= line;
+        const i = there || jump.onTheWay ? headings.findIndex((h) => editor.view.nodeDOM(h.pos) === jump.el) : -1;
+        jumped.current = i < 0 ? null : { ...jump, onTheWay: !there };
+        if (i >= 0) at = i;
+      }
+      setActive(at);
     };
-    const onScroll = () => { frame ||= requestAnimationFrame(update); };
-    update();
-    pane.addEventListener('scroll', onScroll, { passive: true });
-    return () => { pane.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
+    const schedule = () => { frame ||= requestAnimationFrame(update); };
+    // The person moves before the page got there: it is no longer on its way.
+    const letGo = () => { if (jumped.current) jumped.current = { ...jumped.current, onTheWay: false }; };
+    schedule();
+    pane.addEventListener('scroll', schedule, { passive: true });
+    pane.addEventListener('wheel', letGo, { passive: true });
+    window.addEventListener('pointerdown', letGo);
+    window.addEventListener('keydown', letGo);
+    // A fold, a picture that arrives: the headings move without a scroll.
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    watch?.observe(column);
+    return () => {
+      cancelAnimationFrame(frame);
+      pane.removeEventListener('scroll', schedule);
+      pane.removeEventListener('wheel', letGo);
+      window.removeEventListener('pointerdown', letGo);
+      window.removeEventListener('keydown', letGo);
+      watch?.disconnect();
+    };
   }, [editor, headings, shown, container]);
 
   // One marker slides from section to section. It fades in where it first belongs, never from the top of the list.
@@ -98,9 +125,9 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     // The cursor goes to the heading, so the keyboard carries on from there.
     editor.chain().setTextSelection(h.pos + 1).focus(undefined, { scrollIntoView: false }).run();
     const el = editor.view.nodeDOM(h.pos);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (el instanceof HTMLElement) el.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-    jumped.current = i;
+    if (!(el instanceof HTMLElement)) return;
+    el.scrollIntoView?.({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+    jumped.current = { el, onTheWay: true };
     setActive(i);
   };
   const top = Math.min(...headings.map((h) => h.level));
