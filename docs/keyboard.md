@@ -118,6 +118,14 @@ Single keys in the Calendar. They cannot be changed.
 | Key | Does |
 | --- | ---- |
 | N | Add a to-do |
+| ⌥← / ⌥→, on a card of a board | Move it to the column before or after |
+
+## An open image
+
+| Key | Does |
+| --- | ---- |
+| ← / → | The image before or after it in the note |
+| Space or Esc | Put it back |
 
 ## Inbox
 

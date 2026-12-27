@@ -79,6 +79,7 @@ export function TableSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
         return (
           <div
             key={row.id}
+            data-move={row.id}
             className={'app-tr' + (leaving ? ' app-tr--leave' : '')}
             role="row"
           >

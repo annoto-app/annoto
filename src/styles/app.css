@@ -122,6 +122,9 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
   background: var(--surface-raised); border: 1px solid var(--border-default);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);
 }
+/* The page changes look at once (the theme, lib/motion crossfade): one short fade. Clicks reach the page meanwhile. */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-base); animation-timing-function: var(--ease-standard); }
 /* Opened with a click, a menu grows out of the corner nearest its trigger (--dur-fast). Opened from the keyboard,
    on hover or by typing (the slash, [[ and tag menus, suggestions) it appears at once, and every menu leaves at
    once: the choice is made, nothing should fade over its result. Reduced motion keeps only the fade. */
@@ -532,12 +535,15 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .convert-dropped__title { font-weight: var(--weight-medium); color: var(--status-warning); }
 
 /* Daily notes — ±2-day strip in the day header (kit .kit-daystrip / .kit-day) */
-.app-daystrip { display: flex; gap: 3px; }
-.app-day { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
+.app-daystrip { position: relative; z-index: 0; display: flex; gap: 3px; }
+/* The day one is on is always the third: its mark stays, and the days go by over it. */
+.app-daystrip::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(2 * (40px + 3px)); width: 40px; border-radius: var(--radius-md); background: var(--accent); }
+.app-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-day:hover { background: var(--surface-hover); }
 .app-day__w { font-size: var(--text-2xs); color: var(--text-tertiary); }
 .app-day__n { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.app-day.today { background: var(--accent); }
+.app-day.today:hover { background: none; }
+.app-day > span { transition: color var(--motion-move); } /* in step with the day as it goes by */
 .app-day.today .app-day__w { color: color-mix(in oklch, var(--accent-on), transparent 25%); }
 .app-day.today .app-day__n { color: var(--accent-on); }
 
@@ -753,16 +759,13 @@ div.app-event--meeting { cursor: default; }
 .app-srow--leave, .app-carry--leave { overflow: hidden; animation: task-leave var(--dur-base) var(--ease-standard) 700ms forwards; }
 .app-srow--leave .app-srow__t.done, .app-carry--leave .app-todo-text.done { text-decoration: none; }
 .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span { background: linear-gradient(currentColor, currentColor) 0 55% / 100% 1px no-repeat; animation: task-strike var(--dur-slow) var(--ease-out); }
-.app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { stroke-dasharray: 12; animation: task-tick var(--dur-base) var(--ease-out); } /* 12 ≈ length of the check */
 @keyframes task-leave { from { max-height: 80px; } to { opacity: 0; min-height: 0; max-height: 0; } }
 @keyframes task-strike { from { background-size: 0 1px; } }
-@keyframes task-tick { from { stroke-dashoffset: 12; } }
 /* A to-do just added: its row wears the selection tint for a moment. */
 .app-srow--added { animation: task-added 1.4s var(--ease-standard); }
 @keyframes task-added { from, 40% { background: var(--surface-selected); } }
 @media (prefers-reduced-motion: reduce) {
-  .app-srow--leave, .app-carry--leave, .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span,
-  .app-srow--leave .an-check__box path, .app-carry--leave .an-check__box path { animation: none; }
+  .app-srow--leave, .app-carry--leave, .app-srow--leave .app-srow__x, .app-carry--leave .app-todo-text.done > span { animation: none; }
 }
 
 /* Tasks: the field to add one, and the line that says today is clear. */
@@ -774,7 +777,7 @@ div.app-event--meeting { cursor: default; }
 .tasks-clear__ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--status-success-soft); color: var(--status-success); }
 .tasks-clear--now { animation: zero-rise var(--dur-slow) var(--ease-out) both; }
 .tasks-clear--now .tasks-clear__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
-.tasks-clear--now .tasks-clear__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; }
+.tasks-clear--now .tasks-clear__ic path { stroke-dasharray: 23; animation: zero-draw var(--dur-slow) var(--ease-out) 120ms both; }
 @media (prefers-reduced-motion: reduce) {
   .tasks-clear--now, .tasks-clear--now .tasks-clear__ic { animation-name: zero-fade; }
   .tasks-clear--now .tasks-clear__ic path { animation: none; }
@@ -795,7 +798,14 @@ div.app-event--meeting { cursor: default; }
 .app-col__body { flex: 1; min-height: 64px; display: flex; flex-direction: column; gap: 8px; }
 .app-bcard { position: relative; }
 .app-bcard > .an-card__body { display: flex; flex-direction: column; gap: 4px; }
-.app-bcard.is-dragging { opacity: 0.5; }
+.app-bcard--moves { user-select: none; -webkit-user-select: none; }
+.app-bcard.is-dragging { opacity: .35; box-shadow: none; } /* where it came from */
+/* The one in the hand: over everything, a little nearer. It follows the pointer exactly (useCardDrag). */
+.app-bcard.is-carried { position: fixed; z-index: var(--z-popover); margin: 0; box-sizing: border-box; pointer-events: none; box-shadow: var(--shadow-xl); scale: 1.03;
+  transition: scale var(--motion-settle), box-shadow var(--dur-fast) var(--ease-standard); }
+@starting-style { .app-bcard.is-carried { scale: 1; box-shadow: var(--shadow-xs); } }
+[data-carrying], [data-carrying] * { cursor: grabbing !important; }
+.app-board__said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .app-bcard__head { display: flex; align-items: flex-start; gap: 8px; }
 .app-bcard__ic { display: inline-flex; flex: none; margin-top: 1px; color: var(--text-tertiary); }
 .app-bcard__ic svg { width: 18px; height: 18px; }
@@ -1104,10 +1114,8 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px;
   background: var(--surface-raised); border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
-  transition: border-color var(--dur-fast) var(--ease-standard),
-              opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+  transition: border-color var(--dur-fast) var(--ease-standard); }
 .ibx-item--focus { border-color: var(--accent); box-shadow: var(--shadow-sm); }
-.ibx-item--leave { opacity: 0; transform: translateX(14px); }
 .ibx-item:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 .ibx-item__ic { flex: 0 0 auto; width: 30px; height: 30px; border-radius: var(--radius-md);
   display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-sm); }
@@ -1129,7 +1137,7 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .ibx-hints .h { display: inline-flex; align-items: center; gap: 5px; }
 /* Inbox zero (an EmptyState): the last capture was just filed, the app's one celebratory moment. */
 .ibx-zero--cleared .an-empty__ic { animation: zero-pop 420ms var(--ease-overshoot) both; }
-.ibx-zero--cleared .an-empty__ic path { stroke-dasharray: 23; animation: zero-draw 300ms var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
+.ibx-zero--cleared .an-empty__ic path { stroke-dasharray: 23; animation: zero-draw var(--dur-slow) var(--ease-out) 120ms both; } /* 23 ≈ length of the Check glyph */
 .ibx-zero--cleared .an-empty__title { animation: zero-rise var(--dur-slow) var(--ease-out) 180ms both; }
 .ibx-zero--cleared .an-empty__hint { animation: zero-rise var(--dur-slow) var(--ease-out) 240ms both; }
 @keyframes zero-pop { from { opacity: 0; transform: scale(.6); } }

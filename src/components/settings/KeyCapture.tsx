@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { play, still } from '../../lib/motion/motion';
 import { isTauri } from '@tauri-apps/api/core';
 import { RotateCcw } from 'lucide-react';
 import { ACTIONS, comboOf, defaultKeys, FN, heldParts, isDefault, setKeys, useKeymap, validate, type ActionId } from '../../lib/keymap/keymap';
@@ -29,10 +30,10 @@ function suspend(id: ActionId, suspended: boolean): Promise<void> {
   return Promise.resolve();
 }
 
-/** A refused combo shakes the field (not with reduced motion; not where there is no WAAPI). */
+/** A refused combo shakes the field (not with reduced motion). */
 function shake(el: HTMLElement | null): void {
-  if (!el?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' });
+  if (!el || still()) return;
+  play(el, [0, -4, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 'enter');
 }
 
 /**

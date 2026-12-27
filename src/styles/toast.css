@@ -17,12 +17,14 @@
   display: flex; align-items: center; gap: 9px; max-width: 100%; min-height: 40px; padding: 6px 6px 6px 14px;
   background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-pill);
   box-shadow: var(--shadow-lg); font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary);
-  animation: an-toast-in var(--dur-base) var(--ease-out);
+  animation: an-toast-in var(--motion-enter);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; /* it can be swiped off (useSwipeAway) */
 }
 .an-toast:not(:has(button)) { padding-right: 14px; }
 .an-toast > svg { flex: none; color: var(--status-success); }
 .an-toast--error > svg { color: var(--status-danger); }
 .an-toast__text { min-width: 0; overflow-wrap: anywhere; }
+.an-toast__text[data-changed] { animation: an-toast-words var(--motion-enter); } /* the pill stays, its words are new */
 .an-toast__action, .an-toast__close {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; border: 0; cursor: pointer;
   border-radius: var(--radius-pill); transition: var(--transition-colors);
@@ -32,5 +34,6 @@
 .an-toast__close { width: 28px; background: none; color: var(--text-tertiary); }
 .an-toast__close:hover { background: var(--surface-hover); color: var(--text-primary); }
 .an-toast__action:focus-visible, .an-toast__close:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-/* --enter-y is 0 under reduced motion: the toast then only fades in. */
-@keyframes an-toast-in { from { opacity: 0; transform: translateY(var(--enter-y)); } }
+/* Up from the edge it sits on. --enter-y is 0 under reduced motion: the toast then only fades in. */
+@keyframes an-toast-in { from { opacity: 0; transform: translateY(calc(var(--enter-y) * 4)); } }
+@keyframes an-toast-words { from { opacity: 0; } }

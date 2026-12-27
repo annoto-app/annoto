@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactElement, typ
 import { flushSync } from 'react-dom';
 import { Button } from '../ui/Button';
 import { AppLogo } from '../ui/AppLogo';
+import { crossfade, still } from '../../lib/motion/motion';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { useKeymap } from '../../lib/keymap/keymap';
@@ -21,12 +22,16 @@ const DEFAULT_PICKS: StarterId[] = ['project', 'person'];
 /** Staggered entrance: the step's n-th piece rises after the ones above it (onboarding.css). */
 const nth = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties;
 
+let steps = 0;
 /** Steps slide in the way the person moves; where the webview has view transitions, the card morphs between sizes. */
 function transition(dir: 'fwd' | 'back', apply: () => void): void {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
-  document.documentElement.dataset.onbDir = dir;
-  doc.startViewTransition(() => flushSync(apply));
+  if (still()) { apply(); return; }
+  const root = document.documentElement;
+  root.dataset.onbDir = dir;
+  // The direction goes with its transition: a later one (the theme's) is not a step. A step taken before this one is
+  // over has set its own by then.
+  const step = ++steps;
+  crossfade(() => flushSync(apply), () => { if (step === steps) delete root.dataset.onbDir; });
 }
 
 function Caps({ parts, big }: { parts: string[]; big?: boolean }): ReactElement {

@@ -23,7 +23,7 @@ describe('ShortcutSheet', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByRole('searchbox', { name: 'Search shortcuts' })).toHaveFocus();
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
-      .toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Weekly review', 'Calendar', 'Tasks', 'Inbox']);
+      .toEqual(['Anywhere in Annoto', 'From any app', 'Writing', 'Tables', 'Home', 'Weekly review', 'Calendar', 'An open image', 'Tasks', 'Inbox']);
     expect(keysOf('Search or create')).toEqual(['⌘K']);
     expect(keysOf('Link an object')).toEqual(['[[', '@']);
   });
@@ -46,7 +46,7 @@ describe('ShortcutSheet', () => {
     render(<ShortcutSheet onClose={vi.fn()} onOpenSettings={vi.fn()} />);
     const search = screen.getByRole('searchbox', { name: 'Search shortcuts' });
     fireEvent.change(search, { target: { value: 'column' } });
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tables']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tables', 'Tasks']);
     expect(screen.getByText('Add a column left')).toBeInTheDocument();
     expect(screen.queryByText('Search or create')).toBeNull();
     fireEvent.change(search, { target: { value: 'spaceship' } });

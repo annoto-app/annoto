@@ -22,6 +22,7 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Input } from '../ui/Input';
 import { MoreMenu } from '../ui/MoreMenu';
+import { ListMotion } from '../ui/ListMotion';
 
 /** Properties shown beside the title: more would leave each a few letters wide. */
 const MAX_PROPS = 4;
@@ -101,12 +102,16 @@ export function TypeView({ target }: { target: Extract<ViewTarget, { kind: 'type
             <EmptyState size="page" icon={<SearchX />} title={`No ${plural.toLowerCase()} match “${query.trim()}”`}
               action={<Button variant="secondary" size="sm" leadingIcon={<Plus size={14} />} onClick={() => make(query.trim())}>New {type.name} “{query.trim()}”</Button>} />
           ) : (
+            <>
+            {/* By the sort alone: what one types above filters the rows with every key. */}
+            <ListMotion order={JSON.stringify(sort)} />
             <TableSurface rows={rows.slice(0, limit)} view={view} lookups={lookups} today={today} ctx={{
               onNavigate: (row) => openTarget({ kind: 'object', objectId: row.id }),
               onToggle: (row) => void cycleTodo('obj:' + row.id),
               sort,
               onSort: (prop) => setSort((s) => nextSort(s, prop, NEWEST)),
             }} />
+            </>
           )}
           {rows.length > limit && (
             <Button className="type-more" variant="ghost" size="sm" onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - limit)} more of {rows.length}</Button>

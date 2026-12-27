@@ -11,6 +11,7 @@ import { LOCAL_SOURCE } from '../../lib/home/promises';
 import { replyFor, type Openers } from './reply';
 import { FeedActions } from './FeedActions';
 import { keepRowFocus } from './rowFocus';
+import { ListMotion } from '../ui/ListMotion';
 
 // One person's row of Waiting on you or Waiting on others: who, what, when it is due and how long it has waited.
 
@@ -105,17 +106,22 @@ function Details({ item, now }: { item: FeedItem; now: Date }): ReactElement {
   );
 }
 
-export interface PersonProps { row: PersonRow; items: FeedItem[]; today: string; now: Date; open: Openers }
+export interface PersonProps {
+  /** The list it is in: one person can be in both. */
+  list: 'you' | 'others';
+  row: PersonRow; items: FeedItem[]; today: string; now: Date; open: Openers;
+}
 
 /**
  * One line per person: who (the avatar badge says where from), how many more asks, what they
  * ask, the project, how long they have waited; actions on hover. A click opens the details.
  */
-export function Person({ row, items, today, now, open: openers }: PersonProps): ReactElement {
+export function Person({ list, row, items, today, now, open: openers }: PersonProps): ReactElement {
   const [open, setOpen] = useState(false);
   const [first, ...rest] = row.asks;
   return (
-    <li className="home-person">
+    <li className="home-person" data-move={`${list}-${row.key}`}>
+      <ListMotion order={String(open)} />
       <div className="home-person__line">
         <span className="home-av" aria-hidden="true">
           {initials(row.who)}

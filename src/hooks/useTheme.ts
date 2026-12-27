@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
+import { crossfade } from '../lib/motion/motion';
 
 /** What the person chose; `system` follows the computer's appearance as it changes. */
 export type ThemeChoice = 'light' | 'dark' | 'system';
@@ -50,7 +52,8 @@ export function useTheme(): { choice: ThemeChoice; theme: Theme; setChoice: (c: 
     } catch {
       /* ignore storage failures */
     }
-    window.dispatchEvent(new Event(CHANGED));
+    // Every reader hears it inside the crossfade, so the page is drawn in the new theme once.
+    crossfade(() => flushSync(() => { window.dispatchEvent(new Event(CHANGED)); }));
   }, []);
   const toggle = useCallback(() => setChoice(theme === 'dark' ? 'light' : 'dark'), [theme, setChoice]);
   return { choice, theme, setChoice, toggle };

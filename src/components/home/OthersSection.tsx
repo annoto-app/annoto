@@ -20,9 +20,9 @@ export function OthersSection(open: Openers): ReactElement | null {
   if (rows.length === 0) return null;
   const today = todayIso();
   return (
-    <FoldSection id="others" title="Waiting on others" count={rows.length}>
+    <FoldSection id="others" title="Waiting on others" count={rows.length} order={rows.map((r) => r.key).join()}>
       <ul className="home-list home-people">
-        {rows.map((row) => <Person key={row.key} row={row} items={items} today={today} now={now} open={open} />)}
+        {rows.map((row) => <Person key={row.key} list="others" row={row} items={items} today={today} now={now} open={open} />)}
       </ul>
     </FoldSection>
   );

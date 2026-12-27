@@ -11,6 +11,7 @@ import { ChevronRight } from '../../lib/icons/ui';
 import { SidebarItem } from '../ui/SidebarItem';
 import { IconButton } from '../ui/IconButton';
 import { Collapse } from '../ui/Collapse';
+import { ListMotion } from '../ui/ListMotion';
 
 /** The sidebar's collapse key for this section (useCollapsedTypes keeps type ids and this). */
 export const FAVORITES_SECTION = 'favorites';
@@ -75,7 +76,8 @@ export function FavoritesSection({ expanded, onToggle, nav }: Props): ReactEleme
   }
 
   return (
-    <div className="app-section sidebar-favorites">
+    <div className="app-section sidebar-favorites" data-move-root="">
+      <ListMotion order={favorites.map((o) => o.id).join()} />
       <div className="app-section__head">
         <button type="button" className="app-section__toggle" aria-expanded={expanded} onClick={onToggle}>
           <span>Favorites</span>
@@ -93,6 +95,7 @@ export function FavoritesSection({ expanded, onToggle, nav }: Props): ReactEleme
               <li
                 key={o.id}
                 data-favorite={o.id}
+                data-move={o.id}
                 className={`sidebar-row fav-row${drag?.id === o.id ? ' is-dragging' : ''}${dropSide}`}
                 draggable
                 onDragStart={(e) => {

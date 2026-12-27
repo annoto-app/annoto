@@ -1,6 +1,7 @@
 import { addDays } from '../../lib/date/day';
 import { IconButton } from '../ui/IconButton';
 import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
+import { ListMotion } from '../ui/ListMotion';
 
 interface Props {
   /** The focused day, ISO 'yyyy-mm-dd'. */
@@ -31,10 +32,13 @@ export function DayStrip({ date, onSelectDay }: Props) {
       <IconButton label="Previous day" onClick={() => onSelectDay(addDays(date, -1))}>
         <ChevronLeft size={16} />
       </IconButton>
-      <div className="app-daystrip" role="group" aria-label="Nearby days">
+      <div className="app-daystrip" role="group" aria-label="Nearby days" data-move-root="">
+        {/* The days go by under the one in the middle, the way one is going. */}
+        <ListMotion order={date} />
         {days.map((x) => (
           <button
             key={x.iso}
+            data-move={x.iso}
             type="button"
             className={`app-day ${x.offset === 0 ? 'today' : ''}`}
             aria-current={x.offset === 0 ? 'date' : undefined}

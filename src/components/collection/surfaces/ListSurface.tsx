@@ -30,6 +30,7 @@ export function ListSurface({ rows, view: _view, ctx, lookups, today }: SurfaceP
         return (
           <li
             key={row.id}
+            data-move={row.id}
             className={'app-srow' + (leaving ? ' app-srow--leave' : '')}
           >
             <SurfaceCheck row={row} d={d} ctx={ctx} />

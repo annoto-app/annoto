@@ -58,7 +58,28 @@ describe('every stylesheet stays on the design scale', () => {
     const raw = declarations(/^(transition|animation)(-timing-function)?$/).filter((d) => /cubic-bezier\(|\b(ease|ease-in|ease-out|ease-in-out)\b/.test(d.replace(/var\(--[\w-]+\)/g, '')));
     expect(raw).toEqual([]);
   });
+  it('times one-off animations with the --dur-* scale too', () => {
+    // Loops keep their own beat. These are not a response: the app's celebration, a tint that lingers to be seen, the block's beam lighting up.
+    const own = /\b(zero-pop|task-added|doc-revealed|block-bar-in)\b/;
+    const onboarding = sheet(resolve(stylesDir, 'onboarding.css')).replace(/\/\*[\s\S]*?\*\//g, ''); // the first launch: a choreography of its own
+    const runs = [...everyCss.replace(onboarding, '').matchAll(/\banimation(?:-duration)?\s*:\s*([^;{}]+)/g)].flatMap((m) => m[1].split(/,(?![^(]*\))/));
+    const raw = runs.map((r) => r.trim()).filter((r) => !/\binfinite\b/.test(r) && !own.test(r) && /^([\w-]+\s+)?\d*\.?\d+m?s\b/.test(r));
+    expect(raw).toEqual(['1ms']); // unlock.css, Reduce Motion: the wait stays, the fade goes
+  });
+  it('springs only what changes place, never a fade or a colour', () => {
+    expect(declarations(/^transition$/).filter((d) => /(opacity|color|background[\w-]*|shadow)\s+var\(--(motion-settle|ease-spring)/.test(d))).toEqual([]);
+  });
   it('draws every keyboard focus ring with --focus-ring', () => {
     expect(declarations(/^outline$/).filter((d) => d.includes('--border-focus') || /^outline: \d+px solid var\(--accent\)/.test(d))).toEqual([]);
+  });
+});
+
+describe('motion in code', () => {
+  const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  const code = files.map((f) => ({ f: f.replaceAll('\\', '/'), text: sheet(resolve(srcDir, f)).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '') }));
+
+  it('goes through lib/motion, which reads the tokens: no animate(), view transition or curve of its own', () => {
+    const own = code.filter(({ f, text }) => f !== 'lib/motion/motion.ts' && /\.animate\??\.?\(|startViewTransition|cubic-bezier\(/.test(text)).map(({ f }) => f);
+    expect(own).toEqual([]);
   });
 });

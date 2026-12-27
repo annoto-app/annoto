@@ -1,0 +1,25 @@
+/* An image from a note, as large as the window allows (doc-editor/media/ImageViewer). The page behind is the app's own
+   surface, not black: the image comes forward, the light in the room stays the same. */
+.an-scrim.viewer { padding: 0; align-items: stretch; background: color-mix(in oklch, var(--surface-app) 94%, transparent); backdrop-filter: none; transition: background-color var(--motion-enter); }
+/* The backdrop comes up around the image, which is never see-through: it is the one that was in the note. */
+@starting-style { .an-scrim.viewer { opacity: 1; background: transparent; } }
+.viewer__panel { --_bar: 56px; position: relative; flex: 1; min-width: 0; outline: none; }
+.viewer__stage { position: absolute; inset: 0; display: grid; padding: var(--_bar) var(--space-8); overflow: hidden; }
+.viewer__stage--actual { overflow: auto; }
+/* Its size comes from the file's, not from loading it: known before the first frame, so it can grow out of the note. */
+.viewer__image { margin: auto; display: block; height: auto; aspect-ratio: var(--_ratio); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); user-select: none; -webkit-user-drag: none;
+  width: min(var(--_w), 100vw - 2 * var(--space-8), (100vh - 2 * var(--_bar)) * var(--_ratio)); }
+.viewer__image--zooms { cursor: zoom-in; }
+.viewer__stage--actual .viewer__image { width: var(--_w); max-width: none; cursor: zoom-out; }
+.viewer__top, .viewer__foot { position: absolute; left: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-2); height: var(--_bar); padding: 0 var(--space-4); pointer-events: none; }
+.viewer__top { top: 0; justify-content: flex-end; }
+.viewer__foot { bottom: 0; justify-content: center; gap: var(--space-3); font: var(--type-ui); color: var(--text-secondary); }
+.viewer__top > *, .viewer__foot > * { pointer-events: auto; }
+.viewer__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer__count { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+.viewer__stage--actual ~ .viewer__foot { display: none; } /* the image is under it */
+.viewer__top, .viewer__foot { transition: opacity var(--motion-enter); }
+@starting-style { .viewer__top, .viewer__foot { opacity: 0; } }
+/* On its way out it lets clicks through at once; the image flies back over the note. */
+.an-scrim.viewer[data-closing] { opacity: 1; background: transparent; transition: background-color var(--motion-exit); }
+.viewer[data-closing] :is(.viewer__top, .viewer__foot) { visibility: hidden; }

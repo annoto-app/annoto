@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { FoldSection } from './FoldSection';
 import { ClickUpProjectSheet } from './ClickUpProjectSheet';
+import { ListMotion } from '../ui/ListMotion';
 
 const PROJECT_CAP = 8;
 const GROUPS: [ProjectGroup, string][] = [['work', 'Work'], ['personal', 'Personal'], ['unsorted', 'Unsorted']];
@@ -31,7 +32,8 @@ function Project({ row, canTrack, openExternal }: { row: ProjectRow; canTrack: b
   };
 
   return (
-    <li onKeyDown={(e) => { if (open && e.key === 'Escape') close(); }}>
+    <li data-move={`project-${row.key}`} onKeyDown={(e) => { if (open && e.key === 'Escape') close(); }}>
+      <ListMotion order={String(open)} />
       <button
         ref={trigger}
         type="button"
@@ -108,7 +110,7 @@ export function ProjectsSection({ rows, openExternal }: Props): ReactElement {
     .map(([group, label]) => [group, label, shown.filter((r) => r.group === group)] as const)
     .filter(([, , inGroup]) => inGroup.length > 0);
   return (
-    <FoldSection id="projects" title="Projects in motion" count={rows.length}>
+    <FoldSection id="projects" title="Projects in motion" count={rows.length} order="">
       {rows.length === 0 ? <Empty /> : null}
       {groups.map(([group, label, inGroup]) => (
         <div key={group} className="home-pgroup">

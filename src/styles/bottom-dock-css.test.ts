@@ -13,7 +13,7 @@ const rulesFor = (selector: string): string =>
 
 describe('bottom dock', () => {
   it('toasts and the reminders card share one column, so a toast never covers the card', () => {
-    const dock = app.slice(app.indexOf('<div className="app-bottom-dock">'));
+    const dock = app.slice(app.indexOf('<div className="app-bottom-dock"'));
     expect(dock.slice(0, dock.indexOf('</div>'))).toMatch(/<Toaster \/>\s*<Reminders \/>/);
     expect(rulesFor('.app-bottom-dock')).toMatch(/position:\s*fixed/);
     for (const own of ['.an-toaster', '.reminders-intro']) expect(rulesFor(own)).not.toMatch(/position:\s*fixed/);

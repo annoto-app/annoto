@@ -36,7 +36,8 @@ export function ViewShell({ label, crumb, title, actions, doc = false, className
         </div>
         {actions ? <div className="app-topbar__actions">{actions}</div> : null}
       </div>
-      <div className="app-scroll" ref={scroller}>
+      {/* What changes place in a view slides (ui/ListMotion). */}
+      <div className="app-scroll" ref={scroller} data-move-root="">
         {doc ? <div className="app-doc">{children}</div> : children}
       </div>
     </main>

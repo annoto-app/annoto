@@ -3,6 +3,7 @@ import { toDisplayRow } from './rowDisplay';
 import { SurfaceCheck, SurfaceTitle, DueBadge, SurfaceEmpty } from './SurfaceBits';
 import type { SurfaceProps } from './surfaceTypes';
 import type { TypeColor } from '../../../lib/typeColor';
+import { Rolling } from '../../ui/Rolling';
 
 // Inline type chip — same as ListSurface
 function TypeChip({ label, color }: { label: string; color: TypeColor | undefined }): ReactElement {
@@ -59,10 +60,10 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
   return (
     <div className="app-agenda">
       {groups.map((g) => (
-        <div className="app-agenda__sec" key={g.key}>
+        <div className="app-agenda__sec" key={g.key} data-move={`bucket-${g.key}`}>
           <div className={`app-agenda__h${g.ov ? ' ov' : ''}`}>
             {g.label}
-            <span className="app-count">{g.rows.length}</span>
+            <span className="app-count"><Rolling value={g.rows.length} /></span>
           </div>
           <ul className="app-list">
             {g.rows.map((row) => {
@@ -71,6 +72,7 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
               return (
                 <li
                   key={row.id}
+                  data-move={row.id}
                   className={'app-srow' + (leaving ? ' app-srow--leave' : '') + (ctx.added === row.id ? ' app-srow--added' : '')}
                 >
                   <SurfaceCheck row={row} d={d} ctx={ctx} />

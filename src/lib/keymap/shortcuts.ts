@@ -113,10 +113,20 @@ const GROUPS: readonly Group[] = [
     ],
   },
   {
+    title: 'An open image',
+    about: 'While an image from a note is open.',
+    rows: [
+      { what: 'The image before', combos: ['ArrowLeft'] },
+      { what: 'The image after', combos: ['ArrowRight'] },
+      { what: 'Put it back', combos: ['Space'] },
+    ],
+  },
+  {
     title: 'Tasks',
     about: 'A single key in Tasks.',
     rows: [
       { what: 'Add a to-do', combos: ['KeyN'] },
+      { what: 'Move the card to the next column', combos: ['Alt+ArrowLeft', 'Alt+ArrowRight'], about: 'On a board' },
     ],
   },
   {

@@ -1,12 +1,14 @@
-import { useState, type CSSProperties, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
+import { useCardDrag } from './useCardDrag';
 import { SurfaceCheck, DueBadge, SurfaceEmpty } from './SurfaceBits';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
 import type { TaskState } from '../../../lib/tasks/types';
+import { Rolling } from '../../ui/Rolling';
 
 // ── Block state columns (fixed, always rendered) ────────────────────────────
 
@@ -41,15 +43,16 @@ function groupRowsByProp(rows: Row[], prop: string, lookups: RowLookups): { key:
 
 // ── Board card ───────────────────────────────────────────────────────────────
 
-interface CardDrag { dragging: boolean; onStart: (e: DragEvent) => void; onEnd: () => void }
+/** How a card is moved to another column: carried there, or Alt+←/→ from the keyboard. */
+interface CardMove { carried: boolean; onPointerDown: (e: PointerEvent<HTMLElement>) => void; onKeyDown: (e: KeyboardEvent<HTMLElement>) => void }
 
 function BoardCard({
   row,
   today,
   ctx,
   lookups,
-  drag,
-}: Pick<SurfaceProps, 'today' | 'ctx' | 'lookups'> & { row: Row; drag?: CardDrag }): ReactElement {
+  move,
+}: Pick<SurfaceProps, 'today' | 'ctx' | 'lookups'> & { row: Row; move?: CardMove }): ReactElement {
   const d = toDisplayRow(row, lookups);
   const iconStyle: CSSProperties | undefined = d.color
     ? ({ color: `var(--type-${d.color}-solid)` } as CSSProperties)
@@ -62,8 +65,10 @@ function BoardCard({
     <Card
       interactive
       padding="sm"
-      className={`app-bcard${d.done ? ' is-done' : ''}${drag?.dragging ? ' is-dragging' : ''}`}
-      {...(drag ? { draggable: true, onDragStart: drag.onStart, onDragEnd: drag.onEnd } : {})}
+      data-move={row.id}
+      className={`app-bcard${d.done ? ' is-done' : ''}${move ? ' app-bcard--moves' : ''}${move?.carried ? ' is-dragging' : ''}`}
+      onPointerDown={move?.onPointerDown}
+      onKeyDown={move?.onKeyDown}
     >
       <div className="app-bcard__head">
         {/* A task leads with its checkbox (a control of its own, above the stretched button); an object with its type icon. */}
@@ -73,7 +78,7 @@ function BoardCard({
           <span className="app-bcard__ic" style={iconStyle} aria-hidden="true">{d.icon}</span>
         ) : null}
         {/* The title button stretches over the whole card, so anywhere else on the card opens the row. */}
-        <button type="button" className="app-bcard__open" onClick={() => ctx.onNavigate?.(row)}>
+        <button type="button" className="app-bcard__open" aria-keyshortcuts={move ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined} onClick={() => ctx.onNavigate?.(row)}>
           <span className="app-bcard__title">{title}</span>
         </button>
       </div>
@@ -91,52 +96,67 @@ function BoardCard({
 // ── BoardSurface ─────────────────────────────────────────────────────────────
 
 export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps): ReactElement {
-  // Drag between state columns: the dragged row id, and the column it hovers.
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [overCol, setOverCol] = useState<BlockState | null>(null);
+  const { onMove } = ctx;
+  const board = useRef<HTMLDivElement>(null);
+  /** A card moved from the keyboard: its column draws it anew, which drops the focus, so it is focused again. */
+  const refocus = useRef<string | null>(null);
+  /** What the keyboard asked for: said once the card is there, as not every object has every state. */
+  const [asked, setAsked] = useState<{ id: string; to: BlockState } | null>(null);
+  const put = (id: string, state: BlockState) => {
+    const row = rows.find((r) => r.id === id);
+    if (row) onMove?.(row, state);
+  };
+  const { carrying, over, pickUp } = useCardDrag<BlockState>(put);
+
+  useEffect(() => {
+    const id = refocus.current;
+    if (!id) return;
+    const card = [...(board.current?.querySelectorAll<HTMLElement>('[data-move]') ?? [])].find((el) => el.dataset.move === id);
+    if (card?.contains(document.activeElement)) return; // not moved yet
+    refocus.current = null;
+    // Only the focus the move dropped: by now the person may be writing somewhere else.
+    if (document.activeElement === document.body) card?.querySelector<HTMLElement>('.app-bcard__open')?.focus();
+  }, [rows]);
+
   const groupProp = view.group?.[0];
   const hasBlockRows = rows.some(isBlockRow);
   const useBlockStateColumns = hasBlockRows && (!groupProp || groupProp === 'state');
 
   // Block source with state grouping → fixed 3 columns (always rendered)
   if (useBlockStateColumns) {
-    const { onMove } = ctx;
-    const endDrag = () => { setDragId(null); setOverCol(null); };
-    const dropOn = (state: BlockState) => {
-      const row = rows.find((r) => r.id === dragId);
-      endDrag();
-      if (row && onMove && toDisplayRow(row, lookups).state !== state) onMove(row, state);
+    const byKey = (e: KeyboardEvent<HTMLElement>, row: Row, col: number) => {
+      const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      const to = STATE_COLS[col + step];
+      if (!e.altKey || !step) return;
+      e.preventDefault(); // Alt+← is Back in a browser
+      if (!to) return;
+      refocus.current = row.id;
+      setAsked({ id: row.id, to: to.key });
+      put(row.id, to.key);
     };
-    const dropTarget = (state: BlockState) => (onMove ? {
-      onDragOver: (e: DragEvent) => { if (!dragId) return; e.preventDefault(); setOverCol(state); },
-      onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverCol(null); },
-      onDrop: (e: DragEvent) => { e.preventDefault(); dropOn(state); },
-    } : {});
-    const cardDrag = (row: Row): CardDrag | undefined => (onMove ? {
-      dragging: dragId === row.id,
-      onStart: (e) => {
-        // WebKit needs some data set for the drag to start at all.
-        e.dataTransfer?.setData('text/plain', row.id);
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-        setDragId(row.id);
-      },
-      onEnd: endDrag,
+    const moveOf = (row: Row, col: number): CardMove | undefined => (onMove ? {
+      carried: carrying === row.id,
+      onPointerDown: (e) => pickUp(e, row.id, STATE_COLS[col].key),
+      onKeyDown: (e) => byKey(e, row, col),
     } : undefined);
+    const there = asked && rows.find((r) => r.id === asked.id && toDisplayRow(r, lookups).state === asked.to);
+    const said = there ? `${objectLabel(toDisplayRow(there, lookups).title)}: ${STATE_COLS.find((c) => c.key === asked.to)!.label}` : '';
     return (
-      <div className="app-board">
-        {STATE_COLS.map((col) => {
+      <div className="app-board" ref={board}>
+        <p className="app-board__said" role="status">{said}</p>
+        {STATE_COLS.map((col, i) => {
           const colRows = rows.filter((r) => toDisplayRow(r, lookups).state === col.key);
           return (
-            <div key={col.key} className={`app-col${overCol === col.key ? ' drag-over' : ''}`} {...dropTarget(col.key)}>
+            <div key={col.key} data-col={col.key} className={`app-col${over === col.key ? ' drag-over' : ''}`}>
               <div className="app-col__head">
                 <Badge variant={col.badgeVariant} dot pill>
                   {col.label}
                 </Badge>
-                <span className="app-count">{colRows.length}</span>
+                <span className="app-count"><Rolling value={colRows.length} /></span>
               </div>
               <div className="app-col__body">
                 {colRows.map((row) => (
-                  <BoardCard key={row.id} row={row} today={today} ctx={ctx} lookups={lookups} drag={cardDrag(row)} />
+                  <BoardCard key={row.id} row={row} today={today} ctx={ctx} lookups={lookups} move={moveOf(row, i)} />
                 ))}
               </div>
             </div>

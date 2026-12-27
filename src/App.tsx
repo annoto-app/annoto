@@ -325,7 +325,7 @@ export function WorkspaceShell() {
       <DailyPromisePass />
       <ObjectLinks />
       {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}
-      <div className="app-bottom-dock">
+      <div className="app-bottom-dock" data-move-root="">
         <Toaster />
         <Reminders />
       </div>
