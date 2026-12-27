@@ -66,7 +66,8 @@ function Option({ option, id, selected, hint, onActive, onPick }: { option: Pick
   return (
     <button type="button" id={id} className="app-palette__row" role="option" aria-selected={selected} tabIndex={-1}
       // The focus stays on the list: the arrows and the numbers go on working after a click.
-      onMouseDown={(e) => e.preventDefault()} onMouseMove={onActive} onClick={onPick}>
+      // The second click of a double click would file the next capture, which is there by then.
+      onMouseDown={(e) => e.preventDefault()} onMouseMove={onActive} onClick={(e) => { if (e.detail < 2) onPick(); }}>
       <span className="app-palette__ic" style={tint}>{option.icon}</span>
       <span className="app-palette__t">{option.label}</span>
       {hint ? <Kbd size="sm">{hint}</Kbd> : null}

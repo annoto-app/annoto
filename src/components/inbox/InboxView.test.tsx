@@ -413,6 +413,15 @@ describe('InboxView', () => {
       expect(picker()).toHaveAccessibleName('File “Two”');
     }, 10000);
 
+    it('a double click files one capture only', async () => {
+      const s = await open('One', 'Two');
+      await press('t');
+      await act(async () => { fireEvent.click(screen.getAllByRole('option')[0], { detail: 1 }); });
+      await act(async () => { fireEvent.click(screen.getAllByRole('option')[0], { detail: 2 }); });
+      await waitFor(() => expect(names(s)).toEqual(['Two']));
+      expect(picker()).toHaveAccessibleName('File “Two”');
+    }, 10000);
+
     it('a filing that fails says so, and the capture stays', async () => {
       const s = await setup();
       await act(async () => { await s.getState().captureToInbox('Stays'); });
