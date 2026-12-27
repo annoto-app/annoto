@@ -44,41 +44,28 @@ export function GeneralSection(): ReactElement {
   return (
     <>
       <h2 className="settings__title">General</h2>
-      <h3 className="settings__sub">Appearance</h3>
-      <ul className="setup-list">
-        <SettingRow name={<span id="settings-theme">Theme</span>} about="Light, dark, or the same as your system">
+      <ul className="setup-list" aria-label="Look and dates">
+        <SettingRow name={<span id="settings-theme">Theme</span>}>
           <Segmented name="settings-theme" aria-labelledby="settings-theme" value={choice} options={THEMES} onChange={setChoice} />
         </SettingRow>
-      </ul>
-      <h3 className="settings__sub">Dates</h3>
-      <ul className="setup-list">
         <SettingRow name={<span id="settings-first-day">Weeks start on</span>} about="In the Calendar, the date picker and the Weekly review">
           <Segmented name="settings-first-day" aria-labelledby="settings-first-day" value={firstDay === 0 ? 'sunday' : 'monday'} options={FIRST_DAYS} onChange={(day) => setFirstWeekday(day === 'sunday' ? 0 : 1)} />
         </SettingRow>
       </ul>
       {web ? null : (
-        <>
-          <h3 className="settings__sub">Reminders</h3>
-          <ul className="setup-list">
-            <SettingRow name="Remind me of to-dos with a time" about="A notification from this computer at the to-do's time. Click it to open the note">
-              <Switch checked={reminders} onChange={(e) => setRemindersOn(e.target.checked)} aria-label="Remind me of to-dos with a time" />
-            </SettingRow>
-          </ul>
-          <h3 className="settings__sub">Launcher</h3>
-          <ul className="setup-list">
-            <SettingRow name="Open from any app" about="Capture a thought, save a link, take a screenshot, record an audio note, or find a note">
-              <Kbd>{shortcutLabel('launcher')}</Kbd>
-            </SettingRow>
-          </ul>
-        </>
+        <ul className="setup-list" aria-label="On this computer">
+          <SettingRow name="Remind me of to-dos with a time" about="A notification from this computer at the to-do's time. Click it to open the note">
+            <Switch checked={reminders} onChange={(e) => setRemindersOn(e.target.checked)} aria-label="Remind me of to-dos with a time" />
+          </SettingRow>
+          <SettingRow name="Open the launcher from any app" about="Capture a thought, save a link, take a screenshot, record an audio note, or find a note">
+            <Kbd>{shortcutLabel('launcher')}</Kbd>
+          </SettingRow>
+        </ul>
       )}
-      <h3 className="settings__sub">About</h3>
-      <ul className="setup-list">
-        <SettingRow
-          name={version ? `Annoto ${version}` : 'Annoto'}
-          about={web ? 'The web app: notes are encrypted in this browser before they reach your server' : 'Your notes, recordings and summaries stay on this computer'}
-        />
-      </ul>
+      <p className="settings__about">
+        <span className="settings__version">{version ? `Annoto ${version}` : 'Annoto'}</span>
+        {web ? 'The web app: notes are encrypted in this browser before they reach your server' : 'Your notes, recordings and summaries stay on this computer'}
+      </p>
     </>
   );
 }

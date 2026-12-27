@@ -13,6 +13,7 @@ import { TypesStudio } from '../object-studio/ObjectStudio';
 import { RecordingSection } from './RecordingSection';
 import { KeyboardSection } from './KeyboardSection';
 import { SyncSection } from './SyncSection';
+import { TypeCrumbs } from './TypeCrumbs';
 import { MacSyncSection } from './MacSyncSection';
 import { useDesktopSync, useSyncController } from '../../stores/syncController';
 import { DesktopOnlySection } from './DesktopOnlySection';
@@ -45,8 +46,7 @@ function Body({ section, target, sync, desktop }: BodyProps): ReactElement {
   if (section === 'calendars') return <CalendarsSettings />;
   if (section === 'ai') return <AiSection />;
   if (section === 'home') return <HomeSection />;
-  // Keyed on the place asked for: a new "Save as template" opens on its template even when Types is showing.
-  if (section === 'types') return <TypesStudio key={`${target.typeId}:${target.templateId}`} typeId={target.typeId} templateId={target.templateId} />;
+  if (section === 'types') return <TypesStudio typeId={target.typeId} templateId={target.templateId} />;
   if (section === 'keyboard') return <KeyboardSection />;
   if (section === 'dictation') return <DictationSection />;
   if (section === 'import') return <ImportSection />;
@@ -76,8 +76,23 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
     const el = row.current?.querySelector<HTMLElement>('[aria-current]');
     if (row.current && el) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2;
   }, [section]);
+  // Another section, type or template is another page: it starts at its top, not where the last one was scrolled.
+  const page = `${section}:${target.typeId ?? ''}:${target.templateId ?? ''}`;
+  const shown = useRef(page);
+  const body = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (shown.current === page) return;
+    shown.current = page;
+    const scroller = row.current?.closest('.app-scroll');
+    if (scroller) scroller.scrollTop = 0;
+    // What was pressed may have gone with the last page: Tab goes on from the new one, not from the window's start.
+    if (document.activeElement === document.body) body.current?.focus({ preventScroll: true });
+  }, [page]);
+  const crumb = section === 'types' && target.typeId
+    ? <TypeCrumbs typeId={target.typeId} templateId={target.templateId} />
+    : <span className="app-crumb-cur">Settings</span>;
   return (
-    <ViewShell label="Settings" crumb={<span className="app-crumb-cur">Settings</span>} doc className="app-view--settings">
+    <ViewShell label="Settings" crumb={crumb} doc className="app-view--settings">
       <div className="settings">
         <nav className="settings__nav" aria-label="Settings sections">
           <h1 className="settings__heading">Settings</h1>
@@ -95,7 +110,7 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
             ))}
           </div>
         </nav>
-        <section className="settings__body" aria-label={sections.find((s) => s.id === section)?.label}>
+        <section ref={body} tabIndex={-1} className="settings__body" aria-label={sections.find((s) => s.id === section)?.label}>
           <Body section={section} target={target} sync={sync} desktop={desktop} />
         </section>
       </div>
