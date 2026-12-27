@@ -9,10 +9,11 @@ export const promisesAfterMeetings = localFlag('annoto.home.promisesAfterMeeting
 /** Once a day, when idle, read yesterday's Daily note for promises (components/home/DailyPromisePass.tsx). Off by default. */
 export const dailyPromisePass = localFlag('annoto.home.dailyPromisePass', false);
 
-export type HomeSectionId = 'waiting' | 'others' | 'projects';
+export type HomeSectionId = 'overdue' | 'waiting' | 'others' | 'projects';
 
 /** Which sections of the Home are folded to their title (components/home/FoldSection). */
 export const homeFolds: Record<HomeSectionId, LocalFlag> = {
+  overdue: localFlag('annoto.home.folded.overdue', false),
   waiting: localFlag('annoto.home.folded.waiting', false),
   others: localFlag('annoto.home.folded.others', false),
   projects: localFlag('annoto.home.folded.projects', false),

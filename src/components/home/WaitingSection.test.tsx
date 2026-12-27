@@ -100,11 +100,11 @@ describe('WaitingSection', () => {
     expect(screen.getByText('Ask b')).toBeInTheDocument();
   });
 
-  it('caps at 6 people with "+N more"', async () => {
+  it('caps at 4 people with "+N more"', async () => {
     const { feed } = await setup(Array.from({ length: 8 }, (_, i) => ask(`p${i}`, `Person ${i}`, { occurred_at: hoursAgo(10 - i) })));
     show(feed);
-    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(6);
-    fireEvent.click(screen.getByRole('button', { name: '+2 more people' }));
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: '+4 more people' }));
     expect(screen.getAllByText(/^Person \d$/)).toHaveLength(8);
   });
 
@@ -341,10 +341,10 @@ describe('WaitingSection', () => {
     expect(screen.queryByText('Work')).toBeNull();
 
     act(() => feed.getState().setAccounts([testAccount({ role: 'Work' }), testAccount({ id: 'b2', email: 'maya@harbor.example', role: 'Choir' })]));
-    // Gus is past the first six: the heading is there already, so his does not turn up over a list without one.
-    expect(within(screen.getByRole('list', { name: 'Work' })).getAllByText(/^Ask /)).toHaveLength(6);
+    // Gus is past the first four: the heading is there already, so his does not turn up over a list without one.
+    expect(within(screen.getByRole('list', { name: 'Work' })).getAllByText(/^Ask /)).toHaveLength(4);
     expect(screen.queryByRole('list', { name: 'Choir' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '+1 more people' }));
+    fireEvent.click(screen.getByRole('button', { name: '+3 more people' }));
     expect(within(screen.getByRole('list', { name: 'Choir' })).getByText('Gus')).toBeInTheDocument();
     expect(screen.getByText('Choir')).toHaveClass('home-pgroup__label');
 
