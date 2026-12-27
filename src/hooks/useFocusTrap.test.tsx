@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useRef } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { useFocusTrap } from './useFocusTrap';
@@ -47,6 +47,15 @@ describe('useFocusTrap', () => {
     let escaped = false;
     render(<Dialog onEscape={() => { escaped = true; }} />);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(escaped).toBe(true);
+  });
+
+  it('keeps focus inside when the focused control goes, so Escape still works', async () => {
+    let escaped = false;
+    render(<Dialog onEscape={() => { escaped = true; }} />);
+    screen.getByRole('button', { name: 'first' }).remove();
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(escaped).toBe(true);
   });
 
