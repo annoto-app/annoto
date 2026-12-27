@@ -269,8 +269,8 @@
 @keyframes media-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .media-image--loading, .audio-note__dot, .audio-note__spinner { animation: none; } }
 /* meeting recording: the audio card, then its transcript, folded until opened (spec §4.3) */
-.rec-block__head { display: flex; flex-direction: column; gap: 6px; }
-.rec-block__toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 4px; margin-left: 6px; border: 0; border-radius: var(--radius-pill);
+.rec-block__head { display: flex; flex-direction: column; }
+.rec-block__toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 4px; border: 0; border-radius: var(--radius-pill);
   background: none; font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--text-secondary); cursor: pointer;
   transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
 .rec-block__toggle:hover { background: var(--surface-hover); color: var(--text-primary); }
@@ -278,8 +278,6 @@
 .rec-block__toggle svg { transition: rotate var(--dur-fast) var(--ease-out); }
 .rec-block[data-open] .rec-block__toggle svg { rotate: 90deg; }
 .rec-block:not([data-open]) .rec-block__body { display: none; }
-.rec-block__body { margin: 6px 0 0 12px; padding-left: 14px; border-left: 2px solid var(--border-subtle); }
-.doc-editor .ProseMirror .rec-block__body p { margin: 0 0 8px; font-size: var(--text-sm); color: var(--text-secondary); }
 @media (prefers-reduced-motion: reduce) { .rec-block__toggle svg { transition: none; } }
 
 /* Inline-edit fields inside blocks: borderless text that hangs 4px into the gutter,
