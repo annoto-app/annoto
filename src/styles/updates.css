@@ -1,12 +1,33 @@
-/* ---------- the update: a line under the logo, the restart's page, and What's new ----------
-   The page is the sidebar's logo grown to the size of the window: the mark in the accent, on a breath of the same
+/* ---------- the update: a pill in the sidebar's footer, the restart's page, and What's new ----------
+   The pill stays the same from the offer to the restart: its colour, its mark and its button change, not its place. */
+.upd-pill { --_t: var(--accent); display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 4px 4px 11px; border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--_t) 12%, transparent); color: var(--_ink); --_ink: color-mix(in oklab, var(--_t) 72%, var(--text-primary));
+  font: var(--weight-medium) var(--text-xs)/1.2 var(--font-sans); transform-origin: 0 50%;
+  transition: background var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard), scale var(--motion-settle), opacity var(--motion-enter); }
+@starting-style { .upd-pill { scale: .5; opacity: 0; } }
+.upd-pill:is([data-step="ready"], [data-step="restarting"]) { --_t: var(--status-success); }
+.upd-pill[data-step="failed"] { --_t: var(--status-danger); }
+.upd-pill__ic { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+.upd-pill .ring { width: 16px; height: 16px; stroke: color-mix(in oklab, var(--_t) 26%, transparent); }
+.upd-pill .ring__part { stroke: var(--_t); }
+.upd-pill__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-pill__n { flex: none; padding-right: 10px; font-variant-numeric: tabular-nums; }
+.upd-pill__go { flex: none; height: 26px; padding: 0 11px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--_t) 18%, transparent); color: inherit; font: var(--weight-semibold) var(--text-xs)/1 var(--font-sans); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), scale var(--dur-instant) var(--ease-out); }
+.upd-pill__go:hover { background: color-mix(in oklab, var(--_t) 28%, transparent); }
+.upd-pill__go:active { scale: var(--press-scale); }
+.upd-pill__go:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.upd-pill__x.an-iconbtn { flex: none; margin-left: -6px; border-radius: var(--radius-pill); color: inherit; opacity: .7; }
+.upd-pill__x.an-iconbtn:hover:not(:disabled) { background: color-mix(in oklab, var(--_t) 18%, transparent); color: inherit; opacity: 1; }
+.upd-why { margin: -2px 0 2px; padding: 0 12px; font: var(--type-caption); color: var(--text-secondary); text-wrap: pretty; }
+@media (prefers-reduced-motion: no-preference) {
+  .upd-pill[data-busy] .ring { animation: upd-turn 1s linear infinite; }
+}
+@keyframes upd-turn { to { rotate: 1turn; } }
+
+/* The page is the sidebar's logo grown to the size of the window: the mark in the accent, on a breath of the same
    colour, with rings a tone apart. Where they stand comes from --upd-x, --upd-y and --upd-k (their scale), so the page and the
    header of What's new draw one picture at two sizes (components/updates/fold.ts takes one to the other). */
-.app-ws { position: relative; }
-.upd-bar { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; overflow: hidden; border-radius: var(--radius-pill); background: var(--border-default); transition: opacity var(--motion-enter); }
-.upd-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; transition: transform var(--dur-slow) linear; }
-@starting-style { .upd-bar { opacity: 0; } }
-
 .upd, .news .an-dialog__head { --upd-field: color-mix(in oklab, var(--accent) 6%, var(--surface-raised)); --upd-ring: var(--accent); --upd-step: 5%; --upd-ink: var(--accent); --upd-text: var(--text-primary); }
 [data-theme="dark"] :is(.upd, .news .an-dialog__head) { --upd-field: color-mix(in oklab, var(--accent) 12%, var(--surface-raised)); --upd-step: 6%; }
 .upd-rings { position: absolute; inset: 0; }
