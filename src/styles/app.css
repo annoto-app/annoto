@@ -105,7 +105,6 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .home-eyebrow,
 .home-pgroup__label,
 .home-plist__label,
-.settings__sub,
 .mprep__h,
 .bk-pop__lbl {
   font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary); }
