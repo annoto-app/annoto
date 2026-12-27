@@ -46,6 +46,19 @@ export function slideFrom(el: Element, from: Box, motion: Motion, pseudoElement?
   return start && play(el, [start, HOME], motion, { pseudoElement });
 }
 
+/**
+ * Like slideFrom, for a box that changes shape with what it holds: its real size goes from one to the other, so the
+ * words in it are never stretched. What does not fit yet is cut off.
+ */
+export function growFrom(el: Element, from: Box, motion: Motion): Animation | null {
+  const own = el.getBoundingClientRect();
+  if (still() || !drawnAt(from, own)) return null;
+  const at = (box: Box): Keyframe => ({
+    width: `${box.width}px`, height: `${box.height}px`, translate: `${box.left - own.left}px ${box.top - own.top}px`, overflow: 'clip',
+  });
+  return play(el, [at(from), at(own)], motion);
+}
+
 /** The way back: from where it is on screen, even halfway through another motion, to `to`, where it stays. */
 export function slideTo(el: Element, to: Box, motion: Motion): Animation | null {
   if (still()) return null;

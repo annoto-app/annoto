@@ -1,7 +1,8 @@
 import { ArrowUpRight } from 'lucide-react';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { ObjectRefChip } from '../object-chip/ObjectRefChip';
-import { DueBadge } from '../ui/DueBadge';
+import { DueButton } from '../ui/DateButton';
+import { useMoveDate } from '../tasks/useMoveDate';
 import type { TaskItem } from '../../lib/tasks/types';
 import { objectLabel } from '../../lib/objectLabel';
 
@@ -30,6 +31,7 @@ export interface TaskRowProps {
 export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect, onPromote, times = 1, leaving = false }: TaskRowProps): React.ReactElement {
   const done = task.state === 'done';
   const isObject = task.kind === 'object';
+  const { move } = useMoveDate();
 
   return (
     <div className={leaving ? 'app-carry app-carry--leave' : 'app-carry'}>
@@ -45,7 +47,10 @@ export function TaskRow({ task, todayStr, showDueBadge = true, onCycle, onSelect
 
       {times > 1 && <span className="app-carry__times" role="img" aria-label={`Done ${times} times`} data-tooltip={`Done ${times} times`}>×{times}</span>}
 
-      {showDueBadge && !done && <DueBadge due={task.date ?? null} today={todayStr} repeat={task.repeat} time={task.time} />}
+      {showDueBadge && !done && (
+        <DueButton due={task.date ?? null} today={todayStr} repeat={task.repeat} time={task.time}
+          id={task.taskId} about={task.text || 'Untitled'} onPick={(date) => move({ taskId: task.taskId }, date)} />
+      )}
 
       {!isObject && (
         <button

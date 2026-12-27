@@ -22,7 +22,8 @@ beforeEach(() => {
   });
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const right = this.classList.contains('doc-editor') ? 600 : 0;
-    const top = /^H[1-3]$/.test(this.tagName) ? tops[this.textContent ?? ''] ?? 0 : 0;
+    const inMap = this.classList.contains('doc-map__line') ? [...this.parentElement!.children].indexOf(this) * 10 : 0;
+    const top = /^H[1-3]$/.test(this.tagName) ? tops[this.textContent ?? ''] ?? 0 : inMap;
     return { left: 0, right, top, bottom: top, width: right, height: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
   });
 });
@@ -145,15 +146,64 @@ describe('NoteOutline', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Budget' })).toHaveAttribute('aria-current', 'location'));
   });
 
-  it('stays out of a short note and of a pane with no room beside the text', async () => {
-    const { unmount } = renderNote(doc(heading(2, 'Where'), para('a'), heading(2, 'Agenda'), { type: 'heading', attrs: { level: 2 } }));
+  it('stays out of a short note', async () => {
+    renderNote(doc(heading(2, 'Where'), para('a'), heading(2, 'Agenda'), { type: 'heading', attrs: { level: 2 } }));
     await screen.findByText('Agenda', { selector: 'h2' });
     expect(screen.queryByRole('navigation', { name: 'Outline' })).toBeNull();
-    unmount();
+  });
+});
 
+describe('NoteOutline with no room for words', () => {
+  /** The map's lines are 10px apart. */
+  const lineAt = (i: number) => ({ clientY: i * 10, button: 0, pointerId: 1 });
+  beforeEach(() => {
     paneWidth = 700; // 100px beside the text
+  });
+
+  it('is a map: a line per block, the headings as buttons, the section being read marked', async () => {
+    const { container } = renderNote(LONG);
+    const nav = await screen.findByRole('navigation', { name: 'Outline' });
+    expect(within(nav).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Where', 'Agenda', 'Day one', 'Budget']);
+    expect(container.querySelectorAll('.doc-map__line')).toHaveLength(7);
+    await waitFor(() => expect(within(nav).getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'location'));
+  });
+
+  it('says the heading under the pointer, and a click goes to it with the cursor', async () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this.textContent ?? ''); });
+    const { container } = renderNote(LONG);
+    await screen.findByRole('navigation', { name: 'Outline' });
+    const strip = container.querySelector('.doc-map__lines')!;
+    fireEvent.pointerMove(strip, lineAt(5));
+    expect(container.querySelector('.doc-map__label')).toHaveTextContent('Budget');
+    fireEvent.pointerDown(strip, lineAt(5));
+    fireEvent.pointerUp(strip, lineAt(5));
+    expect(scrolled).toEqual(['Budget']);
+    fireEvent.pointerLeave(strip);
+    expect(container.querySelector('.doc-map__label')).toBeNull();
+  });
+
+  it('a drag runs through the note, and does not count as a click', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+    const { container } = renderNote(LONG);
+    await screen.findByRole('navigation', { name: 'Outline' });
+    const strip = container.querySelector('.doc-map__lines')!;
+    const pane = container.querySelector('.app-scroll')!;
+    fireEvent.pointerDown(strip, lineAt(0));
+    fireEvent.pointerMove(strip, lineAt(2));
+    expect(pane.scrollTop).toBe(250 - 24); // Agenda, below the bar
+    fireEvent.pointerMove(strip, lineAt(2.5));
+    expect(pane.scrollTop).toBe((250 + 400) / 2 - 24); // halfway to Day one
+    fireEvent.pointerUp(strip, lineAt(2.5));
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('works from the keyboard', async () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this.textContent ?? ''); });
     renderNote(LONG);
-    await screen.findByText('Budget', { selector: 'h2' });
-    expect(screen.queryByRole('navigation', { name: 'Outline' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Day one' }), { detail: 0 });
+    expect(scrolled).toEqual(['Day one']);
   });
 });

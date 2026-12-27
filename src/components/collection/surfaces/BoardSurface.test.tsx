@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { Row, ViewDef } from '../../../lib/collections/types';
 import type { RowLookups } from './surfaceTypes';
+import { createWorkspaceStore } from '../../../stores/useWorkspaceStore';
+import { WorkspaceProvider } from '../../../stores/WorkspaceContext';
 import { BoardSurface } from './BoardSurface';
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -231,6 +233,15 @@ describe('BoardSurface', () => {
       rerender(<BoardSurface rows={[{ ...openBlock, state: 'doing' } as Row]} {...props} />);
       expect(screen.getByRole('status')).toHaveTextContent('Write draft: Doing');
       expect(card()).toHaveFocus();
+    });
+
+    it('Alt+→ in a card’s date picker is not a move of the card', () => {
+      const onMove = vi.fn();
+      const store = createWorkspaceStore({} as never, 'page');
+      render(<WorkspaceProvider store={store}><BoardSurface rows={[doingBlock]} view={blockView} ctx={{ onMove, moveDate: () => async () => {} }} lookups={lookups} today={today} /></WorkspaceProvider>);
+      fireEvent.click(document.querySelector('.date-btn')!);
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Due date' }), { key: 'ArrowRight', altKey: true });
+      expect(onMove).not.toHaveBeenCalled();
     });
 
     it('a move that comes late does not take the focus from where one is writing', () => {

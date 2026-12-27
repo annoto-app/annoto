@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { monthGrid } from '../../lib/date/calendar';
 import { addDays, addMonths, formatDayLong } from '../../lib/date/day';
@@ -17,6 +17,8 @@ interface DatePickerProps {
   onPick: (date: string) => void;
   /** Offers to take the date off. */
   onClear?: () => void;
+  /** Told the day being tried (typed, moved to, pointed at) before it is picked; null when it is the one it has. */
+  onShow?: (day: string | null) => void;
 }
 
 const WEEK = 7;
@@ -28,13 +30,16 @@ const QUICK = ['Today', 'Tomorrow', 'Next week'];
  * A day, typed or picked, in a Popover: the words the `!` menu takes ("friday", "in 3 weeks", "dec 12"), read back as
  * the day they mean, over a small month. With nothing typed the arrows move through the days, and ↵ picks.
  */
-export function DatePicker({ label, value, onPick, onClear }: DatePickerProps): ReactElement {
+export function DatePicker({ label, value, onPick, onClear, onShow }: DatePickerProps): ReactElement {
   const today = useToday();
   const [text, setText] = useState('');
   const [cursor, setCursor] = useState(value ?? today);
   const typed = text.trim() ? parseNaturalDate(text, today) : null;
   const unread = text.trim() !== '' && !typed;
   const day = typed?.date ?? cursor;
+  const [pointed, setPointed] = useState<string | null>(null);
+  const tried = pointed ?? (unread ? null : day);
+  useEffect(() => { onShow?.(tried === value ? null : tried); }, [tried, value, onShow]);
   const [year, month] = day.split('-').map(Number);
   const inMonth = (iso: string) => Number(iso.split('-')[1]) === month;
   const weeks = monthGrid(year, month, useFirstWeekday());
@@ -68,7 +73,8 @@ export function DatePicker({ label, value, onPick, onClear }: DatePickerProps): 
         {weeks.flat().map((iso) => (
           <button key={iso} type="button" tabIndex={-1} aria-label={formatDayLong(iso)} aria-pressed={iso === value}
             className={['an-date__day', inMonth(iso) ? '' : 'is-out', iso === today ? 'is-today' : '', iso === day && !unread ? 'is-on' : ''].filter(Boolean).join(' ')}
-            onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(iso)}>
+            onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(iso)}
+            onMouseEnter={() => setPointed(iso)} onMouseLeave={() => setPointed(null)}>
             {Number(iso.slice(8))}
           </button>
         ))}

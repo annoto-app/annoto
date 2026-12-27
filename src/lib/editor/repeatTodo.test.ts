@@ -4,12 +4,13 @@ import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import type { ProseMirrorJSON } from '../../types/domain';
-import { extractTodos, setTodoState } from './doc';
+import { extractTodos, setTodoDue, setTodoState } from './doc';
 import { mergeDoc } from '../sync/mergeDoc';
 import { pillAttrs, pillRule, pillTime, successorTaskId, todoPill, withRuleAttrs, withTimeAttrs, withoutRuleAttrs } from './repeatTodo';
 import type { RepeatRule } from '../tasks/repeat';
 
 const TODAY = '2026-12-05'; // a Saturday
+const DAILY: RepeatRule = { freq: 'daily', interval: 1 };
 const MONDAYS: RepeatRule = { freq: 'weekly', interval: 1, days: [1] };
 
 function todo(id: string, text: string, opts: { state?: string; date?: string; rule?: RepeatRule | null; extra?: ProseMirrorJSON[] } = {}): ProseMirrorJSON {
@@ -76,6 +77,18 @@ describe('setTodoState on a repeating to-do', () => {
     const reopened = setTodoState(edited, 'a', 'open', TODAY);
     expect(items(reopened)).toHaveLength(3);
     expect(todoPill(items(reopened)[0])!.attrs?.repeat).toBeNull();
+  });
+
+  it('keeps a next occurrence whose day or time was changed', () => {
+    const done = setTodoState(docOf(todo('a', 'Stretch', { date: TODAY, rule: DAILY })), 'a', 'done', TODAY);
+    const next = successorTaskId('a');
+    expect(items(setTodoState(setTodoDue(done, next, '2027-01-04', undefined, TODAY), 'a', 'open', TODAY))).toHaveLength(2);
+    expect(items(setTodoState(setTodoDue(done, next, '2026-12-06', '09:30', TODAY), 'a', 'open', TODAY))).toHaveLength(2);
+  });
+
+  it('takes an untouched next occurrence away on a later day too', () => {
+    const done = setTodoState(docOf(todo('a', 'Stretch', { date: TODAY, rule: DAILY })), 'a', 'done', TODAY);
+    expect(items(setTodoState(done, 'a', 'open', '2026-12-09'))).toHaveLength(1);
   });
 
   it('keeps a next occurrence already ticked', () => {

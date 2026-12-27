@@ -21,6 +21,7 @@ close from the keyboard appears and goes at once.
 | ⌘[ | Go back in the tab (or the mouse's back button) | yes |
 | ⌘] | Go forward in the tab (or the mouse's forward button) | yes |
 | ⌘L | Copy a link to the open object | yes |
+| ⌘\ | Show or hide the sidebar | yes |
 | ⌘/ | Show every shortcut | yes |
 | ⌘1 to ⌘9 | Go to tab 1 to 9 | no |
 | ← / → on a tab | Previous or next tab; with ⌥, move the tab | no |
@@ -75,6 +76,16 @@ file or from a terminal keeps its headings, lists, to-dos (`- [ ]`), quotes, cod
 
 See [Tables](objects.md#tables).
 
+In a table of a [collection](objects.md#collections):
+
+| Shortcut | Does |
+| -------- | ---- |
+| ↑ ↓ ← → | Move between the cells |
+| ↵, or typing | Edit the cell |
+| Tab / ⇧Tab | While editing, save and go to the next or previous cell |
+| Esc | While editing, cancel |
+| ⌘↵ | Open the row's object |
+
 ## Home
 
 Single keys, with no ⌘, on the [Home](home.md). They cannot be changed.
@@ -118,6 +129,10 @@ Single keys in the Calendar. They cannot be changed.
 | --- | ---- |
 | N | Add a to-do |
 | ⌥← / ⌥→, on a card of a board | Move it to the column before or after |
+| ⇧↑ / ⇧↓, on a row | Select more to-dos, then ⌘A takes all of them and Esc lets go |
+| E, with to-dos selected | Mark them done |
+| T / S, with to-dos selected | Move them to today, or to tomorrow |
+| ⌘Z | Undo the last change to the selected to-dos, while Undo shows |
 
 ## An open image
 

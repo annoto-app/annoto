@@ -61,4 +61,29 @@ describe('QueryEmbedNode', () => {
     expect(node?.attrs?.queryId).toBe('q-3');
     editor.destroy();
   });
+
+  it.each(['beforeinput', 'paste', 'cut'])('lets no %s through to the note while the focus is in the collection', (type) => {
+    const editor = makeEditor();
+    document.body.append(editor.view.dom);
+    const cell = Object.assign(document.createElement('div'), { tabIndex: 0 });
+    editor.view.dom.append(cell);
+    const field = document.createElement('input');
+    cell.append(field);
+    const edits = (at: HTMLElement) => at.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+
+    cell.focus();
+    expect(edits(editor.view.dom)).toBe(false); // where WebKit sends it
+    expect(edits(cell)).toBe(false); // where Chromium does
+    field.focus();
+    expect(edits(field)).toBe(true);
+    editor.destroy();
+  });
+
+  it('leaves typing in the note itself alone', () => {
+    const editor = makeEditor();
+    document.body.append(editor.view.dom);
+    editor.view.dom.focus();
+    expect(editor.view.dom.dispatchEvent(new Event('beforeinput', { bubbles: true, cancelable: true }))).toBe(true);
+    editor.destroy();
+  });
 });

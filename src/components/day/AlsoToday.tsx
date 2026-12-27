@@ -1,5 +1,5 @@
-import type { ReactElement, ReactNode } from 'react';
-import { ArrowUpRight, Sun, X } from 'lucide-react';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { ArrowUpRight, ChevronRight, Sun, X } from 'lucide-react';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { describeRule, parseRule } from '../../lib/tasks/repeat';
 import { objectLabel } from '../../lib/objectLabel';
@@ -14,6 +14,7 @@ import { useNav } from '../../stores/NavContext';
 import { useTodoActions } from '../calendar/useTodoActions';
 import { keepRowFocus } from '../home/rowFocus';
 import { undoToast } from '../home/undoToast';
+import { Collapse } from '../ui/Collapse';
 import { IconButton } from '../ui/IconButton';
 import { TriCheckbox } from '../ui/TriCheckbox';
 
@@ -51,9 +52,9 @@ function Row({ box, text, about, done, leaving, tools, meta, onOpen }: { box: Re
 }
 
 /**
- * The to-dos of other notes at the top of today's note, drawn as its own: what is planned for today, then Overdue, at
- * most three with how late each is, how many there are in all and the way to the rest. They are the same to-dos, not
- * copies, so nothing is written in the note.
+ * The to-dos of other notes at the top of today's note: what is planned for today, drawn as the note's own, then
+ * Overdue, one line in a box of its own so it is not read as part of the day. It opens on at most three, each with how
+ * late it is, and the way to the rest. They are the same to-dos, not copies, so nothing is written in the note.
  */
 export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick, onAway }: Props): ReactElement | null {
   const tasks = useWorkspaceSelector((s) => s.tasks);
@@ -62,18 +63,25 @@ export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick
   const ws = useWorkspaceStoreApi();
   const { open } = useTodoActions();
   const { openTarget } = useNav();
+  const [isOpen, setIsOpen] = useState(false);
   const isPlanned = planned.length + dated.length > 0;
   if (!isPlanned && total === 0) return null;
 
   const doToday = (t: TaskItem) => keepRowFocus(async () => {
-    const back = await ws.getState().setTaskDue([{ taskId: t.taskId, date: today }]);
+    const { back } = await ws.getState().editTasks([{ taskId: t.taskId, date: today }]);
     // Empty: the change failed, and the workspace says why.
-    if (back.length > 0) undoToast(`${t.text} · moved to today`, () => void ws.getState().setTaskDue(back));
+    if (back.length > 0) undoToast(`${t.text} · moved to today`, () => void ws.getState().editTasks(back));
   });
+  const textOf = (t: TaskItem, topic: string) => underTopic(t.text, topic) || 'Untitled';
   const titleOf = (id: string) => objectLabel(objects.find((o) => o.id === id)?.title ?? '');
+  const late = lines.map(({ task, topicId }) => {
+    const topic = topicId === null || (topicId === task.objectId && task.kind === 'object') ? '' : titleOf(topicId);
+    return { task, topic, text: textOf(task, topic) };
+  });
+  const heading = <>Overdue{' '}<span className="also-h__n">{total}</span></>;
   const row = (t: TaskItem, meta: ReactNode, tools?: ReactNode, topic = '') => {
     const state = tasks.find((x) => x.taskId === t.taskId)?.state ?? t.state;
-    const text = underTopic(t.text, topic) || 'Untitled';
+    const text = textOf(t, topic);
     return <Row key={t.taskId} box={<TriCheckbox state={state} ariaLabel={text} onCycle={() => onTick(t.taskId)} />} text={text} about={topic}
       done={state === 'done'} leaving={state === 'done' && leaving.has(t.taskId)} tools={tools} meta={meta} onOpen={() => open(t)} />;
   };
@@ -102,19 +110,26 @@ export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick
         </section>
       ) : null}
       {total > 0 ? (
-        <section aria-label="Overdue">
-          <h2 className="also-h also-h--late">Overdue<span className="also-h__n">{total}</span>
-            {total > lines.length ? <button type="button" className="home-link" onClick={() => openTarget({ kind: 'tasks' })}>See all</button> : null}
-          </h2>
-          <ul className="also-list">
-            {lines.map(({ task: t, topicId }) => {
-              const topic = topicId === null || (topicId === t.objectId && t.kind === 'object') ? '' : titleOf(topicId);
-              return row(t, <span className="late">{lateText(t.date!, today)}</span>, <>
+        <section aria-label="Overdue" className="also-late">
+          <div className="also-late__h">
+            <h2 className="also-h also-h--late">
+              {lines.length > 0 ? (
+                <button type="button" className="also-late__fold" aria-expanded={isOpen} onClick={() => setIsOpen((o) => !o)}>
+                  <ChevronRight size={14} className="topic__chev" aria-hidden="true" />{heading}
+                  {isOpen ? null : <span className="also-late__names" aria-hidden="true">{late.map((l) => l.text).join(', ')}</span>}
+                </button>
+              ) : heading}
+            </h2>
+            {total > lines.length && (isOpen || lines.length === 0) ? <button type="button" className="home-link" onClick={() => openTarget({ kind: 'tasks' })}>See all</button> : null}
+          </div>
+          <Collapse open={isOpen && lines.length > 0}>
+            <ul className="also-list">
+              {late.map(({ task: t, topic }) => row(t, <span className="late">{lateText(t.date!, today)}</span>, <>
                 <IconButton size="sm" label="Do it today" aria-description={t.text} onClick={() => void doToday(t)}><Sun /></IconButton>
                 <IconButton size="sm" label="Not today" aria-description={t.text} onClick={() => void keepRowFocus(async () => onAway(t.taskId))}><X /></IconButton>
-              </>, topic);
-            })}
-          </ul>
+              </>, topic))}
+            </ul>
+          </Collapse>
         </section>
       ) : null}
     </div>

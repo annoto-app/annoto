@@ -92,7 +92,7 @@ describe('the number beside Tasks', () => {
     expect(rows).toHaveLength(5);
     expect(openRows).toHaveLength(3);
     expect(todayTaskCount(tasks, todayIso())).toBe(0);
-    await s.getState().setTaskDue([{ taskId: 'doc-open', date: todayIso() }, { taskId: 'doc-done', date: todayIso() }]);
+    await s.getState().editTasks([{ taskId: 'doc-open', date: todayIso() }, { taskId: 'doc-done', date: todayIso() }]);
     expect(todayTaskCount(s.getState().tasks, todayIso())).toBe(1);
   });
 

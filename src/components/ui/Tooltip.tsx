@@ -65,7 +65,7 @@ export function Tooltips(): ReactElement | null {
       setTip(null);
     };
     const onOver = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || e.buttons) return; // held: a drag, not a question
       const el = owner(e);
       if (!el || el === shown || el === pending) return;
       if (shown || Date.now() - closedAt < WARM_MS) { open(el, true); return; }

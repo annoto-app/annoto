@@ -14,6 +14,33 @@ permissions:
   contents: read
 
 jobs:
+  # What a change can break decides what runs. Three pull requests in four touch no Rust, and macOS runners are
+  # scarce: one macOS job in three waited 15 minutes, got no machine and failed. The jobs below keep their names and
+  # skip steps, because the ruleset on main waits for each name. If this job fails its outputs are empty, and
+  # everything runs: the conditions ask for 'false'.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      rust: ${{ steps.diff.outputs.rust }}
+      desktop: ${{ steps.diff.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2 # HEAD^1 is main before this change, for a pull request's merge and for a squash on main
+
+      # A release pull request changes only version numbers, and release.yml builds the three systems right after.
+      - id: diff
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD)
+          rust=false
+          if grep -qE '^(src-tauri/|\.cargo/|scripts/sherpa-onnx-libs\.sh$|package-lock\.json$|\.github/workflows/ci\.yml$)' <<< "$files"; then rust=true; fi
+          desktop=$rust
+          case "${HEAD_REF:-$(git log -1 --format=%s)}" in chore/release*|'chore(release)'*) desktop=false ;; esac
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
+
   # The image self-hosters pull (release.yml pushes it): it builds, starts with deploy/compose.yml, and answers.
   server-image:
     runs-on: ubuntu-24.04
@@ -36,6 +63,8 @@ jobs:
 
 
   build-and-test:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -68,6 +97,7 @@ jobs:
         run: npm run test:perf
 
       - name: Install Tauri system dependencies
+        if: needs.changes.outputs.rust != 'false'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -75,8 +105,10 @@ jobs:
             librsvg2-dev patchelf libgtk-3-dev libasound2-dev
 
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: needs.changes.outputs.rust != 'false'
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: needs.changes.outputs.rust != 'false'
         with:
           workspaces: src-tauri -> target
 
@@ -85,6 +117,7 @@ jobs:
       # folder with its files pruned: the build script sees the folder, skips unpacking, and the crate
       # fails to compile. Removing the folder and the crate's build state makes it unpack them again.
       - name: Fetch speech engine libraries
+        if: needs.changes.outputs.rust != 'false'
         shell: bash
         run: |
           scripts/sherpa-onnx-libs.sh "$RUNNER_TEMP/sherpa-onnx" linux-x64
@@ -92,14 +125,18 @@ jobs:
           find src-tauri/target \( -name sherpa-onnx-prebuilt -o -path '*/build/sherpa-onnx-sys' -o -path '*/build/sherpa-onnx-sys-*' -o -path '*/.fingerprint/sherpa-onnx-sys-*' \) -prune -exec rm -rf {} + 2>/dev/null || true
 
       - name: Build Rust shell
+        if: needs.changes.outputs.rust != 'false'
         run: cargo build --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Test Rust shell
+        if: needs.changes.outputs.rust != 'false'
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
   # The meeting recorder links native audio and speech libraries per platform (spec 2026-10-19
   # meeting recording §3): build them on Windows and macOS too, not first at a release tag.
   build-desktop:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -108,24 +145,30 @@ jobs:
             libs: win-x64
           - platform: macos-latest
             libs: osx-arm64
-    runs-on: ${{ matrix.platform }}
+    runs-on: ${{ needs.changes.outputs.desktop == 'false' && 'ubuntu-24.04' || matrix.platform }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: needs.changes.outputs.desktop != 'false'
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: needs.changes.outputs.desktop != 'false'
         with:
           node-version: 26 # matches mise.toml
           cache: npm
 
       - name: Install dependencies
+        if: needs.changes.outputs.desktop != 'false'
         run: npm ci
 
       - name: Build frontend
+        if: needs.changes.outputs.desktop != 'false'
         run: npm run build
 
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: needs.changes.outputs.desktop != 'false'
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: needs.changes.outputs.desktop != 'false'
         with:
           workspaces: src-tauri -> target
 
@@ -134,6 +177,7 @@ jobs:
       # folder with its files pruned: the build script sees the folder, skips unpacking, and the crate
       # fails to compile. Removing the folder and the crate's build state makes it unpack them again.
       - name: Fetch speech engine libraries
+        if: needs.changes.outputs.desktop != 'false'
         shell: bash
         run: |
           scripts/sherpa-onnx-libs.sh "$RUNNER_TEMP/sherpa-onnx" ${{ matrix.libs }}
@@ -141,4 +185,5 @@ jobs:
           find src-tauri/target \( -name sherpa-onnx-prebuilt -o -path '*/build/sherpa-onnx-sys' -o -path '*/build/sherpa-onnx-sys-*' -o -path '*/.fingerprint/sherpa-onnx-sys-*' \) -prune -exec rm -rf {} + 2>/dev/null || true
 
       - name: Build Rust shell
+        if: needs.changes.outputs.desktop != 'false'
         run: cargo build --manifest-path src-tauri/Cargo.toml --locked

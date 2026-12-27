@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { Selection } from '@tiptap/pm/state';
 import { ChevronRight } from '../../../lib/icons/ui';
 import { AUDIO_BARS } from '../../../lib/media/media';
-import { clockAt } from '../../../lib/listen/transcript';
-import { RECORDING_SEEK_EVENT, type RecordingSeek } from '../../../lib/editor/MeetingRecordingNode';
+import { saidAt } from '../../../lib/listen/playback';
+import type { Line } from '../../../lib/listen/types';
+import { RECORDING_SEEK_EVENT, NOW_CLASS, setPlayhead, transcriptOf, type RecordingSeek } from '../../../lib/editor/recordingTurns';
 import { useAttachmentUrl } from './useAttachmentUrl';
 import { AudioPlayer } from './AudioNoteView';
+import { RecordingWave } from './RecordingWave';
+import { useFollow } from './useFollow';
+
+/** Bars of a recording: finer than an audio note's, for the changes of speaker to show. */
+const SPEAKER_BARS = 96;
 
 /** A transcript turn starts with its clock time: "10:01 Others: …". */
 const TURN = /^(\d{2}:\d{2}) /;
@@ -14,26 +20,54 @@ const TURN = /^(\d{2}:\d{2}) /;
 /** The recording block: the audio on top, the transcript below it, closed until opened. */
 export function MeetingRecordingView({ node, updateAttributes, editor, getPos }: NodeViewProps): ReactElement {
   const recordingId = node.attrs.recordingId as string | null;
-  const startedAt = node.attrs.startedAt as string | null;
   const audio = useAttachmentUrl(node.attrs.attachmentId as string | null);
+  const lines = node.attrs.lines as Line[] | null;
   const [open, setOpen] = useState(false);
   const [seek, setSeek] = useState<{ seconds: number } | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // Where the audio is: a ref, so that playing renders nothing until another turn is reached.
+  const time = useRef<number | null>(null);
+  const closedByHand = useRef(false);
+  const [hearing, setHearing] = useState(false);
 
   let count = 0;
   node.content.forEach((p) => { if (TURN.test(p.textContent)) count++; });
+
+  const said = useCallback((seconds: number) => {
+    const { turns, paragraphs } = transcriptOf(node);
+    return saidAt(turns, paragraphs, lines, seconds);
+  }, [node, lines]);
+
+  const { following, follow, unfollow, reveal } = useFollow(body);
+  const light = useCallback((seconds: number | null) => {
+    if ((time.current === null) !== (seconds === null)) setHearing(seconds !== null);
+    time.current = seconds;
+    if (recordingId && setPlayhead(editor, recordingId, node, seconds)) reveal();
+  }, [editor, node, recordingId, reveal]);
+  // Edits move the turns, and a transcript just opened has nothing scrolled yet.
+  useEffect(() => { if (open) reveal(); }, [open, reveal]);
+  // Leaving the block puts its light out.
+  const latest = useRef(node);
+  useLayoutEffect(() => { latest.current = node; }, [node]);
+  useEffect(() => () => {
+    if (recordingId && !editor.isDestroyed) queueMicrotask(() => { if (!editor.isDestroyed) setPlayhead(editor, recordingId, latest.current, null); });
+  }, [editor, recordingId]);
 
   useEffect(() => {
     const onSeek = (e: Event) => {
       const { detail } = e as CustomEvent<RecordingSeek>;
       if (!recordingId || detail.recordingId !== recordingId) return;
       setOpen(true);
+      follow();
       setSeek({ seconds: detail.seconds });
+      light(detail.seconds); // with no audio to play, the turn is still shown
+      // A moment picked elsewhere in the note asks to be seen; a time clicked in the transcript already is.
+      if (!detail.here) requestAnimationFrame(() => wrapper.current?.scrollIntoView?.({ block: 'nearest' }));
     };
     document.addEventListener(RECORDING_SEEK_EVENT, onSeek);
     return () => document.removeEventListener(RECORDING_SEEK_EVENT, onSeek);
-  }, [recordingId]);
-
+  }, [recordingId, follow, light]);
   // The cursor never sits in a closed transcript, where typing would go unseen: reaching it opens it.
   const contains = useCallback(() => {
     const pos = getPos();
@@ -45,7 +79,15 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
     editor.on('selectionUpdate', onSelect);
     return () => { editor.off('selectionUpdate', onSelect); };
   }, [editor, contains]);
+  useEffect(() => {
+    const onEdit = ({ transaction: tr }: { transaction: { selectionSet: boolean; docChanged: boolean } }) => {
+      if ((tr.selectionSet || tr.docChanged) && contains()) unfollow();
+    };
+    editor.on('transaction', onEdit);
+    return () => { editor.off('transaction', onEdit); };
+  }, [editor, contains, unfollow]);
   const toggle = () => {
+    closedByHand.current = open;
     if (!open) { setOpen(true); return; }
     setOpen(false);
     const pos = getPos();
@@ -54,35 +96,52 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
     }
   };
 
-  // Once open, bring the moment's turn into view: the last one that began by then.
-  useEffect(() => {
-    if (!seek || !startedAt || !body.current) return;
-    // ponytail: "HH:MM" compares as text; a meeting across midnight lands on an earlier turn.
-    const at = clockAt(new Date(startedAt), seek.seconds);
-    const turn = [...body.current.querySelectorAll('p')].filter((p) => (p.textContent?.match(TURN)?.[1] ?? '99:99') <= at).at(-1);
-    turn?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [seek, startedAt]);
+  // Back to the audio: from the button, to the turn being heard.
+  const backToNow = () => {
+    follow();
+    body.current?.querySelector<HTMLElement>(`.${NOW_CLASS} .rec-time`)?.focus({ preventScroll: true });
+  };
+  const bars = (node.attrs.peaks as number[] | null) ?? Array<number>(lines?.length ? SPEAKER_BARS : AUDIO_BARS).fill(0.35);
+  const shown = open || count === 0;
 
   return (
-    <NodeViewWrapper className="media-block rec-block" data-open={open || count === 0 ? '' : undefined}>
-      <div className="rec-block__head" contentEditable={false}>
+    <NodeViewWrapper ref={wrapper} className="media-block rec-block" data-open={shown ? '' : undefined}>
+      {/* The player's controls never move the cursor (WebKit would put it in the transcript and open it). */}
+      <div className="rec-block__head" contentEditable={false}
+        onMouseDown={(e) => { if ((e.target as Element).closest('button, [role="slider"]')) e.preventDefault(); }}>
         {audio.status === 'ready' ? (
-          <AudioPlayer url={audio.url} duration={node.attrs.duration as number} bars={(node.attrs.peaks as number[] | null) ?? Array(AUDIO_BARS).fill(0.3)}
-            title={(node.attrs.title as string) || ''} onChange={({ title }) => { if (title !== undefined) updateAttributes({ title }); }}
-            playFrom={seek} fallbackName="Recording" kind="recording" />
+          <div onPlayCapture={() => { if (!closedByHand.current && count > 0) setOpen(true); }}>
+            <AudioPlayer url={audio.url} duration={node.attrs.duration as number} bars={bars}
+              title={(node.attrs.title as string) || ''} onChange={({ title }) => { if (title !== undefined) updateAttributes({ title }); }}
+              playFrom={seek} fallbackName="Recording" kind="recording" onTime={light}
+              wave={(w) => <RecordingWave {...w} bars={bars} lines={lines} said={said} />} />
+          </div>
         ) : (
           <div className="audio-note audio-note--busy">
             {audio.status === 'loading' && node.attrs.attachmentId ? <><span className="audio-note__spinner" /><span>Loading…</span></> : <span>No audio for this recording</span>}
           </div>
         )}
-        {count > 0 && (
-          <button type="button" className="rec-block__toggle" aria-expanded={open} onClick={toggle}>
-            <ChevronRight size={14} aria-hidden="true" />Transcript · {count} {count === 1 ? 'turn' : 'turns'}
-          </button>
-        )}
+        <div className="rec-block__under">
+          {count > 0 && (
+            <button type="button" className="rec-block__toggle" aria-expanded={open} onClick={toggle}>
+              <ChevronRight size={14} aria-hidden="true" />Transcript · {count} {count === 1 ? 'turn' : 'turns'}
+            </button>
+          )}
+          {!!lines?.length && audio.status === 'ready' && (
+            <ul className="rec-block__legend" aria-label="Waveform colours">
+              <li data-who="you">You</li>
+              <li data-who="others">Others</li>
+            </ul>
+          )}
+        </div>
       </div>
-      <div ref={body} className="rec-block__body">
-        <NodeViewContent />
+      <div className="rec-block__text">
+        <div ref={body} className="rec-block__body">
+          <NodeViewContent />
+        </div>
+        {shown && hearing && !following && (
+          <button type="button" className="rec-block__back" contentEditable={false} onMouseDown={(e) => e.preventDefault()} onClick={backToNow}>Back to now</button>
+        )}
       </div>
     </NodeViewWrapper>
   );

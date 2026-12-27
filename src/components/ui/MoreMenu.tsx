@@ -2,6 +2,7 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from '../../lib/icons/ui';
 import { IconButton } from './IconButton';
+import { useMenuGestures } from './useMenuGestures';
 
 export interface MoreMenuItem {
   id: string;
@@ -53,15 +54,16 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-more-men
   position: fixed; top: 0; left: 0; z-index: var(--z-popover); min-width: var(--popover-min-width);
   display: flex; flex-direction: column; padding: var(--space-1);
   background: var(--surface-raised); border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-popover);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); outline: none;
+  -webkit-user-select: none; user-select: none;
 }
 .an-more__item {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; text-align: left;
   padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; white-space: nowrap;
-  font: var(--type-ui); color: var(--text-primary); transition: var(--transition-colors);
+  font: var(--type-ui); color: var(--text-primary); /* no fade: one row is lit at any instant */
 }
-.an-more__item:hover { background: var(--surface-hover); }
-.an-more__item:focus-visible { background: var(--surface-selected); outline: none; } /* the keyboard row: same tint as the slash menu and ⌘K */
+/* One row is lit, the focused one: the pointer and the keys both move it. The tint of the slash menu and ⌘K. */
+.an-more__item:focus { background: var(--surface-selected); outline: none; }
 .an-more__item svg { width: 15px; height: 15px; flex: none; color: var(--text-tertiary); }
 .an-more__item--danger { color: var(--status-danger); }
 .an-more__item--danger svg { color: var(--status-danger); }
@@ -75,7 +77,7 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-more-men
 function nextIndex(key: string, current: number, count: number): number | null {
   switch (key) {
     case 'ArrowDown': return (current + 1) % count;
-    case 'ArrowUp': return (current - 1 + count) % count;
+    case 'ArrowUp': return current <= 0 ? count - 1 : current - 1;
     case 'Home': return 0;
     case 'End': return count - 1;
     default: return null;
@@ -93,6 +95,8 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // Without a button of its own, what had the focus when it opened.
   const openedFrom = useRef<HTMLElement | null>(null);
+  // Opened by the pointer, no row is lit until it is over one.
+  const byPointer = useRef(false);
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -101,6 +105,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
 
   useImperativeHandle(ref, () => ({
     open: (at) => {
+      byPointer.current = !!at && document.documentElement.dataset.input === 'pointer';
       openedFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setPoint(at ?? null);
       setOpen(true);
@@ -122,7 +127,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
     const left = Math.min(Math.max(EDGE_PX, start), window.innerWidth - EDGE_PX - width);
     pop.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
     pop.dataset.side = fitsBelow ? 'bottom' : 'top'; // grows out of the corner nearest the trigger or the point
-    itemRefs.current[0]?.focus({ preventScroll: true });
+    (byPointer.current ? pop : itemRefs.current[0])?.focus({ preventScroll: true });
   }, [open, point]);
 
   useEffect(() => {
@@ -141,6 +146,13 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
     };
   }, [open]);
 
+  const { press, pressedOpen, typeAhead } = useMenuGestures({
+    root: rootRef,
+    pop: popRef,
+    open: () => { byPointer.current = true; setPoint(null); setOpen(true); },
+    close: () => close(true),
+  });
+
   function onMenuKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -154,6 +166,8 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
       close(true);
       return;
     }
+    const found = typeAhead(e, items.map((item) => item.label));
+    if (found !== null) { itemRefs.current[found]?.focus(); return; }
     const current = itemRefs.current.findIndex((el) => el === document.activeElement);
     const next = nextIndex(e.key, current, items.length);
     if (next === null) return;
@@ -169,15 +183,23 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
         label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => { setPoint(null); setOpen((o) => !o); }}
+        onPointerDown={(e) => press(e, open)}
+        // Keeps the focus off the button, so the menu that opened on the press keeps it.
+        onMouseDown={(e) => { if (pressedOpen()) e.preventDefault(); }}
+        onClick={(e) => {
+          if (e.detail > 0 && pressedOpen()) return; // the press already opened it
+          byPointer.current = e.detail > 0;
+          setPoint(null);
+          setOpen((o) => !o);
+        }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setPoint(null); setOpen(true); }
+          if (e.key === 'ArrowDown' && !open) { e.preventDefault(); byPointer.current = false; setPoint(null); setOpen(true); }
         }}
       >
         {icon}
       </IconButton>}
       {open && createPortal(
-        <div ref={popRef} className="an-more__pop" role="menu" aria-label={label} data-anchor={point ? 'point' : undefined} onKeyDown={onMenuKeyDown}>
+        <div ref={popRef} className="an-more__pop" role="menu" tabIndex={-1} onPointerLeave={() => popRef.current?.focus({ preventScroll: true })} aria-label={label} data-anchor={point ? 'point' : undefined} onKeyDown={onMenuKeyDown}>
           {items.map((item, i) => (
             <React.Fragment key={item.id}>
               {item.separated && i > 0 ? <div className="an-more__sep" role="separator" /> : null}
@@ -186,6 +208,7 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
+                onPointerMove={(e) => { if (e.pointerType !== 'touch') e.currentTarget.focus({ preventScroll: true }); }}
                 className={`an-more__item ${item.danger ? 'an-more__item--danger' : ''}`}
                 onClick={() => {
                   close(true);

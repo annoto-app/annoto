@@ -73,6 +73,18 @@ describe('TableSurface', () => {
     expect(screen.getByText('Due')).toBeInTheDocument();
   });
 
+  it('shows the properties of the rows’ one type when no columns are chosen', () => {
+    const typed: RowLookups = { ...lookups, rowProps: () => ['author', 'rating'], colLabel: (col) => col };
+    render(<TableSurface rows={[objectRow]} view={{ id: 'v2', name: 'Table', surface: 'table' }} ctx={{}} lookups={typed} today={today} />);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['title', 'author', 'rating']);
+  });
+
+  it('keeps those columns to the first five, so each has room', () => {
+    const typed: RowLookups = { ...lookups, rowProps: () => ['a', 'b', 'c', 'd', 'e', 'f', 'g'], colLabel: (col) => col };
+    render(<TableSurface rows={[objectRow]} view={{ id: 'v2', name: 'Table', surface: 'table' }} ctx={{}} lookups={typed} today={today} />);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(6);
+  });
+
   it('renders the row title text', () => {
     render(
       <TableSurface rows={[objectRow]} view={view} ctx={{}} lookups={lookups} today={today} />

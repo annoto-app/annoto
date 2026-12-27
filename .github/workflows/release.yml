@@ -39,9 +39,8 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri -> target
+      # No Rust cache: GitHub ties a tag's cache to that tag, so the next release never finds it. Saving it took 40 s
+      # and 2 GB of the repository's 10, which pushed out the caches that pull requests do use.
 
       - name: Install Tauri system dependencies (Linux)
         if: matrix.platform == 'ubuntu-22.04'
@@ -55,15 +54,11 @@ jobs:
         run: npm ci
 
       # The speech engine's native libraries, checked against pinned sha256 before cargo links them.
-      # sherpa-onnx-sys unpacks them into target/sherpa-onnx-prebuilt/, and rust-cache restores that
-      # folder with its files pruned: the build script sees the folder, skips unpacking, and the crate
-      # fails to compile. Removing the folder and the crate's build state makes it unpack them again.
       - name: Fetch speech engine libraries
         shell: bash
         run: |
           scripts/sherpa-onnx-libs.sh "$RUNNER_TEMP/sherpa-onnx" ${{ matrix.libs }}
           echo "SHERPA_ONNX_ARCHIVE_DIR=$RUNNER_TEMP/sherpa-onnx" >> "$GITHUB_ENV"
-          find src-tauri/target \( -name sherpa-onnx-prebuilt -o -path '*/build/sherpa-onnx-sys' -o -path '*/build/sherpa-onnx-sys-*' -o -path '*/.fingerprint/sherpa-onnx-sys-*' \) -prune -exec rm -rf {} + 2>/dev/null || true
 
       # tauri-action runs `beforeBuildCommand` (npm run build) itself,
       # bundles per-OS installers, and attaches them to the release.

@@ -1,0 +1,44 @@
+/* Many to-dos at once (components/selection): selected rows, and the bar at the bottom of the view. */
+
+/* Neighbours merge into one block: the lines between them go, the corners are the block's ends. */
+.app-list .app-srow[data-selected], .app-table .app-tr[data-selected] { background: var(--surface-selected); }
+[data-selected][data-sel-first] { border-start-start-radius: var(--radius-md); border-start-end-radius: var(--radius-md); }
+[data-selected][data-sel-last] { border-end-start-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
+.app-list .app-srow[data-selected]:not([data-sel-last]), .app-table .app-tr[data-selected]:not([data-sel-last]) { border-bottom-color: transparent; }
+
+[data-selecting], [data-selecting] * { cursor: default !important; user-select: none !important; -webkit-user-select: none !important; }
+/* A long press picks a row up, so it must not also start the system's text selection or link menu. */
+@media (pointer: coarse) {
+  [data-selectable] :is(.app-srow, .app-tr)[data-move] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+}
+
+.app-view:has(> .many-bar) { position: relative; }
+.app-view:has(> .many-bar) > .app-scroll { padding-bottom: 72px; } /* the last row can be scrolled clear of it */
+.many-bar {
+  position: absolute; left: 50%; bottom: 20px; translate: -50% 0; z-index: calc(var(--z-popover) - 1);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; width: max-content; max-width: calc(100% - 16px); padding: 4px;
+  background: var(--surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg); font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); white-space: nowrap;
+  animation: many-rise var(--motion-settle);
+}
+.many-bar[data-still] { animation: none; }
+/* Toasts stack above it. */
+:root:has(.many-bar) .app-bottom-dock { bottom: 82px; }
+.many-bar__n { padding: 0 10px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.many-bar__act {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 0; background: none; cursor: pointer;
+  border-radius: var(--radius-pill); font: inherit; color: inherit; transition: var(--transition-colors), scale var(--dur-fast) var(--ease-out);
+}
+.many-bar__act:hover { background: var(--surface-hover); }
+.many-bar__act:active { scale: var(--press-scale); }
+.many-bar__act:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+@media (pointer: coarse) { .many-bar__act { min-height: 44px; } }
+/* A phone: the number alone, and no icons beside the words. */
+@media (max-width: 520px) {
+  .many-bar { border-radius: var(--radius-lg); corner-shape: squircle; }
+  .many-bar__word { display: none; }
+  .many-bar__act { padding: 0 8px; }
+  .many-bar__act > svg { display: none; }
+}
+@keyframes many-rise { from { opacity: 0; transform: translateY(calc(var(--enter-y) * 4)); } }
+.many-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
