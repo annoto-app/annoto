@@ -76,6 +76,7 @@ pub fn run() {
     // Managed before any window exists: a command may run as soon as the page loads.
     .manage(export::ExportRoot::default())
     .manage(import::ImportRoot::default())
+    .manage(updates::ReadyUpdate::default())
     .invoke_handler(tauri::generate_handler![
     launcher::launcher_show,
     launcher::launcher_set_shortcut,
@@ -115,7 +116,8 @@ pub fn run() {
     listen::listen_summary_part,
     listen::listen_summary_whole,
     updates::update_check,
-    updates::update_install,
+    updates::update_download,
+    updates::update_restart,
     listen::dictation_start,
     listen::dictation_stop,
     listen::dictation_cancel,

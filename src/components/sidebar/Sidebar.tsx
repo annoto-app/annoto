@@ -28,6 +28,7 @@ import { useNow } from '../home/useNow';
 import { formatDuration } from '../../lib/media/media';
 import { WorkspaceStatus } from './WorkspaceStatus';
 import { UpdateRow } from './UpdateRow';
+import { UpdateBar } from '../updates/UpdateBar';
 import { InboxRow } from './InboxRow';
 import { isTauri } from '@tauri-apps/api/core';
 import { Kbd } from '../ui/Kbd';
@@ -123,6 +124,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
         <IconButton label="Switch theme" onClick={() => toggle()}>
           {theme === 'dark' ? <DsIcon name="Sun" /> : <DsIcon name="Moon" />}
         </IconButton>
+        <UpdateBar />
       </header>
 
       <button type="button" className="app-search" onClick={() => onOpenSearch?.()}>

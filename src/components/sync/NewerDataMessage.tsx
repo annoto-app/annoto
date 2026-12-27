@@ -33,12 +33,17 @@ export function NewerDataMessage({ desktop, client = tauriUpdateClient, reload =
     return <BootMessage alert title={TITLE} detail={detail} action={{ label: 'Reload', onClick: reload }} />;
   }
 
-  function install() {
+  async function install() {
     setStep({ kind: 'installing' });
-    // Resolves only when there was nothing to install: an update restarts the app.
-    client.install().then(() => setStep({ kind: 'none' }), (e: unknown) => setStep({ kind: 'failed', error: message(e) }));
+    try {
+      if ((await client.check()) === null) return setStep({ kind: 'none' });
+      await client.download(() => {});
+      await client.restart();
+    } catch (e) {
+      setStep({ kind: 'failed', error: message(e) });
+    }
   }
 
-  const action = step.kind === 'installing' ? undefined : { label: step.kind === 'offer' ? 'Update Annoto' : 'Try again', onClick: install };
+  const action = step.kind === 'installing' ? undefined : { label: step.kind === 'offer' ? 'Update Annoto' : 'Try again', onClick: () => void install() };
   return <BootMessage alert title={TITLE} detail={detailFor(step)} action={action} />;
 }
