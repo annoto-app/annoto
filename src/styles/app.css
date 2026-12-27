@@ -64,6 +64,16 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .app-crumb-sep { color: var(--text-tertiary); flex: none; }
 .app-crumb-cur { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page with the title on it: the bar takes the name over as that one scrolls away, at the pace of the scroll. */
+.app-crumb-up { min-width: 0; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
+.app-crumb-up:hover { background: var(--surface-hover); }
+.app-crumb-up:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+  .app-view:has(.app-crumb-up) { timeline-scope: --page-title; }
+  .object-header { view-timeline: --page-title block; }
+  .app-crumbs:has(.app-crumb-up) > :is(.app-crumb-sep, .app-crumb-up) { opacity: 0; visibility: hidden; animation: title-up linear both; animation-timeline: --page-title; animation-range: exit 30% exit 100%; }
+  @keyframes title-up { from { opacity: 0; visibility: hidden; translate: 0 calc(var(--enter-y) * 2); } to { opacity: 1; visibility: visible; translate: 0 0; } }
+}
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }

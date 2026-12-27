@@ -257,7 +257,7 @@ export function ObjectView({ target }: ObjectViewProps) {
 
   return (
     <ObjectViewDataProvider value={data}>
-      <ViewShell label="Object" crumb={crumb} title={objectLabel(active.title)} actions={actions} doc className="app-view--read">
+      <ViewShell label="Object" crumb={crumb} title={objectLabel(active.title)} titleInPage actions={actions} doc className="app-view--read">
         {banner}
         <ConflictBanner objectId={active.id} />
         <div className="object-header app-title">
