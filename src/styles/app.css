@@ -405,7 +405,7 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .sidebar-row--counted .an-side__count { transition: opacity var(--dur-fast) var(--ease-standard); }
 .sidebar-row--counted:hover .an-side__count, .sidebar-row--counted:focus-within .an-side__count, .sidebar-row--counted:has(> .an-more[data-open]) .an-side__count { opacity: 0; }
 .app-sidebar .sidebar-all:not(:hover) { color: var(--text-tertiary); }
-.sidebar-none { margin: 0; padding: var(--space-1) 8px var(--space-1) 46px; font: var(--type-caption); color: var(--text-tertiary); }
+.sidebar-none { margin: 0; padding: var(--space-1) 8px var(--space-1) 38px; font: var(--type-caption); color: var(--text-tertiary); }
 .day-glyph { font: var(--weight-bold) 11px var(--font-sans); font-variant-numeric: tabular-nums; }
 /* Favorites (#28): the head folds the list like a type row; a row drags to reorder, a line marks where it lands. */
 .app-section__toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }

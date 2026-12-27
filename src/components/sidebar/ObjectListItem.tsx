@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import type { TypeColor } from '../../lib/typeColor';
+import { asTypeColor } from '../../lib/typeColor';
+import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import type { ViewTarget } from '../../lib/nav/target';
 import { useLayout } from '../../stores/NavContext';
 import { SidebarItem } from '../ui/SidebarItem';
@@ -18,8 +18,6 @@ interface Props {
   object: AnnotoObject;
   type?: ObjectType;
   active: boolean;
-  color?: TypeColor;
-  icon?: ReactNode;
   level?: number;
   onSelect: (id: string) => void;
 }
@@ -32,7 +30,7 @@ const toastFeedback: Feedback = (ok, text) => void showToast({ key: 'copy-link',
  * shown on hover or keyboard focus, holds what can be done to it (a right-click or Shift+F10 opens it too). Moving it to Trash is in there, with
  * the shared Undo toast, not a one-click ✕ on every row.
  */
-export function ObjectListItem({ object, type, active, color, icon, level, onSelect }: Props) {
+export function ObjectListItem({ object, type, active, level, onSelect }: Props) {
   const { openInNewTab } = useLayout();
   const label = objectLabel(object.title);
   const target: ViewTarget = { kind: 'object', objectId: object.id };
@@ -52,8 +50,8 @@ export function ObjectListItem({ object, type, active, color, icon, level, onSel
           label={label}
           count={day ? formatDueLabel(day, todayIso()) : undefined}
           active={active}
-          color={color}
-          icon={icon}
+          color={asTypeColor(type?.color)}
+          icon={resolveTypeIcon(type?.icon)}
           level={level}
           onClick={(e) => (e.metaKey || e.ctrlKey ? openInNewTab(target) : onSelect(object.id))}
           onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInNewTab(target); } }}
