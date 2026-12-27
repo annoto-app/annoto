@@ -37,6 +37,7 @@
 .home-link:focus-visible, .home-row:focus-visible, .home-more:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 
 .home-list { list-style: none; margin: 0; padding: 0; }
+.home-people ~ [data-home-setup] { margin-top: 10px; }
 .home-trunc { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* A row: one line, ~30px. */
