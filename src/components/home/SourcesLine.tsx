@@ -66,7 +66,7 @@ export function SourcesLine({ tone, text, now, onRefresh, onSettings }: Props): 
         {open ? (
           <Popover label="Where this comes from" align="end" onClose={(refocus) => { setOpen(false); if (refocus) trigger.current?.focus(); }}>
             <div className="home-from">
-              {accounts.map((a) => <Sources key={a.id} title={accountName(a)} failed={isFailing(syncs, runs[a.id], a.id)} lines={lines.filter((l) => accountOf(l.source) === a.id)} />)}
+              {accounts.map((a) => <Sources key={a.id} title={a.role ? `${a.role} · ${accountName(a)}` : accountName(a)} failed={isFailing(syncs, runs[a.id], a.id)} lines={lines.filter((l) => accountOf(l.source) === a.id)} />)}
               {others.length > 0 ? <Sources title={accounts.length > 0 ? 'Somewhere else' : (syncs.find((s) => s.clientName)?.clientName ?? 'Your AI')} lines={others} /> : null}
               <Button variant="ghost" size="sm" autoFocus onClick={() => { setOpen(false); onSettings(); }}>Accounts and sources</Button>
             </div>

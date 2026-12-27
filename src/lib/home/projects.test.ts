@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CLICKUP_PROJECT_PROP, findProjectType, projectsInMotion, workPersonalDef } from './projects';
 import { NOW, TODAY, askData, feed, obj, projectData, task, type } from './fixtures';
 import type { Activity } from './types';
+import { testAccount } from '../ai/testAccount';
 
 const DAILY = type('td', 'Daily Note');
 const PROJECT = type('tproj', 'Project', [
@@ -75,7 +76,7 @@ describe('projectsInMotion', () => {
       feed: [feed('orion-pro', projectData({ openCount: 4, overdueCount: 2 }), { title: 'Orion Pro' })],
     });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ objectId: 'p', group: 'work', overdue: 2 });
+    expect(rows[0]).toMatchObject({ objectId: 'p', group: 'Work', overdue: 2 });
     expect(rows[0].clickup?.externalId).toBe('orion-pro');
     expect(rows[0].signals.slice(0, 2)).toEqual(['2 overdue', '4 open']);
   });
@@ -93,7 +94,7 @@ describe('projectsInMotion', () => {
       feed('nova', projectData({ openCount: 3 }), { title: 'Nova' }),
       feed('old', projectData(), { title: 'Old', status: 'dismissed', closedAt: daysAgo(1) }),
     ] });
-    expect(rows.map((r) => [r.name, r.group, r.objectId])).toEqual([['Nova', 'work', null]]);
+    expect(rows.map((r) => [r.name, r.group, r.objectId])).toEqual([['Nova', 'Work', null]]);
   });
 
   it('groups Work, Personal, Unsorted; overdue first, then most recent activity', () => {
@@ -108,14 +109,33 @@ describe('projectsInMotion', () => {
       tasks: [task('t', 'e', '2026-10-01')],
     });
     expect(rows.map((r) => r.name)).toEqual(['Work overdue', 'Work recent', 'Work older', 'Personal recent', 'Unsorted']);
-    expect(rows.map((r) => r.group)).toEqual(['work', 'work', 'work', 'personal', 'unsorted']);
+    expect(rows.map((r) => r.group)).toEqual(['Work', 'Work', 'Work', 'Personal', 'Unsorted']);
   });
 
   it('without a Project type shows ClickUp projects only; without the label everything is unsorted', () => {
     const noType = projectsInMotion({ objects: [obj('p', 'tproj', 'X', {}, daysAgo(1))], objectTypes: [DAILY], tasks: [], activity: null, feed: [feed('nova', projectData(), { title: 'Nova' })], dailyNoteTypeId: 'td', today: TODAY, now: NOW });
     expect(noType.map((r) => r.name)).toEqual(['Nova']);
     const noLabel = projectsInMotion({ objects: [obj('p', 'tp2', 'X', { wp: 'Work' }, daysAgo(1))], objectTypes: [DAILY, type('tp2', 'Project')], tasks: [], activity: null, feed: [], dailyNoteTypeId: 'td', today: TODAY, now: NOW });
-    expect(noLabel.map((r) => r.group)).toEqual(['unsorted']);
+    expect(noLabel.map((r) => r.group)).toEqual(['Unsorted']);
+  });
+
+  it("a tracker's project goes under its account's role; the project's own label wins, and may name any role", () => {
+    const area = type('tproj', 'Project', [{ id: 'wp', name: 'Area', kind: 'label', choices: ['Work', 'Personal', 'Volunteering', 'Garden'] }]);
+    const rows = run({
+      accounts: [testAccount({ role: 'Volunteering' }), testAccount({ id: 'p1', role: 'Personal' })],
+      objectTypes: [DAILY, area],
+      objects: [
+        obj('a', 'tproj', 'Orion', { wp: 'Work' }, daysAgo(1)), obj('b', 'tproj', 'Food bank', { wp: 'Volunteering' }, daysAgo(2)),
+        obj('c', 'tproj', 'Roses', { wp: 'Garden' }, daysAgo(1)), obj('d', 'tproj', 'Relocation', {}, daysAgo(1)),
+      ],
+      feed: [
+        feed('orion', projectData(), { title: 'Orion' }), feed('nova', projectData(), { title: 'Nova', lastActivityAt: daysAgo(3) }),
+        feed('move', projectData(), { title: 'Relocation', source: 'linear@p1' }), feed('far', projectData(), { title: 'Far', source: 'linear@far' }),
+      ],
+    });
+    expect(rows.map((r) => [r.name, r.group])).toEqual([
+      ['Orion', 'Work'], ['Far', 'Work'], ['Relocation', 'Personal'], ['Food bank', 'Volunteering'], ['Nova', 'Volunteering'], ['Roses', 'Unsorted'],
+    ]);
   });
 
   it("says what is next: the project's most urgent Annoto task, with one number", () => {

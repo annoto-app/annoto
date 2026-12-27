@@ -331,6 +331,25 @@ describe('WaitingSection', () => {
     expect(screen.getByText(/^Email · maya@harbor\.example · /)).toBeInTheDocument();
   });
 
+  it('with accounts for different things, the people are under what each is for; with one for everything, in one list', async () => {
+    const { feed } = await setup(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Flo'].map((who, i) => ask(who, who, { occurred_at: hoursAgo(20 - i) })));
+    await feed.getState().setItems('gmail@b2', [ask('g', 'Gus')], 'Codex');
+    act(() => feed.getState().setAccounts([testAccount({ role: 'Work' }), testAccount({ id: 'b2', email: 'maya@harbor.example', role: 'Work' })]));
+    show(feed);
+    expect(screen.queryByText('Work')).toBeNull();
+
+    act(() => feed.getState().setAccounts([testAccount({ role: 'Work' }), testAccount({ id: 'b2', email: 'maya@harbor.example', role: 'Choir' })]));
+    // Gus is past the first six: the heading is there already, so his does not turn up over a list without one.
+    expect(within(screen.getByRole('list', { name: 'Work' })).getAllByText(/^Ask /)).toHaveLength(6);
+    expect(screen.queryByRole('list', { name: 'Choir' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+1 more people' }));
+    expect(within(screen.getByRole('list', { name: 'Choir' })).getByText('Gus')).toBeInTheDocument();
+    expect(screen.getByText('Choir')).toHaveClass('home-pgroup__label');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Updated just now · 2 accounts' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Choir · Claude · maya@harbor.example');
+  });
+
   it('filled by hand, with no account: nothing to press but where it comes from', async () => {
     const { feed } = await setup([ask('a', 'Marco')]);
     show(feed);

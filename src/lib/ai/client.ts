@@ -49,6 +49,8 @@ export interface AiAccount {
   ownLogin: boolean;
   email: string | null;
   plan: string | null;
+  /** What it is for, in the person's words ("Work"): the Home groups by it. */
+  role: string | null;
   /** Its connectors have been read. */
   looked: boolean;
   /** The person's own command (`command` accounts). */
@@ -75,6 +77,9 @@ export const lookAgain = (id: string): Promise<AiAccount> => invoke('ai_account_
 export const signInAgain = (id: string): Promise<AiAccount> => invoke('ai_account_sign_in', { id });
 
 export const setConnector = (id: string, connector: string, on: boolean): Promise<AiAccount> => invoke('ai_account_connector', { id, connector, on });
+
+/** Says what the account is for; null: nothing in particular. */
+export const setRole = (id: string, role: string | null): Promise<AiAccount> => invoke('ai_account_role', { id, role });
 
 export const removeAccount = (id: string): Promise<void> => invoke('ai_account_remove', { id });
 

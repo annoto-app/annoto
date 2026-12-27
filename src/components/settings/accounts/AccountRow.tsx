@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { cancelSignIn, lookAgain, removeAccount, setConnector, signInAgain, type AiAccount, type AiConnector } from '../../../lib/ai/client';
+import { cancelSignIn, lookAgain, removeAccount, setConnector, setRole, signInAgain, type AiAccount, type AiConnector } from '../../../lib/ai/client';
 import { accountName, canSignInAgain } from '../../../lib/ai/accounts';
 import { ageText } from '../../../lib/calendar/today';
 import { sourceFor } from '../../../lib/feed/source';
@@ -11,6 +11,7 @@ import { MoreMenu } from '../../ui/MoreMenu';
 import { Switch } from '../../ui/Switch';
 import { SettingRow, StatusMark, type Tone } from '../SettingRow';
 import { CommandForm } from './CommandForm';
+import { RolePicker } from './RolePicker';
 
 /** Where each provider lets the person connect a chat, a mailbox or a tracker to their account. */
 const CONNECT_AT = { claude: 'https://claude.ai/settings/connectors', chatgpt: 'https://chatgpt.com/apps' } as const;
@@ -103,6 +104,7 @@ export function AccountRow({ account, run, now }: { account: AiAccount; run: Ref
 
   return (
     <SettingRow lead={<StatusMark tone={tone} />} name={accountName(account)} about={about} extra={extra}>
+      <RolePicker account={account} onPick={(role) => void act(() => setRole(account.id, role))} />
       <MoreMenu label={`More for ${accountName(account)}`} items={[
         { id: 'read', label: 'Read now', onSelect: () => void feed.getState().refreshNow(account.id) },
         ...(account.provider === 'command' ? [{ id: 'edit', label: 'Edit the command', onSelect: () => setEditing(true) }] : []),

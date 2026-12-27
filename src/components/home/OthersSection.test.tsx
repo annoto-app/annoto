@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -8,6 +8,7 @@ import { createFeedStore } from '../../stores/useFeedStore';
 import { FeedProvider } from '../../stores/FeedContext';
 import { extractTodos } from '../../lib/editor/doc';
 import { todayIso } from '../../lib/date/day';
+import { testAccount } from '../../lib/ai/testAccount';
 import { OthersSection } from './OthersSection';
 
 const daysAgo = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
@@ -44,6 +45,14 @@ describe('OthersSection', () => {
     const lines = screen.getAllByRole('button', { name: /noor|priya/i });
     expect(lines.map((l) => l.textContent)).toEqual([expect.stringMatching(/^Noor.*\+1.*Send the venue quote$/), expect.stringMatching(/^Priya/)]);
     expect(within(lines[0].closest('li')!).getByLabelText('waiting 4 days')).toBeInTheDocument();
+  });
+
+  it('is under the same headings as Waiting on you', async () => {
+    const { feed } = await setup([owed('q', 'Noor')]);
+    await act(() => feed.getState().setItems('slack@b2', [owed('r', 'Priya')], 'Codex'));
+    act(() => feed.getState().setAccounts([testAccount({ role: 'Personal' }), testAccount({ id: 'b2', role: 'Work' })]));
+    expect(screen.getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Work', 'Personal']);
+    expect(within(screen.getByRole('list', { name: 'Work' })).getByText('Priya')).toBeInTheDocument();
   });
 
   it('Follow up opens the thread; T makes a to-do to chase them; Done closes it', async () => {

@@ -70,6 +70,21 @@ others are fresh. **Accounts and sources** opens the settings, and **Refresh** (
 
 With more than one account, a person's thread also says which account the message is in.
 
+### Work, Personal and other roles
+
+Give each account a role in **Settings › Home**: Work, Personal, or any word of yours. When your accounts have
+different roles, **Waiting on you** and **Waiting on others** put people under them: Work and Personal first, then your
+other roles, then **Other** for accounts without a role and for promises from your notes. With one account, or the same
+role on all of them, the list stays as it is.
+
+- A person who writes to two accounts keeps one row, under the role of the most urgent ask.
+- The first six people are still the most urgent of all, whatever their role.
+- A project from your task tracker goes under its account's role in **Projects in motion**, and under Work when the
+  account has none. A project of yours goes where its own label says (Work, Personal or one of your roles).
+
+Roles belong to the computer where you set them, like the accounts. On your other devices the rows show in one list,
+unless you add the same accounts there and give them roles too.
+
 ## Waiting on others
 
 The other way round: what people owe you. One row per person, the longest waiting first, with what
@@ -178,7 +193,7 @@ Annoto finds your projects through a type named **Project**: the first-launch se
 Settings › Types (see [Objects](objects.md)). With the type and no project yet, the section
 offers **New project**. When the type has a
 label with Work and Personal among its choices, projects are grouped by it. Your AI can add
-projects from your task tracker too.
+projects from your task tracker too, under [its account's role](#work-personal-and-other-roles).
 
 ## Without an AI
 

@@ -4,7 +4,7 @@ import { todayIso } from '../../lib/date/day';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
 import { FoldSection } from './FoldSection';
-import { Person } from './PersonRow';
+import { People } from './People';
 import { useNow } from './useNow';
 
 const TICK_MS = 60_000;
@@ -21,9 +21,7 @@ export function OthersSection(open: Openers): ReactElement | null {
   const today = todayIso();
   return (
     <FoldSection id="others" title="Waiting on others" count={rows.length} order={rows.map((r) => r.key).join()}>
-      <ul className="home-list home-people">
-        {rows.map((row) => <Person key={row.key} list="others" row={row} items={items} today={today} now={now} open={open} />)}
-      </ul>
+      <People list="others" rows={rows} items={items} today={today} now={now} open={open} />
     </FoldSection>
   );
 }

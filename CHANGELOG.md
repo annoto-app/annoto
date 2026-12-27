@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A role for each AI account**, in Settings › Home: Work, Personal, or any word you type. When your accounts have
+  different roles, the Home puts the people in Waiting on you and Waiting on others under them, and a task tracker's
+  projects under its account's role. With one account the two lists stay as they were.
+
 ### Fixed
 
 - **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude

@@ -6,6 +6,8 @@ import type { TaskItem } from '../tasks/types';
 import type { Activity } from './types';
 import { askProject, type ProjectRef } from './askProject';
 import { isSnoozed } from '../feed/snooze';
+import type { AiAccount } from '../ai/client';
+import { roleNames, roleOf } from './roles';
 
 /** Name of the text property that ties an Annoto Project to a ClickUp project slug. */
 export const CLICKUP_PROJECT_PROP = 'ClickUp project';
@@ -14,9 +16,9 @@ const DAY_MS = 86_400_000;
 const MOTION_DAYS = 14;
 const MEETING_AHEAD_DAYS = 7;
 const MAX_SIGNALS = 3;
+/** Over the projects that say nothing of what they are for. */
+const UNSORTED = 'Unsorted';
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-
-export type ProjectGroup = 'work' | 'personal' | 'unsorted';
 
 /** The project's most urgent open task: what to do next. */
 export interface NextTask { key: string | null; text: string; note: string | null }
@@ -24,7 +26,8 @@ export interface NextTask { key: string | null; text: string; note: string | nul
 export interface ProjectRow {
   key: string;
   name: string;
-  group: ProjectGroup;
+  /** Its heading: Work, Personal, another role of the person's accounts, or Unsorted. */
+  group: string;
   /** The Annoto project, when there is one (ClickUp-only rows have none). */
   objectId: string | null;
   clickup: FeedItem | null;
@@ -93,6 +96,8 @@ interface Input {
   tasks: TaskItem[];
   activity: Activity | null;
   feed: FeedItem[];
+  /** Whose role a tracker's project goes under. */
+  accounts?: readonly AiAccount[];
   dailyNoteTypeId: string | null;
   today: string;
   now: Date;
@@ -135,7 +140,10 @@ function indexWorkspace({ objects, tasks, activity, dailyNoteTypeId, today }: In
  * the last 14 days, open tasks or a meeting, merged with the ClickUp projects the AI sent.
  */
 export function projectsInMotion(input: Input): ProjectRow[] {
-  const { objects, objectTypes, feed, dailyNoteTypeId, today, now } = input;
+  const { objects, objectTypes, feed, accounts = [], dailyNoteTypeId, today, now } = input;
+  const groups = [...roleNames(accounts).filter((r) => r !== UNSORTED), UNSORTED];
+  // A tracker is for work until its account says otherwise.
+  const trackerGroup = (c: FeedItem) => roleOf(c.source, accounts) ?? 'Work';
   const activity = input.activity ?? { docUpdatedAt: {}, links: [] };
   const typeById = new Map(objectTypes.map((t) => [t.id, t]));
   const byId = new Map(objects.map((o) => [o.id, o]));
@@ -207,8 +215,7 @@ export function projectsInMotion(input: Input): ProjectRow[] {
     const urgent = mostUrgent(open);
     const next = urgent ? { key: null, text: urgent.text || 'Untitled', note: dueNote(urgent.date, today) } : clickupNext(clickup);
     const label = wpDef ? p.properties?.[wpDef.id] : undefined;
-    // A project linked to ClickUp is work even when its label is unset.
-    const group: ProjectGroup = label === 'Work' ? 'work' : label === 'Personal' ? 'personal' : clickup ? 'work' : 'unsorted';
+    const group = typeof label === 'string' && groups.includes(label) ? label : clickup ? trackerGroup(clickup) : UNSORTED;
     rows.push({
       key: p.id, name: p.title.trim(), group, objectId: p.id, clickup, signals: signals.slice(0, MAX_SIGNALS),
       next, chip: chipFor(overdue, openCount), detail: next ? null : signals.find((s) => !isCount(s)) ?? null,
@@ -220,15 +227,14 @@ export function projectsInMotion(input: Input): ProjectRow[] {
     if (used.has(c.id) || c.data.kind !== 'project') continue;
     const signals = [c.data.overdueCount ? `${c.data.overdueCount} overdue` : '', c.data.openCount ? `${c.data.openCount} open` : ''].filter(Boolean);
     rows.push({
-      key: `clickup:${c.id}`, name: c.title, group: 'work', objectId: null, clickup: c, signals,
+      key: `clickup:${c.id}`, name: c.title, group: trackerGroup(c), objectId: null, clickup: c, signals,
       next: clickupNext(c), chip: chipFor(c.data.overdueCount, c.data.openCount), detail: null,
       overdue: c.data.overdueCount, lastActivity: c.lastActivityAt, waiting: waitingOn(c.title, c.externalId),
     });
   }
 
-  const GROUP_ORDER: Record<ProjectGroup, number> = { work: 0, personal: 1, unsorted: 2 };
   return rows.sort((a, b) =>
-    GROUP_ORDER[a.group] - GROUP_ORDER[b.group]
+    groups.indexOf(a.group) - groups.indexOf(b.group)
     || Number(b.overdue > 0) - Number(a.overdue > 0)
     || b.lastActivity.localeCompare(a.lastActivity));
 }

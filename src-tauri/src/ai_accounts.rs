@@ -13,6 +13,8 @@ const PROMPT: &str = "Refresh the Annoto home feed now: call home_get_items, fol
 /// The account a refresh command saved by an earlier version became: its rows keep their plain source names.
 pub const MAIN: &str = "main";
 const PROFILES_DIR: &str = "ai-accounts";
+/// A role is a heading on the Home, not a sentence.
+const ROLE_MAX: usize = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -69,6 +71,9 @@ pub struct Account {
   pub email: Option<String>,
   #[serde(default)]
   pub plan: Option<String>,
+  /// What it is for, in the person's words ("Work"): the Home groups by it.
+  #[serde(default)]
+  pub role: Option<String>,
   #[serde(default)]
   pub connectors: Vec<Connector>,
   /// Every other MCP server the tool starts with, which a run refuses whole.
@@ -90,6 +95,7 @@ pub struct AccountView {
   own_login: bool,
   email: Option<String>,
   plan: Option<String>,
+  role: Option<String>,
   looked: bool,
   command: String,
   connectors: Vec<ConnectorView>,
@@ -107,7 +113,7 @@ struct ConnectorView {
 
 impl Account {
   pub fn new(id: String, provider: Provider, folder: Option<String>, token: String) -> Self {
-    Self { id, provider, folder, token, email: None, plan: None, connectors: vec![], others: vec![], looked: false, command: String::new() }
+    Self { id, provider, folder, token, email: None, plan: None, role: None, connectors: vec![], others: vec![], looked: false, command: String::new() }
   }
 
   pub fn view(&self) -> AccountView {
@@ -117,6 +123,7 @@ impl Account {
       own_login: self.folder.is_some(),
       email: self.email.clone(),
       plan: self.plan.clone(),
+      role: self.role.clone(),
       looked: self.looked,
       command: self.command.clone(),
       // Before the first look there are only names an earlier version was told to read.
@@ -155,6 +162,13 @@ impl Account {
   fn active(&self) -> impl Iterator<Item = &Connector> {
     self.connectors.iter().filter(|c| c.on && !c.tools.is_empty())
   }
+}
+
+/// A role as it is kept: one line, no longer than a heading. None when nothing is left of it.
+pub fn role_name(typed: &str) -> Option<String> {
+  let line = typed.split_whitespace().collect::<Vec<_>>().join(" ");
+  let short: String = line.chars().take(ROLE_MAX).collect();
+  Some(short.trim_end().to_string()).filter(|r| !r.is_empty())
 }
 
 /// "Google Drive" is `google-drive`, as `home_set_items` takes it (src/lib/mcp/tools.ts SOURCE_RE).
@@ -486,10 +500,20 @@ mod tests {
     let account = new.with_look(look(vec![connector("s", "Slack", true, &["old"]), connector("g", "Gmail", true, &["x"]), connector("d", "Drive", false, &["y"])]));
     assert_eq!(account.connectors.iter().map(|c| c.on).collect::<Vec<_>>(), [true, true, false], "the first look goes by what each is for");
 
-    let off = Account { connectors: account.connectors.iter().cloned().map(|c| Connector { on: c.id == "g", ..c }).collect(), ..account };
+    let off = Account { connectors: account.connectors.iter().cloned().map(|c| Connector { on: c.id == "g", ..c }).collect(), role: role_name("Work"), ..account };
     let seen = off.with_look(look(vec![connector("s", "Slack", true, &["new"]), connector("l", "Linear", true, &["z"])]));
     assert_eq!(seen.connectors, vec![connector("s", "Slack", false, &["new"]), connector("l", "Linear", false, &["z"]), connector("g", "Gmail", true, &[])]);
     assert!(seen.looked && seen.is_ready() && !seen.can_read(), "Gmail is looked for again, and is not there to read");
+    assert_eq!(seen.view().role.as_deref(), Some("Work"), "what the person says it is for is theirs too");
+  }
+
+  #[test]
+  fn a_role_is_a_short_line_of_text_or_none() {
+    assert_eq!(role_name("  Side   projects\n").as_deref(), Some("Side projects"));
+    assert_eq!(role_name(&"è".repeat(200)).map(|r| r.chars().count()), Some(ROLE_MAX));
+    assert_eq!(role_name(" \t "), None);
+    let earlier: Account = serde_json::from_str(r#"{"id":"a1","provider":"claude","token":"t"}"#).unwrap();
+    assert_eq!(earlier.role, None, "accounts from an earlier version have none");
   }
 
   #[test]

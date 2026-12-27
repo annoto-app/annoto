@@ -32,6 +32,7 @@ export function HomeView() {
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const loadActivity = useWorkspaceSelector((s) => s.loadActivity);
   const items = useFeedSelector((s) => s.items);
+  const accounts = useFeedSelector((s) => s.accounts);
   const calendars = useCalendarSelector((s) => s.calendars);
   const days = useCalendarSelector((s) => s.days);
   const loadDay = useCalendarSelector((s) => s.loadDay);
@@ -53,7 +54,7 @@ export function HomeView() {
   const calendar = dayMeetings(occurrences, calendars, today, now);
   // The Daily lists the meetings; here, the one to be in or to get ready for.
   const ahead = meetingAhead(calendar.meetings, now);
-  const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, dailyNoteTypeId, today, now });
+  const projects = projectsInMotion({ objects, objectTypes, tasks, activity, feed: items, accounts, dailyNoteTypeId, today, now });
   const reviewWeek = reviewableWeek(today);
   const review = reviewWeek
     ? { text: reviewWeek === weekOf(today, 1) ? 'Review this week' : 'Review last week', onOpen: () => openTarget({ kind: 'week', start: reviewWeek }) }
