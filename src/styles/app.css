@@ -1223,7 +1223,9 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .day-hdot { width: 13px; height: 13px; flex: none; padding: 0; border-radius: 50%; border: 1.5px solid var(--border-default); background: none; box-sizing: border-box; }
 .day-hdot[data-state="done"] { background: var(--status-success); border-color: var(--status-success); }
 .day-hdot[data-state="off"] { border-color: transparent; background: var(--surface-sunken); transform: scale(.55); }
-.day-hdot--day { cursor: pointer; transition: var(--transition-colors), transform var(--dur-fast) var(--ease-out); }
+.day-hdot--day { position: relative; cursor: pointer; transition: var(--transition-colors), transform var(--dur-fast) var(--ease-out); }
+/* The dot is small: the press reaches half the gap to each side and a little above and below. */
+.day-hdot--day::after { content: ''; position: absolute; inset: -7px -3px; }
 .day-hdot--day[data-state="pending"] { border-color: var(--accent); border-style: dashed; }
 .day-hdot--day:hover:not(:disabled) { border-color: var(--status-success); }
 .day-hdot--day:active:not(:disabled):not([data-state="off"]) { transform: scale(.94); }
