@@ -13,6 +13,7 @@ import type { ListenState } from '../../stores/useListenStore';
 import type { ModelState } from '../../lib/listen/types';
 import { DictationProvider } from '../../stores/DictationContext';
 import type { DictationStore, DictationTarget } from '../../stores/useDictationStore';
+import { takePendingReveal } from '../../lib/editor/reveal';
 import { SearchPalette } from './SearchPalette';
 
 type Asked = { question: string; notes: { title: string; text: string }[]; today: string };
@@ -73,6 +74,25 @@ describe('SearchPalette › Ask your notes', () => {
     expect(screen.getByRole('group', { name: 'From your notes' })).toBeInTheDocument();
     enter(); // the question answered: ↵ opens the note it names
     expect(screen.getByTestId('obj').textContent).toBe(budget);
+  });
+
+  it('shows the line behind the answer, though the model named no note, and opens the note there', async () => {
+    const { budget } = await setup({ state: 'ready' }, () => ({ text: 'Ines.', sources: [] }));
+    type('Who owns the budget?');
+    await act(async () => { enter(); });
+    expect(await screen.findByRole('group', { name: 'From your notes' })).toBeInTheDocument();
+    const row = screen.getByRole('option', { name: /Budget call/ });
+    expect(row).toHaveTextContent('Ines owns the budget for the offsite.');
+    expect([...row.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Ines']);
+    enter();
+    expect(takePendingReveal(budget)).toEqual({ line: 'Ines owns the budget for the offsite.' });
+  });
+
+  it('calls the lines only the closest when the notes do not say', async () => {
+    await setup({ state: 'ready' }, () => ({ text: 'The notes do not say who pays.', sources: [] }));
+    type('Who pays for the offsite?');
+    await act(async () => { enter(); });
+    expect(await screen.findByRole('group', { name: 'Closest in your notes' })).toBeInTheDocument();
   });
 
   it('keeps ↵ on the first object for a title, with Ask under the actions', async () => {

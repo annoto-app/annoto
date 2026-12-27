@@ -13,7 +13,7 @@ import {
 import { HOME_NUDGE, homeNudges } from '../../lib/reminders/homeNudge';
 import { useOptionalFeedStore } from '../../stores/FeedContext';
 import { todayIso } from '../../lib/date/day';
-import { revealTodo } from '../../lib/editor/revealTodo';
+import { revealTodo } from '../../lib/editor/reveal';
 
 /** src-tauri/src/reminders.rs: what the person did with a notification. */
 const ACTION_EVENT = 'reminders://action';

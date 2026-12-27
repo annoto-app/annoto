@@ -6,8 +6,8 @@ import type { SqlClient } from './SqlClient';
 import { fromB64, toB64 } from '../sync/crypto';
 
 /** Why a version was kept: 'edit', the note as it stood before the next change; the others, the note as it stood
- *  right before a sync merge, an import or a restore replaced it. */
-export type VersionReason = 'edit' | 'merge' | 'import' | 'restore';
+ *  right before a sync merge, an import, a restore or an AI client replaced it. */
+export type VersionReason = 'edit' | 'merge' | 'import' | 'restore' | 'ai';
 
 export interface DocVersion {
   id: number;

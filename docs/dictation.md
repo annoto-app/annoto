@@ -25,7 +25,8 @@ The text is cleaned up on your computer:
 
 Select text, then hold the shortcut (or click the microphone in the selection's
 toolbar) and say what to do with it: "make it shorter", "translate it into English", "turn it into
-a list". The selection is replaced with the result, as one undo step, and stays selected. Links to
+a list". The selection is replaced with the result, as one undo step. In a note you
+[see what changed](rewrite.md#see-what-changed), and can say another change right away. Links to
 notes and dates in the selection are kept. If you change the selected text while it listens, nothing
 is replaced and the result is shown to copy. To type the instruction instead, use
 [Rewrite](rewrite.md) (⌘J).

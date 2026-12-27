@@ -44,6 +44,7 @@ import { paragraph } from '../lib/capture/blocks';
 import { isWebLink } from '../lib/webLink';
 import { importActions, type ImportActions } from './importActions';
 import { versionActions, type VersionActions } from './versionActions';
+import { aiChangeActions, type AiChangeActions } from './aiChangeActions';
 import type { VersionReason } from '../lib/db/VersionRepo';
 import { snapshotDelete, snapshotMerge, undoTag, TAG_UNDO_MS, type TagUndo } from './tagUndo';
 
@@ -60,7 +61,7 @@ export interface ContextualSection {
   results: AnnotoObject[];
 }
 
-export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions {
+export interface WorkspaceState extends ObjectQuickActions, MentionActions, ImportActions, InboxUndo, VersionActions, AiChangeActions {
   pageTypeId: string;
   objects: AnnotoObject[];
   objectTypes: ObjectType[];
@@ -195,7 +196,7 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
    *  version history first, then. `keep`: what replaces the doc, so it is kept as a version whatever its age. */
   saveDoc(objectId: string, doc: ProseMirrorJSON, base?: ProseMirrorJSON, keep?: VersionReason): Promise<void>;
   /** saveDoc from outside the editor (MCP): an open editor of the note reloads instead of saving over it. */
-  replaceDoc(objectId: string, doc: ProseMirrorJSON): Promise<void>;
+  replaceDoc(objectId: string, doc: ProseMirrorJSON, keep?: VersionReason): Promise<void>;
   /** Save the day's note: created on the first real write, deleted when it goes
    *  back to blank — empty daily notes never exist (see isBlankDoc). */
   saveDaily(dateIso: string, doc: ProseMirrorJSON, base?: ProseMirrorJSON): Promise<void>;
@@ -798,6 +799,7 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
       ...mentionActions({ repos, get, guard, bumpDocReplaced }),
       ...inboxUndo({ repos, get, set, guard, reindexObject, bumpDocReplaced }),
       ...versionActions({ repos, get, bumpDocReplaced }),
+      ...aiChangeActions({ repos, get, set, bumpDocReplaced }),
       ...importActions({ repos, get, set, bumpDocReplaced: () => bumpDocReplaced() }),
 
       deleteObject: (id) =>
@@ -856,8 +858,8 @@ export function createWorkspaceStore(repos: Repos, pageTypeId: string, options: 
           if (reload) bumpDocReplaced([objectId]); // the open editor shows the merged doc
         }),
 
-      replaceDoc: async (objectId, doc) => {
-        await get().saveDoc(objectId, doc);
+      replaceDoc: async (objectId, doc, keep) => {
+        await get().saveDoc(objectId, doc, undefined, keep);
         bumpDocReplaced();
       },
 

@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/react';
 import type { ProseMirrorJSON } from '../../types/domain';
 import type { DictationTarget } from '../../stores/useDictationStore';
 import { applyRewrite, selectedText } from '../ai/rewrite';
+import { rewriteReview } from '../editor/rewriteReview';
 import { dictationBlocks, insertDictation, spaced } from './insert';
 
 /** Asked from inside the editor (the slash menu's Dictate, the selection's microphone): dispatched
@@ -18,7 +19,9 @@ const LIST_MARK = /^([-*•]|\d+[.)])\s+/;
 export function editorTarget(editor: Editor): DictationTarget | undefined {
   if (editor.isDestroyed || !editor.isEditable) return undefined;
   const { empty, $from } = editor.state.selection;
-  const selected = empty ? null : selectedText(editor);
+  // A text just rewritten counts as selected while its review is open: what is said next changes it again.
+  const rewritten = empty ? rewriteReview(editor.state) : null;
+  const selected = rewritten ? selectedText(editor, rewritten) : empty ? null : selectedText(editor);
   return {
     before: $from.parent.textBetween(0, $from.parentOffset, undefined, ' '),
     selection: selected?.text ?? '',

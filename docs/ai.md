@@ -61,7 +61,28 @@ its time, the attendees by name, the earlier meetings and notes with them, the o
 name them and what the last meeting decided ([Prep](calendars.md#prep)). Attendee addresses and
 calendar links never reach it.
 
+## Changes by your AI
+
+**Settings › AI** lists what a connected AI wrote in your notes, newest first: the pages it made, rewrote or added
+to, the to-dos it added or changed, which AI it was and how long ago. Click one to open the page. **Undo** takes that
+one change back and keeps what you typed on the page since. When you edited the very lines the AI wrote, nothing is
+undone and Annoto offers the page's [Version history](objects.md#version-history) instead. A page the AI made goes to
+the Trash.
+
+While the page is open in front of you, a note at the bottom says so as it happens ("Claude rewrote this page"), with
+Undo. If you are in another window, it waits until you are back. A change to any other page only shows in the list.
+
+Before an AI rewrites or adds to a page, Annoto keeps the page as it was in its Version history, whatever you typed a
+moment earlier included. The list goes back 30 days, the last 100 changes. It stays on this device and doesn't sync,
+so another device doesn't know about it: an image your AI took off a page can be gone by the time you undo, if that
+device cleaned up unused images first.
+What your AI writes on the Home is not in it: those rows have their own Done and Not relevant.
+
+Annoto also tells your AI which tools only read and which can replace your text, so a client that asks before a
+risky step knows when to ask.
+
 ## How it works
 
 Settings and tokens live in `ai.json` in Annoto's config folder (owner-only permissions). The
-MCP code is in `src-tauri/src/mcp.rs` and `src/lib/mcp/`.
+MCP code is in `src-tauri/src/mcp.rs` and `src/lib/mcp/`. Each write is noted, and undone, by
+`src/stores/aiChangeActions.ts`: the undo is the same three-way merge that sync uses.

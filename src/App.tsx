@@ -63,6 +63,7 @@ import { TabStrip } from './components/tabs/TabStrip';
 import { SearchPalette, type PaletteView } from './components/search/SearchPalette';
 import { ShortcutSheet } from './components/shortcuts/ShortcutSheet';
 import { Toaster } from './components/toast/Toaster';
+import { AiChangeNotice } from './components/ai-changes/AiChangeNotice';
 import { useCreateObject, type OpenMode } from './components/search/useCreateObject';
 import { comboOf, keysFor } from './lib/keymap/keymap';
 import { restoreLauncherKeys } from './lib/keymap/launcherKeys';
@@ -320,6 +321,7 @@ export function WorkspaceShell() {
       <TrashToast />
       <TagUndoToast />
       <VersionHistory />
+      <AiChangeNotice />
       <DailyPromisePass />
       <ObjectLinks />
       {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}

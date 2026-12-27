@@ -32,6 +32,9 @@ export interface ToolDef {
   description: string;
   /** `feed` tools are available to both tokens; `full` tools only to the full token. */
   scope: McpScope;
+  /** reads: writes nothing; adds: only adds to the notes (or fills the client's own Home rows); changes: can replace
+   *  what the person wrote. */
+  effect: 'reads' | 'adds' | 'changes';
   inputSchema: Record<string, unknown>;
   run(args: Args, deps: McpDeps, session: McpSession): Promise<Record<string, unknown>>;
 }
@@ -133,6 +136,15 @@ function describeStoredRule(raw: string | null | undefined): string | null {
   return rule ? describeRule(rule) : null;
 }
 
+/** `doc` without to-do `taskId`, nor a list it leaves empty. */
+function withoutTodo(doc: ProseMirrorJSON, taskId: string): ProseMirrorJSON {
+  const content = (doc.content ?? [])
+    .filter((n) => !(n.type === 'taskItem' && n.attrs?.id === taskId))
+    .map((n) => (n.content ? withoutTodo(n, taskId) : n))
+    .filter((n) => n.type !== 'taskList' || (n.content?.length ?? 0) > 0);
+  return { ...doc, content };
+}
+
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const str = (description: string) => ({ type: 'string', description });
 const day = (description: string) => ({ type: 'string', pattern: DAY_RE.source, description });
@@ -143,6 +155,7 @@ export const TOOLS: ToolDef[] = [
     name: 'home_get_items',
     description: 'Current Home feed: the rules for refreshing it, the open items, the threads the person dismissed or converted (with closed_at), what they marked Not relevant (muted), and the project names already known (reuse them).',
     scope: 'feed',
+    effect: 'reads',
     inputSchema: obj({}),
     async run(_args, deps) {
       const all = await deps.feedRepo.all();
@@ -162,6 +175,7 @@ export const TOOLS: ToolDef[] = [
     name: 'home_set_items',
     description: 'Replace the Home feed items of one source with the complete current list. Items left out are treated as resolved.',
     scope: 'feed',
+    effect: 'adds',
     inputSchema: obj({
       source: { type: 'string', pattern: SOURCE_RE.source, description: 'The connector\'s name in lowercase, e.g. "slack", "gmail", "linear".' },
       items: {
@@ -212,6 +226,7 @@ export const TOOLS: ToolDef[] = [
     name: 'search',
     description: 'Full-text search over the person\'s notes and objects.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ query: str('Words to search for.') }, ['query']),
     async run(args, deps) {
       const st = deps.workspace.getState();
@@ -228,6 +243,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_object',
     description: 'One object: title, type, property values by name, and its body as plain text (a table row per line, cells split by |). When the body has tables, `tables` holds them as table blocks, and toggles are in `toggles` as toggle blocks: the shapes create_object and update_object take.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ id: str('Object id from search or list_tasks.') }, ['id']),
     async run(args, deps) {
       const st = deps.workspace.getState();
@@ -249,6 +265,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_tasks',
     description: 'Tasks (todos and task objects), optionally filtered by state and by a due date before a day.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ state: { type: 'string', enum: [...TASK_FILTERS] }, due_before: day('Only tasks due strictly before this day.') }),
     async run(args, deps) {
       const state = args.state ?? 'not_done';
@@ -267,6 +284,7 @@ export const TOOLS: ToolDef[] = [
     name: 'list_promises',
     description: 'Commitments Annoto found in the person\'s own notes and meetings with the model on their computer, each with the note it came from: what the person promised someone (direction "mine") and what someone promised the person ("theirs"). Rows the person marked Not relevant are left out.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ status: { type: 'string', enum: [...PROMISE_FILTERS], description: 'open (default): still to keep, or still owed; closed: done or made a to-do, remembered 30 days; all.' } }),
     async run(args, deps) {
       const status = args.status ?? 'open';
@@ -294,6 +312,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_daily',
     description: 'A daily note as plain text (today by default). Never creates a note.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ date: day('The day, default today.') }),
     async run(args, deps) {
       const date = optDay(args, 'date') ?? deps.today();
@@ -306,13 +325,14 @@ export const TOOLS: ToolDef[] = [
     name: 'add_todo',
     description: 'Append a todo to today\'s daily note, optionally due on a day, at a time (the desktop app reminds then), and linking to a URL.',
     scope: 'full',
+    effect: 'adds',
     inputSchema: obj({
       text: str('The todo.'),
       date: day('Due day.'),
       time: { type: 'string', pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock: the desktop app reminds then. Without date, today.' },
       url: str('https link.'),
     }, ['text']),
-    async run(args, deps) {
+    async run(args, deps, session) {
       const value = text(args, 'text', 500);
       const time = optTime(args, 'time');
       const date = optDay(args, 'date') ?? (time ? deps.today() : null); // a time needs a day: the daily note's
@@ -321,6 +341,12 @@ export const TOOLS: ToolDef[] = [
       const st = deps.workspace.getState();
       await st.captureBlock('today', value, todoBlock({ text: value, url, date, time }, deps.today(), id));
       await st.loadTasks();
+      const { objects, dailyNoteTypeId } = deps.workspace.getState();
+      const daily = objects.find((o) => o.typeId === dailyNoteTypeId && o.title === deps.today());
+      const after = daily ? await st.noteState(daily.id) : null;
+      // The day may not have been there before, or be edited as this runs: the day before the to-do is the day without it.
+      const before = after && { ...after, doc: after.doc && withoutTodo(after.doc, id) };
+      if (daily) await st.noteAiWrite({ client: session.clientName, action: 'add_todo', objectId: daily.id, detail: value, before });
       return { id };
     },
   },
@@ -328,11 +354,16 @@ export const TOOLS: ToolDef[] = [
     name: 'capture_inbox',
     description: 'File a new note in the Inbox for the person to triage.',
     scope: 'full',
+    effect: 'adds',
     inputSchema: obj({ title: str('Note title.'), text: str('Optional body.') }, ['title']),
-    async run(args, deps) {
+    async run(args, deps, session) {
       const title = text(args, 'title', 200);
       const body = optText(args, 'text', 5000);
-      await deps.workspace.getState().captureBlock('inbox', title, body ? paragraph(body) : null);
+      const st = deps.workspace.getState();
+      const known = new Set(st.objects.map((o) => o.id));
+      await st.captureBlock('inbox', title, body ? paragraph(body) : null);
+      const made = deps.workspace.getState().objects.find((o) => !known.has(o.id));
+      if (made) await st.noteAiWrite({ client: session.clientName, action: 'create', objectId: made.id, before: null });
       return { ok: true };
     },
   },
@@ -340,6 +371,7 @@ export const TOOLS: ToolDef[] = [
     name: 'create_object',
     description: 'Read get_writing_guide before writing a body. Create a new object of an existing type (not Daily Note). Body as rich `blocks` (preferred) or plain `text`; `properties` by name. Returns its id and the ids of the todos it created.',
     scope: 'full',
+    effect: 'adds',
     inputSchema: obj({
       type_name: str('Existing type name, e.g. "Page".'),
       title: str('Title.'),
@@ -347,7 +379,7 @@ export const TOOLS: ToolDef[] = [
       blocks: BLOCKS_SCHEMA,
       properties: { type: 'object', description: 'Property values by name, e.g. {"Type": "Personal", "Start": "2026-11-25"}. Label values must be one of the choices.' },
     }, ['type_name', 'title']),
-    async run(args, deps) {
+    async run(args, deps, session) {
       const st = deps.workspace.getState();
       const wanted = text(args, 'type_name', 100).toLowerCase();
       const types = st.objectTypes.filter((t) => t.id !== st.dailyNoteTypeId);
@@ -356,9 +388,14 @@ export const TOOLS: ToolDef[] = [
       const body = optText(args, 'text', 5000);
       const rich = args.blocks === undefined ? null : nodesFrom(args.blocks, deps); // validate before creating anything
       const id = await st.createObjectTitled(text(args, 'title', 200), type.id);
-      await setProperties(deps, id, args.properties);
-      if (rich) await must(deps, st.saveDoc(id, { type: 'doc', content: rich.nodes }));
-      else if (body) await must(deps, st.saveDoc(id, { type: 'doc', content: [paragraph(body)] }));
+      try {
+        await setProperties(deps, id, args.properties);
+        if (rich) await must(deps, st.saveDoc(id, { type: 'doc', content: rich.nodes }));
+        else if (body) await must(deps, st.saveDoc(id, { type: 'doc', content: [paragraph(body)] }));
+      } finally {
+        // Also when it stopped half way: what it did write can be undone.
+        await st.noteAiWrite({ client: session.clientName, action: 'create', objectId: id, before: null });
+      }
       return { id, task_ids: rich?.taskIds ?? [] };
     },
   },
@@ -366,6 +403,7 @@ export const TOOLS: ToolDef[] = [
     name: 'update_object',
     description: 'Read get_writing_guide before writing a body. Change an object (not a daily note): its title, properties by name, and/or its body. Blocks are appended at the end by default; mode "replace" rewrites the whole body. Returns the ids of the todos it created.',
     scope: 'full',
+    effect: 'changes',
     inputSchema: obj({
       id: str('Object id from search, create_object or list_tasks.'),
       title: str('New title.'),
@@ -373,7 +411,7 @@ export const TOOLS: ToolDef[] = [
       blocks: BLOCKS_SCHEMA,
       mode: { type: 'string', enum: ['append', 'replace'], description: 'append (default) or replace the body.' },
     }, ['id']),
-    async run(args, deps) {
+    async run(args, deps, session) {
       const st = deps.workspace.getState();
       const id = text(args, 'id', 200);
       const o = st.objects.find((x) => x.id === id);
@@ -383,12 +421,20 @@ export const TOOLS: ToolDef[] = [
       if (mode !== 'append' && mode !== 'replace') throw new ToolInputError('mode must be append or replace');
       const title = optText(args, 'title', 200);
       const rich = args.blocks === undefined ? null : nodesFrom(args.blocks, deps); // validate before any write
-      if (title) await must(deps, st.renameObject(id, title));
-      await setProperties(deps, id, args.properties);
-      if (rich && mode === 'replace') await must(deps, st.replaceDoc(id, { type: 'doc', content: rich.nodes }));
-      if (rich && mode === 'append' && !appendViaOpenEditor(id, rich.nodes)) {
-        const doc = await st.getDoc(id);
-        await must(deps, st.replaceDoc(id, { ...doc, type: 'doc', content: [...(doc?.content ?? []), ...rich.nodes] }));
+      const before = await st.noteState(id);
+      let written: ProseMirrorJSON | undefined;
+      try {
+        if (title) await must(deps, st.renameObject(id, title));
+        await setProperties(deps, id, args.properties);
+        if (rich && mode === 'replace') await must(deps, st.replaceDoc(id, { type: 'doc', content: rich.nodes }, 'ai'));
+        if (rich && mode === 'append') {
+          const doc = await st.getDoc(id);
+          const longer = { ...doc, type: 'doc', content: [...(doc.content ?? []), ...rich.nodes] };
+          if (appendViaOpenEditor(id, rich.nodes)) written = longer; // the editor saves it in a moment
+          else await must(deps, st.replaceDoc(id, longer, 'ai'));
+        }
+      } finally {
+        await st.noteAiWrite({ client: session.clientName, action: rich ? mode : 'details', objectId: id, before, doc: written });
       }
       return { id, task_ids: rich?.taskIds ?? [] };
     },
@@ -397,13 +443,14 @@ export const TOOLS: ToolDef[] = [
     name: 'update_task',
     description: 'Change a todo (from list_tasks): its state, its due day (null removes the day and its time) and/or its time (null removes the time).',
     scope: 'full',
+    effect: 'changes',
     inputSchema: obj({
       id: str('Task id from list_tasks.'),
       state: { type: 'string', enum: [...TASK_STATES] },
       due: { type: ['string', 'null'], pattern: DAY_RE.source, description: 'Due day YYYY-MM-DD, or null to remove it.' },
       time: { type: ['string', 'null'], pattern: TIME_RE.source, description: 'Time of day HH:MM, 24-hour, on this computer\'s clock (the desktop app reminds then), or null to remove it. Goes on the due day: a todo without one needs due too.' },
     }, ['id']),
-    async run(args, deps) {
+    async run(args, deps, session) {
       const st = deps.workspace.getState();
       const id = text(args, 'id', 200);
       await st.loadTasks();
@@ -421,7 +468,9 @@ export const TOOLS: ToolDef[] = [
       let doc = await st.getDoc(task.objectId);
       if (state !== null) doc = setTodoState(doc, id, state as (typeof TASK_STATES)[number], deps.today());
       if (hasDue || hasTime) doc = setTodoDue(doc, id, due, time, deps.today());
+      const before = await st.noteState(task.objectId);
       await must(deps, st.replaceDoc(task.objectId, doc));
+      await st.noteAiWrite({ client: session.clientName, action: 'edit_todo', objectId: task.objectId, detail: task.text, before });
       return { id, state: state ?? task.state, due, time: due ? (time === undefined ? task.time ?? null : time) : null };
     },
   },
@@ -429,6 +478,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_meeting_prep',
     description: 'Prep for the meetings on a day in the person\'s calendars (today by default), as their Daily note shows it: for each meeting, who it is with, the earlier meetings and notes with those people, the open to-dos that name them or came out of their meetings, and the summary and decisions of the last meeting with them. Open any id with get_object. Read only.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({ date: day('The day, default today.') }),
     async run(args, deps) {
       const date = optDay(args, 'date') ?? deps.today();
@@ -465,6 +515,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_writing_guide',
     description: 'How to write pages in Annoto: logic, plain sentences, AI tells to remove, page shapes, when to use each native block. Read it before create_object or update_object with blocks.',
     scope: 'full',
+    effect: 'reads',
     inputSchema: obj({}),
     async run() {
       return { guide: WRITING_GUIDE };

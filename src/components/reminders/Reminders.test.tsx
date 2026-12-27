@@ -23,7 +23,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 const { Reminders } = await import('./Reminders');
 const prefs = await import('../../lib/reminders/prefs');
-const reveal = await import('../../lib/editor/revealTodo');
+const reveal = await import('../../lib/editor/reveal');
 
 const TODAY = '2026-12-05';
 const todo = (over: Partial<TaskItem> = {}): TaskItem => ({

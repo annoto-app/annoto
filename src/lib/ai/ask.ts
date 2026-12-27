@@ -13,7 +13,7 @@ export const NOTE_CHARS = 900;
 const CHUNK_CHARS = 300;
 
 /** Question words that would match every note. Words under 3 letters never count. */
-const STOP_WORDS = new Set([
+export const QUESTION_WORDS = new Set([
   // English
   'what', 'when', 'where', 'who', 'whom', 'which', 'why', 'how', 'did', 'does', 'was', 'were', 'are', 'the', 'and', 'for', 'with',
   'about', 'from', 'that', 'this', 'these', 'those', 'have', 'has', 'had', 'any', 'all', 'can', 'could', 'would', 'should', 'will',
@@ -28,7 +28,7 @@ const STOP_WORDS = new Set([
 
 /** The words of `question` worth searching for: letters and digits, 3 or more, without the commonest question words. */
 export function questionWords(question: string): string[] {
-  const words = question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+  const words = question.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !QUESTION_WORDS.has(w));
   return [...new Set(words)];
 }
 

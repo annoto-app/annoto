@@ -35,12 +35,37 @@ function allowed(toolScope: McpScope, scope: McpScope): boolean {
   return toolScope === 'feed' || scope === 'full';
 }
 
+/** The endpoint gives a request up after this long (REPLY_TIMEOUT, src-tauri/src/mcp.rs). */
+const REPLY_LIMIT_MS = 30_000;
+/** A write that waited this long is not begun: the client may be told it failed before it ends, and try again. */
+const WAIT_LIMIT_MS = 20_000;
+
+/** Runs each job once the one before it ended, failed or took `limitMs`: one that hangs holds up the others no longer. */
+export function oneAtATime(limitMs = REPLY_LIMIT_MS): <T>(job: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (job) => {
+    const run = last.then(job);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = last.then(() => new Promise<void>((done) => { timer = setTimeout(done, limitMs); }));
+    const ended = run.then(() => undefined, () => undefined).finally(() => clearTimeout(timer));
+    last = Promise.race([ended, limit]);
+    return run;
+  };
+}
+
+// A client may tick five to-dos of one note at once: each write must read the note the one before it left.
+const writeInTurn = oneAtATime();
+
 async function callTool(id: Id, params: Record<string, unknown>, scope: McpScope, deps: McpDeps, session: McpSession): Promise<string> {
   const tool = TOOLS.find((t) => t.name === params.name && allowed(t.scope, scope));
   if (!tool) return fail(id, -32602, `Unknown tool: ${String(params.name)}`);
   const args = params.arguments && typeof params.arguments === 'object' ? (params.arguments as Record<string, unknown>) : {};
   try {
-    const result = await tool.run(args, deps, session);
+    const asked = Date.now();
+    const result = tool.effect === 'reads' ? await tool.run(args, deps, session) : await writeInTurn(async () => {
+      if (Date.now() - asked > WAIT_LIMIT_MS) throw new Error('Annoto was busy and changed nothing. Try again.');
+      return tool.run(args, deps, session);
+    });
     return reply(id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result });
   } catch (e) {
     return reply(id, { content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }], isError: true });
@@ -83,7 +108,11 @@ export async function handleMcpMessage(body: string, scope: McpScope, deps: McpD
       return reply(id, {});
     case 'tools/list':
       return reply(id, {
-        tools: TOOLS.filter((t) => allowed(t.scope, scope)).map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+        tools: TOOLS.filter((t) => allowed(t.scope, scope)).map(({ name, description, inputSchema, effect }) => ({
+          name, description, inputSchema,
+          // What the tool does to the person's notes, so a client can let it read freely and ask before the rest.
+          annotations: { readOnlyHint: effect === 'reads', destructiveHint: effect === 'changes', openWorldHint: false },
+        })),
       });
     case 'tools/call':
       return callTool(id, params, scope, deps, session);

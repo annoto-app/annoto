@@ -82,6 +82,26 @@ describe('ImportSection', () => {
     expect(await screen.findByText('Import Markdown')).toBeInTheDocument();
   });
 
+  it('cancels in the very moment the reading ends', async () => {
+    const source = memorySource(VAULT);
+    const read = source.readTexts;
+    let cancelled = false;
+    source.readTexts = async (paths) => {
+      const texts = await read(paths);
+      // The next timer: after the plan's last look at the signal, while it lets the window breathe before it ends.
+      setTimeout(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        cancelled = true;
+      }, 0);
+      return texts;
+    };
+    await renderSection(bridgeFor(source));
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose folder…' }));
+    await waitFor(() => expect(cancelled).toBe(true));
+    await waitFor(() => expect(screen.queryByText('Reading notes…')).toBeNull());
+    expect(screen.getByText('Import Markdown')).toBeInTheDocument();
+  });
+
   it('says why it could not read the folder', async () => {
     await renderSection({ chooseFolder: vi.fn().mockRejectedValue('This folder holds more than 100000 files.'), chooseFile: vi.fn() });
     fireEvent.click(await screen.findByRole('button', { name: 'Choose folder…' }));

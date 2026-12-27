@@ -13,6 +13,8 @@ import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
+import { RewriteReviewBar } from './RewriteReviewBar';
+import { rewriteReview, RewriteReviewMarks } from '../../lib/editor/rewriteReview';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
@@ -24,7 +26,7 @@ import { Folding } from '../../lib/editor/folding';
 import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 import { takeFocusOnOpen } from '../../lib/editor/focusOnOpen';
-import { REVEAL_TODO_EVENT, takePendingReveal, todoLineEnd, type RevealTodo } from '../../lib/editor/revealTodo';
+import { lineStart, REVEAL_EVENT, Revealed, takePendingReveal, tint, todoLineEnd, type Reveal, type RevealRequest } from '../../lib/editor/reveal';
 
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
@@ -138,6 +140,8 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       createDateSuggestion(),
       DatePillClick,
       FindInDoc,
+      Revealed,
+      RewriteReviewMarks,
       // Which headings are folded is this device's, per note (never the note's content).
       Folding.configure({ noteId: objectId }),
       // eslint-disable-next-line react-hooks/refs
@@ -182,11 +186,20 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     e.preventDefault();
     setBarFor({ from, to });
   };
-  // ⌘J on a text selection opens the bar on Rewrite.
+  // ⌘J on a text selection opens the bar on Rewrite; on a text just rewritten, on that text again.
   const canRewrite = useWritingModel();
+  const rewriteAgain = (): boolean => {
+    const last = editor && rewriteReview(editor.state);
+    if (!last) return false;
+    editor.chain().focus().setTextSelection(last).run();
+    const { from, to } = editor.state.selection;
+    setBarFor({ from, to, rewrite: true });
+    return true;
+  };
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!editor || !canRewrite || comboOf(e.nativeEvent) !== REWRITE_COMBO || !(e.target as Element).closest('.ProseMirror')) return;
     const { from, to, empty } = editor.state.selection;
+    if (empty && rewriteAgain()) { e.preventDefault(); return; }
     if (empty || !(editor.state.selection instanceof TextSelection)) return;
     e.preventDefault();
     setBarFor({ from, to, rewrite: true });
@@ -216,25 +229,26 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     return () => document.removeEventListener(APPEND_BLOCKS_EVENT, onAppend);
   }, [editor]);
 
-  // A to-do to show (its reminder was clicked): the caret at the end of its line, in view. Now, or as soon as this
-  // note opens.
+  // A place to show: a to-do (its reminder was clicked), the caret at the end of its line; or a line of text (Ask's),
+  // tinted for a moment. Now, or as soon as this note opens.
   useEffect(() => {
     if (!editor) return;
-    const reveal = (taskId: string): boolean => {
-      const at = todoLineEnd(editor.state.doc, taskId);
+    const reveal = (what: Reveal): boolean => {
+      const at = 'taskId' in what ? todoLineEnd(editor.state.doc, what.taskId) : lineStart(editor.state.doc, what.line);
       if (at === null) return false;
       editor.chain().focus().setTextSelection(at).scrollIntoView().run();
+      if ('line' in what) tint(editor, at);
       return true;
     };
     const onReveal = (e: Event) => {
-      const detail = (e as CustomEvent<RevealTodo>).detail;
+      const detail = (e as CustomEvent<RevealRequest>).detail;
       if (detail.handled || detail.objectId !== idRef.current) return;
-      detail.handled = reveal(detail.taskId);
+      detail.handled = reveal(detail.what);
     };
     const waiting = takePendingReveal(idRef.current);
     if (waiting) reveal(waiting);
-    document.addEventListener(REVEAL_TODO_EVENT, onReveal);
-    return () => document.removeEventListener(REVEAL_TODO_EVENT, onReveal);
+    document.addEventListener(REVEAL_EVENT, onReveal);
+    return () => document.removeEventListener(REVEAL_EVENT, onReveal);
   }, [editor]);
 
   useEffect(() => {
@@ -294,6 +308,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       {editor && find !== null && <FindBar editor={editor} focusSignal={find} onClose={() => setFindOpen(null)} />}
       <EditorContent editor={editor} />
       {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
+      {editor && <RewriteReviewBar editor={editor} container={wrapRef} onAgain={rewriteAgain} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}
       {editor && outline && <NoteOutline editor={editor} container={wrapRef} />}
       {editor && <TableBar editor={editor} container={wrapRef} />}

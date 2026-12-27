@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { richDocExtensions } from '../editor/extensions';
 import type { ProseMirrorJSON } from '../../types/domain';
+import { editorTarget } from '../dictation/targets';
+import { rewriteReview, RewriteReviewMarks } from '../editor/rewriteReview';
 import { applyRewrite, asTodos, rewriteMarkdown, selectedText } from './rewrite';
 
 let editor: Editor;
@@ -94,5 +96,69 @@ describe('applyRewrite', () => {
     editor.commands.setTextSelection({ from: 9, to: 13 });
     expect(applyRewrite(editor, selectedText(editor), '  \n ')).toBe(false);
     expect(editor.getText()).toBe('we need milk now');
+  });
+});
+
+describe('applyRewrite in a note, which shows what changed', () => {
+  const marks = () => [...editor.view.dom.querySelectorAll('.rewrite-ins, .rewrite-del')].map((el) => `${el.className === 'rewrite-ins' ? '+' : '-'}${el.textContent}`);
+  /** The whole text rewritten as `answer`. */
+  function rewriteAll(answer: string, ...texts: string[]) {
+    editor = new Editor({ extensions: [...richDocExtensions('p'), RewriteReviewMarks], content: { type: 'doc', content: texts.map(para) } });
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    expect(applyRewrite(editor, selectedText(editor), answer)).toBe(true);
+  }
+
+  it('marks the words that came and went, names a fact left out, and puts the caret after the text', () => {
+    rewriteAll('Take two tablets a day.', 'Take two tablets of 250 mg a day.');
+    expect(marks()).toEqual(['-of 250 mg']);
+    expect(rewriteReview(editor.state)).toMatchObject({ leftOut: ['250 mg'], added: [], unchanged: false });
+    expect(editor.state.selection.empty).toBe(true);
+    expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1);
+    expect(editor.getText()).toBe('Take two tablets a day.'); // the struck words are not in the note
+  });
+
+  it('marks each word where it is, across paragraphs and beside a link', () => {
+    const maya = { type: 'wikilink', attrs: { targetId: 'p1', label: 'Maya Chen' } };
+    editor = new Editor({ extensions: [...richDocExtensions('p'), RewriteReviewMarks], content: { type: 'doc', content: [para('The venue is booked.'), { type: 'paragraph', content: [maya, { type: 'text', text: ' collects ideas until Friday.' }] }] } });
+    editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 });
+    applyRewrite(editor, selectedText(editor), 'The venue is booked.\n[[Maya Chen]] gathers ideas until Friday.');
+    expect(marks()).toEqual(['-collects', '+gathers']);
+  });
+
+  it('marks no words in a text too different to compare, and still names the numbers', () => {
+    rewriteAll('Sono 340 clienti.', 'We write to the 340 beta customers on 12 January, with a 15% discount.');
+    expect(marks()).toEqual([]);
+    expect(rewriteReview(editor.state)?.leftOut).toEqual(['15%']);
+  });
+
+  it('says when there was nothing to change', () => {
+    rewriteAll('All good here.', 'All good here.');
+    expect(rewriteReview(editor.state)).toMatchObject({ unchanged: true, leftOut: [], added: [] });
+  });
+
+  it('ends when the person writes on, moves the caret, undoes it, or presses Esc; one undo takes the rewrite back', () => {
+    const ends: [string, () => unknown, string][] = [
+      ['typing', () => editor.commands.insertContent(' More.'), 'Take two a day. More.'],
+      ['the caret', () => editor.commands.setTextSelection(1), 'Take two a day.'],
+      ['undo', () => editor.commands.undo(), 'Take two tablets a day.'],
+      ['Esc', () => editor.view.someProp('handleKeyDown', (f) => f(editor.view, new KeyboardEvent('keydown', { key: 'Escape' }))), 'Take two a day.'],
+    ];
+    for (const [what, act, text] of ends) {
+      rewriteAll('Take two a day.', 'Take two tablets a day.');
+      expect(rewriteReview(editor.state), what).not.toBeNull();
+      act();
+      expect(rewriteReview(editor.state), what).toBeNull();
+      expect(editor.getText(), what).toBe(text);
+      expect(marks(), what).toEqual([]);
+      editor.destroy();
+    }
+  });
+
+  it('counts as selected for an edit by voice, so another change can be said right away', () => {
+    rewriteAll('Take two a day.', 'Take two tablets a day.');
+    const target = editorTarget(editor)!;
+    expect(target.selection).toBe('Take two a day.');
+    expect(target.insert('Take 2 a day.')).toBe(true);
+    expect(editor.getText()).toBe('Take 2 a day.');
   });
 });

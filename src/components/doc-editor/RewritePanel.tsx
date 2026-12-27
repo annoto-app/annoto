@@ -6,6 +6,7 @@ import { useListenSelector } from '../../stores/ListenContext';
 import { writingModelNotReady } from '../../hooks/useWritingModel';
 import { formatCombo } from '../../lib/keymap/keymap';
 import { isMac } from '../settings/keys';
+import { BAR_KEY } from './barKey';
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const CHANGED = 'The text changed meanwhile, so nothing was replaced.';
@@ -23,7 +24,17 @@ export function RewritePanel({ editor, onClose }: { editor: Editor; onClose: () 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = useRef(true);
-  useEffect(() => () => { open.current = false; }, []);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
+  // A bar waits a moment after a selection before it shows, and a hidden field takes no focus: ⌘J pressed sooner would
+  // leave the caret in the note, where the next ↵ replaces the selected text. So the bar shows now, then the field.
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    editor.view.dispatch(editor.state.tr.setMeta(BAR_KEY, 'show'));
+    field.current?.focus();
+  }, [editor]);
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
   const blocked = writingModelNotReady(model, 'Rewriting');
@@ -66,7 +77,7 @@ export function RewritePanel({ editor, onClose }: { editor: Editor; onClose: () 
   return (
     <div className="sel-bar__rewrite" role="group" aria-label="Rewrite the selection" aria-busy={busy}>
       <input
-        autoFocus
+        ref={field}
         role="combobox"
         aria-label="How to rewrite it"
         aria-expanded

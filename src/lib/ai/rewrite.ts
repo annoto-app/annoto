@@ -3,6 +3,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import { Slice, type Node as PmNode } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import { parseMarkdown } from '../editor/markdown/parseMarkdown';
+import { reviewsRewrites, showRewrite } from '../editor/rewriteReview';
 import { dueDateText } from '../export/markdown';
 import type { ProseMirrorJSON } from '../../types/domain';
 
@@ -49,8 +50,9 @@ function textOf(editor: Editor, from: number, to: number): string {
   return editor.state.doc.textBetween(from, to, '\n', leafText);
 }
 
-export function selectedText(editor: Editor): SelectedText {
-  const { from, to } = editor.state.selection;
+/** `range`: the selection, unless a text just rewritten stands for it. */
+export function selectedText(editor: Editor, range: { from: number; to: number } = editor.state.selection): SelectedText {
+  const { from, to } = range;
   const links: Record<string, ProseMirrorJSON> = {};
   editor.state.doc.nodesBetween(from, to, (n) => {
     if (n.type.name === 'wikilink') links[String(n.attrs.label)] = n.toJSON() as ProseMirrorJSON;
@@ -78,8 +80,8 @@ export function rewriteMarkdown(text: string): string {
 }
 
 /**
- * Puts `answer` where `selected` was, as one undo step, and selects it so it can be read, rewritten
- * again or undone. False when that text is no longer there (edited meanwhile, the note closed):
+ * Puts `answer` where `selected` was, as one undo step. In a note the caret goes after it and what changed is shown
+ * (rewriteReview); elsewhere (a capture box) it is selected, to be read, changed again or undone. False when that text is no longer there (edited meanwhile, the note closed):
  * nothing is replaced then.
  */
 export function applyRewrite(editor: Editor, selected: SelectedText, answer: string, todos = false): boolean {
@@ -93,10 +95,13 @@ export function applyRewrite(editor: Editor, selected: SelectedText, answer: str
   const tr = closeHistory(editor.state.tr.setSelection(TextSelection.create(doc, selected.from, selected.to)));
   tr.replaceSelection(Slice.maxOpen(content, false));
   const end = tr.mapping.map(selected.to);
-  tr.setSelection(TextSelection.between(tr.doc.resolve(selected.from), tr.doc.resolve(end))).scrollIntoView();
+  const reviews = reviewsRewrites(editor.state);
+  const after = TextSelection.between(tr.doc.resolve(reviews ? end : selected.from), tr.doc.resolve(end));
+  tr.setSelection(after).scrollIntoView();
   editor.view.dispatch(tr);
   // Typing straight after starts a step of its own, so one ⌘Z takes back the rewrite alone.
   editor.view.dispatch(closeHistory(editor.state.tr));
   editor.commands.focus();
+  if (reviews) showRewrite(editor, selected.text, selected.from, after.to, leafText);
   return true;
 }

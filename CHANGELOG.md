@@ -6,6 +6,36 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Changes by your AI** in Settings › AI: what a connected AI wrote in your notes in the last 30 days, each with
+  **Undo**, which keeps what you typed since. When it changes the page you are looking at, a note says so, with Undo
+  ([Connect an AI](docs/ai.md#changes-by-your-ai)).
+
+- **Ask your notes shows the lines behind its answer**: under each note, the words that say it, so you can check at a
+  glance; a note opens at that line. It says when your notes only come close. Annoto finds the lines itself, so they
+  are there with the smaller writing model too, whose answers named no note
+  ([Ask your notes](docs/ask.md#check-the-answer)).
+
+- **Rewrite shows what it changed**: the new words in green and the ones that went struck through, in the text, with a
+  bar that names any number or name left out or added ("Left out 250 mg"). Keep it, undo it, or write on. The same
+  after an edit by voice ([Rewrite](docs/rewrite.md#see-what-changed)).
+
+### Changed
+
+- After a rewrite the caret is after the new text, no longer selecting it all, so the next key you press doesn't
+  replace it.
+- Version history shows neighbouring changes in a line as one, old words then new, in place of word by word.
+
+### Fixed
+
+- **⌘J right after selecting text** could leave the caret in the note, and the ↵ meant for Rewrite then replaced the
+  selected text with an empty line.
+- **An AI that rewrites a page no longer loses what you had just typed there.** The page as it was always goes to its
+  Version history first; before, text from the last few minutes could be gone.
+- **Cancel** in Settings › Import, pressed just as the reading ended, now cancels.
+- Two changes an AI makes at the same moment to one note, such as ticking two to-dos, are both kept.
+
 ## [0.5.0] — 2026-12-27
 
 **What's new at a glance.** The Home is a page to act on: **Today** lists the to-dos that need you, to

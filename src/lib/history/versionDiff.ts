@@ -93,8 +93,36 @@ export function docLines(doc: Node): DocLine[] {
 const keyOf = (l: DocLine): string => `${l.kind}|${l.level ?? ''}|${l.done ? 1 : 0}|${l.text}`;
 const tokens = (text: string): string[] => text.split(/(\s+)/).filter(Boolean);
 
+/** Changes with only spaces between them, as one: "went from 38% to 41%" gone and "rose 3%" come reads better than the
+ *  same words taking turns. The parts still spell both texts, in order. */
+function grouped(parts: readonly DiffPart[]): DiffPart[] {
+  const out: DiffPart[] = [];
+  let run = { removed: '', added: '', space: '' };
+  const flush = () => {
+    if (run.removed) out.push({ op: 'removed', text: run.removed });
+    if (run.added) out.push({ op: 'added', text: run.added });
+    if (run.space) out.push({ op: 'same', text: run.space });
+    run = { removed: '', added: '', space: '' };
+  };
+  for (const part of parts) {
+    if (part.op === 'same') {
+      if (!part.text.trim() && (run.removed || run.added)) run = { ...run, space: run.space + part.text };
+      else {
+        flush();
+        out.push(part);
+      }
+      continue;
+    }
+    // The spaces since the last change belong to both texts.
+    const { removed, added, space } = run;
+    run = { removed: removed + space, added: added + space, space: '', [part.op]: (part.op === 'removed' ? removed : added) + space + part.text };
+  }
+  flush();
+  return out;
+}
+
 /** Edits inside one line, word by word; null when the two share too little to read as one line edited. */
-function wordDiff(before: string, after: string): DiffPart[] | null {
+export function wordDiff(before: string, after: string): DiffPart[] | null {
   const a = tokens(before);
   const b = tokens(after);
   const parts: DiffPart[] = [];
@@ -109,7 +137,7 @@ function wordDiff(before: string, after: string): DiffPart[] | null {
     }
   }
   const words = Math.max(a.filter((t) => t.trim()).length, b.filter((t) => t.trim()).length);
-  return words > 0 && common / words >= 0.5 ? parts : null;
+  return words > 0 && common / words >= 0.5 ? grouped(parts) : null;
 }
 
 /** What changed from `older` to `newer`: each line kept, added or removed, and a line edited word by word. */

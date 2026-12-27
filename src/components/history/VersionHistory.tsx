@@ -25,6 +25,7 @@ const REASONS: Record<VersionReason, string | null> = {
   merge: 'Before a sync merge',
   import: 'Before an import',
   restore: 'Before a restore',
+  ai: 'Before your AI changed it',
 };
 
 /** Who saved a version: this device, or another one by the start of its id (as the sync banners say it). */
@@ -192,7 +193,7 @@ function VersionHistoryDialog({ objectId }: { objectId: string }): ReactElement 
         ))}
         {versions?.length === 0 ? (
           <EmptyState className="vh__empty" icon={<History />} title="No earlier versions yet"
-            hint="Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import or a restore changes it." />
+            hint="Annoto keeps one when you come back to a note after a pause, and before a sync merge, an import, a restore or your AI changes it." />
         ) : null}
       </div>
       <section className="vh-preview" aria-label="Preview" tabIndex={0}>

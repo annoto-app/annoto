@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { addDays, shortDate } from '../../lib/date/day';
-import { revealTodo } from '../../lib/editor/revealTodo';
+import { revealTodo } from '../../lib/editor/reveal';
 import { resolveTaskDef } from '../../lib/tasks/statusLabel';
 import type { TaskItem } from '../../lib/tasks/types';
 import { getValue } from '../../lib/types/propertyValues';

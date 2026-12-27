@@ -9,6 +9,7 @@ import { DictationProvider } from '../../stores/DictationContext';
 import { ListenProvider } from '../../stores/ListenContext';
 import type { ListenState } from '../../stores/useListenStore';
 import type { ModelState } from '../../lib/listen/types';
+import { BAR_KEY } from './barKey';
 import { RewritePanel } from './RewritePanel';
 import { SelectionBarTools } from './SelectionBar';
 import { isMac } from '../../lib/keymap/keymap';
@@ -42,6 +43,13 @@ describe('RewritePanel', () => {
     expect(edit).toHaveBeenCalledWith('milk', 'make it shorter');
     expect(editor.getText()).toBe('we need oat milk now');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows the bar at once and takes the caret, however soon after the selection it opens', () => {
+    const shown: unknown[] = [];
+    setup((e) => { e.on('transaction', ({ transaction }) => { shown.push(transaction.getMeta(BAR_KEY)); }); return <RewritePanel editor={e} onClose={() => {}} />; });
+    expect(shown).toContain('show');
+    expect(screen.getByRole('combobox')).toHaveFocus();
   });
 
   it('runs what is typed as the instruction', async () => {
