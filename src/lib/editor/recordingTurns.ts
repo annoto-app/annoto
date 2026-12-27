@@ -71,7 +71,7 @@ function decorate(doc: PMNode, heard: Record<string, number>): DecorationSet {
     const { turns } = transcriptOf(node);
     const now = heard[id] ?? -1;
     let lit = false;
-    let first = true;
+    const stop = turns.findIndex(Boolean); // where Tab enters
     node.forEach((p, offset, i) => {
       const turn = turns[i];
       const from = pos + 1 + offset;
@@ -79,11 +79,10 @@ function decorate(doc: PMNode, heard: Record<string, number>): DecorationSet {
       if (turn) lit = i === now;
       if (lit) all.push(Decoration.node(from, from + p.nodeSize, { class: NOW_CLASS, 'aria-current': 'true' }));
       if (!turn) return;
-      all.push(Decoration.widget(from + 1, () => timeButton(id, turn, first && i === turns.findIndex(Boolean)), {
-        side: -1, key: `${id}:${turn.at}:${turn.clock}:${turn.who}`, stopEvent: () => true, ignoreSelection: true,
+      all.push(Decoration.widget(from + 1, () => timeButton(id, turn, i === stop), {
+        side: -1, key: `${id}:${turn.at}:${turn.clock}:${turn.who}:${i === stop}`, stopEvent: () => true, ignoreSelection: true,
       }));
       all.push(Decoration.inline(from + 1, from + 1 + turn.clock.length, { class: 'rec-turn__time' }));
-      first = false;
     });
     return false;
   });

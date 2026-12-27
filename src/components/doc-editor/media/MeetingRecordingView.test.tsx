@@ -88,6 +88,15 @@ describe('MeetingRecordingView', () => {
     expect(document.querySelector('audio')!.currentTime).toBe(120);
   });
 
+  it('the times are one stop for Tab, on the first turn, also after that turn is deleted', async () => {
+    fireEvent.click(await renderBlock(null));
+    const stops = () => screen.getAllByRole('button', { name: /^Play from/ }).map((b) => (b as HTMLButtonElement).tabIndex);
+    expect(stops()).toEqual([0, -1, -1]);
+    const editor = editorOf();
+    act(() => { editor.view.dispatch(editor.state.tr.delete(1, 1 + editor.state.doc.firstChild!.firstChild!.nodeSize)); });
+    expect(stops()).toEqual([0, -1]);
+  });
+
   it('scrolling by hand stops the following, and Back to now resumes it', async () => {
     const toggle = await renderBlock(null);
     fireEvent.click(toggle);

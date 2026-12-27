@@ -138,6 +138,18 @@ describe('selecting many to-dos', () => {
     await waitFor(() => expect(states(store).filter(([, , date]) => date === today)).toHaveLength(before.length - 1));
   });
 
+  it('leaves the letters to an open menu', async () => {
+    const store = await setup();
+    const before = states(store);
+    fireEvent.click(title('Book the venue'), { metaKey: true });
+    render(<div role="menu"><button type="button" role="menuitem">Rename</button></div>);
+    const said_ = said();
+    for (const key of ['e', 't', 's']) fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Rename' }), { key });
+    await act(async () => {});
+    expect(bar()).not.toBeNull();
+    expect([states(store), said()]).toEqual([before, said_]);
+  });
+
   it('says so when some could not be changed', async () => {
     const store = await setup();
     store.setState({ editTasks: async (edits) => ({ back: edits.slice(0, 1), failed: edits.length - 1 }) });

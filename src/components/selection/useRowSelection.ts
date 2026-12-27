@@ -13,7 +13,7 @@ const ROWS = '.app-srow[data-move], .app-tr[data-move]';
 /** Where a press is someone else's: a box to tick, a field, anything floating over the list. */
 const OWN_PRESS = 'input, textarea, select, [contenteditable="true"], .an-tri, .an-pop, .many-bar';
 /** Where keys are someone else's. */
-const OWN_KEYS = '.an-pop, [role="menu"], [role="dialog"], [aria-modal="true"]';
+export const OWN_KEYS = '.an-pop, [role="menu"], [role="dialog"], [aria-modal="true"]';
 
 const rowsIn = (root: RefObject<HTMLElement | null>, rows: string): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>(rows) ?? [])];
 
@@ -144,7 +144,7 @@ export function useRowSelection(root: RefObject<HTMLElement | null>, described: 
       const move = (ev: PointerEvent) => {
         [x, y] = [ev.clientX, ev.clientY];
         const far = Math.hypot(x - x0, y - y0);
-        if (dragging) return follow();
+        if (dragging) return follow(); // now, not at the next frame: the release may come first
         if (touch) { if (far > HOLD_SLOP_PX) end(); return; }
         const over = rowOf(document.elementFromPoint?.(x, y) ?? ev.target);
         // On a row's words a drag along the line is a click or a text selection: it takes reaching another row.

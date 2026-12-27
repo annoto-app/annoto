@@ -9,7 +9,7 @@ import type { TaskEdit } from '../../stores/taskBulkActions';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { runHomeUndo, undoToast } from '../home/undoToast';
 import { SelectionBar } from '../selection/SelectionBar';
-import { useRowSelection } from '../selection/useRowSelection';
+import { OWN_KEYS, useRowSelection } from '../selection/useRowSelection';
 import { showToast } from '../toast/toastStore';
 import { DatePicker } from '../ui/DatePicker';
 import { Popover } from '../ui/Popover';
@@ -73,7 +73,7 @@ export function TaskSelection({ root, onDone }: Props): ReactElement {
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keys.current = (e) => {
-      if (e.defaultPrevented || isTyping(e.target) || e.altKey || (e.target instanceof Element && e.target.closest('.an-pop, [role="dialog"]'))) return;
+      if (e.defaultPrevented || isTyping(e.target) || e.altKey || (e.target instanceof Element && e.target.closest(OWN_KEYS))) return;
       const key = e.key.toLowerCase();
       if (e.metaKey || e.ctrlKey) {
         if (key === 'z' && !e.shiftKey && runHomeUndo()) e.preventDefault();
