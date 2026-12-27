@@ -85,6 +85,11 @@ export function dayMeetings(occs: Occurrence[], calendars: CalendarView[], day: 
   return { allDay: kept.filter((o) => o.allDay).map((occ) => ({ occ, color: colorOf(occ) })), meetings };
 }
 
+/** The day's meetings once they are known; null before: the day is not loaded, or a calendar was never fetched yet (a fetch
+ *  that failed counts, so being offline does not wait for ever). */
+export const meetingsRead = (occs: Occurrence[] | undefined, calendars: CalendarView[], statuses: Record<string, CalendarStatus>, rows: MeetingRow[]): MeetingRow[] | null =>
+  (occs === undefined || calendars.some((c) => !statuses[c.id]) ? null : rows);
+
 /** How long ago, short: '3 min', '2 h', '1 d'. */
 export const ageText = (ms: number) => (ms < HOUR ? `${Math.max(1, Math.floor(ms / MINUTE))} min` : ms < 24 * HOUR ? `${Math.floor(ms / HOUR)} h` : `${Math.floor(ms / (24 * HOUR))} d`);
 

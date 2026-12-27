@@ -151,7 +151,7 @@ describe('TodayAgenda', () => {
     const panel = within(document.getElementById(toggle.getAttribute('aria-controls')!)!);
     expect(panel.getByText('Ship on Friday.')).toBeInTheDocument();
     expect(panel.getByText('Pricing: Tiered')).toBeInTheDocument();
-    // The to-do is the Overdue card's row: it ticks, and its source opens the note.
+    // The to-do is the Due card's row: it ticks, and its source opens the note.
     expect(panel.getByRole('checkbox', { name: 'Draft the release notes' })).toBeInTheDocument();
     // Last time is not listed again under Earlier; Kickoff is.
     fireEvent.click(panel.getByRole('button', { name: /Kickoff/ }));

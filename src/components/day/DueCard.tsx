@@ -1,8 +1,8 @@
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { TaskRow } from '../task-row/TaskRow';
-import { useLeavingTasks } from '../task-row/useLeavingTasks';
-import { selectDailyTasks } from '../../lib/tasks/dailyRollover';
+import { holdLeaving, useLeavingTasks } from '../task-row/useLeavingTasks';
+import { dueOn } from '../../lib/tasks/dueOn';
 import { todayIso } from '../../lib/date/day';
 import { objectLabel } from '../../lib/objectLabel';
 
@@ -11,39 +11,26 @@ interface Props {
   dayIso: string;
   /** Object ID of the daily note itself — its own todos are excluded. */
   dailyObjectId: string;
-  /** The day's own tasks instead: todos dated this day, written in other notes. */
-  due?: boolean;
 }
 
 /**
- * Overdue tasks, pulled out of the old flat DailyTasks box into a standalone
- * flat "needs attention" section in the day rail.
- *
- * Uses selectDailyTasks(...).carried — i.e. date < dayIso && state !== 'done'.
- * With `due`, the same card lists selectDailyTasks(...).dueToday instead — a
- * `!tomorrow` written in today's note shows up on tomorrow — and, after the
- * to-dos, the plain lines dated this day, each opening the note it was written in.
- *
- * Renders nothing when the list is empty — the card should never sit
- * empty in the rail.
+ * What other notes have for a day, beside its note: the to-dos dated that day (a `!tomorrow` written in today's note
+ * shows up on tomorrow), then the plain lines, each opening the note it was written in. Today's own note has them at its
+ * top instead (AlsoToday). Renders nothing when there are none.
  */
-export function OverdueCard({ dayIso, dailyObjectId, due = false }: Props): React.ReactElement | null {
+export function DueCard({ dayIso, dailyObjectId }: Props): React.ReactElement | null {
   const tasks = useWorkspaceSelector((s) => s.tasks);
   const datedLines = useWorkspaceSelector((s) => s.datedLines);
   const cycleTodo = useWorkspaceSelector((s) => s.cycleTodo);
   const { openTarget } = useNav();
 
   const { leaving, tick } = useLeavingTasks((taskId) => void cycleTodo(taskId));
-  // A to-do just ticked is still picked as if open, until it has animated out.
-  const held = leaving.size === 0 ? tasks : tasks.map((t) => (leaving.has(t.taskId) && t.state === 'done' ? { ...t, state: 'open' as const } : t));
-  const { carried, dueToday } = selectDailyTasks(held, dayIso, dailyObjectId);
   const isDone = (taskId: string) => leaving.has(taskId) && tasks.some((t) => t.taskId === taskId && t.state === 'done');
-  // Dated objects already sit in the day's agenda; Due lists the todos.
-  const list = due ? dueToday.filter((t) => t.kind === 'todo') : carried;
+  // Dated objects already sit in the day's agenda; this lists the to-dos.
+  const list = dueOn(holdLeaving(tasks, leaving), dayIso, dailyObjectId).filter((t) => t.kind === 'todo');
   // Plain lines dated this day (not to-dos) — the day's own note already shows its own.
-  const lines = due ? datedLines.filter((l) => l.date === dayIso && l.objectId !== dailyObjectId) : [];
+  const lines = datedLines.filter((l) => l.date === dayIso && l.objectId !== dailyObjectId);
   if (list.length + lines.length === 0) return null;
-  const label = due ? 'Due' : 'Overdue';
 
   const today = todayIso();
   const handleSelect = (objectId: string) => openTarget({ kind: 'object', objectId });
@@ -51,10 +38,10 @@ export function OverdueCard({ dayIso, dailyObjectId, due = false }: Props): Reac
     document.dispatchEvent(new CustomEvent('annoto:promote-todo', { detail: { taskId } }));
 
   return (
-    <section className={`day-railsec day-railsec--${due ? 'due' : 'ovd'}`} aria-label={label}>
+    <section className="day-railsec day-railsec--due" aria-label="Due">
       <div className="day-railsec__h">
         <span className="day-railsec__dot" aria-hidden="true" />
-        <span className="day-railsec__lbl">{label}</span>
+        <span className="day-railsec__lbl">Due</span>
         <span className="day-railsec__n">{list.filter((t) => !isDone(t.taskId)).length + lines.length}</span>
       </div>
       {list.map((t) => (
