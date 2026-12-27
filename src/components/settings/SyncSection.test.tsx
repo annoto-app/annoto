@@ -13,6 +13,7 @@ function fakeScheduler(status: Partial<SyncStatus>): SyncScheduler & { set(s: Pa
   return {
     start: vi.fn(),
     stop: vi.fn(async () => {}),
+    pause: vi.fn(async () => {}),
     notifyWrite: vi.fn(),
     syncNow: vi.fn(async () => {}),
     status: () => current,
@@ -59,11 +60,19 @@ describe('SyncSection', () => {
     expect(row().getByText('2 changes waiting')).toBeInTheDocument();
 
     act(() => scheduler.set({ state: 'offline', pending: 1, error: 'Failed to fetch' }));
-    expect(row().getByText('Offline')).toBeInTheDocument();
+    expect(row().getByText("Can't reach the server")).toBeInTheDocument();
     expect(row().getByText('1 change waiting')).toBeInTheDocument();
+    act(() => scheduler.set({ pending: 0 }));
+    expect(row().getByText(/gave no answer/)).toBeInTheDocument();
+
+    const network = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(row().getByText('Offline')).toBeInTheDocument();
+    network.mockRestore();
+    act(() => void window.dispatchEvent(new Event('online')));
 
     act(() => scheduler.set({ state: 'error', error: 'Sync POST /api/push failed: 500' }));
-    expect(row().getByText('Sync POST /api/push failed: 500')).toBeInTheDocument();
+    expect(row().getByText('The server had a problem (500). Annoto keeps trying.')).toBeInTheDocument();
 
     act(() => scheduler.set({ state: 'syncing' }));
     expect(row().getByText('Syncing…')).toBeInTheDocument();
@@ -124,6 +133,16 @@ describe('SyncSection', () => {
     render(<SyncSection controller={controllerFor(scheduler)} now={() => NOW} />);
     fireEvent.click(screen.getByRole('button', { name: 'Sync now' }));
     expect(scheduler.syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('a paused sync offers Resume in place of Sync now', () => {
+    const scheduler = fakeScheduler({ state: 'paused', pending: 2 });
+    render(<SyncSection controller={controllerFor(scheduler)} now={() => NOW} />);
+    expect(row().getByText('Sync paused')).toBeInTheDocument();
+    expect(row().getByText('2 changes waiting')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(scheduler.start).toHaveBeenCalledOnce();
   });
 
   it('Lock asks for confirmation; Cancel leaves everything as it was', async () => {
@@ -224,11 +243,11 @@ describe('SyncSection', () => {
     expect(live).toHaveTextContent(/^Synced$/);
 
     act(() => scheduler.set({ state: 'offline', error: 'Failed to fetch' }));
-    expect(live).toHaveTextContent(/^Offline$/);
+    expect(live).toHaveTextContent(/^Can't reach the server$/);
     act(() => scheduler.set({ state: 'syncing' }));
-    expect(live).toHaveTextContent(/^Offline$/);
+    expect(live).toHaveTextContent(/^Can't reach the server$/);
     act(() => scheduler.set({ state: 'error', error: 'Sync POST /api/push failed: 500' }));
-    expect(live).toHaveTextContent(/^Sync failed: Sync POST \/api\/push failed: 500$/);
+    expect(live).toHaveTextContent('Sync failed: The server had a problem (500). Annoto keeps trying.');
     act(() => scheduler.set({ state: 'update-required' }));
     expect(live).toHaveTextContent(/^Update Annoto on this device$/);
   });
@@ -246,7 +265,7 @@ describe('SyncSection', () => {
       return subscribe(cb);
     };
     render(<SyncSection controller={controllerFor(scheduler)} now={() => NOW} />);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Offline$/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Can't reach the server$/);
   });
 
   it('a failed wipe still reloads (the next start finishes the lock), a failed key clear stops and says so', async () => {

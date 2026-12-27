@@ -16,7 +16,6 @@ import { IconButton } from '../ui/IconButton';
 import { SidebarRow } from './SidebarRow';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { SidebarItem } from '../ui/SidebarItem';
-import { AppLogo } from '../ui/AppLogo';
 import { DsIcon } from '../../lib/icons/DsIcon';
 import { useKeymap } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
@@ -27,8 +26,7 @@ import { useListenSelector } from '../../stores/ListenContext';
 import { needsSetup } from '../../stores/useListenStore';
 import { useNow } from '../home/useNow';
 import { formatDuration } from '../../lib/media/media';
-import { SyncIndicator } from './SyncIndicator';
-import { useIsWebBuild } from '../../stores/syncController';
+import { WorkspaceStatus } from './WorkspaceStatus';
 import { UpdateRow } from './UpdateRow';
 import { InboxRow } from './InboxRow';
 import { isTauri } from '@tauri-apps/api/core';
@@ -64,7 +62,6 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
   const { currentTarget, openTarget } = useNav();
   const { openInNewTab } = useLayout();
   const { theme, toggle } = useTheme();
-  const web = useIsWebBuild();
   // Something recording needs is missing: Settings says so before the person reaches a meeting.
   const setup = useListenSelector(needsSetup);
   // A recording runs from any view: its sign stays here until it stops (meeting recording spec §4.2).
@@ -122,11 +119,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
     <nav aria-label="Objects" className="app-sidebar" style={{ width }}>
       <div className="app-titlebar" data-tauri-drag-region aria-hidden="true" />
       <header className="app-ws">
-        <AppLogo className="app-ws__logo" />
-        <span className="app-ws__meta">
-          <span className="app-ws__name">Annoto</span>
-          <span className="app-ws__sub">{web ? 'Web app' : 'Local workspace'}</span>
-        </span>
+        <WorkspaceStatus onSettings={() => openTarget({ kind: 'settings', section: 'sync' })} />
         <IconButton label="Switch theme" onClick={() => toggle()}>
           {theme === 'dark' ? <DsIcon name="Sun" /> : <DsIcon name="Moon" />}
         </IconButton>
@@ -199,7 +192,6 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
         {trashCount > 0 && (
           <SidebarItem icon={<DsIcon name="Trash" />} label="Trash" count={trashCount} active={currentTarget.kind === 'trash'} {...nav({ kind: 'trash' })} />
         )}
-        <SyncIndicator onOpen={() => openTarget({ kind: 'settings', section: 'sync' })} />
         <SidebarItem icon={<DsIcon name="Settings" />} label="Settings" dot={setup} active={currentTarget.kind === 'settings'} {...nav({ kind: 'settings' })} />
       </footer>
     </nav>

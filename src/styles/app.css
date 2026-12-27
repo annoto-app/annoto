@@ -25,18 +25,33 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 :root[data-resizing], :root[data-resizing] * { cursor: col-resize !important; -webkit-user-select: none; user-select: none; }
 
 /* macOS overlay title bar: a drag strip on top of the sidebar, level with the tab strip,
-   holds the traffic lights; it stays put while the sidebar scrolls. */
+   holds the traffic lights. Only the lists under it scroll, so it needs no place of its own. */
 .app-titlebar { display: none; }
-:root[data-platform="mac"] .app-titlebar { display: block; flex: none; position: sticky; top: 0; z-index: 1; height: 38px; margin: -10px -10px 0; background: var(--surface-sidebar); }
+:root[data-platform="mac"] .app-titlebar { display: block; flex: none; height: 38px; margin: -10px -10px 0; background: var(--surface-sidebar); }
 
 /* Sidebar — workspace header, sections, footer */
-.app-ws { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; }
+.app-ws { display: flex; align-items: center; padding-bottom: 4px; }
+/* The logo, the name and the status line are one button; its padding keeps the logo in line with the rows below. */
+.app-ws__status { flex: 1; min-width: 0; display: flex; }
+.app-ws__button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; border: 0; border-radius: var(--radius-md); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: var(--transition-colors); }
+.app-ws__button:is(:hover, [aria-expanded="true"]) { background: var(--surface-hover); }
+.app-ws__button:is(:hover, [aria-expanded="true"]) .app-ws__sub { color: var(--text-secondary); }
+.app-ws__button:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
 /* Bare Graph A mark, as the brand kit places it in the workspace switcher; its strokes line up with the search icon below. */
 .app-ws__logo { width: 26px; height: 26px; flex: none; color: var(--accent); }
 .app-ws__meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; flex: 1; }
-.app-ws__meta > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-ws__name { font: var(--weight-semibold) var(--text-sm) var(--font-display); }
-.app-ws__sub { font-size: var(--text-2xs); color: var(--text-tertiary); }
+/* One line high: what follows the label wraps out of sight when it does not fit whole (a narrow sidebar). */
+.app-ws__sub { display: flex; flex-wrap: wrap; column-gap: 4px; height: calc(var(--text-2xs) * 1.25); overflow: hidden; font-size: var(--text-2xs); white-space: nowrap; color: var(--text-tertiary); }
+.app-ws__label { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.app-ws__label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A sync state's dot, in the line under the logo and in its details. */
+.sync-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+.sync-dot--ok { background: var(--status-success); }
+.sync-dot--todo { background: var(--status-warning); }
+.sync-dot--busy { background: var(--text-secondary); animation: sync-pulse 1.2s var(--ease-in-out) infinite; }
+@keyframes sync-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sync-dot--busy { animation: none; } }
 .app-nav { display: flex; flex-direction: column; gap: 1px; }
 .app-section { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; }
 .app-section__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; }
@@ -162,6 +177,18 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .an-pop__ic svg { width: 15px; height: 15px; }
 .an-pop__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .an-pop__row > .an-pop__check { margin-left: auto; color: var(--accent); }
+/* What is behind the line under the logo (sidebar/SyncDetails). */
+.sync-pop { padding: var(--space-2); outline: none; font: var(--type-caption); color: var(--text-secondary); }
+.sync-pop p { margin: 0; }
+.sync-pop .sync-pop__title { display: flex; align-items: center; gap: var(--space-2); font: var(--type-ui-medium); color: var(--text-primary); }
+.sync-pop__more { margin-left: auto; font: var(--type-caption); color: var(--text-tertiary); }
+.sync-pop .sync-pop__hint { margin-top: var(--space-1); text-wrap: pretty; }
+.sync-pop__rows { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-3) 0 0; }
+.sync-pop__row { display: grid; grid-template-columns: 76px 1fr; gap: var(--space-2); }
+.sync-pop__row dt { color: var(--text-tertiary); }
+.sync-pop__row dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.sync-pop__actions { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); }
+.sync-pop__settings { margin-left: auto; }
 .an-pop__empty { margin: 0; padding: var(--space-2); font: var(--type-ui); color: var(--text-tertiary); }
 
 /* A day: typed, or picked from a small month (ui/DatePicker). */
@@ -1279,17 +1306,6 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
    must not select words like a web page does. Inputs inside stay selectable. */
 .app-sidebar, .app-tabstrip, .app-topbar { -webkit-user-select: none; user-select: none; }
 .app-sidebar :is(input, textarea), .app-topbar :is(input, textarea) { -webkit-user-select: text; user-select: text; }
-/* The sidebar footer's sync line (SyncIndicator.tsx): quiet, a dot and a few words. */
-.sync-foot { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; border-radius: var(--radius-md); background: none; font: var(--type-caption); color: var(--text-tertiary); text-align: left; cursor: pointer; }
-.sync-foot:hover { background: var(--surface-hover); color: var(--text-secondary); }
-.sync-foot:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.sync-foot__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); flex: none; }
-.sync-foot--ok .sync-foot__dot { background: var(--status-success); }
-.sync-foot--todo { color: var(--status-warning); }
-.sync-foot--todo .sync-foot__dot { background: var(--status-warning); }
-.sync-foot--busy .sync-foot__dot { background: var(--text-secondary); animation: sync-foot-pulse 1.2s var(--ease-in-out) infinite; }
-@keyframes sync-foot-pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .sync-foot--busy .sync-foot__dot { animation: none; } }
 
 /* Tag autocomplete (#12): the tag field's list sits under it; the editor's `#` list floats at the caret. */
 .tag-bar__field { position: relative; display: inline-flex; }

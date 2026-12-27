@@ -50,7 +50,7 @@ async function renderSettings(ready: boolean, section?: 'calendars' | 'keyboard'
 function webController() {
   const status = { state: 'idle' as const, lastSyncAt: null, pending: 0, error: null };
   const scheduler = {
-    start: () => {}, stop: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
+    start: () => {}, stop: async () => {}, pause: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
     status: () => status, // a stable snapshot, as the real scheduler's
     subscribe: () => () => {},
   };
