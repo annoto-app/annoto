@@ -750,11 +750,13 @@ div.app-event { cursor: default; }
 /* Tasks page — view switcher + table/board/gallery (ported from kit QueryView) */
 .app-count { font: var(--text-2xs) var(--font-mono); color: var(--text-tertiary); background: var(--surface-sunken); border-radius: var(--radius-pill); padding: 1px 7px; }
 .app-tasks-empty { padding: 12px 18px; }
-.app-table { margin: 0 18px 40px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.app-table { margin: 0 18px 40px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: clip; }
 .app-tr { display: grid; grid-template-columns: var(--_cols, minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr)); align-items: center; gap: 10px; padding: 0 14px; min-height: 44px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background var(--dur-fast) var(--ease-standard); }
 .app-tr:last-child { border-bottom: 0; }
 .app-tr:not(.app-tr--head):hover { background: var(--surface-hover); }
-.app-tr--head { min-height: 36px; background: var(--surface-sunken); cursor: default; }
+/* The column names stay while their rows scroll under them; `clip` on the table rounds it without becoming the
+   thing the header sticks to. */
+.app-tr--head { position: sticky; top: 0; z-index: 2; min-height: 36px; background: var(--surface-sunken); cursor: default; }
 .app-tr--leave { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-standard); }
 .app-td { font: var(--text-sm) var(--font-sans); color: var(--text-primary); min-width: 0; overflow: hidden; }
 /* A column's title sorts by it: the arrow shows on hover, and stays on the sorted one. */
