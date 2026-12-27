@@ -6,6 +6,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The Calendar has its soft look back.** Meetings, dated objects and to-dos are all the same filled chip, in their
+  color, as before 0.5.1: no more outlines and black text. A to-do's box stands where the dot does.
+
 ## [0.5.2] — 2026-12-27
 
 **Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:

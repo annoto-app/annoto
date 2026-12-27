@@ -40,15 +40,16 @@ const hue = (color: string | null | undefined): CSSProperties | undefined => {
 /** The space is for screen readers, which else run the time into the title. */
 const Time = ({ at }: { at: string }): ReactElement => <><span className="app-event__time">{at}</span>{' '}</>;
 
-/** A meeting: an outline in its calendar's color, where an object is a filled chip. An all-day event has no note, so nothing to open. */
+const Dot = (): ReactElement => <span className="app-event__dot" aria-hidden="true" />;
+
+/** A meeting: a chip in its calendar's color. An all-day event has no note, so nothing to open. */
 function Meeting({ item, open }: { item: MeetingItem; open(): void }): ReactElement {
-  const title = <span className="app-event__lb">{item.occ.title}</span>;
-  if (!item.range) return <div className="app-event app-event--meeting" style={hue(item.color)}>{title}</div>;
+  if (!item.range) return <div className="app-event" style={hue(item.color)}><Dot /><span className="app-event__lb">{item.occ.title}</span></div>;
   const hint = `${item.range} · ${item.hasNote ? 'Open its note' : 'Make its note'}`;
   return (
-    <button type="button" className="app-event app-event--meeting" style={hue(item.color)} data-tooltip={hint} aria-description={hint} onClick={open}>
-      {item.time ? <Time at={item.time} /> : null}
-      {title}
+    <button type="button" className="app-event" style={hue(item.color)} data-tooltip={hint} aria-description={hint} onClick={open}>
+      <Dot />
+      <span className="app-event__lb">{item.time ? <Time at={item.time} /> : null}{item.occ.title}</span>
     </button>
   );
 }
@@ -58,28 +59,30 @@ export function DayItems({ day, items, cap = Infinity, typeById, actions, drag }
   const shown = items.length > cap ? items.slice(0, cap - 1) : items;
   const more = items.length - shown.length;
 
-  const chip = (object: AnnotoObject, dot: boolean): ReactElement => (
-    <button key={object.id} type="button" data-item={`${object.id}@${day}`} className={`app-event${drag.isDragging(object, day) ? ' is-dragging' : ''}`}
-      style={hue(typeById.get(object.typeId)?.color)} onClick={() => actions.openObject(object.id)} {...drag.itemDrag(object, day)}>
-      {dot ? <span className="app-event__dot" aria-hidden="true" /> : null}
-      <span className="app-event__lb">{objectLabel(object.title)}</span>
-    </button>
-  );
+  /** What makes a dated object open, drag and take the focus back after a move (CalendarDays, useDayDrag). */
+  const handle = (object: AnnotoObject) => ({ 'data-item': `${object.id}@${day}`, onClick: () => actions.openObject(object.id), ...drag.itemDrag(object, day) });
   const line = (item: CalendarItem): ReactElement => {
     if (item.kind === 'meeting') return <Meeting key={item.key} item={item} open={() => actions.openMeeting(item.occ, item.day)} />;
-    if (item.kind === 'object') return chip(item.object, true);
-    // As in every list (task-row/TaskRow): a Task object is its chip beside the box, a to-do in a note its words.
-    const { task, object } = item;
+    const { object } = item;
+    const color = object ? hue(typeById.get(object.typeId)?.color) : undefined;
+    const dragging = object && drag.isDragging(object, day) ? ' is-dragging' : '';
+    if (item.kind === 'object') {
+      return (
+        <button key={item.key} type="button" className={`app-event${dragging}`} style={color} {...handle(item.object)}>
+          <Dot />
+          <span className="app-event__lb">{objectLabel(item.object.title)}</span>
+        </button>
+      );
+    }
+    // A to-do's box stands where the dot does; a Task object has its type's color, a to-do in a note is grey.
+    const { task } = item;
     const text = task.text || 'Untitled';
     return (
-      <div key={item.key} className={`app-cal-todo${task.state === 'done' ? ' done' : ''}`}>
+      <div key={item.key} className={`app-event app-event--todo${task.state === 'done' ? ' done' : ''}${dragging}`} style={color}>
         <TriCheckbox state={task.state} ariaLabel={text} onCycle={() => actions.tick(task)} />
-        {object ? chip(object, false) : (
-          <button type="button" className="app-cal-todo__t" onClick={() => actions.openTask(task)}>
-            {task.time ? <Time at={task.time} /> : null}
-            <span className="app-event__lb">{text}</span>
-          </button>
-        )}
+        <button type="button" className="app-event__open" {...(object ? handle(object) : { onClick: () => actions.openTask(task) })}>
+          <span className="app-event__lb">{!object && task.time ? <Time at={task.time} /> : null}{object ? objectLabel(object.title) : text}</span>
+        </button>
       </div>
     );
   };
