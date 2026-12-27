@@ -46,12 +46,12 @@ describe('pruneClosedFeedItems', () => {
 describe('FeedRepo', () => {
   it('applySnapshot round-trips items and records the sync', async () => {
     const repo = await setup();
-    const res = await repo.applySnapshot('slack', [input('a'), input('b')], 'Claude Code', '2026-10-18T09:00:00.000Z');
+    const res = await repo.applySnapshot('slack', [input('a'), input('b')], 'Claude Code', '2026-10-18T09:00:00.000Z', undefined, 'Harbor');
     expect(res).toEqual({ upserted: 2, removed: 0 });
     const all = await repo.all();
     expect(all.map((i) => i.externalId).sort()).toEqual(['a', 'b']);
     expect(all[0]).toMatchObject({ source: 'slack', who: 'Marco', where: '#oem', url: 'https://slack.com/x', urgency: 'now', rank: 1, due: '2026-10-20', status: 'open' });
-    expect(await repo.syncs()).toEqual([{ source: 'slack', lastSyncedAt: '2026-10-18T09:00:00.000Z', clientName: 'Claude Code' }]);
+    expect(await repo.syncs()).toEqual([{ source: 'slack', lastSyncedAt: '2026-10-18T09:00:00.000Z', clientName: 'Claude Code', account: 'Harbor' }]);
   });
 
   it('removes open items missing from the next snapshot', async () => {

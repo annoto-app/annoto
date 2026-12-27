@@ -50,7 +50,7 @@ async function renderSettings(ready: boolean, section?: 'calendars' | 'keyboard'
 function webController() {
   const status = { state: 'idle' as const, lastSyncAt: null, pending: 0, error: null };
   const scheduler = {
-    start: () => {}, stop: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
+    start: () => {}, stop: async () => {}, pause: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
     status: () => status, // a stable snapshot, as the real scheduler's
     subscribe: () => () => {},
   };
@@ -203,7 +203,7 @@ describe('SettingsView', () => {
 
   it('on the web, the desktop-only sections say so and offer nothing that cannot work', async () => {
     for (const [section, title, gone] of [
-      ['ai', 'AI', 'Refresh command'],
+      ['ai', 'AI', 'Set up'],
       ['calendars', 'Calendars', 'Add calendar'],
       ['recording', 'Meeting recording', 'Test'],
     ] as const) {
@@ -218,8 +218,8 @@ describe('SettingsView', () => {
 
   it('on the web, General and Keyboard leave out the launcher and dictation, which need the desktop app', async () => {
     await renderWeb('general');
-    expect(screen.queryByText('Open from any app')).not.toBeInTheDocument();
-    expect(screen.getByText('Light, dark, or the same as your system')).toBeInTheDocument();
+    expect(screen.queryByText('Open the launcher from any app')).not.toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
     document.body.innerHTML = '';
     await renderWeb('keyboard');
     expect(screen.getByText('Search or create')).toBeInTheDocument();

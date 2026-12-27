@@ -1,5 +1,6 @@
-import { Plus } from '../../lib/icons/ui';
 import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Plus } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { FilterBuilder } from '../collection/builder/FilterBuilder';
 import { ReadChips } from '../collection/builder/ReadChips';
@@ -7,6 +8,8 @@ import { useDeleteCollection } from '../collection/useDeleteCollection';
 import { propRegistry } from '../../lib/collections/registry';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { MoreMenu } from '../ui/MoreMenu';
+import { SettingRow } from '../settings/SettingRow';
 import type { ObjectType } from '../../types/domain';
 import type { CollectionDef, Group, SourceDef } from '../../lib/collections/types';
 
@@ -15,7 +18,7 @@ interface Props {
 }
 
 /**
- * Object-studio panel for a type's contextual (owner-scoped) collections. These run
+ * A type page's contextual (owner-scoped) collections. These run
  * on the F1 engine with `$self` bound to the host object (see getContextualSections),
  * so authoring is just owner-scoped collection_defs edited via the F4 FilterBuilder —
  * the "This object" / "Its title" value affordance comes from `selfEnabled`.
@@ -77,38 +80,18 @@ export function ContextualCollections({ type }: Props) {
   }
 
   return (
-    <section className="contextual-collections" aria-label="Contextual collections">
-      <h3>Contextual collections</h3>
-      <ul>
+    <section className="type-sec" aria-labelledby="type-collections">
+      <h3 id="type-collections" className="settings__sub">Collections</h3>
+      <p className="type-sec__hint">Lists that show on every {type.name}, such as what links to it.</p>
+      <ul className="setup-list" aria-label="Collections">
         {list.map((def) => {
-          const reg = propRegistry(def.source, objectTypes);
           const open = editingId === def.id;
           return (
-            <li key={def.id} className="contextual-collections__item">
-              <div className="contextual-collections__row">
-                <span className="contextual-collections__summary">
-                  <strong>{def.name}</strong>{' '}
-                  <ReadChips node={def.filter} reg={reg} />
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditingId(open ? null : def.id)}
-                  aria-expanded={open}
-                >
-                  {open ? 'Done' : 'Edit'}
-                </Button>
-                <Button variant="ghost" size="sm" className="type-editor__delete" onClick={() => void remove(def.id)}>
-                  Delete
-                </Button>
-              </div>
-              {open && (
-                <div className="contextual-collections__edit">
-                  <Input
-                    aria-label="Collection name"
-                    value={def.name}
-                    onChange={(e) => setName(def.id, e.target.value)}
-                  />
+            <SettingRow key={def.id} name={def.name}
+              about={def.filter.rules.length ? <ReadChips node={def.filter} reg={propRegistry(def.source, objectTypes)} /> : null}
+              extra={open ? (
+                <div className="setup-row__more">
+                  <Input size="sm" aria-label="Collection name" autoFocus value={def.name} onChange={(e) => setName(def.id, e.target.value)} />
                   <FilterBuilder
                     source={def.source}
                     filter={def.filter}
@@ -118,15 +101,18 @@ export function ContextualCollections({ type }: Props) {
                     onFilter={(updater) => setFilter(def.id, updater)}
                   />
                 </div>
-              )}
-            </li>
+              ) : null}>
+              <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? `Done with ${def.name}` : `Edit ${def.name}`} onClick={() => setEditingId(open ? null : def.id)}>
+                {open ? 'Done' : 'Edit'}
+              </Button>
+              <MoreMenu size="sm" label={`More for ${def.name}`} items={[{ id: 'delete', label: 'Delete collection', icon: <Trash2 />, danger: true, onSelect: () => void remove(def.id) }]} />
+            </SettingRow>
           );
         })}
-        {list.length === 0 && <li className="muted">No contextual collections yet</li>}
+        <li className="add-row">
+          <button type="button" onClick={() => void addNew()}><Plus size={15} aria-hidden="true" />Add collection</button>
+        </li>
       </ul>
-      <Button variant="ghost" size="sm" leadingIcon={<Plus size={14} />} onClick={() => void addNew()}>
-        New contextual collection
-      </Button>
     </section>
   );
 }

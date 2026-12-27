@@ -35,7 +35,7 @@ async function setup({ model = { state: 'ready' } as ModelState, withFeed = true
   await s.getState().saveDoc(id, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Waiting for Noor to send the venue quote.' }] }] });
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
-  const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: async () => {} });
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
   useToasts.setState({ toasts: [] });
   const object = s.getState().objects.find((o) => o.id === id)!;

@@ -4,42 +4,37 @@ import { Dialog, useDialog } from '../ui/Dialog';
 import { ChangePassphrase } from './ChangePassphrase';
 import { SettingRow, StatusMark, type Tone } from './SettingRow';
 import { KeysNotClearedError, lockBrowser, type SyncController } from '../../lib/sync/lock';
+import { ago, changes, reasonText } from '../../lib/sync/statusText';
+import { useOnline } from '../../hooks/useOnline';
 import { UPDATE_REQUIRED, VAULT_CHANGED, VAULT_MISSING, type SyncScheduler, type SyncStatus } from '../../lib/sync/scheduler';
 
 /** How often "synced N min ago" is brought up to date. */
 const AGO_TICK_MS = 30_000;
-const MINUTE = 60_000;
-
-function ago(iso: string, now: number): string {
-  const minutes = Math.floor((now - Date.parse(iso)) / MINUTE);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours} h ago` : `${Math.floor(hours / 24)} d ago`;
-}
-
-const changes = (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
 /** The states in which sync stopped until the page starts again: Sync now cannot help. */
 const STOPPED = { 'update-required': UPDATE_REQUIRED, 'vault-changed': VAULT_CHANGED, 'vault-missing': VAULT_MISSING } as const;
 const isStopped = (state: SyncStatus['state']): state is keyof typeof STOPPED => Object.hasOwn(STOPPED, state);
 
 /** The status row: a mark, a headline over a quiet line (spec §12: synced, syncing, offline (n pending), error). */
-function describe(s: SyncStatus, now: number): { tone: Tone; headline: string; line: string } {
+function describe(s: SyncStatus, now: number, online: boolean): { tone: Tone; headline: string; line: string } {
   const waiting = s.pending > 0 ? `${changes(s.pending)} waiting` : null;
   const last = s.lastSyncAt ? `Last synced ${ago(s.lastSyncAt, now)}` : '';
   switch (s.state) {
     case 'syncing':
       return { tone: 'busy', headline: 'Syncing…', line: waiting ?? last };
     case 'offline':
-      return { tone: 'idle', headline: 'Offline', line: waiting ?? 'Nothing waiting' };
+      return online
+        ? { tone: 'todo', headline: "Can't reach the server", line: waiting ?? reasonText(s.error ?? '') }
+        : { tone: 'idle', headline: 'Offline', line: waiting ?? 'Nothing waiting' };
     case 'error':
-      return { tone: 'todo', headline: 'Sync failed', line: s.error ?? '' };
+      return { tone: 'todo', headline: 'Sync failed', line: reasonText(s.error ?? '') };
+    case 'paused':
+      return { tone: 'idle', headline: 'Sync paused', line: waiting ?? 'Nothing waiting' };
     case 'update-required':
       return {
         tone: 'todo',
         headline: UPDATE_REQUIRED.title,
-        line: `${UPDATE_REQUIRED.detail} Sync is paused until this device is updated.`,
+        line: `${UPDATE_REQUIRED.detail} Sync is stopped until this device is updated.`,
       };
     case 'vault-changed':
     case 'vault-missing':
@@ -53,14 +48,16 @@ function describe(s: SyncStatus, now: number): { tone: Tone; headline: string; l
 
 /** What a screen reader hears: settled states only, without the time or the count, so a cycle every few seconds
  *  while typing changes nothing in the live region. */
-function announcement(s: SyncStatus | null): string {
+function announcement(s: SyncStatus | null, online: boolean): string {
   switch (s?.state) {
     case 'idle':
       return s.lastSyncAt ? 'Synced' : 'Not synced yet';
     case 'offline':
-      return 'Offline';
+      return online ? "Can't reach the server" : 'Offline';
     case 'error':
-      return `Sync failed: ${s.error ?? ''}`;
+      return `Sync failed: ${reasonText(s.error ?? '')}`;
+    case 'paused':
+      return 'Sync paused';
     case 'update-required':
     case 'vault-changed':
     case 'vault-missing':
@@ -107,15 +104,17 @@ export function SyncStatusRow({ scheduler, now = Date.now, before }: { scheduler
   const status = useSyncExternalStore(scheduler.subscribe, scheduler.status);
   const settled = useSettledStatus(scheduler);
   const time = useNow(now);
-  const { tone, headline, line } = describe(status, time);
+  const online = useOnline();
+  const paused = status.state === 'paused';
+  const { tone, headline, line } = describe(status, time, online);
   return (
     <>
-      <p className="settings__sr" role="status">{announcement(settled)}</p>
+      <p className="settings__sr" role="status">{announcement(settled, online)}</p>
       <ul className="setup-list">
         {before}
         <SettingRow lead={<StatusMark tone={tone} />} name={headline} about={line}>
-          <Button variant="secondary" size="sm" disabled={isStopped(status.state)} onClick={() => void scheduler.syncNow()}>
-            Sync now
+          <Button variant="secondary" size="sm" disabled={isStopped(status.state)} onClick={() => (paused ? scheduler.start() : void scheduler.syncNow())}>
+            {paused ? 'Resume' : 'Sync now'}
           </Button>
         </SettingRow>
       </ul>

@@ -59,13 +59,14 @@ const count = (words: readonly string[], w: readonly string[]): number => words.
 /**
  * The lines to read under `answer`. Each sentence of it leads to the line with most of its words, in a note that is about
  * the question; `named` are the notes the model said it used. When neither gives a note (the notes don't say, or say it
- * in another language), the lines closest to the question and the answer.
+ * in another language), the lines closest to the question and the answer. A note found by meaning (`near`) is about the
+ * question though it shares no word with it.
  */
-export function evidence(question: string, answer: string, notes: readonly { title: string; text: string }[], named: readonly number[] = []): Backing {
+export function evidence(question: string, answer: string, notes: readonly { title: string; text: string; near?: boolean }[], named: readonly number[] = []): Backing {
   const asked = telling(question);
   const answered = telling(answer).filter((w) => !holds(asked, w));
   const lines: Line[] = notes.flatMap((n, note) => sentences(n.text).map((text) => ({ note, text, words: telling(text) })));
-  const about = notes.map((n) => asked.length === 0 || count(asked, telling(`${n.title}\n${n.text}`)) > 0);
+  const about = notes.map((n) => n.near || asked.length === 0 || count(asked, telling(`${n.title}\n${n.text}`)) > 0);
   /** What a line shares with the answer, numbers most (a price says more than "euro"), then with the question. */
   const score = (line: Line, said: readonly string[]): number =>
     2 * count(said, line.words) + 2 * count(said.filter(isNumber), line.words) + count(asked, line.words);

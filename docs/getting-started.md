@@ -39,7 +39,7 @@ straight to the [Home](home.md).
    Try a capture: it lands in your Inbox.
 4. **Meetings and AI.** Both are optional. Here you see the speech model download and give
    Annoto the microphone and call-audio permissions for [meeting recording](recording.md).
-   **Your AI** points to Settings › AI (see [Connect an AI](ai.md)).
+   **Your AI** points to Settings › Home, where you add an account (see [Fill the Home](ai.md#fill-the-home)).
 5. **You're set.** Three things to try: `[ ]` makes a to-do in any note, `[[` links another
    note, and ⌘K (Ctrl+K on Windows and Linux) finds or creates anything. **Open today's note**
    takes you to today's [Daily note](daily-and-tasks.md).
@@ -60,6 +60,9 @@ Settings, at the bottom of the sidebar, has three groups:
 An amber dot marks a section where something still needs you. ⌘K opens a section too: type what it
 holds, such as `microphone` or `shortcuts`.
 
+The line under the logo, at the top of the sidebar, says where your notes stand: **On this computer**, or, with sync
+on, when they last synced. Click it for the details ([Is it synced?](sync.md#is-it-synced)).
+
 ## What Annoto downloads
 
 At launch, in the background, Annoto downloads two model packs once, so that meetings and
@@ -69,6 +72,8 @@ dictation work offline:
 | ---- | ------------ | ---- |
 | Speech: Parakeet TDT 0.6B v3 | Transcribes meetings and dictation, in 25 languages | about 670 MB |
 | Summary: Qwen3.5-2B and llama.cpp | Writes meeting summaries and cleans up dictation | about 1.3 GB |
+
+A third, for [search by meaning](search-by-meaning.md) (about 350 MB), only comes when you turn that on.
 
 The files come from Hugging Face and GitHub. A download that stops picks up where it left off,
 and each file is checked before Annoto uses it. While a pack is still coming, or the microphone

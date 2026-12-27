@@ -70,7 +70,9 @@ export type ListenEvent =
   | { type: 'error'; message: string }
   | { type: 'exited'; code: number | null }
   | ({ type: 'model' } & ModelState)
-  | ({ type: 'summaryModel' } & SummaryModelState);
+  | ({ type: 'summaryModel' } & SummaryModelState)
+  /** The model for search by meaning (lib/meaning/client.ts). */
+  | ({ type: 'meaningModel'; bytes: number; have: number } & ModelState);
 
 /** A key moment of a meeting; `at` is "mm:ss" from the start of the recording. */
 export interface Moment {

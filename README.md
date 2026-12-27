@@ -33,7 +33,7 @@ small open-source models, each picked for one job, and they run on your computer
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-  <img src="docs/images/hero-light.webp" alt="Annoto's Home: today's summary, who is waiting on you and projects in motion, with the launcher and a meeting summary on top">
+  <img src="docs/images/hero-light.webp" alt="Annoto's Home: who is waiting on you and projects in motion, with the launcher and a meeting summary on top">
 </picture>
 
 > **Status: alpha.** Things move and sometimes break. Keep a backup of what matters.
@@ -41,10 +41,9 @@ small open-source models, each picked for one job, and they run on your computer
 
 ## What it does
 
-- **A Home that shows where you stand.** Today's meetings and tasks in one line, who is waiting on
-  you, and the projects that are moving. The AI you already use (Claude Code, Claude Desktop,
-  Cursor and others) fills it from the chat, email and task tracker you connect, through a local
-  MCP server. Annoto holds no model key. [More](docs/ai.md)
+- **A Home that shows where you stand.** Who is waiting on you, your next meeting, and the projects
+  that are moving. The AI you already use fills it: add your Claude or ChatGPT accounts and choose
+  which chat, email and task tracker each one reads. Annoto holds no model key. [More](docs/ai.md)
 - **Daily notes that leave nothing behind.** One note per day with its tasks, habits and meetings.
   Open to-dos from earlier days come with you, and overdue ones stay in sight.
 - **Meetings that take their own notes.** **Join** on a meeting in the Daily note opens the call and
@@ -100,8 +99,10 @@ Recording, summaries and dictation use small open models, each picked for its jo
   European languages and is about 670 MB.
 - **Summaries and writing:** Qwen3.5-2B, run by llama.cpp. It is about 1.3 GB and starts only while
   it writes.
+- **[Search by meaning](docs/search-by-meaning.md),** when you turn it on: EmbeddingGemma 300M, by Google under its
+  Gemma terms, run by llama.cpp too. It is about 350 MB and finds the note about the *offsite* when you type *retreat*.
 
-They download once, in the background, and what you say or write is never sent anywhere for them.
+The first two download once, in the background, and what you say or write is never sent anywhere for them.
 For the Home, Annoto calls no AI service: the AI client you already use reads from it and writes to
 it.
 
@@ -149,7 +150,7 @@ It goes online only for these:
 - **Calendars,** when you add one: to the links you paste.
 - **Models:** in the background, from its first launch until they are complete, it downloads the
   speech and summary models once from Hugging Face and GitHub, so meetings and dictation work
-  offline.
+  offline. The model for [search by meaning](docs/search-by-meaning.md) only when you turn that on.
 
 Annoto sends your notes to no AI service: its models run on your computer, and your AI client
 connects to Annoto on `127.0.0.1`. How sync

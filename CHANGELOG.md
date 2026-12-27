@@ -6,14 +6,48 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Accounts for the Home**, in Settings › Home. Add your Claude and ChatGPT accounts, as many as you have, by signing in
+  in the browser, and choose with a switch what each one reads: Slack, Gmail, a task tracker or anything else connected to
+  it. No command to write and no token to copy. An account you already use is found by itself, and the refresh command you
+  had set keeps working ([Fill the Home](docs/ai.md#fill-the-home)).
+- **The Home says whose account its rows come from**, and when each source was last read. When one source stops coming in,
+  the line names it: before, one fresh source hid the others' age.
+- **How your notes stand, under the logo**: *On this computer*, *Synced · 2 min ago*, *Offline · changes saved here*,
+  *Can't reach the server*, in place of a fixed "Local workspace" and of the line at the bottom of the sidebar. A
+  click shows the server, this device, the last sync and what waits, with **Sync now**
+  ([Is it synced?](docs/sync.md#is-it-synced)).
+- **Pause sync**, from the same place, until you resume it or Annoto opens again.
+- **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
+  another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
+  acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
+  A small model (350 MB) does it on your computer, reading your notes while you are not typing; nothing leaves it, and
+  nothing syncs ([Search by meaning](docs/search-by-meaning.md)).
+- An AI you connected finds notes the same way with `search`, which says how each was found
+  ([Connect an AI](docs/ai.md#search-by-meaning)).
+
 ### Changed
 
+- **A simpler Home**: the meeting now or next, who is waiting on you, who you wait on, and your projects. The Today list
+  and the sentence at the top are gone, since today's to-dos are in the Daily note and in Tasks. Each row says in words
+  where it comes from and when it is due; its buttons show when you point at it.
+- **Settings › AI is only about your notes**: connecting an AI app to them, and what it changed there.
+- **Settings › Types is easier to read and to use.** Each type has its own page, and everything on it saves as you
+  change it. Rename a type or a property where it stands, pick its color and icon from one small panel, drag
+  properties and choices into order, and take back a removed property, template or habit with **Undo**.
+- **Templates show as small sheets**, so you can see what each one holds. A template opens as a page laid out like the
+  object it makes, with its habits under it for the Daily note.
+- **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
+- Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
+- Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
 - **An object is one page.** The Content, Properties and Backlinks tabs are gone: the first already showed what the
   other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
   starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
 
 ### Fixed
 
+- **Esc closes a dialog at every step.** It did nothing after a step in which the button you had clicked went away.
 - **The outline marks the right heading.** A click on a heading could mark one further down when sections were short,
   and the mark ran back and through every section on its way. It also marked headings hidden in a folded section.
 

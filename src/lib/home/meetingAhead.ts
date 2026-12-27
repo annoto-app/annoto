@@ -55,14 +55,3 @@ export function openBetween(items: readonly FeedItem[], names: readonly string[]
   const theirs = items.filter((i) => i.status === 'open' && i.who !== null && people.has(nameKey(i.who)) && !isSnoozed(i, now));
   return { asks: theirs.filter((i) => i.data.kind === 'ask'), owed: theirs.filter((i) => i.data.kind === 'owed') };
 }
-
-const namesIn = (items: readonly FeedItem[]): string[] => [...new Set(items.map((i) => i.who!.trim().split(/\s+/)[0]))];
-
-/** 'Ada', 'Ada and Sam' or '3 people': first names, as you would say it. */
-export function firstNames(items: readonly FeedItem[]): string {
-  const names = namesIn(items);
-  return names.length > 2 ? `${names.length} people` : names.join(' and ');
-}
-
-/** The same with its verb: 'Ada is', 'Ada and Sam are'. */
-export const waitingNames = (items: readonly FeedItem[]): string => `${firstNames(items)} ${namesIn(items).length === 1 ? 'is' : 'are'}`;

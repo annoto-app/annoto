@@ -33,6 +33,11 @@ import { tauriDictationClient, webDictationClient } from './lib/dictation/client
 import { createDictationStore, type DictationStore } from './stores/useDictationStore';
 import { dictionaryWords, workspaceNames } from './lib/dictation/vocabulary';
 import { DictationProvider } from './stores/DictationContext';
+import { createMeaningStore, type MeaningStore } from './stores/useMeaningStore';
+import { MeaningProvider } from './stores/MeaningContext';
+import { MeaningIndexer } from './components/meaning/MeaningIndexer';
+import { tauriMeaningClient } from './lib/meaning/client';
+import { readNote } from './lib/meaning/readNote';
 import { Dictation } from './components/dictation/Dictation';
 import { TrashToast } from './components/trash/TrashToast';
 import { TagUndoToast } from './components/tag/TagUndoToast';
@@ -51,7 +56,6 @@ import { guardDrops } from './lib/capture/dropGuard';
 import { useMcpBridge } from './lib/mcp/useMcpBridge';
 import { useAiEvents } from './lib/ai/useAiEvents';
 import { refreshNow } from './lib/ai/client';
-import { enableClaudeCode } from './lib/ai/enableClaude';
 import type { FeedRepo } from './lib/db/FeedRepo';
 import { noteTitled } from './lib/feed/todo';
 import { promiseNote } from './lib/home/promises';
@@ -85,6 +89,8 @@ interface Booted {
   calendar: CalendarStore;
   listen: ListenStore;
   dictation: DictationStore;
+  /** Search by meaning; null in a browser. */
+  meaning: MeaningStore | null;
   /** The web build's background sync; null on the desktop. */
   sync: SyncController | null;
   /** The Mac's sync, running or still to set up (Settings › Sync starts and stops it in place); null on the web. */
@@ -173,7 +179,10 @@ async function bootWeb(): Promise<Boot> {
 async function bootWorkspace(client: SqlClient, desktop: boolean, options?: WorkspaceStoreOptions): Promise<Omit<Booted, 'sync' | 'desktopSync'>> {
   const repos = createRepos(client);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
-  const s = createWorkspaceStore(repos, pageTypeId, options);
+  // Search by meaning runs in the desktop app. Asked where its model stands without holding up the launch.
+  const meaning = desktop ? createMeaningStore({ client: tauriMeaningClient, repo: repos.meaning, read: (id) => readNote(repos, id) }) : null;
+  void meaning?.getState().init().catch((e: unknown) => console.warn('[annoto] search by meaning is not available:', e));
+  const s = createWorkspaceStore(repos, pageTypeId, { ...options, meaning: meaning?.getState() });
   await s.getState().loadObjects();
   await s.getState().loadObjectTypes();
   await s.getState().loadTags();
@@ -185,7 +194,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   await s.getState().loadInbox();
   await s.getState().loadTrash();
   const feed = createFeedStore(repos.feed, {
-    captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: refreshNow, enableClaudeCode,
+    captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: refreshNow,
     findNote: (name) => noteTitled(s.getState().objects, s.getState().dailyNoteTypeId, name),
   });
   await feed.getState().load();
@@ -236,7 +245,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
     vocabulary: () => ({ words: dictionaryWords(), names: workspaceNames(s.getState().objects, s.getState().dailyNoteTypeId) }),
   });
   void dictation.getState().init();
-  return { workspace: s, feed, feedRepo: repos.feed, calendar, listen, dictation };
+  return { workspace: s, feed, feedRepo: repos.feed, calendar, listen, dictation, meaning };
 }
 
 /** Everything that lives under NavProvider. Exported for testing with an injected workspace store. */
@@ -322,6 +331,7 @@ export function WorkspaceShell() {
       <VersionHistory />
       <AiChangeNotice />
       <DailyPromisePass />
+      <MeaningIndexer />
       <ObjectLinks />
       {/* The bottom of the window: toasts stack above the reminders card, so neither covers the other. */}
       <div className="app-bottom-dock" data-move-root="">
@@ -340,7 +350,7 @@ export function WorkspaceShell() {
   );
 }
 
-/** Serves Annoto's MCP endpoint and follows the refresh command (src-tauri/src/mcp.rs, refresh.rs). */
+/** Serves Annoto's MCP endpoint and follows the accounts' readings (src-tauri/src/mcp.rs, refresh.rs). */
 function AiBridges({ booted }: { booted: Booted }) {
   useMcpBridge(booted.workspace, booted.feed, booted.feedRepo, booted.calendar);
   useAiEvents(booted.feed);
@@ -404,10 +414,12 @@ export default function App() {
         <CalendarProvider store={booted.calendar}>
           <ListenProvider store={booted.listen}>
           <DictationProvider store={booted.dictation}>
+          <MeaningProvider store={booted.meaning}>
           <SyncProvider controller={booted.sync} desktop={booted.desktopSync}>
           <AiBridges booted={booted} />
           <TabsShell workspace={booted.workspace} />
           </SyncProvider>
+          </MeaningProvider>
           </DictationProvider>
           </ListenProvider>
         </CalendarProvider>

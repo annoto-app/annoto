@@ -4,13 +4,13 @@
 
 use std::collections::HashSet;
 use std::path::Path;
-use std::sync::{LazyLock, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::sync::LazyLock;
 
 use serde_json::{json, Value};
 
+use super::kept::Kept;
 use super::polish::{fit_caret, sounds_like, spell_as_listed, strip_fillers};
-use super::summary::{complete_chat, language_of, ready, start, write_in, Endpoint, Server};
+use super::summary::{complete_chat, language_of, write_in, Endpoint, Job};
 
 /// Where a dictation goes. `before` (the text up to the caret) only sets the first letter's case:
 /// shown to the model, a 2B one copies it into its answer.
@@ -174,65 +174,25 @@ pub async fn edit(engine: &Endpoint, text: &str, instruction: &str) -> Result<St
   Ok(edited)
 }
 
-/// The engine kept for dictation: started as soon as one starts, so it loads while the person
-/// speaks, and stopped after a while unused (it holds over a gigabyte).
-struct Warm {
-  server: Server,
-  dir: std::path::PathBuf,
-  used: Instant,
-}
-
-static WARM: LazyLock<Mutex<Option<Warm>>> = LazyLock::new(Mutex::default);
-const IDLE: Duration = Duration::from_secs(120);
-
-fn warm_slot() -> MutexGuard<'static, Option<Warm>> {
-  WARM.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// The kept engine's address, starting it when none runs.
-fn kept(dir: &Path) -> Result<Endpoint, String> {
-  let mut slot = warm_slot();
-  if slot.as_ref().is_none_or(|w| w.server.exited().is_some() || w.dir != dir) {
-    *slot = None;
-    *slot = Some(Warm { server: start(dir)?, dir: dir.to_path_buf(), used: Instant::now() });
-    std::thread::spawn(cool_when_idle);
-  }
-  let warm = slot.as_mut().expect("just set");
-  warm.used = Instant::now();
-  Ok((*warm.server).clone())
-}
-
-fn cool_when_idle() {
-  loop {
-    std::thread::sleep(IDLE / 4);
-    let mut slot = warm_slot();
-    match slot.as_ref() {
-      Some(w) if w.used.elapsed() < IDLE => continue,
-      Some(_) => *slot = None,
-      None => {}
-    }
-    return;
-  }
-}
+/// The writing model, kept for dictation: started as soon as one starts, so it loads while the person speaks.
+static WRITER: Kept = Kept::new(Job::Write);
 
 /// Starts the engine ahead of the writing pass (a dictation just started). Missing: nothing to do,
 /// the pass says so when it runs.
 pub fn warm(dir: &Path) {
-  if let Err(e) = kept(dir) {
+  if let Err(e) = WRITER.endpoint(dir) {
     log::info!("dictation: engine not warmed: {e}");
   }
 }
 
 /// Stops the kept engine: a meeting summary is about to start its own.
 pub fn cool() {
-  warm_slot().take();
+  WRITER.cool();
 }
 
 /// The kept engine, started if needed, once it answers.
 pub async fn engine(dir: &Path) -> Result<Endpoint, String> {
-  let endpoint = kept(dir)?;
-  ready(&endpoint).await?;
-  Ok(endpoint)
+  WRITER.engine(dir).await
 }
 
 #[cfg(test)]
@@ -240,6 +200,7 @@ mod tests {
   use super::super::summary::tests::{fake, tempdir, ENGINES};
   use super::*;
   use std::path::PathBuf;
+  use std::time::Instant;
 
   fn at(base: &str) -> Result<Endpoint, String> {
     Ok(Endpoint::at(base, "k1"))

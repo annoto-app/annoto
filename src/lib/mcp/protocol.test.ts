@@ -90,7 +90,7 @@ describe('writes, one at a time', () => {
       const create = vi.spyOn(workspace.getState(), 'captureBlock').mockImplementationOnce(() => new Promise<void>((done) => { release = done; }));
       const slow = tool('capture_inbox', { title: 'Slow' });
       const late = tool('capture_inbox', { title: 'Late' });
-      expect(await tool('search', { query: 'x' })).toEqual({ results: [] });
+      expect(await tool('search', { query: 'x' })).toMatchObject({ results: [] });
       await vi.advanceTimersByTimeAsync(25_000);
       release();
       expect(await slow).toEqual({ ok: true });

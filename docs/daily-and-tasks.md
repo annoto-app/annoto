@@ -36,8 +36,8 @@ A card shows only when it has something in it. Under the note, **Referenced in t
 the notes that link to this day.
 
 In the evening, today's note says in one quiet line what got done: the to-dos you ticked, in any note, and
-the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00
-([The end of the day](home.md#the-end-of-the-day)).
+the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00. Annoto
+remembers today's ticks on this computer, for today only.
 
 ## Nothing left behind
 
@@ -151,8 +151,8 @@ object in the note where the to-do was.
 
 ## Habits
 
-Add habits in Settings › Types › Daily Note › Templates › **Habits**, then choose which templates
-show each one: a habit can be for every day, or only for the weekdays its template is for.
+Add habits in Settings › Types › Daily Note › *a template* › **Habits**, and turn each one on in the
+templates that show it: a habit can be for every day, or only for the weekdays its template is for.
 
 In the Daily note, each habit shows a streak (the scheduled days done in a row) and the last seven
 days. Click the last dot to check the day you are looking at. A day that is not over yet does not

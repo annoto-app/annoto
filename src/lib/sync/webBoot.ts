@@ -245,7 +245,8 @@ export interface RunningSync {
   deviceId: string;
 }
 
-/** Page visibility, the same in a browser and in the Mac's webview. */
+/** Page visibility, the same in a browser and in the Mac's webview. The network going or coming back counts as shown
+ *  again: a cycle finds out at once, not after a held poll's time limit or a back-off of up to 10 min. */
 export function visibilityEnv(): Pick<SyncEnv, 'isVisible' | 'onVisible'> {
   const shown = () => document.visibilityState === 'visible';
   return {
@@ -255,7 +256,13 @@ export function visibilityEnv(): Pick<SyncEnv, 'isVisible' | 'onVisible'> {
         if (shown()) cb();
       };
       document.addEventListener('visibilitychange', onChange);
-      return () => document.removeEventListener('visibilitychange', onChange);
+      window.addEventListener('online', onChange);
+      window.addEventListener('offline', onChange);
+      return () => {
+        document.removeEventListener('visibilitychange', onChange);
+        window.removeEventListener('online', onChange);
+        window.removeEventListener('offline', onChange);
+      };
     },
   };
 }

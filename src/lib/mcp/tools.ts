@@ -1,4 +1,5 @@
 import type { ProseMirrorJSON } from '../../types/domain';
+import type { SearchHit } from '../db/SearchRepo';
 import type { TaskState } from '../tasks/types';
 import { newId } from '../db/ids';
 import { docPlainText } from '../editor/doc';
@@ -8,6 +9,7 @@ import { noteTitled, todoBlock } from '../feed/todo';
 import { LOCAL_SOURCE, noteOf } from '../home/promises';
 import { isThread } from '../feed/types';
 import { mutedForClients, withoutMuted } from '../feed/mutes';
+import { baseSource, sourceFor } from '../feed/source';
 import { appendViaOpenEditor } from '../editor/appendBlocks';
 import { setTodoDue, setTodoState } from '../editor/doc';
 import { describeRule, parseRule } from '../tasks/repeat';
@@ -157,15 +159,17 @@ export const TOOLS: ToolDef[] = [
     scope: 'feed',
     effect: 'reads',
     inputSchema: obj({}),
-    async run(_args, deps) {
-      const all = await deps.feedRepo.all();
+    async run(_args, deps, session) {
       const mutes = await deps.feedRepo.mutes();
+      // An account sees its own rows and the person's promises, under the plain source names it writes them with.
+      const own = (source: string) => source === LOCAL_SOURCE || sourceFor(baseSource(source), session.account ?? null) === source;
+      const all = (await deps.feedRepo.all()).filter((i) => own(i.source));
       return {
         rules: REFRESH_HOME_RULES,
         // A muted row is out of the person's sight: it is listed under muted, not as open.
-        open: sortFeed(withoutMuted(all, mutes)).map((i) => ({ source: i.source, external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
-        closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: i.source, external_id: i.externalId, closed_at: i.closedAt })),
-        muted: mutedForClients(mutes),
+        open: sortFeed(withoutMuted(all, mutes)).map((i) => ({ source: baseSource(i.source), external_id: i.externalId, title: i.title, urgency: i.urgency, rank: i.rank, last_activity_at: i.lastActivityAt })),
+        closed: all.filter((i) => i.status !== 'open').map((i) => ({ source: baseSource(i.source), external_id: i.externalId, closed_at: i.closedAt })),
+        muted: mutedForClients(mutes, own),
         // Reusing these keeps project rows and stored ids stable across runs.
         known_projects: [...new Map(all.filter((i) => i.data.kind === 'project').map((i) => [i.externalId, { external_id: i.externalId, name: i.title }])).values()],
       };
@@ -178,6 +182,7 @@ export const TOOLS: ToolDef[] = [
     effect: 'adds',
     inputSchema: obj({
       source: { type: 'string', pattern: SOURCE_RE.source, description: 'The connector\'s name in lowercase, e.g. "slack", "gmail", "linear".' },
+      account: str('Whose data this is, so the person can tell accounts apart: the mailbox address for email, the workspace name for a chat or a tracker.'),
       items: {
         type: 'array',
         maxItems: 100,
@@ -219,23 +224,44 @@ export const TOOLS: ToolDef[] = [
       const source = typeof args.source === 'string' ? args.source : '';
       if (!SOURCE_RE.test(source)) throw new ToolInputError('source must be a lowercase id like "slack"');
       if (source === LOCAL_SOURCE) throw new ToolInputError(`source "${LOCAL_SOURCE}" is Annoto's own (promises found in the person's notes): use your connector's name`);
-      return { ...(await deps.feed.getState().setItems(source, args.items, session.clientName)) };
+      const feed = deps.feed.getState();
+      const account = session.account ?? null;
+      // Two writers of one mailbox would list every ask twice.
+      if (account === null && feed.accounts.some((a) => a.connectors.some((c) => c.source === source && c.on && c.ready))) {
+        throw new ToolInputError(`An account in Settings › Home already fills "${source}": leave this source out`);
+      }
+      if (account !== null && !feed.accounts.some((a) => a.id === account)) throw new ToolInputError('This account was removed from Annoto: stop here');
+      // Turned off while this run was already reading.
+      if (feed.accounts.find((a) => a.id === account)?.connectors.some((c) => c.source === source && !c.on)) {
+        throw new ToolInputError(`The person turned "${source}" off for this account: leave it out`);
+      }
+      return { ...(await feed.setItems(sourceFor(source, account), args.items, session.clientName, args.account)) };
     },
   },
   {
     name: 'search',
-    description: 'Full-text search over the person\'s notes and objects.',
+    description: 'Search the person\'s notes and objects. First those holding every word of the query (found_by "words"); then, when the person has turned on search by meaning, those that say it in other words or another language, nearest first (found_by "meaning"), with the passage that says it as the snippet. A question or a short phrase works best for those. `by_meaning` in the reply says whether they were looked for: when false, try other words yourself.',
     scope: 'full',
     effect: 'reads',
-    inputSchema: obj({ query: str('Words to search for.') }, ['query']),
+    inputSchema: obj({
+      query: str('Words, a phrase or a question to search for.'),
+      by_meaning: { type: 'boolean', description: 'false: only the notes holding the words. Default true.' },
+    }, ['query']),
     async run(args, deps) {
       const st = deps.workspace.getState();
-      const hits = await st.searchHits(text(args, 'query', 200));
+      const query = text(args, 'query', 200);
+      const asked = args.by_meaning ?? true;
+      if (typeof asked !== 'boolean') throw new ToolInputError('by_meaning must be true or false');
+      const [byWords, near] = await Promise.all([st.searchHits(query), asked ? st.searchByMeaning(query) : null]);
+      const result = (foundBy: 'words' | 'meaning') => (h: SearchHit) => {
+        const typeId = st.objects.find((o) => o.id === h.objectId)?.typeId;
+        return { id: h.objectId, title: h.title, type: st.objectTypes.find((t) => t.id === typeId)?.name ?? null, snippet: h.snippet, found_by: foundBy };
+      };
+      const listed = byWords.slice(0, SEARCH_LIMIT);
+      const found = new Set(listed.map((h) => h.objectId));
       return {
-        results: hits.slice(0, SEARCH_LIMIT).map((h) => {
-          const typeId = st.objects.find((o) => o.id === h.objectId)?.typeId;
-          return { id: h.objectId, title: h.title, type: st.objectTypes.find((t) => t.id === typeId)?.name ?? null, snippet: h.snippet };
-        }),
+        results: [...listed.map(result('words')), ...(near ?? []).filter((h) => !found.has(h.objectId)).map(result('meaning'))],
+        by_meaning: near !== null,
       };
     },
   },

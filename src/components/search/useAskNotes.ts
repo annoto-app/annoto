@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import type { WorkspaceState } from '../../stores/useWorkspaceStore';
-import { ASK_NOTES, askNotes, questionWords, tauriAskClient, type AskClient, type Hit } from '../../lib/ai/ask';
+import { askNotes, questionWords, tauriAskClient, type AskClient, type Hit } from '../../lib/ai/ask';
 import { evidence } from '../../lib/ai/evidence';
 import { todayIso } from '../../lib/date/day';
 
@@ -18,7 +18,7 @@ export type AskState =
   | { status: 'asking'; question: string }
   /** `backed`: the notes hold what the answer says; else they are the closest there are, for the person to look at. */
   | { status: 'answered'; question: string; text: string; backed: boolean; notes: AskedNote[] }
-  /** No note holds the question's words: the model is not asked. */
+  /** No note holds the question's words, or says it in others: the model is not asked. */
   | { status: 'nothing'; question: string }
   | { status: 'failed'; question: string; message: string };
 
@@ -49,12 +49,12 @@ export function useAskNotes(client: AskClient = tauriAskClient): { state: AskSta
     void (async () => {
       try {
         const words = questionWords(q);
-        const hits = words.length ? await store.getState().searchAny(words, ASK_NOTES) : [];
+        const hits = await store.getState().notesFor(q);
         if (hits.length === 0) return settle({ status: 'nothing', question: q });
         const s = store.getState();
         const notes = askNotes(hits, words, (h) => headingOf(s, h));
         const answer = await client.ask(q, notes.map((n) => ({ title: n.heading, text: n.text })), todayIso());
-        const { backed, notes: found } = evidence(q, answer.text, notes.map((n) => ({ title: n.title, text: n.text })), answer.sources);
+        const { backed, notes: found } = evidence(q, answer.text, notes.map((n, i) => ({ title: n.title, text: n.text, near: !!hits[i].lead })), answer.sources);
         settle({
           status: 'answered', question: q, text: answer.text, backed,
           notes: found.map(({ note, lines, words }) => ({ objectId: notes[note].objectId, title: notes[note].title, lines, words })),

@@ -30,6 +30,7 @@ npx vite --port 5391 --strictPort --host 127.0.0.1
 | `http://127.0.0.1:5391/?preview` | The app with a sample workspace |
 | `?preview&fresh` | An empty workspace: the first-launch wizard |
 | `?preview&update` | The sidebar's update row |
+| `?preview&sync` | Sync running, for the line under the logo and Settings › Sync; `&sync=slow`, `unreachable`, `failed`, `missing` or `old` for its other states |
 | `/launcher.html?preview` | The quick-actions launcher |
 
 The sample database lives as long as the dev server: restart it for a clean one. For screenshots, drive system Chrome headless (Playwright's `chromium.launch({ channel: 'chrome' })`) at 1280×800, light and dark (`colorScheme`).

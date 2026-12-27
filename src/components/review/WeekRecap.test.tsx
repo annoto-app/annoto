@@ -56,7 +56,7 @@ async function setup(model: ModelState = { state: 'ready' }, desktop = true, wit
   const s = createWorkspaceStore(repos, pageTypeId);
   const listen = createStore<ListenState>(() => ({ summaryModel: model }) as unknown as ListenState);
   const ai = client();
-  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => '2026-12-03', runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => '2026-12-03', runRefresh: async () => {} });
   if (withPromise) {
     await feed.getState().proposePromises({ id: 'note', title: 'Budget call', day: '2026-12-01', people: ['Maya Chen'] }, [{ direction: 'theirs', who: 'Maya', what: 'Check the limit with finance', due: null, quote: null }]);
   }

@@ -10,6 +10,7 @@ import { extractTodos } from '../../lib/editor/doc';
 import { addDays, todayIso } from '../../lib/date/day';
 import { SyncControllerContext } from '../../stores/syncController';
 import type { SyncController } from '../../lib/sync/lock';
+import { testAccount } from '../../lib/ai/testAccount';
 import { WaitingSection } from './WaitingSection';
 import { Toaster } from '../toast/Toaster';
 import { useToasts } from '../toast/toastStore';
@@ -26,10 +27,9 @@ async function setup(items?: unknown[]) {
   await ws.getState().loadObjects();
   await ws.getState().loadObjectTypes();
   const runRefresh = vi.fn(async () => {});
-  const enableClaudeCode = vi.fn(async () => ({ refreshCommand: 'claude -p "go"', intervalMin: 60 }));
-  const feed = createFeedStore(repos.feed, { captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh, enableClaudeCode });
+  const feed = createFeedStore(repos.feed, { captureBlock: ws.getState().captureBlock, loadTasks: ws.getState().loadTasks, today: todayIso, runRefresh });
   if (items) await feed.getState().setItems('slack', items, 'Claude Code');
-  return { ws, feed, repos, runRefresh, enableClaudeCode };
+  return { ws, feed, repos, runRefresh };
 }
 
 function show(feed: FeedStore, openExternal = vi.fn(), onConnect = vi.fn(), openNote = vi.fn()) {
@@ -57,7 +57,7 @@ describe('WaitingSection', () => {
     show(feed);
     const row = rowOf('Fix the ticket #12 status');
     const line = within(row).getByRole('button', { name: /jordan blake/i });
-    expect(line).toHaveTextContent(/via Email/);
+    expect(within(row).getByText('Email')).toBeInTheDocument();
     expect(within(row).getByText('5h')).toBeInTheDocument();
     expect(within(row).queryByText(/Northwind/)).toBeNull();
     expect(screen.getByRole('heading', { name: /waiting on you/i })).toHaveTextContent('1');
@@ -69,17 +69,17 @@ describe('WaitingSection', () => {
     expect(line).not.toHaveClass('home-trunc');
     // The thread as a short timeline: how and when it was asked, with the quote; then the latest message.
     const [asked, latest] = within(row).getAllByRole('listitem').filter((li) => li.classList.contains('home-thread__step'));
-    expect(within(asked).getByText(/^Email · Northwind · .+ · 5 hours ago · APP-2510$/)).toBeInTheDocument();
+    expect(within(asked).getByText(/^Email · Northwind · Harbor · .+ · 5 hours ago · APP-2510$/)).toBeInTheDocument();
     expect(within(asked).getByText('“It still says waiting on customer.”')).toBeInTheDocument();
     expect(latest).toHaveTextContent('Latest message · 2 hours ago');
     expect(row.querySelector('dl')).toBeNull();
   });
 
-  it('labels an ask with the project it is about', async () => {
-    const { feed } = await setup([ask('r', 'Tom', { ask: 'Confirm the knob', project_name: 'Orion Pro' }), ask('n', 'Ada')]);
+  it('says urgent in words', async () => {
+    const { feed } = await setup([ask('r', 'Tom', { urgency: 'now' }), ask('n', 'Ada')]);
     show(feed);
-    expect(within(rowOf('Confirm the knob')).getByText('Orion Pro')).toHaveClass('home-chip--project');
-    expect(within(rowOf('Ask n')).queryByText('Orion Pro')).toBeNull();
+    expect(within(rowOf('Ask r')).getByText('Urgent')).toBeInTheDocument();
+    expect(within(rowOf('Ask n')).queryByText('Urgent')).toBeNull();
   });
 
   it('marks waiting of a day or more, in words for screen readers', async () => {
@@ -127,7 +127,7 @@ describe('WaitingSection', () => {
       const line = screen.getByRole('button', { name: /sara lindqvist.*and 1 more/i });
       // Due today, the promise comes before the Slack ask for later of the same person.
       expect(line).toHaveTextContent('Send the budget draft');
-      expect(line).toHaveTextContent(/via Your notes/);
+      expect(within(line.closest('li')!).getAllByText('Your notes').length).toBeGreaterThan(0);
       const row = line.closest('li')!;
       expect(within(row).getByText('Today')).toBeInTheDocument();
       fireEvent.click(line);
@@ -137,7 +137,7 @@ describe('WaitingSection', () => {
       expect(openNote).toHaveBeenCalledWith('m1');
     });
 
-    it('show without an AI connected, before the card that offers one, and the sync line stays unset', async () => {
+    it('show without an account, before the card that offers one, and the sync line stays unset', async () => {
       const { feed } = await setup();
       await feed.getState().proposePromises(note, [promise('Send the budget draft')]);
       show(feed);
@@ -145,11 +145,11 @@ describe('WaitingSection', () => {
       const card = document.querySelector('[data-home-setup]')!;
       expect(card).not.toBeNull();
       expect(row.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(card).toHaveTextContent('Connect an AI to see who is waiting in chat and email');
+      expect(card).toHaveTextContent('See who is waiting in chat and email');
       // The card is the one way to connect: no Refresh or second Connect AI by the heading.
       expect(screen.queryByText(/^Updated/)).toBeNull();
       expect(screen.queryByRole('button', { name: /^refresh$/i })).toBeNull();
-      expect(screen.getAllByRole('button', { name: /connect an ai/i })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /add an account/i })).toHaveLength(1);
     });
   });
 
@@ -224,7 +224,7 @@ describe('WaitingSection', () => {
     expect(await screen.findByText('Read the RFC')).toBeInTheDocument();
     expect(toasts).toBeEmptyDOMElement();
 
-    const failing = createFeedStore({ ...repos.feed, close: async () => { throw new Error('disk full'); } }, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+    const failing = createFeedStore({ ...repos.feed, close: async () => { throw new Error('disk full'); } }, { captureBlock: async () => {}, loadTasks: async () => {}, today: todayIso, runRefresh: async () => {} });
     await failing.getState().setItems('slack', [ask('y', 'Ada', { ask: 'Approve it' })], null);
     show(failing);
     fireEvent.click(within(rowOf('Approve it')).getByRole('button', { name: 'Done' }));
@@ -252,17 +252,17 @@ describe('WaitingSection', () => {
     expect(screen.getByText('<b>bold</b>')).toBeInTheDocument();
   });
 
-  it('sync line: ↻ runs the command, running shows elapsed and done sources, errors show details', async () => {
+  it('sync line: ↻ reads the accounts again, running shows elapsed and done sources, errors show details', async () => {
     const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
     show(feed);
-    act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
+    act(() => feed.getState().setAccounts([testAccount()]));
     fireEvent.click(screen.getByRole('button', { name: /^refresh$/i }));
     await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
-    act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null, done: ['slack'] }));
-    expect(screen.getByText('Asking Claude Code… 0:00 · Slack ✓')).toBeInTheDocument();
+    act(() => feed.getState().setRun('main', { state: 'running', at: new Date().toISOString(), error: null, done: ['slack'] }));
+    expect(screen.getByText('Reading… 0:00 · Slack ✓')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^refresh$/i })).toBeDisabled();
-    act(() => feed.getState().setRefresh({ state: 'error', at: new Date(Date.now() + 1000).toISOString(), error: 'Exited with 127\nclaude: command not found' }));
-    expect(screen.getByText('Last refresh failed')).toBeInTheDocument();
+    act(() => feed.getState().setRun('main', { state: 'error', at: new Date(Date.now() + 1000).toISOString(), error: 'Exited with 127\nclaude: command not found' }));
+    expect(screen.getByText(/^Last refresh failed/)).toBeInTheDocument();
     expect(screen.getByText(/claude: command not found/)).toBeInTheDocument();
   });
 
@@ -271,24 +271,73 @@ describe('WaitingSection', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     try {
       show(feed);
-      act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null }));
+      act(() => feed.getState().setRun('main', { state: 'running', at: new Date().toISOString(), error: null }));
       act(() => vi.advanceTimersByTime(3_000));
-      expect(screen.getByText('Asking your AI… 0:03')).toBeInTheDocument();
+      expect(screen.getByText('Reading… 0:03')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('without a refresh command: nothing to press while the list is fresh; once it is old, the way to refresh on its own', async () => {
-    const { feed, runRefresh } = await setup([ask('a', 'Marco')]);
+  it('says whose account the rows come from, and lists each account with what it read and when', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    await feed.getState().setItems('gmail@b2', [ask('g', 'Ada')], 'Codex');
     const { onConnect } = show(feed);
-    expect(screen.getByText(/^Updated just now/)).toBeInTheDocument();
-    for (const name of [/^refresh/i, /connect an ai/i]) expect(screen.queryByRole('button', { name })).toBeNull();
-    act(() => feed.setState((s) => ({ syncs: s.syncs.map((x) => ({ ...x, lastSyncedAt: hoursAgo(5.5) })) })));
-    expect(screen.getByText('Not updated for 5 h')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh on its own…' }));
+    act(() => feed.getState().setAccounts([testAccount()]));
+    expect(screen.getByRole('button', { name: 'Updated just now · maya@example.com' })).toBeInTheDocument();
+    act(() => feed.getState().setAccounts([testAccount(), testAccount({ id: 'b2', provider: 'chatgpt', email: 'maya@harbor.example' })]));
+    fireEvent.click(screen.getByRole('button', { name: 'Updated just now · 2 accounts' }));
+    const from = screen.getByRole('dialog', { name: 'Where this comes from' });
+    const [first, second] = from.querySelectorAll<HTMLElement>('.home-from__acct');
+    expect(first).toHaveTextContent('Claude · maya@example.comSlackjust now');
+    expect(second).toHaveTextContent('ChatGPT · maya@harbor.exampleEmailjust now');
+    fireEvent.click(within(from).getByRole('button', { name: 'Accounts and sources' }));
     expect(onConnect).toHaveBeenCalledTimes(1);
-    expect(runRefresh).not.toHaveBeenCalled();
+  });
+
+  it('opens with the keyboard on its button, and Esc goes back to the line', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    show(feed);
+    act(() => feed.getState().setAccounts([testAccount()]));
+    const line = screen.getByRole('button', { name: /^Updated just now/ });
+    fireEvent.click(line);
+    expect(screen.getByRole('button', { name: 'Accounts and sources' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(line).toHaveFocus();
+  });
+
+  it('says which of two accounts could not be read, even when the other one was', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    show(feed);
+    act(() => feed.getState().setAccounts([testAccount(), testAccount({ id: 'b2', provider: 'chatgpt', email: 'maya@harbor.example' })]));
+    act(() => feed.getState().setRun('b2', { state: 'error', at: hoursAgo(1), error: 'Signed out: sign in again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Last refresh failed · maya@harbor.example' }));
+    const [first, second] = screen.getByRole('dialog').querySelectorAll<HTMLElement>('.home-from__acct');
+    expect(first).not.toHaveTextContent('failed');
+    expect(second).toHaveTextContent('Its last reading failed');
+    // It has written since, from another of the person's devices.
+    await act(() => feed.getState().setItems('gmail@b2', [ask('g', 'Ada')], 'Codex'));
+    expect(screen.getByRole('button', { name: 'Updated just now · 2 accounts' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('failed');
+  });
+
+  it('with two accounts, the thread says which one the message is in', async () => {
+    const { feed } = await setup();
+    await feed.getState().setItems('gmail@b2', [ask('g', 'Ada')], 'Codex');
+    act(() => feed.getState().setAccounts([testAccount(), testAccount({ id: 'b2', provider: 'chatgpt', email: 'maya@harbor.example' })]));
+    show(feed);
+    fireEvent.click(screen.getByRole('button', { name: /ada/i }));
+    expect(screen.getByText(/^Email · maya@harbor\.example · /)).toBeInTheDocument();
+  });
+
+  it('filled by hand, with no account: nothing to press but where it comes from', async () => {
+    const { feed } = await setup([ask('a', 'Marco')]);
+    show(feed);
+    expect(screen.queryByRole('button', { name: /^refresh/i })).toBeNull();
+    act(() => feed.setState((s) => ({ syncs: s.syncs.map((x) => ({ ...x, lastSyncedAt: hoursAgo(5.5) })) })));
+    fireEvent.click(screen.getByRole('button', { name: 'Not updated for 5 h' }));
+    expect(screen.getByRole('dialog', { name: 'Where this comes from' })).toHaveTextContent('Claude CodeSlack5 h ago');
   });
 
   it('folds to its title, with the count, and stays folded on the next visit', async () => {
@@ -340,30 +389,30 @@ describe('WaitingSection', () => {
     });
   });
 
-  describe('on the web build (no MCP server, no refresh command)', () => {
+  describe('on the web build (no accounts there)', () => {
     const showWeb = (feed: FeedStore) => render(
       <SyncControllerContext.Provider value={{} as SyncController}>
         <FeedProvider store={feed}><WaitingSection openExternal={vi.fn()} openNote={vi.fn()} onConnect={vi.fn()} /></FeedProvider>
       </SyncControllerContext.Provider>,
     );
 
-    it('never synced: says the AI connects in the desktop app, with no button that cannot work', async () => {
+    it('never synced: says accounts are added in the desktop app, with no button that cannot work', async () => {
       const { feed } = await setup();
       showWeb(feed);
-      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you')).toBeInTheDocument();
+      expect(screen.getByText('Add an account in the desktop app to see who is waiting on you')).toBeInTheDocument();
       expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Waiting on you', 'Not now']); // the first folds the section
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
       expect(document.querySelector('[data-home-setup]')).toBeNull();
-      expect(screen.getByText('Connect an AI in the desktop app to see who is waiting on you').closest('.an-empty')).not.toHaveClass('an-empty--framed');
+      expect(screen.getByText('Add an account in the desktop app to see who is waiting on you').closest('.an-empty')).not.toHaveClass('an-empty--framed');
       expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Waiting on you']);
     });
 
-    it("the desktop app's list shows, without Refresh or Connect AI", async () => {
+    it("the desktop app's list shows, without Refresh or Add an account", async () => {
       const { feed } = await setup([ask('a', 'Marco')]);
       showWeb(feed);
       expect(screen.getByText('Marco')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^refresh$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /connect an? ai/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /add an account/i })).not.toBeInTheDocument();
     });
   });
 
@@ -374,23 +423,21 @@ describe('WaitingSection', () => {
       const first = show(feed);
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
       expect(document.querySelector('[data-home-setup]')).toBeNull();
-      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Connect an AI to see who is waiting on you');
-      fireEvent.click(screen.getByRole('button', { name: 'Connect an AI' }));
+      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Add an account to see who is waiting on you');
+      fireEvent.click(screen.getByRole('button', { name: 'Add an account' }));
       expect(first.onConnect).toHaveBeenCalledTimes(1);
       cleanup();
       show(feed);
-      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Connect an AI to see who is waiting on you');
+      expect(document.querySelector('[data-home-later]')).toHaveTextContent('Add an account to see who is waiting on you');
       expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
     });
 
-    it('after "Not now", Claude Code alone stays quiet; setting a refresh command brings the Ready card back', async () => {
+    it('after "Not now", adding an account brings the card back', async () => {
       const { feed } = await setup();
       show(feed);
-      act(() => feed.getState().setClaudePath('/opt/homebrew/bin/claude'));
       fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-      expect(screen.queryByRole('button', { name: /use claude code/i })).toBeNull();
-      act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
-      expect(screen.getByText(/ready to ask claude code/i)).toBeInTheDocument();
+      act(() => feed.getState().setAccounts([testAccount()]));
+      expect(screen.getByText('Your account is ready')).toBeInTheDocument();
     });
 
     it('"Not now" from the keyboard leaves focus on the quiet line\'s button', async () => {
@@ -399,33 +446,22 @@ describe('WaitingSection', () => {
       const notNow = screen.getByRole('button', { name: 'Not now' });
       notNow.focus();
       fireEvent.click(notNow);
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Connect an AI' })));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add an account' })));
     });
 
-    it('never synced, no command: asks to connect an AI', async () => {
+    it('never synced, no account: offers to add one, once', async () => {
       const { feed } = await setup();
       const { onConnect } = show(feed);
-      expect(screen.getByText('Connect an AI to see who is waiting on you')).toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: /connect an ai/i })).toHaveLength(1); // the card's, not a second in the header
-      fireEvent.click(screen.getAllByRole('button', { name: /connect an ai/i })[0]);
+      expect(screen.getByText('See who is waiting on you')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Add an account' })); // the card's; no second in the header
       expect(onConnect).toHaveBeenCalled();
     });
 
-    it('Claude Code installed: one click to use it', async () => {
-      const { feed, enableClaudeCode, runRefresh } = await setup();
-      show(feed);
-      act(() => feed.getState().setClaudePath('/opt/homebrew/bin/claude'));
-      fireEvent.click(screen.getByRole('button', { name: /use claude code/i }));
-      await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
-      expect(enableClaudeCode).toHaveBeenCalledTimes(1);
-    });
-
-    it('command set, nothing back yet: ready to ask it', async () => {
+    it('an account that has not brought anything yet: one click reads it', async () => {
       const { feed, runRefresh } = await setup();
       show(feed);
-      act(() => feed.getState().setRefreshConfig('claude -p "go"', 60));
-      expect(screen.getByText(/ready to ask claude code/i)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /refresh now/i }));
+      act(() => feed.getState().setAccounts([testAccount()]));
+      fireEvent.click(screen.getByRole('button', { name: 'Read it now' }));
       await waitFor(() => expect(runRefresh).toHaveBeenCalledTimes(1));
     });
 
@@ -438,9 +474,9 @@ describe('WaitingSection', () => {
     it('first run in progress: only the status line', async () => {
       const { feed } = await setup();
       show(feed);
-      act(() => feed.getState().setRefresh({ state: 'running', at: new Date().toISOString(), error: null }));
-      expect(screen.getByText('Asking your AI… 0:00')).toBeInTheDocument();
-      expect(screen.queryByText(/connect an ai to see/i)).toBeNull();
+      act(() => feed.getState().setRun('main', { state: 'running', at: new Date().toISOString(), error: null }));
+      expect(screen.getByText('Reading… 0:00')).toBeInTheDocument();
+      expect(screen.queryByText(/see who is waiting/i)).toBeNull();
       expect(screen.queryByText(/nobody is waiting/i)).toBeNull();
     });
   });
