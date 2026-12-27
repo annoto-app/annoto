@@ -801,7 +801,13 @@ div.app-event { cursor: default; }
 }
 
 /* Tasks: the field to add one, and the line that says today is clear. */
-.tasks-add { padding: var(--space-4) 18px 0; }
+/* The field and the agenda sit where the Inbox has its own (.ibx): same column, same place. */
+.tasks-add, .tasks-list { box-sizing: border-box; width: 100%; max-width: 720px; margin-inline: auto; padding: 18px 24px 0; }
+.tasks-list { position: relative; padding-block: 14px 28px; }
+.tasks-list .app-agenda, .tasks-list .tasks-clear { padding-inline: 0; }
+.tasks-list .app-list { margin-inline: 0; }
+/* Filter and Sort share the line of the first heading: the list starts right under the field. */
+.tasks-list > .kit-query-bar { position: absolute; top: 14px; right: 24px; flex-direction: row-reverse; flex-wrap: nowrap; justify-content: flex-start; gap: var(--space-2); max-width: 65%; margin-top: -4px; padding: 0; }
 .tasks-add__end { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--text-secondary); }
 .tasks-add__end > svg { color: var(--status-success); }
 .tasks-add .an-input-wrap:focus-within .tasks-add__key { visibility: hidden; }

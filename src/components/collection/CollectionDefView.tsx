@@ -40,6 +40,7 @@ import { TaskSelection } from '../tasks/TaskSelection';
 import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
 import { ListMotion } from '../ui/ListMotion';
+import { Rolling } from '../ui/Rolling';
 
 const ALL_SURFACES: Surface[] = ['list', 'table', 'board', 'agenda', 'timeline', 'gallery'];
 const SURFACE_META: Record<Surface, { label: string; icon: ReactNode }> = {
@@ -265,7 +266,15 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const tint = tc
     ? ({ '--_s': `var(--type-${tc}-solid)`, '--_b': `var(--type-${tc}-soft)` } as CSSProperties)
     : undefined;
-  const crumb = builtin ? undefined : (
+  // Tasks counts today's, as its row in the sidebar does; each group below has its own count.
+  const count = isTasks ? todayTaskCount(tasks, today) : rows.length;
+  const crumb = builtin ? (
+    // The same title the Inbox has.
+    <>
+      <span className="app-crumb-cur">{def.name}</span>
+      {count > 0 && <span className="app-count"><Rolling value={count} /></span>}
+    </>
+  ) : (
     <span className="app-crumb-tag" style={tint}>
       {resolveTypeIcon(icon || null)} Collection
     </span>
@@ -274,13 +283,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   // The rows still animating out count as left: the line comes once the list is still.
   const dueNow = shownRows.filter((d) => d.due === today && (!d.done || leaving.has(d.id))).length;
   const doneToday = shownRows.filter((d) => d.done && d.due === today).length;
-  const titleNode = builtin ? (
-    <>
-      {def.name}
-      {/* Tasks counts today's, as its row in the sidebar does; each group below has its own count. */}
-      {isTasks && todayTaskCount(tasks, today) === 0 ? null : <span className="app-count">{isTasks ? todayTaskCount(tasks, today) : rows.length}</span>}
-    </>
-  ) : (
+  const titleNode = builtin ? undefined : (
     <>
       <input
         ref={nameField}
@@ -373,6 +376,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
         {isTasks && <AddTodo onAdded={setAdded} />}
         {/* To-dos in rows (a board has its own drag). Only the agenda moves a done row away, so only there do they leave. */}
         {source.entity === 'block' && surface !== 'board' && <TaskSelection root={root} onDone={agenda ? hold : undefined} />}
+        {/* The agenda is in the Inbox's column; a board and a table take the whole width under the field. */}
+        <div className={isTasks && agenda ? 'tasks-list' : 'cv-body'}>
         <div className="kit-query-bar">
           <div className="q-toolbtns">
             <QPopButton
@@ -453,6 +458,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
             </>
           )
         )}
+        </div>
       </div>
     </ViewShell>
   );
