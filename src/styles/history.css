@@ -1,11 +1,23 @@
-/* Version history (components/history): a large Dialog, the versions on the left, the preview on the right. */
-.an-dialog.vh { height: 76vh; }
-.an-dialog .an-dialog__body.vh__body { display: grid; grid-template-columns: 260px minmax(0, 1fr); padding: 0; overflow: hidden; }
+/* Version history (components/history): a large Dialog; which version this is, its text, and a timeline under it. */
+.an-dialog.vh { height: min(720px, 80vh); max-height: 80vh; }
+.an-dialog .an-dialog__body.vh__body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 
-.vh__list { overflow-y: auto; padding: var(--space-2); border-right: 1px solid var(--border-subtle); background: var(--surface-app); }
-.vh__day { padding: var(--space-3) var(--space-2) var(--space-1); font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase;
-  color: var(--text-tertiary); }
-.vh__empty { margin: var(--space-2); }
+.vh__empty { margin: var(--space-2) var(--space-6) 0; }
+
+.vh-at { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-subtle); }
+.vh-at p { margin: 0; }
+.vh-at__when { font: var(--type-ui-medium); font-size: var(--text-base); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.vh-at__facts { font: var(--type-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.vh-at__mode { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+/* The note as it is has nothing to compare: the row keeps its room. */
+.vh-at__mode[data-off] { visibility: hidden; }
+.vh-at__legend { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--text-tertiary); }
+.vh-at__legend ins, .vh-at__legend del { padding: 1px 6px; border-radius: var(--radius-xs); }
+
+.vh-list { max-height: min(360px, 50vh); overflow-y: auto; }
+.vh-list__day { padding: var(--space-3) var(--space-2) var(--space-1); font: var(--type-eyebrow); letter-spacing: var(--tracking-caps);
+  text-transform: uppercase; color: var(--text-tertiary); }
 .vh-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--space-2); width: 100%;
   min-height: var(--row-height); padding: 6px var(--space-2); border: 0; border-radius: var(--radius-md); background: none; text-align: left;
   cursor: pointer; transition: var(--transition-colors); }
@@ -17,14 +29,31 @@
 .vh-row[aria-selected="true"] .vh-row__who { font-weight: var(--weight-medium); }
 .vh-row__why { grid-column: 2; font: var(--type-caption); color: var(--text-tertiary); }
 
-.vh-preview { overflow-y: auto; padding: var(--space-4) var(--space-6) var(--space-6); outline: none; }
+.vh-preview { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-6); outline: none; }
 .vh-preview:focus-visible { box-shadow: inset 0 0 0 var(--ring-width) var(--border-focus); }
-.vh-preview__bar { position: sticky; top: calc(-1 * var(--space-4)); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-6)) var(--space-4); padding: var(--space-3) var(--space-6);
-  background: var(--surface-raised); border-bottom: 1px solid var(--border-subtle); }
-.vh-preview__legend { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--text-tertiary); }
-.vh-preview__legend ins, .vh-preview__legend del { padding: 1px 6px; border-radius: var(--radius-xs); }
-.vh-preview__empty, .vh-preview__same { margin: 0 0 var(--space-3); font: var(--type-ui); color: var(--text-tertiary); }
+.vh-preview__empty { margin: 0; font: var(--type-ui); color: var(--text-tertiary); }
+
+/* The timeline: one notch a version, as tall as the change. `--_at` is 0 (oldest) to 1 (now); 8px at each end. */
+.vh-time { flex: none; padding: var(--space-2) var(--space-4) var(--space-2); border-top: 1px solid var(--border-subtle); }
+.vh-time__track { position: relative; height: 44px; border-radius: var(--radius-sm); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  container-type: inline-size; }
+.vh-time__track:active { cursor: grabbing; }
+.vh-time__track:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+/* The keys opened it, the hand took over: no ring around the drag. */
+:root[data-input="pointer"] .vh-time__track:focus-visible { outline: none; }
+.vh-notch, .vh-time__marks span { position: absolute; left: calc(8px + (100% - 16px) * var(--_at)); pointer-events: none; }
+/* Thinner than the room each one has, however many there are. */
+.vh-notch { bottom: 4px; width: clamp(1px, (100cqw - 16px) / var(--_steps) * 0.6, 3px); height: 8px; translate: -50% 0; transform-origin: bottom;
+  border-radius: var(--radius-pill); background: var(--border-strong); transition: background-color var(--dur-fast) var(--ease-standard), transform var(--motion-settle); }
+.vh-notch[data-past] { background: var(--text-tertiary); }
+.vh-notch[data-on] { width: 4px; background: var(--accent); transform: scaleY(1.2); }
+.vh-notch[data-state="unmeasured"] { opacity: 0.5; }
+.vh-notch[data-state="broken"] { height: 8px; background: var(--status-danger); }
+:root[data-input="keyboard"] .vh-notch { transition: none; }
+.vh-time__marks { position: relative; height: 1.5em; font: var(--type-caption); color: var(--text-tertiary); }
+.vh-time__marks span { translate: -50% 0; white-space: nowrap; }
+.vh-time__marks span:first-child { translate: -8px 0; }
+.vh-time__marks span:last-child { translate: calc(-100% + 8px) 0; }
 
 /* The lines: the note's reading type, a little smaller, in a reading column. */
 .vh-lines { max-width: 68ch; font: var(--type-body); font-size: var(--text-sm); color: var(--text-primary); }
@@ -44,8 +73,8 @@
 hr.vh-line { height: 0; margin-block: var(--space-3); border: 0; border-top: 1px solid var(--border-default); }
 
 /* What changed since the version: added in the success tint, removed in the danger tint and struck through. */
-.vh-lines ins, .vh-preview__legend ins { background: var(--status-success-soft); color: var(--text-primary); text-decoration: none; }
-.vh-lines del, .vh-preview__legend del { background: var(--status-danger-soft); color: var(--text-secondary); text-decoration: line-through; }
+.vh-lines ins, .vh-at__legend ins { background: var(--status-success-soft); color: var(--text-primary); text-decoration: none; }
+.vh-lines del, .vh-at__legend del { background: var(--status-danger-soft); color: var(--text-secondary); text-decoration: line-through; }
 .vh-line--added { background: var(--status-success-soft); box-shadow: inset 2px 0 0 var(--status-success); }
 .vh-line--removed { background: var(--status-danger-soft); box-shadow: inset 2px 0 0 var(--status-danger); }
 .vh-line--removed .vh-line__text { color: var(--text-secondary); text-decoration: line-through; }
@@ -53,9 +82,21 @@ hr.vh-line--added { border-top-color: var(--status-success); }
 hr.vh-line--removed { border-top-color: var(--status-danger); }
 .vh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* Words added and removed come in softly as the version changes: opacity only, and not for a key. */
+:root:not([data-input="keyboard"]) .vh-lines :is(ins, del, .vh-line--added, .vh-line--removed) { animation: vh-fade var(--motion-enter); }
+@keyframes vh-fade { from { opacity: 0; } }
+
 .vh__status { flex: 1; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); font: var(--type-caption); color: var(--status-danger); }
 
+.vh__actions { display: inline-flex; gap: var(--space-2); }
+
+/* A short window: the dialog takes more of it, so the text keeps some room above the timeline. */
+@media (max-height: 700px) { .an-dialog.vh { height: 86vh; max-height: 86vh; } }
+
 @media (max-width: 640px) {
-  .an-dialog .an-dialog__body.vh__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.4fr) minmax(0, 0.6fr); }
-  .vh__list { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .an-dialog.vh .an-dialog__foot { flex-wrap: wrap; }
+  .an-dialog.vh .an-dialog__note { flex-basis: 100%; }
+  .vh-at, .vh-preview { padding-inline: var(--space-4); }
+  /* Room for two lines of facts, so the text holds still from one version to the next. */
+  .vh-at__facts { min-height: 2lh; }
 }

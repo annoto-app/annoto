@@ -183,9 +183,14 @@ over it says so, with **Move to Trash** to delete it again.
 ## Version history
 
 **Version history…** in a note's **⋯** menu, or in ⌘K (type `history`), shows the versions of the
-note this device kept, newest first, grouped by day. Each says when it was saved and on which
-device: **This device**, or **Another device** with the start of its id, as the sync banners name
-it. Up and Down move through them.
+note this device kept, on a timeline: the oldest on the left, **Now** on the right. Each notch is a
+version, and the taller it is, the more text changed since the one before. Drag along the timeline,
+or click a notch, to go through them. With the keys, Left and Right move one version, Page Up and
+Page Down five, and Home and End go to the oldest and to Now.
+
+Above the text you see when the version was saved, on which device (**This device**, or **Another
+device** with the start of its id, as the sync banners name it), why, and how many words changed.
+**All versions** lists them newest first, grouped by day.
 
 - **Changes since** compares the version with the note as it is now: lines added since show in
   green, lines removed in red and struck through, and in a line edited in place, the words.
