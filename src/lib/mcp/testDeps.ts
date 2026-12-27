@@ -19,13 +19,13 @@ export async function makeMcpDeps({ meaning }: { meaning?: MeaningSearch } = {})
   await workspace.getState().loadObjects();
   await workspace.getState().loadObjectTypes();
   await workspace.getState().loadTasks();
-  const feed = createFeedStore(repos.feed, { captureBlock: workspace.getState().captureBlock, loadTasks: workspace.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: workspace.getState().captureBlock, loadTasks: workspace.getState().loadTasks, today: todayIso, runRefresh: async () => {} });
   // No calendar links in tests: occurrences go straight into repos.calendar, calendars into the store's state.
   const offline = async (): Promise<never> => { throw new Error('No calendar links in tests'); };
   const client: CalendarClient = { list: async () => [], probe: offline, add: offline, update: offline, remove: offline, fetch: offline };
   const calendar = createCalendarStore(repos.calendar, client, { now: () => new Date() });
   const deps: McpDeps = { feed, feedRepo: repos.feed, workspace, calendar, today: todayIso };
-  const session: McpSession = { clientName: null };
+  const session: McpSession = { clientName: null, account: null };
   let id = 0;
 
   async function rpc(method: string, params?: unknown, scope: McpScope = 'full') {

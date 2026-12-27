@@ -55,6 +55,24 @@ cannot reach it through DNS rebinding. The token lives in `ai.json` in Annoto's 
 readable by your user only. Text that an AI writes into the Home is shown as text, never run as
 code. The window's Content Security Policy blocks inline and remote scripts.
 
+### The accounts that fill the Home
+
+Annoto starts the provider's own command-line tool (Claude Code or Codex) to read an account, and the tool's own
+sign-in in the browser to add one. It never sees a password or a sign-in token. An account added in Annoto
+keeps the tool's files in a folder of its own, `ai-accounts` in Annoto's config folder, readable by your user only;
+removing the account signs it out and deletes the folder.
+
+A reading takes in messages that anyone can send you, and nobody watches it, so it is confined: no file, shell or
+browser tools, no way to ask for more, and only the reading tools of the connectors you turned on. Your own Claude Code
+settings would let more through, so Annoto refuses by name every other tool and server it finds there, turns hooks off
+and keeps no transcript; Codex runs without your settings. Turning a connector off or removing the account stops a
+reading under way. A connector you add to your account later stays off until you turn it on in Annoto.
+Each account has its own token for the MCP endpoint, which can fill that account's rows on the Home and cannot open your
+notes. It is told what is on the Home from them, the titles of the promises, so it does not list those twice.
+Codex's connectors say which tools only read; Claude's do not, so Annoto goes by the tool's name and leaves out any it
+does not recognize as reading (`src-tauri/src/ai_accounts.rs`). That is a rule about names, not a proof: a connector whose
+"get" tool also changed something would be let through. A command you write yourself is not confined by Annoto.
+
 ### Downloads
 
 The speech and summary models and the `llama-server` program come from their publishers over

@@ -9,10 +9,11 @@ import { formatTime } from '../../lib/tasks/time';
 import { underTopic } from '../../lib/tasks/topics';
 import type { TaskItem } from '../../lib/tasks/types';
 import type { DatedLine } from '../../lib/editor/doc';
-import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
+import { useWorkspaceSelector, useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
+import { useTodoActions } from '../calendar/useTodoActions';
 import { keepRowFocus } from '../home/rowFocus';
-import { useTodoActions } from '../home/useTodoActions';
+import { undoToast } from '../home/undoToast';
 import { IconButton } from '../ui/IconButton';
 import { TriCheckbox } from '../ui/TriCheckbox';
 
@@ -58,17 +59,23 @@ export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick
   const tasks = useWorkspaceSelector((s) => s.tasks);
   const objects = useWorkspaceSelector((s) => s.objects);
   const dailyTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
-  const actions = useTodoActions(today);
+  const ws = useWorkspaceStoreApi();
+  const { open } = useTodoActions();
   const { openTarget } = useNav();
   const isPlanned = planned.length + dated.length > 0;
   if (!isPlanned && total === 0) return null;
 
+  const doToday = (t: TaskItem) => keepRowFocus(async () => {
+    const back = await ws.getState().setTaskDue([{ taskId: t.taskId, date: today }]);
+    // Empty: the change failed, and the workspace says why.
+    if (back.length > 0) undoToast(`${t.text} · moved to today`, () => void ws.getState().setTaskDue(back));
+  });
   const titleOf = (id: string) => objectLabel(objects.find((o) => o.id === id)?.title ?? '');
   const row = (t: TaskItem, meta: ReactNode, tools?: ReactNode, topic = '') => {
     const state = tasks.find((x) => x.taskId === t.taskId)?.state ?? t.state;
     const text = underTopic(t.text, topic) || 'Untitled';
     return <Row key={t.taskId} box={<TriCheckbox state={state} ariaLabel={text} onCycle={() => onTick(t.taskId)} />} text={text} about={topic}
-      done={state === 'done'} leaving={state === 'done' && leaving.has(t.taskId)} tools={tools} meta={meta} onOpen={() => actions.open(t)} />;
+      done={state === 'done'} leaving={state === 'done' && leaving.has(t.taskId)} tools={tools} meta={meta} onOpen={() => open(t)} />;
   };
   const promote = (t: TaskItem) => (
     <IconButton size="sm" label="Promote to task" aria-description={t.text} onClick={() => document.dispatchEvent(new CustomEvent('annoto:promote-todo', { detail: { taskId: t.taskId } }))}><ArrowUpRight /></IconButton>
@@ -103,7 +110,7 @@ export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick
             {lines.map(({ task: t, topicId }) => {
               const topic = topicId === null || (topicId === t.objectId && t.kind === 'object') ? '' : titleOf(topicId);
               return row(t, <span className="late">{lateText(t.date!, today)}</span>, <>
-                <IconButton size="sm" label="Do it today" aria-description={t.text} onClick={() => void actions.moveTo(t, today)}><Sun /></IconButton>
+                <IconButton size="sm" label="Do it today" aria-description={t.text} onClick={() => void doToday(t)}><Sun /></IconButton>
                 <IconButton size="sm" label="Not today" aria-description={t.text} onClick={() => void keepRowFocus(async () => onAway(t.taskId))}><X /></IconButton>
               </>, topic);
             })}

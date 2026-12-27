@@ -56,7 +56,6 @@ import { guardDrops } from './lib/capture/dropGuard';
 import { useMcpBridge } from './lib/mcp/useMcpBridge';
 import { useAiEvents } from './lib/ai/useAiEvents';
 import { refreshNow } from './lib/ai/client';
-import { enableClaudeCode } from './lib/ai/enableClaude';
 import type { FeedRepo } from './lib/db/FeedRepo';
 import { noteTitled } from './lib/feed/todo';
 import { promiseNote } from './lib/home/promises';
@@ -195,7 +194,7 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   await s.getState().loadInbox();
   await s.getState().loadTrash();
   const feed = createFeedStore(repos.feed, {
-    captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: refreshNow, enableClaudeCode,
+    captureBlock: s.getState().captureBlock, loadTasks: s.getState().loadTasks, today: todayIso, runRefresh: refreshNow,
     findNote: (name) => noteTitled(s.getState().objects, s.getState().dailyNoteTypeId, name),
   });
   await feed.getState().load();
@@ -351,7 +350,7 @@ export function WorkspaceShell() {
   );
 }
 
-/** Serves Annoto's MCP endpoint and follows the refresh command (src-tauri/src/mcp.rs, refresh.rs). */
+/** Serves Annoto's MCP endpoint and follows the accounts' readings (src-tauri/src/mcp.rs, refresh.rs). */
 function AiBridges({ booted }: { booted: Booted }) {
   useMcpBridge(booted.workspace, booted.feed, booted.feedRepo, booted.calendar);
   useAiEvents(booted.feed);

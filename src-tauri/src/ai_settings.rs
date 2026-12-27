@@ -1,7 +1,8 @@
 //! AI connection settings (spec 2026-10-18 §6.4/§6.6): the MCP port, the two bearer
-//! tokens (full / feed-only) and the optional refresh command. Owned by Rust and kept
+//! tokens (full / feed-only) and the accounts that fill the Home (ai_accounts.rs). Owned by Rust and kept
 //! in `<app config dir>/ai.json` (0600 on Unix) — never in the webview's localStorage.
 
+use crate::ai_accounts::{from_command, Account};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, Ordering};
@@ -19,8 +20,12 @@ pub struct AiSettings {
   pub port: u16,
   pub full_token: String,
   pub feed_token: String,
+  /// Before accounts: one command line. Read once, into `accounts` (load_or_create).
+  #[serde(default)]
   pub refresh_command: String,
   pub interval_min: u32,
+  #[serde(default)]
+  pub accounts: Vec<Account>,
 }
 
 pub fn new_token() -> String {
@@ -59,7 +64,15 @@ pub fn save(dir: &Path, settings: &AiSettings) -> std::io::Result<()> {
 pub fn load_or_create(dir: &Path) -> AiSettings {
   if let Ok(raw) = std::fs::read_to_string(dir.join(FILE)) {
     match serde_json::from_str::<AiSettings>(&raw) {
-      Ok(s) => return s,
+      Ok(s) if s.refresh_command.trim().is_empty() => return s,
+      Ok(old) => {
+        let accounts = from_command(&old.refresh_command, new_token()).into_iter().chain(old.accounts).collect();
+        let moved = AiSettings { refresh_command: String::new(), accounts, ..old };
+        if let Err(e) = save(dir, &moved) {
+          log::error!("could not write ai.json: {e}");
+        }
+        return moved;
+      }
       Err(e) => log::error!("ai.json unreadable, regenerating: {e}"),
     }
   }
@@ -69,6 +82,7 @@ pub fn load_or_create(dir: &Path) -> AiSettings {
     feed_token: new_token(),
     refresh_command: String::new(),
     interval_min: DEFAULT_INTERVAL_MIN,
+    accounts: vec![],
   };
   if let Err(e) = save(dir, &fresh) {
     log::error!("could not write ai.json: {e}");
@@ -114,8 +128,6 @@ impl AiState {
 pub struct AiSettingsView {
   endpoint: Option<String>,
   full_token: String,
-  feed_token: String,
-  refresh_command: String,
   interval_min: u32,
 }
 
@@ -123,8 +135,6 @@ fn view(state: &AiState, s: AiSettings) -> AiSettingsView {
   AiSettingsView {
     endpoint: state.endpoint(),
     full_token: s.full_token,
-    feed_token: s.feed_token,
-    refresh_command: s.refresh_command,
     interval_min: s.interval_min,
   }
 }
@@ -137,13 +147,9 @@ pub fn ai_settings_get(state: tauri::State<'_, AiState>) -> AiSettingsView {
 #[tauri::command]
 pub fn ai_settings_set(
   state: tauri::State<'_, AiState>,
-  refresh_command: String,
   interval_min: u32,
 ) -> Result<AiSettingsView, String> {
-  let s = state.update(|s| {
-    s.refresh_command = refresh_command.trim().to_string();
-    s.interval_min = clamp_interval(interval_min);
-  })?;
+  let s = state.update(|s| s.interval_min = clamp_interval(interval_min))?;
   Ok(view(&state, s))
 }
 
@@ -152,6 +158,7 @@ pub fn ai_regenerate_tokens(state: tauri::State<'_, AiState>) -> Result<AiSettin
   let s = state.update(|s| {
     s.full_token = new_token();
     s.feed_token = new_token();
+    s.accounts.iter_mut().for_each(|a| a.token = new_token());
   })?;
   Ok(view(&state, s))
 }
@@ -177,7 +184,18 @@ mod tests {
     assert!(first.full_token.chars().all(|c| c.is_ascii_hexdigit()));
     assert_eq!(first.port, DEFAULT_PORT);
     assert_eq!(first.interval_min, DEFAULT_INTERVAL_MIN);
-    assert_eq!(first.refresh_command, "");
+    assert_eq!(first.accounts, vec![]);
+  }
+
+  #[test]
+  fn an_earlier_refresh_command_moves_into_an_account_once() {
+    let dir = temp_dir("move");
+    let old = AiSettings { refresh_command: "my-ai refresh".into(), ..load_or_create(&dir) };
+    save(&dir, &old).unwrap();
+    let moved = load_or_create(&dir);
+    assert_eq!((moved.refresh_command.as_str(), moved.accounts.len(), moved.accounts[0].command.as_str()), ("", 1, "my-ai refresh"));
+    assert_eq!(moved.full_token, old.full_token);
+    assert_eq!(load_or_create(&dir), moved);
   }
 
   #[test]

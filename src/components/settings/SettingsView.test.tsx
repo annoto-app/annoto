@@ -50,7 +50,7 @@ async function renderSettings(ready: boolean, section?: 'calendars' | 'keyboard'
 function webController() {
   const status = { state: 'idle' as const, lastSyncAt: null, pending: 0, error: null };
   const scheduler = {
-    start: () => {}, stop: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
+    start: () => {}, stop: async () => {}, pause: async () => {}, notifyWrite: () => {}, syncNow: async () => {},
     status: () => status, // a stable snapshot, as the real scheduler's
     subscribe: () => () => {},
   };
@@ -203,7 +203,7 @@ describe('SettingsView', () => {
 
   it('on the web, the desktop-only sections say so and offer nothing that cannot work', async () => {
     for (const [section, title, gone] of [
-      ['ai', 'AI', 'Refresh command'],
+      ['ai', 'AI', 'Set up'],
       ['calendars', 'Calendars', 'Add calendar'],
       ['recording', 'Meeting recording', 'Test'],
     ] as const) {

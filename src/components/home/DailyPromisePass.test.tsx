@@ -37,7 +37,7 @@ async function setup({ on = true, status = 'idle' as ListenState['status'], busy
   const daily = await ws.getState().createObject(ws.getState().dailyNoteTypeId!, YESTERDAY);
   await ws.getState().saveDoc(daily, { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'I send Noor the slides tomorrow.' }] }] });
   await ws.getState().loadObjects();
-  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 60 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: async () => {}, loadTasks: async () => {}, today: () => TODAY, runRefresh: async () => {} });
   const listen = createStore<ListenState>(() => ({ status, summarizing: null, summaryModel: { state: 'ready' } }) as unknown as ListenState);
   render(
     <WorkspaceProvider store={ws}><FeedProvider store={feed}><ListenProvider store={listen}><DailyPromisePass /></ListenProvider></FeedProvider></WorkspaceProvider>,

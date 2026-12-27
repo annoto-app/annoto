@@ -1,6 +1,6 @@
 import type React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -47,13 +47,21 @@ async function renderSidebar(extraProps: SidebarExtraProps = {}, listen: ListenS
 }
 
 describe('Sidebar', () => {
-  it('says which Annoto this is: the local workspace on the desktop, the web app in a browser', async () => {
+  it('says where the notes are under its name, once: the sync state when it runs, this computer when it does not', async () => {
     await renderSidebar();
-    expect(screen.getByText('Local workspace')).toBeInTheDocument();
-    document.body.innerHTML = '';
+    expect(screen.getByText('On this computer')).toBeInTheDocument();
+    cleanup();
     await renderSidebar({}, null, true);
-    expect(screen.getByText('Web app')).toBeInTheDocument();
-    expect(screen.queryByText('Local workspace')).toBeNull();
+    expect(screen.getAllByText('Not synced yet')).toHaveLength(1);
+    expect(screen.queryByText('On this computer')).toBeNull();
+  });
+
+  it('Sync settings, from the line under the name, opens Settings › Sync', async () => {
+    await renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Annoto, On this computer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set up sync' }));
+    expect(captured).toEqual({ kind: 'settings', section: 'sync' });
+    expect(screen.queryByRole('dialog', { name: 'Sync' })).toBeNull();
   });
 
   it('the objects section is called Objects, not Types', async () => {

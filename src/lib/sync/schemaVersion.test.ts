@@ -11,6 +11,7 @@ import { SYNCED_TABLES } from './tables';
 const ADDED_SINCE_BASELINE: Record<string, string[]> = {
   objects: ['favorite_position'],
   feed_items: ['snoozed_until'],
+  feed_sync: ['account'],
 };
 
 const TAGS_WITHOUT_COLOR = `CREATE TABLE tags (

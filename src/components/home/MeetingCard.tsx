@@ -6,7 +6,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { noteForOccurrence } from '../../lib/calendar/meetingNotes';
 import type { MeetingRow } from '../../lib/calendar/today';
 import type { FeedItem } from '../../lib/feed/types';
-import { firstNames, isSoon, meetingWhen, openBetween, waitingNames, type MeetingAhead } from '../../lib/home/meetingAhead';
+import { isSoon, meetingWhen, openBetween, type MeetingAhead } from '../../lib/home/meetingAhead';
 import { asTypeColor } from '../../lib/typeColor';
 import { MeetingPrepPanel } from '../meeting/MeetingPrep';
 import { useMeetingActions } from '../meeting/useMeetingActions';
@@ -64,12 +64,6 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
   const hasNote = noteForOccurrence(occ, today, objects, objectTypes, noteLinks) !== null;
   const when = meetingWhen(row, now);
   const soon = isSoon(row, now);
-  const facts = [
-    row.people,
-    between.asks.length ? `${waitingNames(between.asks)} waiting on you` : null,
-    between.owed.length ? `you are waiting on ${firstNames(between.owed)}` : null,
-    prep?.todos.length ? `${prep.todos.length} open ${prep.todos.length === 1 ? 'to-do' : 'to-dos'}` : null,
-  ].filter(Boolean).join(' · ');
   const togglePrep = () => setPrepOpen((o) => !o);
 
   return (
@@ -93,7 +87,7 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
             {occ.videoUrl ? <Button variant={soon ? 'primary' : 'secondary'} size="sm" onClick={() => void join(occ)}>Join</Button> : null}
           </div>
         </div>
-        {facts ? <p className="home-meet__facts">{facts}</p> : null}
+        {row.people ? <p className="home-meet__facts">{row.people}</p> : null}
         {hasPrep ? (
           <div id={prepId}>
             <Collapse open={prepOpen}>

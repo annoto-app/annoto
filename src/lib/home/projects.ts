@@ -220,7 +220,7 @@ export function projectsInMotion(input: Input): ProjectRow[] {
     if (used.has(c.id) || c.data.kind !== 'project') continue;
     const signals = [c.data.overdueCount ? `${c.data.overdueCount} overdue` : '', c.data.openCount ? `${c.data.openCount} open` : ''].filter(Boolean);
     rows.push({
-      key: `clickup:${c.externalId}`, name: c.title, group: 'work', objectId: null, clickup: c, signals,
+      key: `clickup:${c.id}`, name: c.title, group: 'work', objectId: null, clickup: c, signals,
       next: clickupNext(c), chip: chipFor(c.data.overdueCount, c.data.openCount), detail: null,
       overdue: c.data.overdueCount, lastActivity: c.lastActivityAt, waiting: waitingOn(c.title, c.externalId),
     });

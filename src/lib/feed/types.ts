@@ -69,15 +69,20 @@ export interface FeedSync {
   source: string;
   lastSyncedAt: string;
   clientName: string | null;
+  /** Whose data it is, as the AI said: the mailbox's address, the chat's workspace. Null when it did not say. */
+  account: string | null;
 }
 
-/** Last run of the optional refresh command (src-tauri/src/refresh.rs). */
+
+/** How a refresh stands: one account's last run, or all of them together (src-tauri/src/refresh.rs). */
 export interface RefreshStatus {
   state: 'idle' | 'running' | 'ok' | 'error';
   at: string | null;
   error: string | null;
   /** Sources the running refresh has already written, in order. */
   done?: string[];
+  /** The account that failed, when this stands for all of them (lib/ai/accounts `overall`). */
+  account?: string;
 }
 
 /** Why an incoming item was refused; `index` is its position in the payload (-1 = the whole payload). */

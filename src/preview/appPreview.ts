@@ -1,7 +1,9 @@
+import { accountsAnswer } from './accounts';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { seedPreview } from './seed';
 import { importAnswer } from './importVault';
 import { seedRefs } from './seedRefs';
+import { seedSyncVault, syncAnswer } from './syncVault';
 import { meaningAlike, meaningEmbed, meaningModel, meaningSearch } from './previewMeaning';
 
 /**
@@ -71,6 +73,8 @@ const CALENDARS = [
 ];
 
 function answer(cmd: string, args: Args): unknown {
+  const account = accountsAnswer(cmd, args);
+  if (account !== undefined) return account;
   switch (cmd) {
     case 'plugin:sql|load': return args?.db;
     case 'plugin:sql|execute': return sql('execute', args);
@@ -80,8 +84,7 @@ function answer(cmd: string, args: Args): unknown {
     case 'calendars_list': return CALENDARS;
     case 'calendar_fetch': return args?.id === 'cal-home' ? personalIcs() : calendarIcs();
     case 'ai_settings_get': case 'ai_regenerate_tokens':
-      return { endpoint: 'http://127.0.0.1:47821/mcp', fullToken: 'preview-full-token', feedToken: 'preview-feed-token', refreshCommand: '', intervalMin: 60 };
-    case 'ai_refresh_status': case 'ai_detect_claude': return null;
+      return { endpoint: 'http://127.0.0.1:47821/mcp', fullToken: 'preview-full-token', intervalMin: 60 };
     case 'listen_check':
       return { supported: true, model: { state: 'ready' }, summaryModel: { state: 'ready', engine: { name: 'Qwen3.5-4B', bytes: 2_740_937_888, memory: 3_400_000_000, gpu: true, ram: 17_179_869_184, reason: 'gpu' } }, permissions: { mic: 'granted', call: 'askable' } };
     case 'listen_status': return { running: false };
@@ -110,6 +113,9 @@ function answer(cmd: string, args: Args): unknown {
     case 'plugin:app|version': return '0.0.0-preview';
     // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
     case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
+    // ?preview&sync (syncVault.ts); `&host=` names the server, for a long one.
+    case 'sync_config_get': return params.has('sync') ? { url: `https://${params.get('host') ?? 'notes.example.org'}` } : null;
+    case 'sync_request': return syncAnswer(String(args?.path), (args?.body ?? null) as string | null);
     // Markdown export: the dialogs answer as if the person chose, writes go nowhere (`&slowexport` shows the progress).
     case 'export_choose_file': return args?.name ?? null;
     case 'export_choose_folder': return `~/Documents/${String(args?.name ?? '')}`;
@@ -133,5 +139,6 @@ export async function installAppPreview(): Promise<void> {
   if (!new URLSearchParams(location.search).has('fresh')) await seedPreview();
   // `?preview&refs`: object lists like a grown vault's (seedRefs.ts), on top of the sample workspace.
   if (params.has('refs')) await seedRefs();
+  if (params.has('sync')) await seedSyncVault();
   seeded = true;
 }

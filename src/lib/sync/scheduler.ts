@@ -30,8 +30,8 @@ export const VAULT_MISSING = {
 };
 
 export interface SyncStatus {
-  /** update-required, vault-changed and vault-missing stop sync until the page starts again. */
-  state: 'idle' | 'syncing' | 'offline' | 'error' | 'update-required' | 'vault-changed' | 'vault-missing';
+  /** update-required, vault-changed and vault-missing stop sync until the page starts again; paused, until start(). */
+  state: 'idle' | 'syncing' | 'offline' | 'error' | 'paused' | 'update-required' | 'vault-changed' | 'vault-missing';
   /** ISO time of the last cycle that finished. */
   lastSyncAt: string | null;
   /** Local changes not yet in the vault. */
@@ -41,10 +41,13 @@ export interface SyncStatus {
 }
 
 export interface SyncScheduler {
-  /** Starts the triggers; after stop(), starts them again (a Lock that could not clear the keys). */
+  /** Starts the triggers; after pause() or stop(), starts them again (Resume, a Lock that could not clear the keys). */
   start(): void;
   /** Asks a running cycle to end after its current request and waits for it; then no more cycles until start(). */
   stop(): Promise<void>;
+  /** Stops as stop() does and says so in the status, until start(); local writes are still counted. Kept in memory
+   *  only: Annoto opens syncing, so a pause nobody remembers cannot keep the devices apart. */
+  pause(): Promise<void>;
   notifyWrite(): void;
   /** Runs a cycle now, even while backing off; resolves when it (or the follow-up it joined) is done. */
   syncNow(): Promise<void>;
@@ -123,6 +126,7 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
   let status: SyncStatus = { state: 'idle', lastSyncAt: null, pending: 0, error: null };
   let started = false;
   let stopped = false;
+  let paused = false; // stopped by pause()
   let blocked = false; // a vault from a newer version, or not this browser's vault: no more cycles
   let running: Promise<void> | null = null;
   let followUp = false;
@@ -148,6 +152,8 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
       }
     }
   };
+  /** What a cycle ended with; one that ends under a pause leaves "paused" standing. */
+  const settle = (patch: Partial<SyncStatus>) => update(paused ? { ...patch, state: 'paused' } : patch);
   const cancel = (t: Timer | null): null => {
     if (t !== null) timers.clearTimeout(t);
     return null;
@@ -192,37 +198,33 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
     return false;
   }
 
-  /** One cycle, after the vault check. Never throws: the outcome goes into the status. Returns false when it failed
-   *  or stopped. */
-  async function runOnce(): Promise<boolean> {
+  /** One cycle, after the vault check. Never throws: the outcome goes into the status. */
+  async function runOnce(): Promise<void> {
     retryTimer = cancel(retryTimer);
     const { signal } = stopping;
     update({ state: 'syncing' });
-    let ok = false;
     try {
       if (sameVault(await untilStopped(deps.rev(), signal))) {
         const rev = caughtUpRev(await deps.cycle(signal));
         if (rev !== null) lastSeenRev = rev;
         failures = 0;
-        ok = true;
-        update({ state: 'idle', lastSyncAt: new Date(timers.now()).toISOString(), error: null });
+        settle({ state: 'idle', lastSyncAt: new Date(timers.now()).toISOString(), error: null });
       }
     } catch (e) {
       if (signal.aborted) {
         // Stopped between two requests: nothing failed, and the next start goes on from there.
-        update({ state: 'idle' });
+        settle({ state: 'idle' });
       } else if (e instanceof SchemaMismatchError) {
         blocked = true;
         cancelAll();
         update({ state: 'update-required', error: e.message });
       } else {
         failures += 1;
-        update({ state: isNetworkError(e) ? 'offline' : 'error', error: messageOf(e) });
+        settle({ state: isNetworkError(e) ? 'offline' : 'error', error: messageOf(e) });
         backOff();
       }
     }
     await refreshPending();
-    return ok;
   }
 
   /** Runs cycles while follow-ups come in. `running` is set before the first status update (a subscriber asking for
@@ -236,12 +238,12 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
     running = run;
     void (async () => {
       try {
-        let ok: boolean;
         do {
           followUp = false;
-          ok = await runOnce();
-          // After a failure the back-off timer is the follow-up.
-        } while (ok && followUp && !halted());
+          await runOnce();
+          // After a failure the back-off timer is the follow-up. A cycle cut by a pause leaves none, so a start() made
+          // before it ended gets its cycle here.
+        } while (followUp && retryTimer === null && !halted());
       } finally {
         followUp = false;
         running = null;
@@ -297,27 +299,41 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
     if (!halted()) schedulePoll(next);
   }
 
+  async function halt(): Promise<void> {
+    generation += 1;
+    stopped = true;
+    cancelAll();
+    stopping.abort(new SyncStoppedError());
+    await running;
+  }
+
   return {
     start() {
       if (blocked || (started && !stopped)) return;
       generation += 1;
       started = true;
       stopped = false;
+      paused = false;
       if (stopping.signal.aborted) stopping = new AbortController();
       stopWatching = deps.onVisible(() => void request(true));
       schedulePoll();
       void request(false);
     },
     async stop() {
-      generation += 1;
-      stopped = true;
-      cancelAll();
-      stopping.abort(new SyncStoppedError());
-      await running;
+      paused = false;
+      await halt();
+    },
+    async pause() {
+      if (!started || halted()) return;
+      paused = true;
+      update({ state: 'paused', error: null });
+      await halt();
+      await refreshPending(); // a write in the last second had its count cancelled with the triggers
     },
     notifyWrite() {
-      // While sync is stopped for good (update-required, another vault) writes are still counted, for Lock (M1).
-      if (!started || stopped) return;
+      // While sync is paused, or stopped for good (update-required, another vault), writes are still counted, for the
+      // person and for Lock (M1).
+      if (!started || (stopped && !paused)) return;
       writeTimer = cancel(writeTimer);
       writeTimer = timers.setTimeout(() => {
         writeTimer = null;

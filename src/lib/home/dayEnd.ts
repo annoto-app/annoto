@@ -1,6 +1,4 @@
-// The end of the day on the Home (docs/home.md#the-end-of-the-day): what got done, when the evening starts, and what
-// tomorrow holds.
-import type { MeetingRow } from '../calendar/today';
+// The end of the day in the Daily note (docs/daily-and-tasks.md): what got done and when the evening starts.
 import { isoDayOf } from '../date/day';
 import type { FeedItem } from '../feed/types';
 import type { TaskItem } from '../tasks/types';
@@ -76,13 +74,3 @@ export function doneNames(done: DoneToday): string[] {
 
 // ── Tomorrow ────────────────────────────────────────────────────────────────
 
-/** Tomorrow in a few words: 'Weekly planning at 09:30 and 2 to-dos'; null when nothing is on it yet. */
-export function tomorrowText(meetings: readonly MeetingRow[], todos: number): string | null {
-  const first = meetings[0];
-  const at = first?.time.split('–')[0];
-  const parts = [
-    first ? (meetings.length === 1 ? `${first.occ.title} at ${at}` : `${meetings.length} meetings, the first at ${at}`) : '',
-    todos ? `${todos} ${todos === 1 ? 'to-do' : 'to-dos'}` : '',
-  ].filter(Boolean);
-  return parts.length ? parts.join(meetings.length > 1 ? ', and ' : ' and ') : null;
-}

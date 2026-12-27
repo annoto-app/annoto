@@ -3,6 +3,7 @@ import { EyeOff } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { SettingRow } from './SettingRow';
+import { AccountsSection } from './accounts/AccountsSection';
 import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { sourceLabel } from '../../lib/feed/syncLabel';
 import { isoDayOf, shortDate } from '../../lib/date/day';
@@ -71,7 +72,7 @@ function PromiseRows(): ReactElement {
 }
 
 /**
- * Home: the morning nudge and promise finding (desktop app, this device's settings), and what the person marked Not relevant on the Home,
+ * Home: the accounts that fill it, the morning nudge and promise finding (desktop app, this device's settings), and what the person marked Not relevant on the Home,
  * newest first, each with Show again. That list syncs, like the Home's rows, so it is the same on every device.
  */
 export function HomeSection(): ReactElement {
@@ -81,7 +82,7 @@ export function HomeSection(): ReactElement {
   return (
     <>
       <h2 className="settings__title">Home</h2>
-      {web ? null : <><NudgeRows /><PromiseRows /></>}
+      {web ? null : <><AccountsSection /><NudgeRows /><PromiseRows /></>}
       <h3 className="settings__sub">Not relevant</h3>
       <p className="settings__text">Rows you marked Not relevant stay off the Home, and your AI is told not to send them again.</p>
       {mutes.length ? (

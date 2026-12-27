@@ -24,7 +24,7 @@ async function renderShell() {
   const store = createWorkspaceStore(repos, pageTypeId);
   await store.getState().loadObjectTypes();
   await store.getState().loadObjects();
-  const feed = createFeedStore(repos.feed, { captureBlock: store.getState().captureBlock, loadTasks: store.getState().loadTasks, today: todayIso, runRefresh: async () => {}, enableClaudeCode: async () => ({ refreshCommand: '', intervalMin: 15 }) });
+  const feed = createFeedStore(repos.feed, { captureBlock: store.getState().captureBlock, loadTasks: store.getState().loadTasks, today: todayIso, runRefresh: async () => {} });
   render(
     <WorkspaceProvider store={store}>
       <FeedProvider store={feed}>

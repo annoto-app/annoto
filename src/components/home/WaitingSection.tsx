@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Plug, RefreshCw, UserCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
-import { IconButton } from '../ui/IconButton';
 import { useFeedSelector, useFeedStoreApi } from '../../stores/FeedContext';
 import { useIsWebBuild } from '../../stores/syncController';
-import { aiName, sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
+import { sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
 import type { FeedState } from '../../stores/useFeedStore';
 import { todayIso } from '../../lib/date/day';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
 import { FoldSection } from './FoldSection';
 import { MuteOffer } from './MuteOffer';
+import { SourcesLine } from './SourcesLine';
 import { Person } from './PersonRow';
 import { useNow } from './useNow';
 import { dismissToast } from '../toast/toastStore';
@@ -40,60 +40,35 @@ function readNotNow(): boolean {
 }
 
 interface EmptyProps {
-  refreshCommand: string;
-  intervalMin: number;
-  claudePath: string | null;
-  /** The web build: the AI connects only to the desktop app, and only that runs the refresh command. */
+  /** The web build: accounts are read by the desktop app only. */
   web: boolean;
-  /** The person said "Not now": one quiet line instead of the card, until an AI is set up. */
+  /** An account is there, and has not brought anything yet. */
+  hasAccount: boolean;
+  /** The person said "Not now": one quiet line instead of the card, until an account is added. */
   notNow: boolean;
   /** Rows already show (promises from the person's notes): an AI would add the rest. */
   hasRows: boolean;
   onNotNow(): void;
   onRefresh(): void;
-  onUseClaude(): void;
   onConnect(): void;
 }
 
-/** Nothing has come back yet: say who Annoto will ask, or the quickest way to set that up. */
-function Empty({ web, refreshCommand, intervalMin, claudePath, notNow, hasRows, onNotNow, onRefresh, onUseClaude, onConnect }: EmptyProps): ReactElement {
+/** Nothing has come back yet: the first reading is one click away, or the account is. */
+function Empty({ web, hasAccount, notNow, hasRows, onNotNow, onRefresh, onConnect }: EmptyProps): ReactElement {
   const who = hasRows ? 'who is waiting in chat and email' : 'who is waiting on you';
-  const later = <Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button>;
-  if (notNow && !refreshCommand) {
+  if (hasAccount) {
+    return <EmptyState framed data-home-setup="" icon={<RefreshCw />} title="Your account is ready" hint="Annoto reads it while this window is open. The first time takes a minute or two."
+      action={<Button variant="primary" size="sm" onClick={onRefresh}>Read it now</Button>} />;
+  }
+  if (web) return <EmptyState framed={!notNow} icon={<Plug />} title={`Add an account in the desktop app to see ${who}`} action={notNow ? undefined : <Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button>} />;
+  if (notNow) {
     // Parked by "Not now": the same line, unframed, with one way back.
-    return web
-      ? <EmptyState icon={<Plug />} title={`Connect an AI in the desktop app to see ${who}`} />
-      : <EmptyState data-home-later="" icon={<Plug />} title={`Connect an AI to see ${who}`}
-          action={<Button variant="ghost" size="sm" onClick={onConnect}>Connect an AI</Button>} />;
-  }
-  if (web) {
-    return (
-      <EmptyState framed data-home-setup="" icon={<Plug />} title={`Connect an AI in the desktop app to see ${who}`}
-        hint="Your AI writes this list through the desktop app from the chat, email and task tracker you connect. It shows here too." action={later} />
-    );
-  }
-  if (refreshCommand) {
-    return (
-      <EmptyState framed data-home-setup="" icon={<RefreshCw />} title={`Ready to ask ${aiName(refreshCommand)}`}
-        hint={`Annoto asks it while this window is open, at most every ${intervalMin} minutes.`}
-        action={<Button variant="primary" size="sm" onClick={onRefresh}>Refresh now</Button>} />
-    );
-  }
-  if (claudePath) {
-    return (
-      <EmptyState framed data-home-setup="" icon={<Plug />} title={`See ${who} with Claude Code`}
-        hint="Annoto asks it with your own Slack, Gmail and ClickUp connectors while this window is open. It cannot read your notes."
-        action={<>
-          <Button variant="primary" size="sm" onClick={onUseClaude}>Use Claude Code</Button>
-          <Button variant="secondary" size="sm" onClick={onConnect}>Other AI…</Button>
-          {later}
-        </>} />
-    );
+    return <EmptyState data-home-later="" icon={<Plug />} title={`Add an account to see ${who}`} action={<Button variant="ghost" size="sm" onClick={onConnect}>Add an account</Button>} />;
   }
   return (
-    <EmptyState framed data-home-setup="" icon={<Plug />} title={`Connect an AI to see ${who}`}
-      hint="It reads the chat, email and task tracker you connect, and lists who is waiting on you, your tasks and projects."
-      action={<><Button variant="secondary" size="sm" onClick={onConnect}>Connect an AI</Button>{later}</>} />
+    <EmptyState framed data-home-setup="" icon={<Plug />} title={`See ${who}`}
+      hint="Sign in to the AI you already use, Claude or ChatGPT. It reads the chat, email and tracker you choose, and can never send or delete."
+      action={<><Button variant="primary" size="sm" onClick={onConnect}>Add an account</Button><Button variant="ghost" size="sm" onClick={onNotNow}>Not now</Button></>} />
   );
 }
 
@@ -107,9 +82,8 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
   const syncs = useFeedSelector((s) => s.syncs);
   const error = useFeedSelector((s) => s.error);
   const refresh = useFeedSelector((s) => s.refresh);
-  const refreshCommand = useFeedSelector((s) => s.refreshCommand);
+  const hasAccount = useFeedSelector((s) => s.accounts.length > 0);
   const intervalMin = useFeedSelector((s) => s.intervalMin);
-  const claudePath = useFeedSelector((s) => s.claudePath);
   const lastDone = useFeedSelector((s) => s.lastDone);
   const feed = useFeedStoreApi();
   const web = useIsWebBuild();
@@ -132,7 +106,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
   // Seconds while a run is going, so its elapsed time visibly moves.
   const now = useNow(refresh.state === 'running' ? RUNNING_TICK_MS : TICK_MS);
   const today = todayIso();
-  const sync = syncLabel(syncs, now, intervalMin, refresh, aiName(refreshCommand));
+  const sync = syncLabel(syncs, now, intervalMin, refresh);
   const rows = waitingRows(items, now);
   const shown = allPeople ? rows : rows.slice(0, PEOPLE_CAP);
   const refreshNow = () => void feed.getState().refreshNow();
@@ -147,15 +121,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       order={shown.map((r) => r.key).join()}
       // Never synced: the empty card below carries the one call to action, so no second set up here.
       end={sync.tone !== 'never' ? (
-        <div className="home-sync">
-          <p className={`home-sync__text home-sync__text--${sync.tone}`}>{sync.text}</p>
-          {/* Neither works on the web. No command: Annoto has no AI to ask, so a list gone stale offers to set one up. */}
-          {web ? null : refreshCommand ? (
-            <IconButton size="sm" label="Refresh" disabled={sync.tone === 'running'} onClick={refreshNow}><RefreshCw size={14} /></IconButton>
-          ) : sync.tone === 'stale' ? (
-            <Button variant="ghost" size="sm" onClick={onConnect}>Refresh on its own…</Button>
-          ) : null}
-        </div>
+        <SourcesLine tone={sync.tone} text={sync.text} now={now} onRefresh={refreshNow} onSettings={onConnect} />
       ) : null}
     >
       {sync.tone === 'error' && refresh.error ? (
@@ -179,14 +145,11 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       {sync.tone === 'never' ? (
         <Empty
           web={web}
-          refreshCommand={refreshCommand}
-          intervalMin={intervalMin}
-          claudePath={claudePath}
+          hasAccount={hasAccount}
           notNow={notNow}
           hasRows={rows.length > 0}
           onNotNow={sayNotNow}
           onRefresh={refreshNow}
-          onUseClaude={() => void feed.getState().enableClaudeCode()}
           onConnect={onConnect}
         />
       ) : rows.length === 0 && syncs.length > 0 ? (

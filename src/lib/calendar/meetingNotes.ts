@@ -74,7 +74,7 @@ export function meetingOfNote(noteId: string, objects: AnnotoObject[], types: Ob
   return occ ? { occ, day } : null;
 }
 
-/** Every note that belongs to one of these occurrences: Today lists it with its meeting, not again. */
+/** Every note that belongs to one of these occurrences: the day lists it with its meeting, not again. */
 export function attachedNotes(occs: Occurrence[], day: string, objects: AnnotoObject[], types: ObjectType[], links: Record<string, string>): Set<string> {
   return new Set(occs.map((o) => noteForOccurrence(o, day, objects, types, links)).filter((id): id is string => id !== null));
 }

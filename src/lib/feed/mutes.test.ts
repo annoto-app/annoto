@@ -18,6 +18,7 @@ describe('mutes', () => {
     const mutes = [mute({ scope: 'person' })];
     expect(isMuted({ source: 'slack', who: 'Jordan Reyes', title: 'Review the Q1 budget draft' }, mutes)).toBe(true);
     expect(isMuted({ source: 'gmail', who: 'Jordan Reyes', title: 'Review the Q1 budget draft' }, mutes)).toBe(false);
+    expect(isMuted({ source: 'slack@b2', who: 'Jordan Reyes', title: 'Review the Q1 budget draft' }, mutes)).toBe(true); // every account that reads it
   });
 
   it('a row with no one is never muted', () => {
@@ -42,6 +43,8 @@ describe('mutes', () => {
       { who: 'Jordan Reyes', about: 'Join the Friday lunch poll' },
       { who: 'Jordan Reyes', source: 'slack' },
     ]);
+    // Another account's subject lines stay with it.
+    expect(mutedForClients([mute({}), mute({ id: 'm2', scope: 'person' })], (source) => source === 'gmail@b2')).toEqual([]);
   });
 });
 

@@ -34,8 +34,8 @@ A card shows only when it has something in it. Under the note, **Referenced in t
 the notes that link to this day.
 
 In the evening, today's note says in one quiet line what got done: the to-dos you ticked, in any note, and
-the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00
-([The end of the day](home.md#the-end-of-the-day)).
+the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00. Annoto
+remembers today's ticks on this computer, for today only.
 
 ## Planned for today, and Overdue
 
