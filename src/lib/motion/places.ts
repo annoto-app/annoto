@@ -44,9 +44,11 @@ export function placesOf(root: Element): Places {
   return new Map([...named(root)].map(([name, el]) => [name, { el, box: el.getBoundingClientRect(), parent: el.parentElement!, width: el.offsetWidth }]));
 }
 
-/** Draws `el`, laid out at `own`, off its place by (x, y) screen pixels, and brings it home. */
-function glide(el: HTMLElement, own: DOMRect, x: number, y: number, motion: Motion): boolean {
-  const k = scaleOf(el, own);
+/**
+ * Draws `el` off its place by (x, y) screen pixels, and brings it home. `k` is its scaleOf, measured before anything
+ * starts to move: a measure after a start makes the browser lay the page out again, for every row.
+ */
+function glide(el: HTMLElement, k: number, x: number, y: number, motion: Motion): boolean {
   if (still() || Math.hypot(x / k, y / k) < 1) return false;
   // What a hand let go of comes down over the rest, not between them.
   const over = motion === 'settle' ? { zIndex: 1 } : {};
@@ -64,7 +66,7 @@ export function letGo(el: HTMLElement, box: DOMRect, moves: boolean, done: () =>
   const back = () => {
     done();
     const own = el.getBoundingClientRect();
-    if (el.isConnected) glide(el, own, box.left - own.left, box.top - own.top, 'settle');
+    if (el.isConnected) glide(el, scaleOf(el, own), box.left - own.left, box.top - own.top, 'settle');
   };
   if (!moves || !name) { back(); return; }
   dropped.get(name)?.done(); // let go of again before the first change came: that picture's job is over
@@ -76,7 +78,10 @@ export function moveFrom(root: Element, was: Places): void {
   const now = named(root);
   for (const el of now.values()) running.get(el)?.cancel();
   // Every measure first, then every animation: the page is laid out once.
-  const boxes = new Map([...now].map(([name, el]) => [el as Element, { name, to: el.getBoundingClientRect() }]));
+  const boxes = new Map([...now].map(([name, el]) => {
+    const to = el.getBoundingClientRect();
+    return [el as Element, { name, to, k: scaleOf(el, to) }];
+  }));
   const gone = [...was].filter(([name]) => !now.has(name)).map(([, place]) => place);
   const arrived: HTMLElement[] = [];
   let moved = false;
@@ -88,13 +93,13 @@ export function moveFrom(root: Element, was: Places): void {
   };
 
   for (const [name, el] of now) {
-    const { to } = boxes.get(el)!;
+    const { to, k } = boxes.get(el)!;
     const from = was.get(name);
     const hand = dropped.get(name);
     if (hand) {
       dropped.delete(name);
       hand.done();
-      moved = glide(el, to, hand.box.left - to.left, hand.box.top - to.top, 'settle') || moved;
+      moved = glide(el, k, hand.box.left - to.left, hand.box.top - to.top, 'settle') || moved;
       continue;
     }
     // Folded away before it moved on (a ticked to-do): in its new place it is new.
@@ -107,7 +112,7 @@ export function moveFrom(root: Element, was: Places): void {
     // A row inside a section that moves too is carried by it: only its own part is left to do.
     const own = shift(el);
     const carried = shift(el.parentElement?.closest(NAMED));
-    moved = glide(el, to, own.x - carried.x, own.y - carried.y, 'move') || moved;
+    moved = glide(el, k, own.x - carried.x, own.y - carried.y, 'move') || moved;
   }
 
   // What is new waits for the others to make room for it, or it would show through them.

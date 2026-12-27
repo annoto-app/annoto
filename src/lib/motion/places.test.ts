@@ -61,6 +61,19 @@ describe('things that change place', () => {
     expect(ul.children).toHaveLength(2);
   });
 
+  it('are all measured before the first one sets off: a later measure costs a layout for every row', () => {
+    const ul = list('a', 'b', 'c', 'd');
+    const was = placesOf(ul);
+    ul.append(ul.children[0]);
+    const steps: string[] = [];
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => { steps.push('measure'); return 200; });
+    const start = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = function (this: HTMLElement, ...args) { steps.push('start'); return start.apply(this, args); };
+    moveFrom(ul, was);
+    expect(steps.filter((s) => s === 'start')).toHaveLength(4);
+    expect(steps.lastIndexOf('measure')).toBeLessThan(steps.indexOf('start'));
+  });
+
   it('leave a picture that no lookup finds, from where it was swiped to and as faint as it was', () => {
     const ul = list('a');
     const row = ul.children[0] as HTMLElement;
