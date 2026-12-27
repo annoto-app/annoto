@@ -15,6 +15,7 @@ import { QPopButton } from '../collection/QPopButton';
 import { ColorSwatches } from '../ui/AppearancePickers';
 import { ListSurface } from '../collection/surfaces/ListSurface';
 import { buildRowLookups } from '../collection/surfaces/rowLookups';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { todayIso } from '../../lib/date/day';
 import type { ViewDef } from '../../lib/collections/types';
 import type { Tag } from '../../types/domain';
@@ -37,6 +38,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
   const objects = useWorkspaceSelector((s) => s.objects);
   const lookups = useMemo(() => buildRowLookups(objectTypes, objects), [objectTypes, objects]);
+  const { forRow } = useMoveDate();
   const data = useViewData(target);
   const api = useWorkspaceStoreApi();
 
@@ -204,7 +206,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
           <ListSurface
             rows={tagObjects}
             view={TAG_LIST_VIEW}
-            ctx={{ onNavigate: (row) => openTarget({ kind: 'object', objectId: row.id }), onToggle: (row) => void cycleTodo('obj:' + row.id) }}
+            ctx={{ onNavigate: (row) => openTarget({ kind: 'object', objectId: row.id }), onToggle: (row) => void cycleTodo('obj:' + row.id), moveDate: forRow }}
             lookups={lookups}
             today={todayIso()}
           />

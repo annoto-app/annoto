@@ -52,7 +52,7 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
       <IconButton size="sm" label="Done" shortcut="E" onClick={onDone}><Check /></IconButton>
       <RowMenu label={`Plan: ${item.title}`}>
         <button type="button" className="home-menu__item" onClick={onToday}>Today<span className="home-menu__hint">in today's note · T</span></button>
-        <DayItems today={today} initial={item.due ?? addDays(today, 1)} confirm="Add" onPick={onSchedule} />
+        <DayItems today={today} initial={item.due ?? addDays(today, 1)} onPick={onSchedule} />
         <hr className="home-menu__sep" />
         {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>{reply} ↗</button> : null}
         <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow · S</span></button>

@@ -1,4 +1,5 @@
 import { useMemo, type ReactElement } from 'react';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { CollectionSurface } from './surfaces/CollectionSurface';
 import { buildRowLookups, isBlockRow } from './surfaces/rowLookups';
@@ -60,9 +61,11 @@ export function CollectionEmbed({ def, current, onNavigate }: CollectionEmbedPro
 
   const lookups = useMemo(() => buildRowLookups(types, objects, today), [types, objects, today]);
 
+  const { forRow } = useMoveDate();
   const ctx: SurfaceCtx = {
     onNavigate: (row) => onNavigate(isBlockRow(row) ? row.objectId : row.id),
     onToggle: (row) => void cycleTodo(isBlockRow(row) ? row.id : 'obj:' + row.id),
+    moveDate: forRow,
   };
 
   if (!view) return null;

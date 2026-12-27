@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { TypeColor } from '../../../lib/typeColor';
 import { toDisplayRow } from './rowDisplay';
-import { SurfaceCheck, SurfaceTitle, DueBadge } from './SurfaceBits';
+import { SurfaceCheck, SurfaceTitle, SurfaceDue } from './SurfaceBits';
 import type { SurfaceProps } from './surfaceTypes';
 
 // Inline type-chip: a small pill showing the row's type label with the per-type color.
@@ -35,7 +35,7 @@ export function ListSurface({ rows, view: _view, ctx, lookups, today }: SurfaceP
           >
             <SurfaceCheck row={row} d={d} ctx={ctx} />
             <SurfaceTitle row={row} d={d} ctx={ctx} />
-            <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
+            <SurfaceDue row={row} d={d} ctx={ctx} today={today} />
             <TypeChip label={d.typeLabel} color={d.color} />
           </li>
         );

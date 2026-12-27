@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { Rows3, SearchX } from 'lucide-react';
 import { List, Table, Columns3, CalendarDays, Clock, LayoutGrid, Filter, ArrowUpDown, Plus, Inbox, MoreHorizontal, Trash2 } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -140,6 +141,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const builtin = isBuiltinCollection(def.id);
   const [added, setAdded] = useState<string | null>(null);
   const agenda = surface === 'agenda';
+  const moveDate = useMoveDate();
   const taskIdOf = (row: Row) => (isBlockRow(row) ? row.id : 'obj:' + row.id);
   // Keyed on the row's id, as the surfaces are.
   const { leaving, tick, hold } = useLeavingTasks((rowId) => {
@@ -151,6 +153,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     // Only the agenda moves a done row away (to Done), so only there does it leave.
     onToggle: (row) => (agenda ? tick(row.id) : void cycleTodo(taskIdOf(row))),
     onMove: (row, state) => void setTaskState(taskIdOf(row), state),
+    moveDate: moveDate.forRow,
     leaving: agenda ? leaving : undefined,
     added,
     sort,

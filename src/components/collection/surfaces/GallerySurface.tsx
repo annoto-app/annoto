@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
-import { DueBadge, SurfaceEmpty } from './SurfaceBits';
+import { SurfaceDue, SurfaceEmpty } from './SurfaceBits';
 import { useCardPreviews } from './cardPreviews';
 import { useOptionalWorkspaceStore } from '../../../stores/WorkspaceContext';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
@@ -59,15 +59,12 @@ function Grid({ rows, view, ctx, lookups, today, previewOf }: GridProps): ReactE
           <Card
             key={row.id}
             data-move={row.id}
-            as="button"
-            type="button"
             interactive
             padding="none"
             className="app-gcard"
-            onClick={() => ctx.onNavigate?.(row)}
-            aria-label={objectLabel(d.title)}
-            aria-describedby={preview ? `${coverId}-${row.id}` : undefined}
           >
+            {/* The whole card opens the row. A button of its own, as the date on it is one too. */}
+            <button type="button" className="app-gcard__open" aria-label={objectLabel(d.title)} aria-describedby={preview ? `${coverId}-${row.id}` : undefined} onClick={() => ctx.onNavigate?.(row)} />
             <span id={`${coverId}-${row.id}`} className={preview ? 'app-gcard__cover app-gcard__cover--in' : 'app-gcard__cover'} style={coverStyle} aria-hidden="true">
               {preview || d.icon}
             </span>
@@ -78,7 +75,7 @@ function Grid({ rows, view, ctx, lookups, today, previewOf }: GridProps): ReactE
                   <span className="app-gcard__k">{m.label}</span>{m.text}
                 </span>
               ))}
-              <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
+              <SurfaceDue row={row} d={d} ctx={ctx} today={today} />
             </span>
           </Card>
         );

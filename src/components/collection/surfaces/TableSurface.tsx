@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Row } from '../../../lib/collections/types';
 import type { TypeColor } from '../../../lib/typeColor';
 import { toDisplayRow } from './rowDisplay';
-import { SurfaceCheck, SurfaceTitle, DueBadge } from './SurfaceBits';
+import { SurfaceCheck, SurfaceTitle, SurfaceDue } from './SurfaceBits';
 import type { SurfaceProps } from './surfaceTypes';
 import { ChevronDown } from '../../../lib/icons/ui';
 
@@ -36,6 +36,7 @@ function cellContent(
   col: string,
   row: Row,
   d: ReturnType<typeof toDisplayRow>,
+  ctx: SurfaceProps['ctx'],
   today: string,
   cell: (row: Row, col: string) => ReactNode,
 ): ReactNode {
@@ -43,7 +44,7 @@ function cellContent(
     return <TypeCell label={d.typeLabel} color={d.color} />;
   }
   if (col === 'due') {
-    return <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />;
+    return <SurfaceDue row={row} d={d} ctx={ctx} today={today} />;
   }
   // title is rendered separately in the title cell; this branch handles extra cols
   return cell(row, col);
@@ -91,7 +92,7 @@ export function TableSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
                     <SurfaceTitle row={row} d={d} ctx={ctx} />
                   </>
                 ) : (
-                  cellContent(col, row, d, today, lookups.cell)
+                  cellContent(col, row, d, ctx, today, lookups.cell)
                 )}
               </div>
             ))}

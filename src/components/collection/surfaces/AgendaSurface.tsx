@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { toDisplayRow } from './rowDisplay';
-import { SurfaceCheck, SurfaceTitle, DueBadge, SurfaceEmpty } from './SurfaceBits';
+import { SurfaceCheck, SurfaceTitle, SurfaceDue, SurfaceEmpty } from './SurfaceBits';
 import type { SurfaceProps } from './surfaceTypes';
 import type { TypeColor } from '../../../lib/typeColor';
 import { Rolling } from '../../ui/Rolling';
@@ -78,7 +78,7 @@ export function AgendaSurface({ rows, view: _view, ctx, lookups, today }: Surfac
                   <SurfaceCheck row={row} d={d} ctx={ctx} />
                   <SurfaceTitle row={row} d={d} ctx={ctx} />
                   {/* the Today heading already says when; a "Today" chip on every row is noise, unless it has a time */}
-                  {(g.key !== 'today' || d.time) && <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />}
+                  {(g.key !== 'today' || d.time) && <SurfaceDue row={row} d={d} ctx={ctx} today={today} />}
                   <TypeChip label={d.typeLabel} color={d.color} />
                 </li>
               );

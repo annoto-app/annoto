@@ -3,7 +3,7 @@ import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
 import { useCardDrag } from './useCardDrag';
-import { SurfaceCheck, DueBadge, SurfaceEmpty } from './SurfaceBits';
+import { SurfaceCheck, SurfaceDue, SurfaceEmpty } from './SurfaceBits';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
@@ -86,7 +86,7 @@ function BoardCard({
       {(src || d.due) && (
         <div className="app-bcard__foot">
           <span className="app-bcard__src">{src}</span>
-          <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
+          <SurfaceDue row={row} d={d} ctx={ctx} today={today} />
         </div>
       )}
     </Card>

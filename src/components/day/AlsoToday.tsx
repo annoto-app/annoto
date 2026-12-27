@@ -66,9 +66,9 @@ export function AlsoToday({ today, planned, dated, lines, total, leaving, onTick
   if (!isPlanned && total === 0) return null;
 
   const doToday = (t: TaskItem) => keepRowFocus(async () => {
-    const back = await ws.getState().setTaskDue([{ taskId: t.taskId, date: today }]);
+    const { back } = await ws.getState().editTasks([{ taskId: t.taskId, date: today }]);
     // Empty: the change failed, and the workspace says why.
-    if (back.length > 0) undoToast(`${t.text} · moved to today`, () => void ws.getState().setTaskDue(back));
+    if (back.length > 0) undoToast(`${t.text} · moved to today`, () => void ws.getState().editTasks(back));
   });
   const titleOf = (id: string) => objectLabel(objects.find((o) => o.id === id)?.title ?? '');
   const row = (t: TaskItem, meta: ReactNode, tools?: ReactNode, topic = '') => {

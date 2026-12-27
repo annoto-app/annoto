@@ -181,7 +181,9 @@ describe('WaitingSection', () => {
     const due = rowOf('Ship it');
     fireEvent.click(within(due).getByRole('button', { name: 'More actions' }));
     fireEvent.click(within(due).getByRole('button', { name: /pick a date/i }));
-    expect(within(due).getByLabelText('Pick a date')).toHaveValue('2026-12-01');
+    expect(due.querySelector('.an-date__month')).toHaveTextContent('December 2026');
+    fireEvent.click(within(due).getByRole('button', { name: 'Next month' })); // moving through it keeps the menu
+    expect(due.querySelector('.an-date__month')).toHaveTextContent('January 2027');
     const row = rowOf('Send Thursday slides');
     fireEvent.click(within(row).getByRole('button', { name: 'More actions' }));
     fireEvent.click(within(row).getByRole('button', { name: /^tomorrow/i }));

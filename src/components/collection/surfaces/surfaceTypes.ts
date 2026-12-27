@@ -33,6 +33,8 @@ export interface SurfaceCtx {
   onNavigate?: (row: Row) => void;       // open a row's page
   onToggle?: (row: Row) => void;         // cycle a block row's todo state
   onMove?: (row: Row, state: TaskState) => void; // put a row straight into a state (board drag)
+  /** How a row's date is moved from the row; undefined (or none) keeps it as words. */
+  moveDate?: (row: Row) => ((date: string) => Promise<void>) | undefined;
   onSetField?: (row: Row, field: string, value: string | null) => void; // inline cell edit (table)
   leaving?: ReadonlySet<string>;         // rows just done, held where they were while they animate out
   added?: string | null;                 // the row just added, marked as it arrives

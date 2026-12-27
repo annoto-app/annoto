@@ -834,13 +834,16 @@ div.app-event { cursor: default; }
 .app-bcard__open::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
 .app-bcard__open:focus-visible { outline: none; }
 .app-bcard__open:focus-visible::after { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.app-bcard .an-tri { position: relative; z-index: 1; }
+.app-bcard .an-tri, .app-bcard .date-btn { position: relative; z-index: 1; }
 .app-bcard.is-done .app-bcard__title { color: var(--text-tertiary); text-decoration: line-through; }
 /* Indented under the title (18px lead + 8px gap). */
 .app-bcard__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 26px; }
 .app-bcard__src { min-width: 0; font: var(--type-caption); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 4px 18px 40px; }
 .app-gallery .app-gcard { overflow: hidden; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } /* a button centres its content: keep the cover on top */
+.app-gcard { position: relative; }
+.app-gcard__open { position: absolute; inset: 0; padding: 0; border: 0; border-radius: var(--radius-lg); background: none; cursor: pointer; }
+.app-gcard .date-btn { position: relative; z-index: 1; }
 .app-gcard__cover { height: 112px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--_cover, var(--surface-sunken)); }
 .app-gcard__cover svg { width: 18px; height: 18px; color: var(--_icon, var(--text-tertiary)); }
 /* What is inside, on the cover: the first lines, the open to-dos, a meeting's time, a person's initials. */
@@ -1418,6 +1421,12 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .also-h .home-link { margin-left: auto; }
 /* How late, the same words in today's note and in Tasks. */
 .late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
+/* A date that can be changed where it is read (ui/DateButton): the chip or the words, as a button. */
+.date-wrap { display: inline-flex; flex: none; }
+.date-btn { display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; font: inherit; cursor: pointer; }
+.date-btn > * { transition: var(--transition-colors); }
+.date-btn:hover > *, .date-btn[aria-expanded="true"] > * { background: var(--surface-hover); color: var(--accent); }
+.date-btn[data-trying] > * { background: var(--surface-selected); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .also-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .also-row { display: flex; align-items: flex-start; gap: 10px; }
 .also-row > :first-child { flex: none; margin-top: 3px; }
