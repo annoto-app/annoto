@@ -12,6 +12,11 @@ All notable changes to Annoto are documented here. Format follows
   other two held. The properties and the tags are now a sheet under the title, each name over its value, so the text
   starts higher. The link sign at the top right counts the objects that link here, and a click goes down to them.
 
+### Fixed
+
+- **The outline marks the right heading.** A click on a heading could mark one further down when sections were short,
+  and the mark ran back and through every section on its way. It also marked headings hidden in a folded section.
+
 ## [0.5.2] — 2026-12-27
 
 **Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:

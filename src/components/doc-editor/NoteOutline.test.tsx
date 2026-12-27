@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import type { ProseMirrorJSON } from '../../types/domain';
 import { DocEditor } from './DocEditor';
 
@@ -79,6 +79,70 @@ describe('NoteOutline', () => {
     expect(scrolled).toEqual(['Budget']);
     await waitFor(() => expect(document.getSelection()?.anchorNode?.parentElement?.closest('h2')?.textContent).toBe('Budget'));
     expect(screen.getByRole('button', { name: 'Budget' })).toHaveAttribute('aria-current', 'location');
+  });
+
+  it('the heading you click stays marked: on the way there, and when short sections below it are in sight too', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { container } = renderNote(LONG);
+    const pane = container.querySelector('.app-scroll')!;
+    const marked = () => container.querySelector('.doc-outline [aria-current]')?.textContent;
+    const scrollTo = async (at: Record<string, number>) => {
+      Object.assign(tops, at);
+      fireEvent.scroll(pane);
+      await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+    };
+    await waitFor(() => expect(marked()).toBe('Agenda'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Budget' }));
+    await scrollTo({ Where: 0, Agenda: 150, 'Day one': 290, Budget: 800 }); // the smooth scroll is on its way
+    expect(marked()).toBe('Budget');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+    await scrollTo({ Where: -120, Agenda: 24, 'Day one': 90, Budget: 160 }); // there: Budget is above the reading line too
+    expect(marked()).toBe('Agenda');
+
+    await scrollTo({ Where: -170, Agenda: -26, 'Day one': 40, Budget: 110 }); // scrolled on, past it
+    expect(marked()).toBe('Budget');
+  });
+
+  it('a scroll of your own on the way to a heading lets go of it', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { container } = renderNote(LONG);
+    const pane = container.querySelector('.app-scroll')!;
+    fireEvent.click(await screen.findByRole('button', { name: 'Budget' }));
+    fireEvent.wheel(pane);
+    fireEvent.scroll(pane);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'location'));
+  });
+
+  it('a click elsewhere in the window lets go too, such as on the count that goes down to the references', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { container } = renderNote(LONG);
+    fireEvent.click(await screen.findByRole('button', { name: 'Budget' }));
+    fireEvent.pointerDown(document.body);
+    fireEvent.scroll(container.querySelector('.app-scroll')!);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'location'));
+  });
+
+  it('never marks a heading hidden in a folded section', async () => {
+    const { container } = renderNote(LONG);
+    await waitFor(() => expect(container.querySelector('.doc-outline [aria-current]')).toHaveTextContent('Agenda'));
+    // Not laid out, a hidden heading measures 0: that must not read as above the line.
+    Object.assign(tops, { Agenda: 250, 'Day one': 0, Budget: 400 });
+    fireEvent.click(container.querySelectorAll('.fold-toggle')[1]);
+    fireEvent.scroll(container.querySelector('.app-scroll')!);
+    await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+    expect(container.querySelector('.doc-outline [aria-current]')).toHaveTextContent('Agenda');
+  });
+
+  it('at the end of the note the last heading in sight is marked', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(3000);
+    const { container } = renderNote(LONG);
+    const pane = container.querySelector('.app-scroll')!;
+    pane.scrollTop = 2000;
+    Object.assign(tops, { Where: -300, Agenda: 100, 'Day one': 500, Budget: 800 }); // Budget can't come any higher
+    fireEvent.scroll(pane);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Budget' })).toHaveAttribute('aria-current', 'location'));
   });
 
   it('stays out of a short note and of a pane with no room beside the text', async () => {
