@@ -6,11 +6,6 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
-### Changed
-
-- **Pages are easier to spot in the sidebar.** Each one shows the icon of its type, in the type's color, and the one you
-  have open takes that color too, in the sidebar and in its tab.
-
 ### Fixed
 
 - **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude
