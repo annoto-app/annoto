@@ -278,7 +278,7 @@ object in a new tab, in the lists under a note too.
 ## Tags
 
 **Add tag** at the top of an object gives it a tag. The field stays open for the next one: Enter or a comma adds what
-you typed, Backspace in the empty field takes the last tag off, and a pasted `a, b, c` adds three. Once you have tags, they show in the sidebar:
+you typed, Backspace pressed twice in the empty field takes the last tag off, and a pasted `a, b, c` adds three. Once you have tags, they show in the sidebar:
 a tag's page lists its objects and lets you rename it, change its color, merge it into another
 tag or delete it. After any of these but the color, **Undo** in the toast that follows takes it back.
 
@@ -308,7 +308,7 @@ stop. The collection keeps the sort, and objects without a value come last.
 
 You can write in the cells of a table too. Click a cell and move with the arrows; Enter, or typing, edits it. Then
 Enter saves and goes down, Tab saves and goes right, and Esc cancels. ⌘Enter opens the row's object, and ⌘Z undoes
-the last change. A to-do's text and a Daily note's title change only in their note.
+the last change while its **Undo** message shows. A to-do's text and a Daily note's title change only in their note.
 
 To show a collection inside a note, choose **Collection view** in the `/` menu: it stays live as
 your objects change. **Embed object** puts one object in a note, as a row that opens it.

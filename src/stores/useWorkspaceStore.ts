@@ -206,9 +206,6 @@ export interface WorkspaceState extends ObjectQuickActions, MentionActions, Impo
   cycleTodo(taskId: string): Promise<void>;
   /** Put a task straight into `state` (board drag between columns). Same paths as cycleTodo. */
   setTaskState(taskId: string, state: TaskState): Promise<void>;
-  /** Give each task its day (null takes it off; its time and repeat rule stay): a to-do's date pill, a Task object's date
-   *  property. An editor open on the note reloads. Resolves to the changes that put the days back; tasks that are gone,
-   *  have no date to set or are on that day already are skipped. */
   /** Files to-dos under a note each, by a link at the end of their line; `off` takes those links back. Resolves to the
    *  ones it did: none when it failed, and not one whose line was changed since. */
   fileTodos(filings: TaskFiling[], off?: boolean): Promise<TaskFiling[]>;

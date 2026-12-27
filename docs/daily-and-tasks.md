@@ -67,8 +67,8 @@ of the week after this), `in 3 weeks`, or a date such as `Dec 3` or `3 December 
 one date: picking another with `!` replaces it. Click the pill to change it with the mouse: the same
 menu opens, with a field on top where you can type a date or a rule as after `!`.
 
-In a list too, such as **Tasks** or a [collection](objects.md#collections), click a date to change it there: type a day
-(`fri`, `in 3 weeks`) or pick one. **Undo** puts the old one back.
+In a list too, such as **Tasks** or a [collection](objects.md#collections), click the date of an open to-do to change
+it there: type a day (`fri`, `in 3 weeks`) or pick one. **Undo** puts the old one back.
 
 Add a time after the date: `!tomorrow 9am`, `!fri at 5pm`, `!Dec 3 14:30`. A time alone, such as
 `!9:30`, keeps the to-do's date. A bare number is not a time (`!Dec 3` is a date), so write `9am`,

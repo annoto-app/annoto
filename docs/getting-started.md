@@ -67,7 +67,7 @@ on, when they last synced. Click it for the details ([Is it synced?](sync.md#is-
 
 Hide the sidebar with the button at the top left, with ⌘\ (Ctrl+\ on Windows and Linux), from ⌘K, or by dragging its
 edge to the left. The same button or shortcut brings it back. While it is hidden, rest the pointer on the window's left
-edge to peek at it.
+edge to peek at it. A red dot on the button says that a recording runs.
 
 ## What Annoto downloads
 

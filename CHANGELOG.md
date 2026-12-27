@@ -21,10 +21,10 @@ All notable changes to Annoto are documented here. Format follows
   note's blocks, longer ones for its headings: point at one to read where it leads, click to go there.
 - **Drag a block by the six dots in the margin** to move it, a list item or a to-do with all that is under it. ⌘Z
   undoes the move ([Move a block](docs/objects.md#move-a-block)).
-- **Click a date in any list to change it where you read it**, in words or from the month, with Undo.
+- **Click an open to-do's date in a list to change it where you read it**, in words or from the month, with Undo.
 - **Write in the cells of a table.** Arrows move between the cells, Enter or typing edits one, Tab saves and goes right,
   Esc cancels. The header stays in view as you scroll ([Collections](docs/objects.md#collections)).
-- **File the Inbox one capture after the other**, from a picker beside the row, with Undo
+- **File the Inbox one capture after the other**, from a picker beside the row, with Undo for the last one
   ([Inbox](docs/objects.md#inbox)).
 - **Mark a habit done on a past day**, from its dot.
 - **Hide the sidebar** with the button at the top, by dragging its edge shut, with ⌘\ or from ⌘K. Rest the pointer on
@@ -34,8 +34,8 @@ All notable changes to Annoto are documented here. Format follows
 
 - **Softer corners.** Buttons, cards, menus and dialogs have a rounder, continuous curve, where the system can draw it.
 - **The selection bar changes shape.** From formatting to a link or a rewrite, the bar grows into the next one in place.
-- **Add tags one after the other.** The field stays open: Enter or a comma adds a tag, Backspace takes the last one off,
-  and a pasted "a, b, c" adds three.
+- **Add tags one after the other.** The field stays open: Enter or a comma adds a tag, Backspace pressed twice takes
+  the last one off, and a pasted "a, b, c" adds three.
 - **Gallery cards show what is inside**: the open to-dos, the first lines, a meeting's time or a person's initials.
 - **Close several tabs without moving the mouse.** The next tab takes the place of the closed one until the pointer
   leaves the tabs. The strip fades at an edge that hides more of them.
