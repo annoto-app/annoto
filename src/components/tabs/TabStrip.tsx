@@ -7,6 +7,8 @@ import { isThere } from '../../stores/isThere';
 import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
 import { MoreMenu, type MenuPoint, type MoreMenuHandle, type MoreMenuItem } from '../ui/MoreMenu';
 import { useTabDrag } from './useTabDrag';
+import { useEdgeFades, useHeldTabs } from './useHeldTabs';
+import { SidebarToggle } from '../sidebar/SidebarToggle';
 import { tabLabel } from '../../lib/nav/tabLabel';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
@@ -53,12 +55,14 @@ interface TabButtonProps {
   onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => void;
   onMenu: (at: MenuPoint) => void;
+  /** Just before a close by the pointer, which keeps the other tabs where the ✕ stays under it. */
+  onPointerClose: () => void;
 }
 
 /** ⌘1 to ⌘9 go to the first nine tabs. */
 const NUMBERED_TABS = 9;
 
-function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDown, onMenu }: TabButtonProps) {
+function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDown, onMenu, onPointerClose }: TabButtonProps) {
   const { selectTab, closeTab } = useLayout();
   const lookups = {
     objects: useWorkspaceSelector((s) => s.objects),
@@ -89,7 +93,7 @@ function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDow
         selectTab(tab.id); // on the press, as a browser's tabs
         onPointerDown(e);
       }}
-      onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); closeTab(tab.id); } }}
+      onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onPointerClose(); closeTab(tab.id); } }}
       onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}
       onKeyDown={onKeyDown}
     >
@@ -101,7 +105,12 @@ function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDow
         size="sm"
         label="Close tab"
         className="app-tab__close"
-        onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          // A click without a press count is the keyboard's; a finger has no pointer to stay under.
+          if (e.detail > 0 && (e.nativeEvent as PointerEvent).pointerType !== 'touch') onPointerClose();
+          closeTab(tab.id);
+        }}
       >
         <X size={13} />
       </IconButton>
@@ -130,6 +139,8 @@ export function TabStrip({ onNewTab }: { onNewTab: () => void }): React.ReactEle
   useKeymap(); // the menu's hints follow Settings › Keyboard
   const { dragging, pickUp, shift } = useTabDrag(moveTab);
   const list = useRef<HTMLDivElement>(null);
+  const { hold, release, widthStyle, pad } = useHeldTabs(list, tabs.map((t) => t.id));
+  useEdgeFades(list);
   const menu = useRef<MoreMenuHandle>(null);
   const [menuTab, setMenuTab] = useState('');
   const at = tabs.findIndex((t) => t.id === menuTab);
@@ -167,12 +178,16 @@ export function TabStrip({ onNewTab }: { onNewTab: () => void }): React.ReactEle
 
   return (
     <div className="app-tabstrip" data-tauri-drag-region>
+      <SidebarToggle />
       <HistoryButtons />
       <div ref={list} className={`app-tabstrip__tabs${dragging ? ' is-sorting' : ''}`} role="tablist" aria-label="Open tabs" data-tauri-drag-region
+        onPointerLeave={release}
+        style={pad ? { ['--_pad' as string]: `${pad}px` } : undefined}
         // A mouse wheel moves along the strip.
         onWheel={(e) => { if (e.deltaX === 0) e.currentTarget.scrollLeft += e.deltaY; }}>
         {tabs.map((t, i) => (
-          <TabButton key={t.id} tab={t} index={i} active={t.id === activeTabId} dragged={t.id === dragging} style={shift(i)}
+          <TabButton key={t.id} tab={t} index={i} active={t.id === activeTabId} dragged={t.id === dragging} style={{ ...widthStyle(t.id), ...shift(i) }}
+            onPointerClose={() => hold(t.id)}
             onPointerDown={(e) => pickUp(e, t.id, i)} onKeyDown={(e) => onTabKey(e, i)} onMenu={(point) => openMenu(t.id, point)} />
         ))}
       </div>

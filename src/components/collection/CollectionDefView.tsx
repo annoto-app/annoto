@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMoveDate } from '../tasks/useMoveDate';
 import { Rows3, SearchX } from 'lucide-react';
 import { List, Table, Columns3, CalendarDays, Clock, LayoutGrid, Filter, ArrowUpDown, Plus, Inbox, MoreHorizontal, Trash2 } from '../../lib/icons/ui';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -35,6 +36,7 @@ import { AddTodo } from '../tasks/AddTodo';
 import { TodayClear } from '../tasks/TodayClear';
 import { TasksByTopic } from '../tasks/TasksByTopic';
 import { todayTaskCount } from '../../lib/tasks/count';
+import { TaskSelection } from '../tasks/TaskSelection';
 import { useLeavingTasks } from '../task-row/useLeavingTasks';
 import type { CollectionDef, EngineData, Group, Row, Surface, ViewDef } from '../../lib/collections/types';
 import { ListMotion } from '../ui/ListMotion';
@@ -139,9 +141,10 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const builtin = isBuiltinCollection(def.id);
   const [added, setAdded] = useState<string | null>(null);
   const agenda = surface === 'agenda';
+  const moveDate = useMoveDate();
   const taskIdOf = (row: Row) => (isBlockRow(row) ? row.id : 'obj:' + row.id);
   // Keyed on the row's id, as the surfaces are.
-  const { leaving, tick } = useLeavingTasks((rowId) => {
+  const { leaving, tick, hold } = useLeavingTasks((rowId) => {
     const row = rows.find((r) => r.id === rowId);
     if (row) void cycleTodo(taskIdOf(row));
   });
@@ -150,11 +153,12 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     // Only the agenda moves a done row away (to Done), so only there does it leave.
     onToggle: (row) => (agenda ? tick(row.id) : void cycleTodo(taskIdOf(row))),
     onMove: (row, state) => void setTaskState(taskIdOf(row), state),
+    moveDate: moveDate.forRow,
     leaving: agenda ? leaving : undefined,
     added,
     sort,
     onSort: (prop) => patchView({ sort: nextSort(sort, prop) }),
-    // onSetField (inline cell edit + undo) deferred — needs real property persistence.
+    editable: true,
   };
 
   // What puts a row where it is: its place in the list, and what its bucket or column goes by.
@@ -367,6 +371,8 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
       <div className="cv" ref={root}>
         {start}
         {isTasks && <AddTodo onAdded={setAdded} />}
+        {/* To-dos in rows (a board has its own drag). Only the agenda moves a done row away, so only there do they leave. */}
+        {source.entity === 'block' && surface !== 'board' && <TaskSelection root={root} onDone={agenda ? hold : undefined} />}
         <div className="kit-query-bar">
           <div className="q-toolbtns">
             <QPopButton

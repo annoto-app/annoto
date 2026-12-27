@@ -154,14 +154,14 @@ describe('what is overdue, by topic', () => {
     ["a group in the view's own sort, when it has one", [{ prop: 'title', dir: 'desc' }], /^Find someone.*Buy stamps/],
   ])('lists %s', async (_, sort, order) => {
     const { store } = await setup(undefined, sort);
-    await act(async () => { await store.getState().setTaskDue([{ taskId: 'Buy stamps', date: addDays(todayIso(), -1) }]); });
+    await act(async () => { await store.getState().editTasks([{ taskId: 'Buy stamps', date: addDays(todayIso(), -1) }]); });
     openGroup(/^Without a note/);
     expect([...document.querySelectorAll('.topic__rows')].at(-1)).toHaveTextContent(order);
   });
 
   it('lists what is for today apart, and counts only that beside the title', async () => {
     const { store } = await setup();
-    await act(async () => { await store.getState().setTaskDue([{ taskId: 'Buy stamps', date: todayIso() }, { taskId: 'Find someone to move the sink', date: addDays(todayIso(), 2) }]); });
+    await act(async () => { await store.getState().editTasks([{ taskId: 'Buy stamps', date: todayIso() }, { taskId: 'Find someone to move the sink', date: addDays(todayIso(), 2) }]); });
     expect(heads()).toEqual(['Kitchen renovation 1', 'Suggestions 1']);
     expect(document.querySelector('.app-topbar .app-count')).toHaveTextContent('1');
   });

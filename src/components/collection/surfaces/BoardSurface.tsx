@@ -3,7 +3,7 @@ import { Badge } from '../../ui/Badge';
 import { Card } from '../../ui/Card';
 import { toDisplayRow } from './rowDisplay';
 import { useCardDrag } from './useCardDrag';
-import { SurfaceCheck, DueBadge, SurfaceEmpty } from './SurfaceBits';
+import { SurfaceCheck, SurfaceDue, SurfaceEmpty } from './SurfaceBits';
 import type { RowLookups, SurfaceProps } from './surfaceTypes';
 import type { Row } from '../../../lib/collections/types';
 import { objectLabel } from '../../../lib/objectLabel';
@@ -86,7 +86,7 @@ function BoardCard({
       {(src || d.due) && (
         <div className="app-bcard__foot">
           <span className="app-bcard__src">{src}</span>
-          <DueBadge due={d.due} today={today} done={d.done} repeat={d.repeat} time={d.time} />
+          <SurfaceDue row={row} d={d} ctx={ctx} today={today} />
         </div>
       )}
     </Card>
@@ -125,6 +125,7 @@ export function BoardSurface({ rows, view, ctx, lookups, today }: SurfaceProps):
   // Block source with state grouping → fixed 3 columns (always rendered)
   if (useBlockStateColumns) {
     const byKey = (e: KeyboardEvent<HTMLElement>, row: Row, col: number) => {
+      if (!e.currentTarget.contains(e.target as Node)) return; // its date picker, drawn on the body
       const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       const to = STATE_COLS[col + step];
       if (!e.altKey || !step) return;

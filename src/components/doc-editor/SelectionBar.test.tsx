@@ -9,7 +9,7 @@ let editor: Editor;
 function setup(text = 'hello world') {
   editor = new Editor({ extensions: richDocExtensions('p'), content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } });
   editor.commands.setTextSelection({ from: 1, to: 6 }); // "hello"
-  render(<SelectionBarTools editor={editor} />);
+  render(<SelectionBarTools editor={editor} onRewrite={() => {}} />);
 }
 afterEach(() => editor?.destroy());
 

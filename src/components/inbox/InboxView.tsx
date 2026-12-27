@@ -1,169 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AudioLines } from 'lucide-react';
-import { Plus, Check, FileText, Image, Link, Search } from '../../lib/icons/ui';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Plus, Check } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
-import { relativeTime } from '../../lib/date/relativeTime';
-import { asTypeColor } from '../../lib/typeColor';
-import { resolveTypeIcon } from '../../lib/icons/typeIcon';
-import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { Dialog, useDialog } from '../ui/Dialog';
-import { objectLabel } from '../../lib/objectLabel';
-import { comboOf, formatCombo, isMac, keysFor } from '../../lib/keymap/keymap';
-import { isTyping } from '../../lib/keymap/isTyping';
+import type { AnnotoObject } from '../../types/domain';
+import { comboOf, keysFor } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
-import { runToastAction, showToast, undoKeyHint } from '../toast/toastStore';
+import { undoKeyHint } from '../toast/toastStore';
 import { Kbd } from '../ui/Kbd';
 import { EmptyState } from '../ui/EmptyState';
-import { linkParts } from '../../lib/webLink';
-import { openExternal } from '../../lib/openExternal';
 import { useInboxDrop } from './useInboxDrop';
+import { useInboxFiling } from './useInboxFiling';
+import { FilingPicker, type PickerMode, type PickerOption } from './FilingPicker';
+import { InboxRow } from './InboxRow';
 import { ListMotion } from '../ui/ListMotion';
 import { Rolling } from '../ui/Rolling';
 
-// ── Picker palette (type / link) ─────────────────────────────────────────────
-interface PickerOption {
-  id: string;
-  label: string;
-  color?: string;
-  icon?: React.ReactNode;
-}
-
-interface IbxPickerProps {
-  title: string;
-  options: PickerOption[];
-  onPick: (o: PickerOption) => void;
-  onClose: () => void;
-  /** A filter field in the header (link picker). */
-  filterInput?: React.ReactNode;
-}
-
-/** ⌘ on a Mac, Ctrl elsewhere: the modifier that picks a row by number while the filter has the cursor. */
-const withMod = (e: KeyboardEvent): boolean => (isMac() ? e.metaKey : e.ctrlKey);
-
-function IbxPicker({ title, options, onPick, onClose, filterInput }: IbxPickerProps): React.ReactElement {
-  // With a filter field, digits type there, so a row's number is picked with ⌘ (Ctrl): its hint says so.
-  const numberHint = (n: number) => (filterInput ? formatCombo(`Mod+Digit${n}`, isMac()) : String(n));
-  const [active, setActive] = useState(0);
-  const dialog = useDialog(onClose);
-  const { closing, close } = dialog;
-  const pick = useCallback((o: PickerOption) => { onPick(o); close(); }, [onPick, close]);
-
-  useEffect(() => {
-    if (closing) return;
-    const h = (e: KeyboardEvent) => {
-      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
-      // Enter on Close (reached with Tab) presses Close, not the chosen row.
-      if (e.key === 'Enter' && (e.target as Element | null)?.closest?.('.an-dialog__head button')) return;
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActive((a) => Math.min(options.length - 1, a + 1));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActive((a) => Math.max(0, a - 1));
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (options[active]) pick(options[active]);
-      } else if (e.key === 'Escape') {
-        e.stopPropagation();
-        close();
-      } else if (digit && !e.altKey && !e.shiftKey && (withMod(e) || !isTyping(e.target))) {
-        // A plain digit picks only outside a text field: in the link filter it types. ⌘1–9 picks anywhere,
-        // and stops here so the tabs behind the dialog don't switch.
-        e.preventDefault();
-        e.stopPropagation();
-        const i = Number(digit) - 1;
-        if (options[i]) pick(options[i]);
-      }
-    };
-    window.addEventListener('keydown', h, true);
-    return () => window.removeEventListener('keydown', h, true);
-  }, [active, options, pick, close, closing]);
-
-  return (
-    <Dialog
-      control={dialog}
-      size="sm"
-      title={title}
-      headerEnd={filterInput}
-      bodyClassName="ibx-picker"
-      footer={
-        <span className="an-dialog__note ibx-picker__keys">
-          <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
-          <span className="h"><Kbd size="sm">↵</Kbd> confirm</span>
-          <span className="h"><Kbd size="sm">esc</Kbd> close</span>
-        </span>
-      }
-    >
-      <div role="listbox" aria-label={title}>
-        {options.map((o, i) => (
-          <button
-            key={o.id}
-            className="app-palette__row"
-            role="option"
-            aria-selected={active === i}
-            tabIndex={-1}
-            onMouseMove={() => setActive(i)}
-            onClick={() => pick(o)}
-            type="button"
-          >
-            <span
-              className="app-palette__ic"
-              style={
-                o.color
-                  ? { color: `var(--type-${o.color}-solid)`, background: `var(--type-${o.color}-soft)` }
-                  : undefined
-              }
-            >
-              {o.icon}
-            </span>
-            <span className="app-palette__t">{o.label}</span>
-            {i < 9 && <Kbd size="sm">{numberHint(i + 1)}</Kbd>}
-          </button>
-        ))}
-        {options.length === 0 && (
-          <EmptyState className="app-palette__empty" role="status" icon={<Search />} title="No objects match" />
-        )}
-      </div>
-    </Dialog>
-  );
-}
-
-/** What a capture is, from its title: an address, a file's name, or words. */
-function captureKind(title: string): { Icon: typeof FileText | typeof AudioLines; label: string } {
-  if (linkParts(title)) return { Icon: Link, label: 'Link' };
-  if (/\.(png|jpe?g|gif|webp|avif|heic|svg|tiff?)$/i.test(title)) return { Icon: Image, label: 'Image' };
-  if (/\.(mp3|m4a|wav|ogg|aac|flac|webm)$/i.test(title)) return { Icon: AudioLines, label: 'Audio' };
-  return { Icon: FileText, label: 'Quick capture' };
-}
-
-/** The capture's words. A link shows its site, and opens in the browser. */
-function CaptureText({ title }: { title: string }): React.ReactElement {
-  const link = linkParts(title);
-  if (!link) return <span className="ibx-item__t">{objectLabel(title)}</span>;
-  return (
-    <a className="ibx-item__t ibx-item__link" href={title} draggable={false} onClick={(e) => { e.preventDefault(); openExternal(title); }}>
-      {link.site}<span>{link.rest}</span>
-    </a>
-  );
-}
-
-// ── Picker state ──────────────────────────────────────────────────────────────
-type PickerMode = 'type' | 'link';
-interface PickerState { mode: PickerMode; item: AnnotoObject }
+interface PickerState { mode: PickerMode; itemId: string }
 
 // ── InboxView ─────────────────────────────────────────────────────────────────
 export function InboxView(): React.ReactElement {
   // Store slices
   const inboxObjects = useWorkspaceSelector((s) => s.inboxObjects);
-  const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
-  const objects = useWorkspaceSelector((s) => s.objects);
-  const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
   const captureToInbox = useWorkspaceSelector((s) => s.captureToInbox);
   const inboxArchive = useWorkspaceSelector((s) => s.inboxArchive);
-  const inboxRestore = useWorkspaceSelector((s) => s.inboxRestore);
   const inboxAssignType = useWorkspaceSelector((s) => s.inboxAssignType);
   const inboxLinkTo = useWorkspaceSelector((s) => s.inboxLinkTo);
 
@@ -173,66 +34,104 @@ export function InboxView(): React.ReactElement {
   // The last capture was filed while watching: inbox zero gets its moment.
   const [cleared, setCleared] = useState(false);
   const [captureValue, setCaptureValue] = useState('');
-  const [linkFilter, setLinkFilter] = useState('');
 
   const { over, drop } = useInboxDrop();
+  const { leaving, file, undoLast } = useInboxFiling();
   const capRef = useRef<HTMLInputElement>(null);
-  // The Undo toast of the last triage step: ⌘Z runs it while it is on screen.
-  const undoToast = useRef<string | null>(null);
-  // Items on their way out: a second press of the key before the list has heard of the first does nothing.
-  const filing = useRef(new Set<string>());
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The row the focus goes to once the list shows it.
+  const toRow = useRef<string | null>(null);
+
+  const shown = leaving.size ? inboxObjects.filter((o) => !leaving.has(o.id)) : inboxObjects;
+  const open = picker && shown.some((o) => o.id === picker.itemId) ? picker : null;
+  const focused = open ? shown.findIndex((o) => o.id === open.itemId) : focus;
 
   // Focus clamp helper
   const clamp = useCallback(
-    (i: number, len: number = inboxObjects.length) => Math.max(0, Math.min(len - 1, i)),
-    [inboxObjects.length],
+    (i: number, len: number = shown.length) => Math.max(0, Math.min(len - 1, i)),
+    [shown.length],
   );
+  const rowOf = useCallback((id: string) => rootRef.current?.querySelector<HTMLElement>(`.ibx-list > [data-move="${id}"]`) ?? null, []);
 
-  const handleUndo = useCallback(() => {
-    if (undoToast.current) runToastAction(undoToast.current);
-  }, []);
+  useLayoutEffect(() => {
+    const row = toRow.current ? rowOf(toRow.current) : null;
+    if (!row) return;
+    toRow.current = null;
+    row.focus();
+  });
 
-  // ── Filing: at once; the list shows where the row went (ListMotion) ───────
-  // Undo puts `item` back as it was; `linkedTo` is the note a link filing wrote into.
+  // While picking, the page keeps its height: a list shrinking under a scrolled page would scroll it, closing the picker.
+  const picking = open !== null;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !picking) return;
+    root.style.minHeight = `${root.offsetHeight}px`;
+    return () => { root.style.minHeight = ''; };
+  }, [picking]);
+
+  /** Opens the picker on a row, bringing the row into the window first: a scroll afterwards would close it. */
+  const openPicker = useCallback((mode: PickerMode, itemId: string) => {
+    const row = rowOf(itemId);
+    const box = row?.getBoundingClientRect();
+    const show = () => setPicker({ mode, itemId });
+    if (!row || !box || (box.top >= 0 && box.bottom <= window.innerHeight)) return show();
+    row.scrollIntoView({ block: 'nearest' });
+    requestAnimationFrame(() => requestAnimationFrame(show));
+  }, [rowOf]);
+
+  // ── Filing: at once; the next row takes its place, with the picker if it came from there ──
   const removeItem = useCallback(
-    (item: AnnotoObject, msg: string, storeAction: () => Promise<void>, linkedTo?: string) => {
-      if (filing.current.has(item.id)) return;
-      filing.current.add(item.id);
-      if (inboxObjects.length === 1) setCleared(true);
-      setFocus((f) => clamp(f, inboxObjects.length - 1));
-      void storeAction().then(() => {
-        undoToast.current = showToast({
-          key: 'inbox',
-          tone: 'done',
-          text: msg,
-          action: { label: 'Undo', hint: undoKeyHint(), run: () => void inboxRestore(item, linkedTo) },
-        });
-      }).finally(() => filing.current.delete(item.id));
+    (item: AnnotoObject, said: string, write: () => Promise<void>, linkedTo?: string) => {
+      const at = shown.findIndex((o) => o.id === item.id);
+      const mode = open?.itemId === item.id ? open.mode : null;
+      const hadFocus = rowOf(item.id)?.contains(document.activeElement) ?? false;
+      const undone = () => (mode ? openPicker(mode, item.id) : (toRow.current = item.id, setFocus(Math.max(0, at))));
+      if (!file({ item, said, write, linkedTo, undone })) return;
+      const rest = shown.filter((o) => o.id !== item.id);
+      const next = rest[at] ?? rest[at - 1];
+      setFocus(clamp(at, rest.length));
+      if (!next) {
+        setCleared(true);
+        setPicker(null);
+        capRef.current?.focus();
+      } else if (mode) setPicker({ mode, itemId: next.id });
+      else if (hadFocus) toRow.current = next.id;
     },
-    [inboxObjects.length, clamp, inboxRestore],
+    [shown, open, file, clamp, rowOf, openPicker],
   );
+  const archive = useCallback(
+    (item: AnnotoObject) => removeItem(item, 'Archived', () => inboxArchive(item.id)),
+    [removeItem, inboxArchive],
+  );
+  const pick = (item: AnnotoObject, mode: PickerMode, o: PickerOption) => {
+    if (mode === 'type') removeItem(item, `Filed as ${o.label}`, () => inboxAssignType(item.id, o.id));
+    else removeItem(item, `Linked to ${o.label}`, () => inboxLinkTo(item.id, o.id), o.id);
+  };
+  const closePicker = (refocus: boolean) => {
+    if (refocus && open) toRow.current = open.itemId;
+    setPicker(null);
+  };
 
   // ── Keyboard triage ─────────────────────────────────────────────────────────
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       // Picker handles its own keys; main handler inert while open
-      if (picker) return;
+      if (open) return;
 
       const tag = ((e.target as HTMLElement)?.tagName ?? '').toLowerCase();
       const isEditable =
         tag === 'input' || tag === 'textarea' || !!(e.target as HTMLElement)?.closest?.('[contenteditable]');
 
-      // ⌘Z / Ctrl+Z — undo (fires even from input)
+      // ⌘Z / Ctrl+Z — undo, from the capture field too while it has no words to take back
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        handleUndo();
+        if (!(e.target as HTMLInputElement | null)?.value && undoLast()) e.preventDefault();
         return;
       }
 
       // ⌘T, ⌘K, ⌘N… belong to the app; the inbox keys are bare letters only.
       if (isEditable || e.metaKey || e.ctrlKey || e.altKey) return;
 
-      const it = inboxObjects[focus];
+      const it = shown[focus];
       // The letters are the person's (Settings › Keyboard); the arrows always move too.
       const combo = comboOf(e);
       if (e.key === 'ArrowDown' || combo === keysFor('inboxNext')) {
@@ -242,13 +141,13 @@ export function InboxView(): React.ReactElement {
         e.preventDefault();
         setFocus((f) => clamp(f - 1));
       } else if (combo === keysFor('inboxType')) {
-        if (it) { e.preventDefault(); setPicker({ mode: 'type', item: it }); }
+        if (it) { e.preventDefault(); openPicker('type', it.id); }
       } else if (combo === keysFor('inboxLink')) {
-        if (it) { e.preventDefault(); setLinkFilter(''); setPicker({ mode: 'link', item: it }); }
+        if (it) { e.preventDefault(); openPicker('link', it.id); }
       } else if (combo === keysFor('inboxArchive')) {
         if (it) {
           e.preventDefault();
-          removeItem(it, 'Archived', () => inboxArchive(it.id));
+          archive(it);
         }
       } else if (combo === keysFor('inboxCapture')) {
         e.preventDefault();
@@ -257,56 +156,7 @@ export function InboxView(): React.ReactElement {
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [inboxObjects, focus, picker, clamp, handleUndo, removeItem, inboxArchive]);
-
-  // ── Picker options ──────────────────────────────────────────────────────────
-  const nonDailyTypes: ObjectType[] = objectTypes.filter((t) => t.id !== dailyNoteTypeId);
-
-  const typeOptions: PickerOption[] = nonDailyTypes.map((t) => {
-    const c = asTypeColor(t.color);
-    return {
-      id: t.id,
-      label: t.name,
-      color: c,
-      icon: resolveTypeIcon(t.icon ?? undefined),
-    };
-  });
-
-  const captureId = picker?.mode === 'link' ? picker.item.id : null;
-  const filteredObjects = objects
-    .filter((o) => {
-      if (o.typeId === dailyNoteTypeId) return false;
-      if (o.id === captureId) return false; // exclude the capture itself
-      if (!linkFilter.trim()) return true;
-      return (o.title ?? '').toLowerCase().includes(linkFilter.toLowerCase());
-    })
-    .slice(0, 9);
-
-  const linkOptions: PickerOption[] = filteredObjects.map((o) => {
-    const t = objectTypes.find((tp) => tp.id === o.typeId);
-    const c = asTypeColor(t?.color);
-    return {
-      id: o.id,
-      label: objectLabel(o.title),
-      color: c,
-      icon: resolveTypeIcon(t?.icon ?? undefined),
-    };
-  });
-
-  // ── Picker pick handler ─────────────────────────────────────────────────────
-  const onPick = useCallback(
-    (o: PickerOption) => {
-      if (!picker) return;
-      // The picker closes itself (with its fade when clicked), then unmounts through onClose.
-      const { mode, item } = picker;
-      if (mode === 'type') {
-        removeItem(item, `Filed as ${o.label}`, () => inboxAssignType(item.id, o.id));
-      } else {
-        removeItem(item, `Linked to ${o.label}`, () => inboxLinkTo(item.id, o.id), o.id);
-      }
-    },
-    [picker, removeItem, inboxAssignType, inboxLinkTo],
-  );
+  }, [shown, focus, open, clamp, undoLast, openPicker, archive]);
 
   // ── Quick capture ───────────────────────────────────────────────────────────
   const handleCaptureKey = useCallback(
@@ -326,8 +176,8 @@ export function InboxView(): React.ReactElement {
   const crumb = (
     <>
       <span className="app-crumb-cur">Inbox</span>
-      {inboxObjects.length > 0 && (
-        <span className="app-count"><Rolling value={inboxObjects.length} /></span>
+      {shown.length > 0 && (
+        <span className="app-count"><Rolling value={shown.length} /></span>
       )}
     </>
   );
@@ -345,9 +195,7 @@ export function InboxView(): React.ReactElement {
 
   return (
     <ViewShell label="Inbox" crumb={crumb} actions={captureButton}>
-      <div className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
-        <ListMotion order={inboxObjects.map((o) => o.id).join()} />
-
+      <div ref={rootRef} className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
         {/* Quick capture input */}
         <div className="ibx-cap">
           <Input
@@ -364,79 +212,45 @@ export function InboxView(): React.ReactElement {
         </div>
 
         {/* Item list or inbox-zero */}
-        {inboxObjects.length === 0 ? (
+        {shown.length === 0 ? (
           <EmptyState size="page" tone="success" className={cleared ? 'ibx-zero--cleared' : undefined} icon={<Check />}
             title="Inbox zero" hint={`Everything is filed. New captures from ${shortcutLabel('search')} and shares land here.`} />
         ) : (
           <div className="ibx-list">
-            {inboxObjects.map((it, i) => {
-              const isFocused = i === focus;
-              const { Icon, label } = captureKind(it.title);
-              return (
-                <div
-                  key={it.id}
-                  data-move={it.id}
-                  className={[
-                    'ibx-item',
-                    isFocused ? 'ibx-item--focus' : '',
-                  ].filter(Boolean).join(' ')}
-                  tabIndex={0}
-                  onFocus={() => setFocus(i)}
-                  onMouseMove={() => focus !== i && setFocus(i)}
-                >
-                  <span
-                    className="ibx-item__ic"
-                    style={{
-                      color: 'var(--type-slate-solid)',
-                      background: 'var(--type-slate-soft)',
-                    }}
-                  >
-                    <Icon size={15} aria-hidden="true" />
-                  </span>
-
-                  {/* Body */}
-                  <span className="ibx-item__body">
-                    <CaptureText title={it.title} />
-                    <span className="ibx-item__meta">
-                      {relativeTime(it.createdAt)} · {label}
-                    </span>
-                  </span>
-
-                  {/* Triage actions */}
-                  <span className="ibx-item__acts">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setPicker({ mode: 'type', item: it })}
-                    >
-                      Type <Kbd size="sm">{shortcutLabel('inboxType')}</Kbd>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => { setLinkFilter(''); setPicker({ mode: 'link', item: it }); }}
-                    >
-                      Link <Kbd size="sm">{shortcutLabel('inboxLink')}</Kbd>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeItem(it, 'Archived', () => inboxArchive(it.id))}
-                    >
-                      Archive <Kbd size="sm">{shortcutLabel('inboxArchive')}</Kbd>
-                    </Button>
-                  </span>
-                </div>
-              );
-            })}
+            {shown.map((it, i) => (
+              <InboxRow
+                key={it.id}
+                item={it}
+                focused={i === focused}
+                open={open?.itemId === it.id ? open.mode : null}
+                onFocus={() => setFocus(i)}
+                onOpen={(mode) => (open?.itemId === it.id && open.mode === mode ? setPicker(null) : openPicker(mode, it.id))}
+                onArchive={() => archive(it)}
+              >
+                {open?.itemId === it.id ? (
+                  <FilingPicker
+                    key={`${it.id}:${open.mode}`}
+                    mode={open.mode}
+                    item={it}
+                    onPick={(o) => pick(it, open.mode, o)}
+                    onClose={closePicker}
+                    onMode={(mode) => setPicker({ mode, itemId: it.id })}
+                    onArchive={() => archive(it)}
+                    onUndo={undoLast}
+                  />
+                ) : null}
+              </InboxRow>
+            ))}
           </div>
         )}
+        {/* After the list: its picker is placed where the row ends up, before the rows start to slide there. */}
+        <ListMotion order={shown.map((o) => o.id).join()} />
 
         {/* Keyboard hints */}
-        {inboxObjects.length > 0 && (
+        {shown.length > 0 && (
           <div className="ibx-hints" data-move="hints">
             <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> navigate</span>
-            <span className="h"><Kbd size="sm">{shortcutLabel('inboxType')}</Kbd> assign type</span>
+            <span className="h"><Kbd size="sm">{shortcutLabel('inboxType')}</Kbd> file as</span>
             <span className="h"><Kbd size="sm">{shortcutLabel('inboxLink')}</Kbd> link to object</span>
             <span className="h"><Kbd size="sm">{shortcutLabel('inboxArchive')}</Kbd> archive</span>
             <span className="h"><Kbd size="sm">{undoKeyHint()}</Kbd> undo</span>
@@ -444,26 +258,6 @@ export function InboxView(): React.ReactElement {
         )}
       </div>
 
-      {/* Type / Link picker */}
-      {picker && (
-        <IbxPicker
-          title={picker.mode === 'type' ? 'File as…' : 'Link to…'}
-          options={picker.mode === 'type' ? typeOptions : linkOptions}
-          onPick={onPick}
-          onClose={() => setPicker(null)}
-          filterInput={
-            picker.mode === 'link' ? (
-              <Input
-                leadingIcon={<Search />}
-                placeholder="Filter objects…"
-                value={linkFilter}
-                onChange={(e) => setLinkFilter(e.target.value)}
-                aria-label="Filter objects"
-              />
-            ) : undefined
-          }
-        />
-      )}
     </ViewShell>
   );
 }

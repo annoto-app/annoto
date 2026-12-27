@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { Node as PMNode } from '@tiptap/pm/model';
 import { richDocExtensions } from './extensions';
-import { docOutline } from './outline';
+import { docOutline, mapLines } from './outline';
 
 const schema = getSchema(richDocExtensions('p'));
 const text = (t: string) => ({ type: 'text', text: t });
@@ -26,5 +26,29 @@ describe('docOutline', () => {
   it('leaves out an empty heading and finds one inside a quote', () => {
     const d = doc(heading(2), { type: 'blockquote', content: [heading(3, text('Quoted'))] }, para('Heading words in a paragraph'));
     expect(docOutline(d).map((h) => h.text)).toEqual(['Quoted']);
+  });
+});
+
+describe('mapLines', () => {
+  const list = (...items: string[]) => ({ type: 'bulletList', content: items.map((t) => ({ type: 'listItem', content: [para(t)] })) });
+  const drawn = (d: PMNode, max = 100) => mapLines(d, docOutline(d), max).map((l) => `${l.heading ? 'H' : '-'}${l.section}`);
+
+  it('draws one line per block, one per list item, each under its heading', () => {
+    const d = doc(para('intro'), heading(2, text('Goals')), para('a'), list('x', 'y'), heading(2, text('Budget')), para('b'));
+    expect(drawn(d)).toEqual(['--1', 'H0', '-0', '-0', '-0', 'H1', '-1']);
+    const item = mapLines(d, docOutline(d), 100)[4];
+    expect(d.nodeAt(item.pos)?.textContent).toBe('y');
+  });
+
+  it('counts a heading inside a quote, and none for an empty one', () => {
+    const d = doc(heading(2), { type: 'blockquote', content: [heading(3, text('Quoted')), para('q')] }, para('after'));
+    expect(drawn(d)).toEqual(['--1', 'H0', '-0']);
+  });
+
+  it('keeps every heading of a long note, and thins the rest out evenly', () => {
+    const d = doc(heading(1, text('Long')), ...Array.from({ length: 90 }, (_, i) => para(`p${i}`)), heading(1, text('Short')), ...Array.from({ length: 10 }, (_, i) => para(`s${i}`)));
+    const lines = drawn(d, 22);
+    expect(lines).toHaveLength(22);
+    expect([lines.filter((l) => l === '-0').length, lines.filter((l) => l === '-1').length]).toEqual([18, 2]);
   });
 });

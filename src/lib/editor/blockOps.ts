@@ -94,7 +94,7 @@ function caretInside(state: EditorState, block: TopBlock): Selection | null {
 interface BlockModeStorage { active: boolean }
 
 /** Controls inside a card: a click there works the control, it doesn't select the block. */
-const CONTROL = 'button, input, textarea, select, a, label, [role="slider"], [contenteditable="true"]';
+const CONTROL = 'button, input, textarea, select, a, label, [role="slider"], [role="grid"], [contenteditable="true"]';
 
 /** Click on a card (an atom block, e.g. image, audio note, tracker) → block mode on it. */
 function clickCard(view: EditorView, node: PMNode, nodePos: number, event: MouseEvent): boolean {

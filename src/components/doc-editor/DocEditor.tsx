@@ -18,6 +18,7 @@ import { rewriteReview, RewriteReviewMarks } from '../../lib/editor/rewriteRevie
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
+import { BlockHandle } from '../../lib/editor/blockHandle';
 import { NoteOutline } from './NoteOutline';
 import { TableBar } from './TableBar';
 import { FindBar } from './FindBar';
@@ -139,6 +140,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       }),
       createDateSuggestion(),
       DatePillClick,
+      BlockHandle,
       FindInDoc,
       Revealed,
       RewriteReviewMarks,

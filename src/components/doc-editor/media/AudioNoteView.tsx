@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { Mic, Pause, Play, Square, Upload } from 'lucide-react';
 import { X } from '../../../lib/icons/ui';
@@ -40,9 +40,20 @@ interface PlayerProps {
   playFrom?: { seconds: number } | null;
   fallbackName?: string;
   kind?: 'audio note' | 'recording';
+  /** Another waveform than the plain one (a recording's). */
+  wave?: (w: WaveState) => ReactNode;
+  /** Where the audio is, every frame while it plays; null before it was ever listened to, and after its end. */
+  onTime?: (seconds: number | null) => void;
 }
 
-export function AudioPlayer({ url, duration, bars, title, caption, onChange, playFrom = null, fallbackName = 'Voice memo', kind = 'audio note' }: PlayerProps): ReactElement {
+export interface WaveState {
+  time: number;
+  total: number;
+  seek: (ratio: number) => void;
+  toggle: () => void;
+}
+
+export function AudioPlayer({ url, duration, bars, title, caption, onChange, playFrom = null, fallbackName = 'Voice memo', kind = 'audio note', wave, onTime }: PlayerProps): ReactElement {
   const [el, setEl] = useState<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -62,15 +73,17 @@ export function AudioPlayer({ url, duration, bars, title, caption, onChange, pla
   }, [playFrom, el]);
   const total = duration || metaDuration;
   const seek = (ratio: number) => { if (el && total) { seekTo(el, ratio * total); setTime(ratio * total); } };
+  const toggle = () => { if (el) void (el.paused ? el.play() : el.pause()); };
+  useEffect(() => { onTime?.(playing || time ? time : null); }, [onTime, playing, time]);
   return (
     <div className="audio-note audio-note--player">
       <button type="button" className="audio-note__play" aria-label={playing ? 'Pause' : 'Play'}
-        onClick={() => { if (el) void (el.paused ? el.play() : el.pause()); }}>
+        onClick={toggle}>
         {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
       </button>
       <MediaMeta kind={kind} title={title} caption={caption} onChange={onChange} fallbackName={fallbackName}
         aside={<span className="audio-note__time">{formatDuration(playing || time ? time : total)}</span>}>
-        <Waveform bars={bars} progress={total ? time / total : 0} onSeek={seek} />
+        {wave ? wave({ time, total, seek, toggle }) : <Waveform bars={bars} progress={total ? time / total : 0} onSeek={seek} />}
       </MediaMeta>
       <audio ref={setEl} src={url} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setMetaDuration(d); }}

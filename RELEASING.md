@@ -31,8 +31,9 @@ The number is in four places that must agree:
 ## Cutting a release
 
 1. **Be green.** `main` passes CI (lint, type-check, tests, Rust build on three systems).
-2. **Update the changelog.** Move the `## [Unreleased]` items into a new
-   `## [x.y.z] — YYYY-MM-DD` section in [CHANGELOG.md](CHANGELOG.md). The app shows that section as
+2. **Update the changelog.** Move the notes in [changelog.d/](changelog.d/README.md), and any
+   `## [Unreleased]` items, into a new `## [x.y.z] — YYYY-MM-DD` section in
+   [CHANGELOG.md](CHANGELOG.md), then delete those files (its README stays). The app shows that section as
    **What's new** after the update; a test fails when the version has none.
 3. **Bump the version** in the four places above (`npm version x.y.z --no-git-tag-version` also updates
    `package-lock.json`; a Rust build updates `src-tauri/Cargo.lock`).

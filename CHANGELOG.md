@@ -6,11 +6,32 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Select many to-dos at once.** Drag across rows, or hold Cmd or Ctrl (or Shift) and click, then mark them done or
+  move their date from a floating bar. One Undo takes it all back.
+- **Version history has a timeline.** Drag along it to go through a note's versions. Each notch is as tall as what
+  changed; the full list is under All versions.
+- **A meeting recording is read as it plays.** The waveform shows who speaks, the turn you hear is lit and followed in
+  the transcript, and each turn's time plays from there.
+- **A ring says how far an object is.** An object in progress, such as a project in Doing, shows how many of its to-dos
+  are done: at its title, in the top bar and in the sidebar.
+- **The title stays in sight.** It moves into the top bar as you scroll past it, and a click there goes back to the top.
+- **A map of the note.** Where the window is too narrow for the outline, thin lines at the right edge stand for the
+  note's blocks, longer ones for its headings: point at one to read where it leads, click to go there.
+
+### Changed
+
+- **Softer corners.** Buttons, cards, menus and dialogs have a rounder, continuous curve, where the system can draw it.
+- **The selection bar changes shape.** From formatting to a link or a rewrite, the bar grows into the next one in place.
+
 ### Fixed
 
-- **Embed object** and **Link preview**: type right away. The field in the new card now has the caret; before, what you
-  typed went into the note and replaced the card.
-- Enter works again in a note you just emptied with select all and Delete.
+- **No stray bullets in the sidebar.** Small dots no longer show beside the objects.
+- **Undo leaves a moved to-do alone.** Undoing a repeating to-do no longer deletes its next one when you changed that
+  one's day or time.
+- **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude
+  Code lists an account's connectors only once they have answered, and Annoto now waits for that.
 
 ## [0.6.0] — 2026-12-27
 

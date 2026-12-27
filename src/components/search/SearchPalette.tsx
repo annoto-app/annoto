@@ -39,6 +39,7 @@ import { shortcutLabel } from '../settings/keys';
 import { Kbd } from '../ui/Kbd';
 import { EmptyState } from '../ui/EmptyState';
 import { Scrim } from '../ui/Dialog';
+import { toggleSidebar, useSidebarHidden } from '../../hooks/useSidebarHidden';
 
 /** ask: Ask your notes, the answer over the notes it came from. */
 export type PaletteView = 'search' | 'create' | 'template' | 'ask';
@@ -63,7 +64,7 @@ type Entry =
   /** "new book Dune": a Book titled Dune. */
   | { key: string; kind: 'newOf'; type: ObjectType; title: string }
   | { key: string; kind: 'theme' }
-  | { key: string; kind: 'create' | 'today' | 'inbox' | 'shortcuts' }
+  | { key: string; kind: 'create' | 'today' | 'inbox' | 'shortcuts' | 'sidebar' }
   /** Opens the Weekly review: this week, or last week on a Monday. */
   | { key: string; kind: 'week'; start: string }
   | { key: string; kind: 'export'; objectId: string; title: string }
@@ -90,7 +91,7 @@ const notListed = (near: readonly SearchHit[], results: readonly SearchHit[]): S
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', ask: 'Ask', week: 'Open', promises: 'Find', place: 'Open', newOf: 'Create', theme: 'Switch',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', sidebar: 'Switch', ask: 'Ask', week: 'Open', promises: 'Find', place: 'Open', newOf: 'Create', theme: 'Switch',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -102,6 +103,7 @@ const fromTemplateLabel = (type: ObjectType): string => `New ${type.name} from t
 
 const matchesExport = startsWords(['export', 'as', 'markdown', 'md']);
 const matchesShortcuts = startsWords(['keyboard', 'shortcuts', 'keys', 'hotkeys']);
+const matchesSidebar = startsWords(['hide', 'show', 'sidebar', 'toggle', 'side', 'panel']);
 const matchesHistory = startsWords(['version', 'versions', 'history', 'restore', 'undo', 'older', 'previous']);
 const matchesWeek = startsWords(['weekly', 'week', 'review', 'recap', 'summary']);
 const matchesPromises = startsWords(['find', 'promises', 'promise', 'commitments', 'owe', 'owed', 'waiting']);
@@ -131,6 +133,7 @@ function Snippet({ text, query, whole }: { text: string; query: string; whole?: 
 }
 
 export function SearchPalette({ open, onClose, mode = 'replace', view: initialView = 'search', onShowShortcuts }: Props) {
+  const sidebarHidden = useSidebarHidden();
   const results = useWorkspaceSelector((s) => s.searchResults);
   const objects = useWorkspaceSelector((s) => s.objects);
   const objectTypes = useWorkspaceSelector((s) => s.objectTypes);
@@ -290,6 +293,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
     const shortcutsEntry: Entry[] = onShowShortcuts && (!title || matchesShortcuts(title)) ? [{ key: 'shortcuts', kind: 'shortcuts' }] : [];
+    const sidebarEntry: Entry[] = !title || matchesSidebar(title) ? [{ key: 'sidebar', kind: 'sidebar' }] : [];
     const weekEntry: Entry[] = !title || matchesWeek(title) ? [{ key: 'week', kind: 'week', start: reviewableWeek(todayIso()) ?? weekOf(todayIso(), firstWeekday()) }] : [];
     if (!title) {
       const recent = objects
@@ -298,7 +302,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, RECENT_COUNT)
         .map((o) => objectEntry(o.id, o.title));
-      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...promisesEntry, ...weekEntry, ...shortcutsEntry] }];
+      return [...(recent.length ? [{ label: 'Recent', entries: recent }] : []), { label: 'Actions', entries: [createEntry, ...favorite, ...exportEntry, ...historyEntry, ...promisesEntry, ...weekEntry, ...sidebarEntry, ...shortcutsEntry] }];
     }
     const hits = results.map((h) => objectEntry(h.objectId, h.title, titleMatches(h.title, title) ? undefined : h.snippet));
     const byMeaning = notListed(near, results).map((h) => ({ ...objectEntry(h.objectId, h.title, h.snippet), key: `near:${h.objectId}` }));
@@ -322,7 +326,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ...(byMeaning.length ? [{ label: BY_MEANING, entries: byMeaning }] : []),
       ...(lists.length ? [{ label: 'Tags and collections', entries: lists }] : []),
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
+      { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...sidebarEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
     ];
   }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs, catchingUp]);
   const flat = sections.flatMap((s) => s.entries);
@@ -379,6 +383,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'favorite': onClose(); void toggleFavorite(entry.objectId); return;
       // Plain close: focus goes back where it was, and the sheet returns it there when it closes.
       case 'shortcuts': onClose(); onShowShortcuts?.(); return;
+      // After the close has given focus back: hiding moves it on if it was in the sidebar.
+      case 'sidebar': onClose(); setTimeout(toggleSidebar); return;
       case 'week': go({ kind: 'week', start: entry.start }, newTab); leave(); return;
       case 'ask': setView('ask'); if (!askBlocked) asking.ask(title); return;
     }
@@ -424,6 +430,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'export': return <><span className="app-palette__ic"><FileDown size={15} /></span><span className="app-palette__t">Export &ldquo;{objectLabel(entry.title)}&rdquo; as Markdown…</span></>;
       case 'history': return <><span className="app-palette__ic"><History size={15} /></span><span className="app-palette__t">Version history of &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
       case 'promises': return <><span className="app-palette__ic"><Handshake size={15} /></span><span className="app-palette__t">Find promises in &ldquo;{objectLabel(entry.title)}&rdquo;</span></>;
+      case 'sidebar': return <><span className="app-palette__ic"><DsIcon name="Panel" size={15} /></span><span className="app-palette__t">{sidebarHidden ? 'Show' : 'Hide'} sidebar</span><span className="app-palette__meta">{formatCombo(keysFor('sidebar'), isMac())}</span></>;
       case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
       case 'week': return <><span className="app-palette__ic"><CalendarRange size={15} /></span><span className="app-palette__t">Weekly review</span><span className="app-palette__meta">{weekTitle(entry.start).week}</span></>;
       case 'ask': return <><span className="app-palette__ic"><Sparkles size={15} /></span><span className="app-palette__t">Ask your notes: &ldquo;{title}&rdquo;</span></>;

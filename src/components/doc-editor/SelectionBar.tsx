@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
@@ -12,6 +12,7 @@ import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { DICTATE_EVENT } from '../../lib/dictation/targets';
 import { isMac, shortcutLabel } from '../settings/keys';
 import { formatCombo } from '../../lib/keymap/keymap';
+import { growFrom, type Box } from '../../lib/motion/motion';
 import { Bold, Italic, Code, Link2, Check, X } from '../../lib/icons/ui';
 
 interface ToolProps {
@@ -44,11 +45,15 @@ function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactEle
 /**
  * The formatting pill that appears over a text selection: marks, web link,
  * link-to-object. Split from {@link SelectionBar} so it can be tested without
- * the floating positioning.
+ * the floating positioning; `onShape` tells it the bar holds something else now.
  */
-export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor; rewrite?: boolean }): ReactElement {
+export function SelectionBarTools({ editor, rewrite = false, onRewrite, onShape }: {
+  editor: Editor;
+  rewrite?: boolean;
+  onRewrite: (open: boolean) => void;
+  onShape?: () => void;
+}): ReactElement {
   const [linking, setLinking] = useState<string | null>(null);
-  const [rewriting, setRewriting] = useState(rewrite);
   const canRewrite = useWritingModel();
   const mac = isMac();
   const s = useEditorState({
@@ -60,8 +65,10 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
     }),
   });
   const chain = () => editor.chain().focus();
+  const shape = rewrite && canRewrite ? 'rewrite' : linking != null ? 'link' : 'tools';
+  useEffect(() => { onShape?.(); }, [shape, onShape]);
 
-  if (rewriting && canRewrite) return <RewritePanel editor={editor} onClose={() => setRewriting(false)} />;
+  if (rewrite && canRewrite) return <RewritePanel editor={editor} onClose={() => onRewrite(false)} />;
 
   if (linking != null) {
     const apply = () => {
@@ -100,7 +107,7 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
       <Tool label="Link" active={s.link} onRun={() => setLinking(s.href)}><Link2 size={15} /></Tool>
       <Tool label="Link to object" shortcut="[[" onRun={() => linkSelectionToObject(editor)}><AtSign size={15} /></Tool>
       <span className="sel-bar__sep" aria-hidden="true" />
-      {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, mac)} onRun={() => setRewriting(true)}><Sparkles size={15} /></Tool>}
+      {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, mac)} onRun={() => onRewrite(true)}><Sparkles size={15} /></Tool>}
       {/* Command mode: say how to change the selection ("make it shorter", "translate to English"). */}
       <Tool label="Edit by voice" shortcut={shortcutLabel('dictate')} onRun={() => editor.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true }))}><AudioLines size={15} /></Tool>
     </>
@@ -111,7 +118,7 @@ export function SelectionBarTools({ editor, rewrite = false }: { editor: Editor;
 export interface SelectionRange {
   from: number;
   to: number;
-  /** Opened with ⌘J: straight to Rewrite. */
+  /** On Rewrite: from its button, or straight with ⌘J. */
   rewrite?: boolean;
 }
 
@@ -129,10 +136,70 @@ export function SelectionBar({ editor, openFor, onOpen }: {
   const sel = useEditorState({ editor, selector: ({ editor: e }) => ({ from: e.state.selection.from, to: e.state.selection.to }) });
   const open = openFor != null && openFor.from === sel.from && openFor.to === sel.to;
 
-  // The pill is wider than the chip: re-centre it once the new content is in the DOM.
+  const bar = useRef<HTMLDivElement>(null);
+  /** The bar as it looked at the last press or key, halfway through a motion too: ⌘J is pressed in the note. */
+  const before = useRef<Box | null>(null);
+  /** Its motion, and the place at the end of it. */
+  const growing = useRef<{ run: Animation; left: string; top: string } | null>(null);
+  /** It holds something else, and is not placed for it yet. */
+  const reshaped = useRef(false);
+  const place = useCallback(() => {
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(BAR_KEY, 'updatePosition'));
+  }, [editor]);
+
+  const frame = useRef(0);
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    growing.current?.run.cancel();
+    growing.current = null;
+  }, []);
+
+  // The bar holds something else, of another size: it has a new place, and grows or shrinks into it from what it was.
+  // Chip, tools, link and rewrite are one object that changes shape. The place is asked for in the frame that shows the
+  // change: only by then does the menu know the placement of this form, and nothing older is still on its way.
+  const reshape = useCallback(() => {
+    stop();
+    frame.current = requestAnimationFrame(() => { reshaped.current = true; place(); });
+  }, [place, stop]);
+  // Called by the menu each time it has placed the bar.
+  const onPlaced = () => {
+    const el = bar.current;
+    if (!el) return;
+    // It places itself again a moment after a click: on the way, that is for a size the bar is passing by.
+    if (growing.current) {
+      Object.assign(el.style, { left: growing.current.left, top: growing.current.top });
+      return;
+    }
+    if (!reshaped.current) return;
+    reshaped.current = false;
+    const { left, top, width, height } = el.getBoundingClientRect();
+    // With no chip yet (a right click on a word) it grows from its middle.
+    const run = growFrom(el, before.current ?? { left: left + (width - height) / 2, top, width: height, height }, 'settle');
+    if (!run) return;
+    growing.current = { run, left: el.style.left, top: el.style.top };
+    run.onfinish = () => { growing.current = null; place(); };
+  };
+  // Placed again once the menu knows the placement of this form: its own effect runs before this one. The chip sits at
+  // the end of a new selection, so there is nothing for it to grow from.
   useEffect(() => {
-    editor.view.dispatch(editor.state.tr.setMeta(BAR_KEY, 'updatePosition'));
-  }, [editor, open]);
+    if (!open) stop();
+    place();
+  }, [open, place, stop]);
+  useEffect(() => {
+    const look = () => { before.current = bar.current?.isConnected ? bar.current.getBoundingClientRect() : null; };
+    document.addEventListener('mousedown', look, true);
+    document.addEventListener('keydown', look, true);
+    return () => {
+      document.removeEventListener('mousedown', look, true);
+      document.removeEventListener('keydown', look, true);
+    };
+  }, []);
+
+  // Not after a rewrite: the text it was open for is another one, and the bar is a chip again.
+  const toRewrite = (rewrite: boolean) => {
+    const { from, to } = editor.state.selection;
+    if (from === openFor?.from && to === openFor.to) onOpen({ from, to, rewrite });
+  };
 
   const shouldShow = ({ state }: { state: Editor['state'] }): boolean => {
     // A focus just before the note closes starts a 250ms timer that TipTap (3.35) never clears:
@@ -153,10 +220,18 @@ export function SelectionBar({ editor, openFor, onOpen }: {
   };
 
   return (
-    <BubbleMenu editor={editor} pluginKey={BAR_KEY} shouldShow={shouldShow} getReferencedVirtualElement={selectionEnd}
-      options={open ? { placement: 'top', offset: 8, flip: true, shift: { padding: 8 } } : { placement: 'top-start', offset: { mainAxis: -8, crossAxis: 3 }, flip: true, shift: { padding: 8 } }}
+    <BubbleMenu ref={bar} editor={editor} pluginKey={BAR_KEY} shouldShow={shouldShow} getReferencedVirtualElement={selectionEnd}
+      options={open ? { placement: 'top', offset: 8, flip: true, shift: { padding: 8 }, onUpdate: onPlaced } : { placement: 'top-start', offset: { mainAxis: -8, crossAxis: 3 }, flip: true, shift: { padding: 8 } }}
       className={open ? 'sel-bar sel-bar--open' : 'sel-bar'} role="toolbar" aria-label="Format selection">
-      {open ? <SelectionBarTools key={openFor.rewrite ? 'rewrite' : 'tools'} editor={editor} rewrite={openFor.rewrite} /> : (
+      {open ? (
+        <SelectionBarTools
+          key={openFor.rewrite ? 'rewrite' : 'tools'}
+          editor={editor}
+          rewrite={openFor.rewrite}
+          onRewrite={toRewrite}
+          onShape={reshape}
+        />
+      ) : (
         <button
           type="button"
           className="sel-bar__chip"

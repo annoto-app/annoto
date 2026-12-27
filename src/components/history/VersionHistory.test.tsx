@@ -19,7 +19,7 @@ const storedDoc = async (db: SqlClient, id: string) =>
   JSON.parse((await db.select<{ doc: string }>('SELECT doc FROM object_docs WHERE object_id = ?', [id]))[0].doc) as ProseMirrorJSON;
 
 /** A note with one kept version ('Ship the beta on Friday' / 'Old idea') under its current doc. */
-async function setup({ versions = true } = {}) {
+async function setup({ versions = true, beforeOpen }: { versions?: boolean; beforeOpen?: (db: SqlClient) => Promise<void> } = {}) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -34,6 +34,7 @@ async function setup({ versions = true } = {}) {
   } else {
     await repos.objectDocs.save(id, doc('Only now'));
   }
+  await beforeOpen?.(db);
   render(
     <WorkspaceProvider store={store}>
       <VersionHistory />
@@ -53,15 +54,15 @@ afterEach(() => {
 });
 
 describe('VersionHistory', () => {
-  it('lists the current version and the kept ones, and shows what changed since the newest', async () => {
+  it('shows the newest version and what changed since, on a timeline that ends at Now', async () => {
     await setup();
     const dialog = await screen.findByRole('dialog', { name: 'Version history' });
     expect(within(dialog).getByText('Harbor launch plan')).toBeInTheDocument();
-    // The current version is listed at once; the kept ones once they are read.
-    await within(dialog).findByRole('option', { name: /Before a sync merge/ });
-    const options = within(dialog).getAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['NowCurrent version', expect.stringMatching(/This deviceBefore a sync merge$/)]);
-    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    const slider = await within(dialog).findByRole('slider', { name: 'Note version' });
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+    expect(slider).toHaveAttribute('aria-valuemax', '1');
+    expect(slider).toHaveAttribute('aria-valuetext', expect.stringMatching(/^Today, .+, the oldest version$/));
+    await waitFor(() => expect(slider).toHaveFocus());
 
     const preview = within(dialog).getByRole('region', { name: 'Preview' });
     await waitFor(() => expect(within(preview).getByText('release').tagName).toBe('INS'));
@@ -71,7 +72,7 @@ describe('VersionHistory', () => {
     expect(within(dialog).getByText("Versions stay on this device. They don't sync.")).toBeInTheDocument();
   });
 
-  it('shows the version as it was, and the current one, with Up and Down', async () => {
+  it('shows the version as it was, and goes to Now and back with the keys', async () => {
     await setup();
     const dialog = await screen.findByRole('dialog', { name: 'Version history' });
     const preview = within(dialog).getByRole('region', { name: 'Preview' });
@@ -80,10 +81,67 @@ describe('VersionHistory', () => {
     expect(within(preview).getByText('Ship the beta on Friday')).toBeInTheDocument();
     expect(within(preview).queryByText('Next steps')).toBeNull();
 
-    fireEvent.keyDown(window, { key: 'ArrowUp' });
-    expect(within(dialog).getByRole('option', { name: /Current version/ })).toHaveAttribute('aria-selected', 'true');
+    const slider = within(dialog).getByRole('slider');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(slider).toHaveAttribute('aria-valuenow', '1');
+    await waitFor(() => expect(slider.getAttribute('aria-valuetext')).toBe('Now, the note as it is, 4 words added, 4 removed'));
     expect(within(preview).getByText('Ship the release on Monday')).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: 'Restore this version' })).toBeNull(); // nothing to restore
+    expect(within(dialog).getByRole('button', { name: 'Restore this version' })).toBeDisabled(); // nothing to restore
+    fireEvent.keyDown(slider, { key: 'Home' });
+    expect(within(preview).getByText('Ship the beta on Friday')).toBeInTheDocument();
+    fireEvent.keyDown(slider, { key: 'End' });
+    expect(slider).toHaveAttribute('aria-valuenow', '1');
+  });
+
+  it('All versions lists them by day, with device and reason, and goes to the one picked', async () => {
+    await setup();
+    const dialog = await screen.findByRole('dialog', { name: 'Version history' });
+    const slider = await within(dialog).findByRole('slider');
+    fireEvent.keyDown(slider, { key: 'End' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'All versions' }));
+    const list = screen.getByRole('listbox', { name: 'Versions' });
+    expect(within(list).getByRole('group', { name: 'Today' })).toBeInTheDocument();
+    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['NowCurrent version', expect.stringMatching(/This deviceBefore a sync merge$/)]);
+    expect(within(list).getByRole('option', { name: /Current version/ })).toHaveFocus();
+
+    fireEvent.keyDown(list, { key: 'ArrowDown' });
+    fireEvent.click(document.activeElement as HTMLElement);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+    expect(slider).toHaveFocus();
+  });
+
+  it('Escape in the list closes the list, not the history', async () => {
+    await setup();
+    const dialog = await screen.findByRole('dialog', { name: 'Version history' });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'All versions' }));
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Version history' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'All versions' })).toHaveFocus();
+  });
+
+  it('a click or drag along the timeline picks the nearest version', async () => {
+    await setup();
+    const dialog = await screen.findByRole('dialog', { name: 'Version history' });
+    const slider = await within(dialog).findByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 216 }) as DOMRect;
+    const at = (type: 'pointerDown' | 'pointerMove', clientX: number) =>
+      fireEvent(slider, Object.assign(new MouseEvent(type.toLowerCase(), { bubbles: true, button: 0, clientX }), { pointerId: 1 }));
+    at('pointerDown', 200);
+    expect(slider).toHaveAttribute('aria-valuenow', '1');
+    at('pointerMove', 10);
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it("says when a version can't be read, and offers nothing to do with it", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setup({ beforeOpen: (db) => db.execute("UPDATE doc_versions SET codec = 'zip'").then(() => {}) });
+    const dialog = await screen.findByRole('dialog', { name: 'Version history' });
+    expect(await within(dialog).findByText("This version can't be read.")).toBeInTheDocument();
+    expect(within(dialog).getByRole('slider')).toHaveAttribute('aria-valuetext', expect.stringMatching(/can't be read$/));
+    expect(within(dialog).getByRole('button', { name: 'Restore this version' })).toBeDisabled();
+    warn.mockRestore();
   });
 
   it('Restore puts the version back, closes, and offers Undo, which puts the note back as it was', async () => {
@@ -116,7 +174,8 @@ describe('VersionHistory', () => {
     await setup({ versions: false });
     const dialog = await screen.findByRole('dialog', { name: 'Version history' });
     expect(await within(dialog).findByText(/No earlier versions yet/)).toBeInTheDocument();
-    expect(within(dialog).getByText('Only now')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Only now')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('slider')).toBeNull();
   });
 
   it('closes with Escape', async () => {

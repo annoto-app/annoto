@@ -8,6 +8,8 @@ export interface SearchRepo {
   indexObject(input: { objectId: string; title: string; body: string }): Promise<void>;
   removeObject(objectId: string): Promise<void>;
   search(query: string, limit?: number): Promise<SearchHit[]>;
+  /** The start of each object's text, for a gallery's previews: one query, however many are asked. */
+  heads(ids: readonly string[]): Promise<Map<string, string>>;
   /** Objects (other than `excludeId`) whose text holds every word of `phrase` in a row, any case: candidates
    *  for a mention, to be checked against their doc. */
   mentioning(phrase: string, excludeId: string, limit: number): Promise<string[]>;
@@ -44,6 +46,9 @@ const NOT_LINKED = (column: string) => `${column} != ?
              AND ${column} NOT IN (SELECT source_object_id FROM relations WHERE target_object_id = ?)`;
 
 interface Row { object_id: string; title: string; body: string }
+
+/** Enough of a note to fill a card. */
+const HEAD_CHARS = 320;
 
 /** The most frequent words of a note whose rarity is looked up: enough to find its distinctive ones. */
 const CANDIDATE_TERMS = 40;
@@ -86,6 +91,14 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
     }).catch(async (e: unknown) => { await noteDamage(e); throw e; }),
     async removeObject(objectId) {
       await db.execute('DELETE FROM search_index WHERE object_id = ?', [objectId]);
+    },
+    async heads(ids) {
+      if (!ids.length) return new Map();
+      const rows = await db.select<{ object_id: string; head: string }>(
+        `SELECT object_id, substr(body, 1, ${HEAD_CHARS}) AS head FROM search_index WHERE object_id IN (${ids.map(() => '?').join(', ')})`,
+        [...ids],
+      );
+      return new Map(rows.map((r) => [r.object_id, r.head ?? '']));
     },
     async search(query, limit = 20) {
       const q = query.trim();

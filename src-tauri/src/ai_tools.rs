@@ -18,6 +18,9 @@ const LOOK_TIMEOUT: Duration = Duration::from_secs(45);
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SIGN_OUT_TIMEOUT: Duration = Duration::from_secs(15);
 const POLL: Duration = Duration::from_millis(150);
+/// Claude Code fetches the account's connectors while it starts, and on its own does not wait for them: it lists none,
+/// and they read as disconnected. The wait ends as soon as all have answered; this is for one that never does.
+const CONNECTORS_WAIT: [(&str, &str); 2] = [("MCP_CONNECTION_NONBLOCKING", "0"), ("MCP_CONNECT_TIMEOUT_MS", "20000")];
 const ID_LENGTH: usize = 8;
 
 /// What would make a tool read as someone other than who is signed in, or send what it reads elsewhere.
@@ -40,7 +43,7 @@ pub fn program(bin: &str, env: &[(&'static str, String)]) -> Command {
     command.env_remove(name);
   }
   // The person's instructions to Claude Code are for their own work, not for this.
-  command.env("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1").envs(env.iter().map(|(k, v)| (*k, v)));
+  command.env("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1").envs(CONNECTORS_WAIT).envs(env.iter().map(|(k, v)| (*k, v)));
   #[cfg(unix)]
   {
     use std::os::unix::process::CommandExt;
@@ -448,6 +451,15 @@ sleep 30"#);
     assert_eq!(seen.email.as_deref(), Some("ada@example.com"));
     assert_eq!(seen.connectors[0].tools, vec!["mcp__claude_ai_Gmail__get_thread"]);
     assert!(started.elapsed() < Duration::from_secs(5), "it does not wait for the run to end");
+  }
+
+  #[test]
+  fn claude_waits_for_its_connectors_before_it_lists_them() {
+    let bin = script("claude-wait", r#"if [ "$1" = auth ]; then echo '{"loggedIn":true}'; exit; fi
+[ "$MCP_CONNECTION_NONBLOCKING" = 0 ] && [ "$MCP_CONNECT_TIMEOUT_MS" -gt 5000 ] && all='{"name":"claude.ai Gmail"}'
+echo "{\"type\":\"system\",\"subtype\":\"init\",\"mcp_servers\":[$all],\"tools\":[\"mcp__claude_ai_Gmail__get_thread\"]}""#);
+    let seen = look(Provider::Claude, &bin, &[], &std::env::temp_dir()).unwrap();
+    assert_eq!(seen.connectors.len(), 1, "without the wait the list comes out empty");
   }
 
   #[test]

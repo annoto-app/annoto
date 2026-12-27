@@ -9,6 +9,7 @@ import { NavProvider } from '../../../stores/NavContext';
 import { seekRecording } from '../../../lib/editor/MeetingRecordingNode';
 import { primeAttachmentUrl } from './useAttachmentUrl';
 import type { Editor } from '@tiptap/core';
+import { undoDepth } from '@tiptap/pm/history';
 import { DocEditor } from '../DocEditor';
 
 const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
@@ -32,11 +33,12 @@ async function renderBlock(attachmentId: string | null) {
   return await screen.findByRole('button', { name: /Transcript/ });
 }
 
-const original = { play: HTMLMediaElement.prototype.play, scroll: Element.prototype.scrollIntoView };
-afterEach(() => {
-  HTMLMediaElement.prototype.play = original.play;
-  Element.prototype.scrollIntoView = original.scroll;
-});
+const original = { play: HTMLMediaElement.prototype.play };
+afterEach(() => { HTMLMediaElement.prototype.play = original.play; });
+
+const lit = () => document.querySelector('[aria-current="true"]');
+const editorOf = () => (document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor;
+const audioReady = () => waitFor(() => expect(document.querySelector('audio')).not.toBeNull());
 
 describe('MeetingRecordingView', () => {
   it('the transcript is closed until you open it', async () => {
@@ -47,19 +49,63 @@ describe('MeetingRecordingView', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('a moment opens the transcript at its turn and plays from there', async () => {
+  it('a moment opens the transcript, lights its turn and plays from there', async () => {
     primeAttachmentUrl('att-seek', 'blob:recording');
     const play = vi.fn(async () => {});
     HTMLMediaElement.prototype.play = play;
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
     const toggle = await renderBlock('att-seek');
-    await waitFor(() => expect(document.querySelector('audio')).not.toBeNull());
+    await audioReady();
     act(() => seekRecording('r1', 65));
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await waitFor(() => expect(play).toHaveBeenCalled());
     expect(document.querySelector('audio')!.currentTime).toBe(65);
-    expect(scrolled.mock.contexts.at(-1)).toHaveTextContent('10:01 Others: We start with the release.');
+    await waitFor(() => expect(lit()).toHaveTextContent('10:01 Others: We start with the release.'));
+  });
+
+  it('lighting a turn writes nothing: no save, no undo step, the cursor where it was', async () => {
+    await renderBlock(null);
+    const editor = editorOf();
+    const saved = vi.fn(); // 'update' is what schedules a save
+    editor.on('update', saved);
+    const before = { doc: editor.state.doc, from: editor.state.selection.from, undo: undoDepth(editor.state) };
+    act(() => seekRecording('r1', 125));
+    await waitFor(() => expect(lit()).toHaveTextContent('10:02 You: Good.'));
+    expect(editor.state.doc).toBe(before.doc);
+    expect(editor.state.selection.from).toBe(before.from);
+    expect(undoDepth(editor.state)).toBe(before.undo);
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('a turn time is a button that plays from there', async () => {
+    primeAttachmentUrl('att-time', 'blob:recording');
+    const play = vi.fn(async () => {});
+    HTMLMediaElement.prototype.play = play;
+    const toggle = await renderBlock('att-time');
+    await audioReady();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Play from 10:02, You' }));
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    expect(document.querySelector('audio')!.currentTime).toBe(120);
+  });
+
+  it('the times are one stop for Tab, on the first turn, also after that turn is deleted', async () => {
+    fireEvent.click(await renderBlock(null));
+    const stops = () => screen.getAllByRole('button', { name: /^Play from/ }).map((b) => (b as HTMLButtonElement).tabIndex);
+    expect(stops()).toEqual([0, -1, -1]);
+    const editor = editorOf();
+    act(() => { editor.view.dispatch(editor.state.tr.delete(1, 1 + editor.state.doc.firstChild!.firstChild!.nodeSize)); });
+    expect(stops()).toEqual([0, -1]);
+  });
+
+  it('scrolling by hand stops the following, and Back to now resumes it', async () => {
+    const toggle = await renderBlock(null);
+    fireEvent.click(toggle);
+    act(() => seekRecording('r1', 65));
+    await waitFor(() => expect(lit()).not.toBeNull());
+    expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
+    fireEvent.wheel(document.querySelector('.rec-block__body')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to now' }));
+    expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
   });
 
   it('the cursor never sits in a closed transcript: reaching it opens it, closing it moves the cursor out', async () => {

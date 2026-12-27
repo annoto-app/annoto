@@ -192,6 +192,31 @@ describe('ObjectView', () => {
     );
   });
 
+  it('a tag half written on one object does not follow to the next', async () => {
+    const db = createTestClient();
+    await runMigrations(db);
+    const repos = createRepos(db);
+    const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+    const store = createWorkspaceStore(repos, pageTypeId);
+    await store.getState().loadObjectTypes();
+    const first = await store.getState().createObject(pageTypeId);
+    const second = await store.getState().createObject(pageTypeId);
+    // Named, so the title does not take the focus, which would close the field on its own.
+    await store.getState().renameObject(first, 'First');
+    await store.getState().renameObject(second, 'Second');
+    const view = (objectId: string) => (
+      <NavProvider initial={{ kind: 'object', objectId }}>
+        <WorkspaceProvider store={store}><ObjectView target={{ kind: 'object', objectId }} /></WorkspaceProvider>
+      </NavProvider>
+    );
+    const { rerender } = render(view(first));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add tag' }));
+    fireEvent.change(screen.getByRole('combobox', { name: /tag/i }), { target: { value: 'half' } });
+    rerender(view(second));
+    expect(await screen.findByRole('button', { name: 'Add tag' })).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('half')).toBeNull();
+  });
+
   it('opens the convert-type dialog from the overflow menu', async () => {
     await renderView();
     fireEvent.click(screen.getByRole('button', { name: /more/i }));

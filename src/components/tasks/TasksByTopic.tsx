@@ -9,11 +9,13 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { AgendaSurface } from '../collection/surfaces/AgendaSurface';
 import { toDisplayRow } from '../collection/surfaces/rowDisplay';
 import { SurfaceCheck, SurfaceTitle } from '../collection/surfaces/SurfaceBits';
-import type { SurfaceProps } from '../collection/surfaces/surfaceTypes';
+import type { DisplayRow, SurfaceCtx, SurfaceProps } from '../collection/surfaces/surfaceTypes';
 import { keepRowFocus } from '../home/rowFocus';
 import { undoToast } from '../home/undoToast';
 import { showToast } from '../toast/toastStore';
 import { Button } from '../ui/Button';
+import { DateButton } from '../ui/DateButton';
+import { DueBadge } from '../ui/DueBadge';
 import { FileUnder } from './FileUnder';
 import { TopicIcon } from './TopicIcon';
 import { useSuggestions } from './useSuggestions';
@@ -53,6 +55,18 @@ function Fold({ icon, name, tasks, start = true, children }: { icon: ReactNode; 
       </button>
       {open ? children : null}
     </li>
+  );
+}
+
+/** How late, which is also where its day is changed; a day being tried reads as that day. */
+function LateDate({ row, d, ctx, date, today }: { row: Row; d: DisplayRow; ctx: SurfaceCtx; date: string; today: string }): ReactElement {
+  const words = <span className="late">{lateText(date, today)}</span>;
+  const onPick = ctx.moveDate?.(row);
+  if (!onPick || d.done) return words;
+  return (
+    <DateButton value={date} id={row.id} about={d.title || 'Untitled'} onPick={onPick}>
+      {(trying) => (trying ? <DueBadge due={trying} today={today} repeat={d.repeat} time={d.time} /> : words)}
+    </DateButton>
   );
 }
 
@@ -98,7 +112,7 @@ function Overdue({ rows, ctx, lookups, today }: SurfaceProps): ReactElement {
               <TopicIcon id={guess} />{titleOf(guess)}?
             </button>
           ) : null}
-          {t.date ? <span className="late">{lateText(t.date, today)}</span> : null}
+          {t.date ? <LateDate row={row} d={d} ctx={ctx} date={t.date} today={today} /> : null}
         </span>
       </li>
     );

@@ -180,11 +180,8 @@ describe('InboxView', () => {
       fireEvent.keyDown(window, { key: 't' });
     });
 
-    // Type picker should be open with "File as…" title
-    expect(await screen.findByText('File as…')).toBeInTheDocument();
-
-    // Pick first option in the palette list
-    const paletteDlg = screen.getByRole('dialog', { name: /file as/i });
+    // Pick first option in the picker beside the row
+    const paletteDlg = await screen.findByRole('dialog', { name: 'File “Type me”' });
     const rows = Array.from(paletteDlg.querySelectorAll('[role="option"]')) as HTMLElement[];
     expect(rows.length).toBeGreaterThan(0);
 
@@ -232,18 +229,17 @@ describe('InboxView', () => {
       fireEvent.keyDown(window, { key: 'l' });
     });
 
-    // Link picker should be open with "Link to…" title
-    expect(await screen.findByText('Link to…')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Link “Link me”' })).toBeInTheDocument();
 
     // Filter input should be present and focused
     expect(screen.getByPlaceholderText(/filter objects/i)).toBeInTheDocument();
 
     // Escape closes the picker
     await act(async () => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(screen.getByPlaceholderText(/filter objects/i), { key: 'Escape' });
     });
     await waitFor(() => {
-      expect(screen.queryByText('Link to…')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   }, 10000);
 
@@ -264,7 +260,7 @@ describe('InboxView', () => {
     expect(fireEvent.keyDown(filter, { key: '2', code: 'Digit2' })).toBe(true);
     fireEvent.change(filter, { target: { value: '2' } });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(screen.getByRole('dialog', { name: /link to/i })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /^link/i })).toBeInTheDocument();
     expect(filter).toHaveValue('2');
     expect(screen.getByText('Link me')).toBeInTheDocument();
 
@@ -286,7 +282,7 @@ describe('InboxView', () => {
     await act(async () => { fireEvent.keyDown(window, { key: 't' }); });
     const first = (await screen.findAllByRole('option'))[0];
     expect(first).toHaveTextContent('1');
-    await act(async () => { fireEvent.keyDown(window, { key: '1', code: 'Digit1' }); });
+    await act(async () => { fireEvent.keyDown(screen.getByRole('listbox'), { key: '1', code: 'Digit1' }); });
     await waitFor(() => expect(screen.queryByText('Type me')).not.toBeInTheDocument(), { timeout: 3000 });
   }, 10000);
 
@@ -299,7 +295,7 @@ describe('InboxView', () => {
     render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
     expect(await screen.findByText('Thinking in Systems')).toBeInTheDocument();
     await act(async () => { fireEvent.keyDown(window, { key: 'l' }); });
-    const picker = await screen.findByRole('dialog', { name: /link to/i });
+    const picker = await screen.findByRole('dialog', { name: /^link/i });
     await act(async () => {
       (Array.from(picker.querySelectorAll('[role="option"]')) as HTMLElement[]).find((b) => b.textContent?.includes('Reading list'))!.click();
       vi.advanceTimersByTime(200);
@@ -354,5 +350,96 @@ describe('InboxView', () => {
     );
     expect(screen.getByText('Inbox zero')).toBeInTheDocument();
     expect(screen.getByText(/everything is filed/i)).toBeInTheDocument();
+  });
+
+  describe('one after the other', () => {
+    async function open(...captures: string[]) {
+      const s = await setup();
+      // Newest first in the list: capture from the last one.
+      for (const text of [...captures].reverse()) await act(async () => { await s.getState().captureToInbox(text); });
+      render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+      await screen.findByText(captures[0]);
+      return s;
+    }
+    const press = (key: string, more: object = {}) => act(async () => {
+      fireEvent.keyDown(document.activeElement ?? window, { key, ...more });
+    });
+    const digit = (n: number, more: object = {}) => press(String(n), { code: `Digit${n}`, ...more });
+    const picker = () => screen.queryByRole('dialog');
+    const names = (s: Awaited<ReturnType<typeof setup>>) => s.getState().inboxObjects.map((o) => o.title);
+
+    it('keeps the picker open on the next capture until the Inbox is empty, then goes to the capture field', async () => {
+      const s = await open('One', 'Two', 'Three');
+      await press('t');
+      expect(picker()).toHaveAccessibleName('File “One”');
+      await digit(1);
+      expect(picker()).toHaveAccessibleName('File “Two”');
+      await digit(1);
+      await digit(1);
+      expect(picker()).toBeNull();
+      expect(screen.getByRole('textbox', { name: 'Quick capture' })).toHaveFocus();
+      await waitFor(() => expect(names(s)).toEqual([]));
+      expect(await screen.findByText('Inbox zero')).toBeInTheDocument();
+    }, 10000);
+
+    it('⌘Z puts the capture back where it was, with the picker on it', async () => {
+      const s = await open('One', 'Two');
+      await press('t');
+      await digit(1);
+      await waitFor(() => expect(screen.getByText(/filed as/i)).toBeInTheDocument());
+      await press('z', { ctrlKey: true });
+      await waitFor(() => expect(picker()).toHaveAccessibleName('File “One”'));
+      expect(names(s)).toEqual(['One', 'Two']);
+    }, 10000);
+
+    it('archives and switches to linking from the picker, without leaving it', async () => {
+      const s = await open('One', 'Two');
+      await press('t');
+      await press('e');
+      expect(picker()).toHaveAccessibleName('File “Two”');
+      await press('l');
+      expect(picker()).toHaveAccessibleName('Link “Two”');
+      await press('Backspace');
+      expect(picker()).toHaveAccessibleName('File “Two”');
+      await waitFor(() => expect(names(s)).toEqual(['Two']));
+    }, 10000);
+
+    it('a held number key files one capture only', async () => {
+      const s = await open('One', 'Two');
+      await press('t');
+      await digit(1);
+      await digit(1, { repeat: true });
+      await waitFor(() => expect(names(s)).toEqual(['Two']));
+      expect(picker()).toHaveAccessibleName('File “Two”');
+    }, 10000);
+
+    it('a double click files one capture only', async () => {
+      const s = await open('One', 'Two');
+      await press('t');
+      await act(async () => { fireEvent.click(screen.getAllByRole('option')[0], { detail: 1 }); });
+      await act(async () => { fireEvent.click(screen.getAllByRole('option')[0], { detail: 2 }); });
+      await waitFor(() => expect(names(s)).toEqual(['Two']));
+      expect(picker()).toHaveAccessibleName('File “Two”');
+    }, 10000);
+
+    it('a filing that fails says so, and the capture stays', async () => {
+      const s = await setup();
+      await act(async () => { await s.getState().captureToInbox('Stays'); });
+      s.setState({ inboxArchive: async () => { s.setState({ error: 'disk full' }); } });
+      render(<NavProvider><WorkspaceProvider store={s}><InboxView /><Toaster /></WorkspaceProvider></NavProvider>);
+      await screen.findByText('Stays');
+      await press('e');
+      await waitFor(() => expect(screen.getByText('Couldn\'t file “Stays”. disk full')).toBeInTheDocument());
+      expect(screen.getByText('Stays', { selector: '.ibx-item__t' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /undo/i })).toBeNull();
+    }, 10000);
+
+    it('Esc closes the picker and leaves the focus on the row', async () => {
+      await open('One');
+      await press('t');
+      await press('Escape');
+      expect(picker()).toBeNull();
+      expect(document.activeElement).toHaveClass('ibx-item');
+    }, 10000);
   });
 });
