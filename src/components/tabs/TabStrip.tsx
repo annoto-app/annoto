@@ -8,6 +8,7 @@ import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
 import { MoreMenu, type MenuPoint, type MoreMenuHandle, type MoreMenuItem } from '../ui/MoreMenu';
 import { useTabDrag } from './useTabDrag';
 import { useEdgeFades, useHeldTabs } from './useHeldTabs';
+import { SidebarToggle } from '../sidebar/SidebarToggle';
 import { tabLabel } from '../../lib/nav/tabLabel';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
@@ -177,6 +178,7 @@ export function TabStrip({ onNewTab }: { onNewTab: () => void }): React.ReactEle
 
   return (
     <div className="app-tabstrip" data-tauri-drag-region>
+      <SidebarToggle />
       <HistoryButtons />
       <div ref={list} className={`app-tabstrip__tabs${dragging ? ' is-sorting' : ''}`} role="tablist" aria-label="Open tabs" data-tauri-drag-region
         onPointerLeave={release}

@@ -93,11 +93,25 @@ describe('Sidebar', () => {
     fireEvent.pointerDown(edge, { clientX: 264, pointerId: 1 });
     fireEvent.pointerMove(edge, { clientX: 300, pointerId: 1 });
     expect(edge).toHaveAttribute('aria-valuenow', '300');
-    fireEvent.pointerMove(edge, { clientX: 20, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 150, pointerId: 1 });
     expect(edge).toHaveAttribute('aria-valuenow', '200');
     fireEvent.pointerUp(edge, { pointerId: 1 });
     fireEvent.pointerMove(edge, { clientX: 350, pointerId: 1 });
     expect(edge).toHaveAttribute('aria-valuenow', '200');
+  });
+
+  it('dragged past the left edge it hides, and dragging back in the same gesture reopens it', async () => {
+    localStorage.removeItem('annoto-sidebar-width');
+    await renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'Objects' });
+    const edge = screen.getByRole('separator', { name: 'Resize sidebar' });
+    fireEvent.pointerDown(edge, { clientX: 264, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 100, pointerId: 1 });
+    expect(nav).toHaveAttribute('inert');
+    expect(nav.style.marginLeft).toBe('-264px');
+    fireEvent.pointerMove(edge, { clientX: 280, pointerId: 1 });
+    expect(nav).not.toHaveAttribute('inert');
+    expect(edge).toHaveAttribute('aria-valuenow', '280');
   });
 
   it('the Objects + starts the new-object flow', async () => {

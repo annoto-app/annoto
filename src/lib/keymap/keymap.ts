@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Scope = 'app' | 'inbox' | 'global';
 export type ActionId =
-  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'reopenTab' | 'copyLink' | 'back' | 'forward' | 'shortcuts' | 'launcher' | 'dictate'
+  | 'search' | 'newObject' | 'newTab' | 'closeTab' | 'reopenTab' | 'copyLink' | 'back' | 'forward' | 'shortcuts' | 'sidebar' | 'launcher' | 'dictate'
   | 'inboxNext' | 'inboxPrev' | 'inboxType' | 'inboxLink' | 'inboxArchive' | 'inboxCapture';
 
 export interface ActionDef { id: ActionId; scope: Scope; label: string; keys: string }
@@ -32,6 +32,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'forward', scope: 'app', label: 'Go forward', keys: 'Mod+BracketRight' },
   // The sheet of every shortcut (components/shortcuts). ⌘/ is free in the editor and the system, as in many apps.
   { id: 'shortcuts', scope: 'app', label: 'Keyboard shortcuts', keys: 'Mod+Slash' },
+  { id: 'sidebar', scope: 'app', label: 'Show or hide the sidebar', keys: 'Mod+Backslash' },
   { id: 'launcher', scope: 'global', label: 'Launcher, from any app', keys: 'Mod+Alt+KeyA' },
   // Held to talk (a tap keeps listening): one hand, and no editor or system shortcut uses it.
   { id: 'dictate', scope: 'app', label: 'Dictate', keys: 'Mod+Shift+KeyD' }, // gitleaks:allow (a key combo, not a secret)

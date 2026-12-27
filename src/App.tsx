@@ -62,6 +62,7 @@ import { promiseNote } from './lib/home/promises';
 import { logDone } from './lib/home/dayEnd';
 import { findPromises, promisesAfterSummary, type AfterSummaryDeps } from './lib/home/findPromises';
 import { promisesAfterMeetings } from './lib/home/prefs';
+import { toggleSidebar } from './hooks/useSidebarHidden';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
 import { TabStrip } from './components/tabs/TabStrip';
@@ -298,6 +299,7 @@ export function WorkspaceShell() {
       const tab = /^Mod\+Digit([1-9])$/.exec(combo);
       if (combo === keysFor('newTab')) { e.preventDefault(); setSearch({ mode: 'new-tab', view: 'search' }); }
       else if (combo === keysFor('newObject')) { e.preventDefault(); newObject(); }
+      else if (combo === keysFor('sidebar')) { e.preventDefault(); toggleSidebar(); }
       else if (combo === keysFor('closeTab')) { e.preventDefault(); closeTab(activeTabId); }
       else if (combo === keysFor('reopenTab')) { e.preventDefault(); reopenTab((t) => isThere(store.getState(), t)); }
       else if (combo === keysFor('back')) { e.preventDefault(); goBack(); }
