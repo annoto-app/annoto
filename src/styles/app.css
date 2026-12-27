@@ -113,7 +113,6 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .shortcut-sheet__group h3,
 .q-scope__k,
 .cv-menu__h,
-.app-taskbox__h,
 .day-railsec__lbl,
 .app-refs__lbl,
 .home-eyebrow,
@@ -886,13 +885,7 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 /* destructive item in a popover: ghost button, danger text (hover keeps it red) */
 .an-btn.cv-menu__del, .an-btn.cv-menu__del:hover, .an-btn.cv-vopts__del, .an-btn.cv-vopts__del:hover { color: var(--status-danger); justify-content: flex-start; }
 
-/* ── Daily note task box (carried over + due today) ───────────────────────── */
-/* Ported from kit .kit-taskbox / .kit-carry / .kit-task-obj / .kit-todo-text */
-.app-taskbox { background: var(--surface-sunken); border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg); padding: 13px 15px 12px; display: flex; flex-direction: column; gap: 9px; }
-.app-taskbox__h { display: flex; align-items: center; gap: 7px; }
-.app-taskbox__div { height: 1px; background: var(--border-subtle); margin: 5px -15px 4px; }
-
+/* ── A to-do outside its note (task-row/TaskRow), and a to-do's text ──────── */
 /* The checkbox hangs in its own column, so a wrapped second line (source, promote) starts under the text */
 .app-carry { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-width: 0; padding-left: calc(18px + 9px); }
 .app-carry > :first-child { position: absolute; left: 0; top: 1px; }
@@ -1343,3 +1336,56 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .tag-suggest__uses { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tag-merge-row { flex-wrap: wrap; }
 .tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday), drawn as the note's own ── */
+.also { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.also-h { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); }
+.also-h--late { color: var(--status-danger); }
+.also-h__n { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+.also-h .home-link { margin-left: auto; }
+/* How late, the same words in today's note and in Tasks. */
+.late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
+.also-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.also-row { display: flex; align-items: flex-start; gap: 10px; }
+.also-row > :first-child { flex: none; margin-top: 3px; }
+.also-row > .app-carry__dot { height: 18px; align-items: center; }
+.also-row__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.also-row__text { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: var(--type-body); border-radius: var(--radius-sm); }
+.also-row__text:hover { color: var(--text-link); }
+.also-row__tools { display: inline-flex; align-self: center; margin-left: auto; opacity: 0; }
+.also-row:is(:hover, :focus-within) .also-row__tools { opacity: 1; }
+@media (hover: none) { .also-row__tools { opacity: 1; } }
+.also-row__meta { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.also-row__tools + .also-row__meta { margin-left: 0; }
+.also-row__about { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.also-row__meta b { font-weight: var(--weight-medium); color: var(--text-secondary); }
+.also-row__text:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+
+/* ── Overdue by topic (components/tasks/TasksByTopic) ── */
+.topics { display: flex; flex-direction: column; gap: var(--space-5); }
+.topic { border-bottom: 1px solid var(--border-subtle); }
+.app-list > .topic:last-child { border-bottom: 0; }
+.topic__h { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none; text-align: left; font: var(--type-ui); color: var(--text-primary); cursor: pointer; }
+.topic__h:hover { background: var(--surface-hover); }
+.topic__h:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.topic__chev { flex: none; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
+.topic__h[aria-expanded='true'] .topic__chev { transform: rotate(90deg); }
+.topic__ic { flex: none; display: inline-flex; color: var(--_s, var(--text-tertiary)); }
+.topic__ic svg { width: 15px; height: 15px; }
+.topic__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); }
+.topic__rows { list-style: none; margin: 0; padding: 0 0 var(--space-1) 26px; }
+.topic__rows .app-srow { border-bottom: 0; min-height: 36px; }
+/* Its words are what tells where it belongs: in a narrow window the rest goes under them, before they are cut. */
+.topic__rows .app-srow { flex-wrap: wrap; padding-block: var(--space-1); row-gap: 0; }
+.topic__rows .app-srow__t { flex-basis: 14rem; }
+.topic__end { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; margin-left: auto; }
+.topic__rows--single { padding-block: var(--space-1); }
+.topic__guess { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); background: none; font: var(--text-2xs) var(--font-sans); color: var(--text-secondary); cursor: pointer; }
+.topic__guess .topic__ic svg { width: 12px; height: 12px; }
+.topic__guess:hover { border-style: solid; color: var(--text-link); }
+.topic__guess:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.topic__file { flex: none; opacity: 0; }
+.app-srow:is(:hover, :focus-within) .topic__file, .topic__file[data-open] { opacity: 1; }
+@media (hover: none) { .topic__file { opacity: 1; } }
+.topic__offer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 14px var(--space-2) 40px; font: var(--type-ui); color: var(--text-tertiary); }
+@media (prefers-reduced-motion: reduce) { .topic__chev { transition: none; } }

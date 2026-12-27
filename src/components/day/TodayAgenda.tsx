@@ -3,6 +3,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { useId, useState, type CSSProperties, type ReactElement } from 'react';
+import { hhmm } from '../../lib/date/day';
 import { objectLabel } from '../../lib/objectLabel';
 import type { Occurrence } from '../../lib/calendar/types';
 import type { AllDayChip, MeetingRow } from '../../lib/calendar/today';
@@ -29,8 +30,6 @@ interface Props {
 }
 
 const NONE = { allDay: [], meetings: [] };
-const pad = (n: number) => String(n).padStart(2, '0');
-const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** '15m', '1h', '1h 30m'. */
 function length(occ: Occurrence): string {

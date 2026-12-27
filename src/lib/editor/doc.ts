@@ -6,6 +6,7 @@ import { asTaskState } from '../tasks/types';
 import { applyRepeat, pillRule, pillTime, todoPill, withDue } from './repeatTodo';
 import { formatRule } from '../tasks/repeat';
 import { formatDueLabel } from '../tasks/format';
+import { extractLinkEdges } from './wikilink';
 
 type PMNode = ProseMirrorJSON;
 
@@ -307,6 +308,64 @@ export function setTodoDue(doc: PMNode, taskId: string, date: string | null, tim
   };
   return map(doc);
 }
+
+/** What a line says, and the notes it links to. */
+interface Line { text: string; links: string[] }
+const NO_LINE: Line = { text: '', links: [] };
+const lineOf = (node: PMNode | undefined): Line => (node ? { text: blockText(node).trim(), links: extractLinkEdges(node) } : NO_LINE);
+const joined = (a: Line, b: Line): Line => ({ text: [a.text, b.text].filter(Boolean).join('\n'), links: [...a.links, ...b.links] });
+
+/** What can say what a to-do is about: the notes it links to, and what stands over it (its heading, a line ending in a
+ *  colon right before its list, the to-do it is under). */
+export interface TodoContext { links: string[]; over: Line }
+
+export function todoContexts(doc: PMNode): Map<string, TodoContext> {
+  const out = new Map<string, TodoContext>();
+  const visit = (nodes: PMNode[], over: Line): void => {
+    let heading = over;
+    let intro = NO_LINE;
+    for (const node of nodes) {
+      const line = node.type === 'heading' || node.type === 'paragraph' ? lineOf(node) : NO_LINE;
+      if (node.type === 'heading') heading = line;
+      else if (node.type === 'taskItem') {
+        const own = lineOf(node.content?.[0]);
+        out.set(String(node.attrs?.id ?? ''), { links: own.links, over });
+        visit((node.content ?? []).slice(1), joined(over, own));
+      } else if (node.content) visit(node.content, joined(heading, intro));
+      intro = line.text.endsWith(':') ? line : NO_LINE;
+    }
+  };
+  visit(doc.content ?? [], NO_LINE);
+  return out;
+}
+
+const changeTodo = (doc: PMNode, taskId: string, change: (line: PMNode) => PMNode): PMNode => {
+  const map = (node: PMNode): PMNode => {
+    if (node.type === 'taskItem' && node.attrs?.id === taskId && node.content?.[0]) return { ...node, content: [change(node.content[0]), ...node.content.slice(1)] };
+    return node.content ? { ...node, content: node.content.map(map) } : node;
+  };
+  return map(doc);
+};
+
+/** Stands before the link that files a to-do, so it can be told from one the person typed: "Call [[Ada]]" is all theirs. */
+export const FILED = ' · ';
+
+/** To-do `taskId` with a link to a note at the end of its line. */
+export const linkTodo = (doc: PMNode, taskId: string, targetId: string, label: string): PMNode =>
+  changeTodo(doc, taskId, (line) => ({ ...line, content: [...(line.content ?? []), { type: 'text', text: FILED }, { type: 'wikilink', attrs: { targetId, label } }] }));
+
+/** Takes back linkTodo: the link at the end of the line, if it is still there. */
+export const unlinkTodo = (doc: PMNode, taskId: string, targetId: string): PMNode =>
+  changeTodo(doc, taskId, (line) => {
+    const content = line.content ?? [];
+    const last = content.at(-1);
+    if (last?.type !== 'wikilink' || last.attrs?.targetId !== targetId) return line;
+    // The editor joins neighbouring text, so what stands before the link can be the end of a longer one.
+    const before = content.at(-2);
+    if (before?.type !== 'text' || !before.text?.endsWith(FILED)) return line;
+    const text = before.text.slice(0, -FILED.length);
+    return { ...line, content: [...content.slice(0, -2), ...(text ? [{ ...before, text }] : [])] };
+  });
 
 /**
  * Promote a taskItem (identified by `taskId`) out of its containing taskList,

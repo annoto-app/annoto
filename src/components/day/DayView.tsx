@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, type CSSProperties } from 'react';
 import { openExternal } from '../../lib/openExternal';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useCalendarSelector } from '../../stores/CalendarContext';
-import { dayMeetings, staleLine } from '../../lib/calendar/today';
+import { dayMeetings, meetingsRead, staleLine } from '../../lib/calendar/today';
 import { useNow } from '../home/useNow';
 import { attachedNotes, noteForOccurrence } from '../../lib/calendar/meetingNotes';
 import type { Occurrence } from '../../lib/calendar/types';
@@ -18,10 +18,12 @@ import { weekOf } from '../../lib/review/week';
 import { emptyDoc } from '../../lib/editor/content';
 import { instantiateTemplate, pickTemplate, shouldApplyTemplate, templateVars } from '../../lib/editor/template';
 import type { ProseMirrorJSON } from '../../types/domain';
+import type { TaskItem } from '../../lib/tasks/types';
 import { CalendarDays } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
 import { DayStrip } from './DayStrip';
-import { OverdueCard } from './OverdueCard';
+import { DueCard } from './DueCard';
+import { AlsoToday } from './AlsoToday';
 import { TodayAgenda } from './TodayAgenda';
 import { Button } from '../ui/Button';
 import { DayDone } from './DayDone';
@@ -29,9 +31,15 @@ import { LinkedRow } from './LinkedRow';
 import { DayHabits } from './DayHabits';
 import { TypePicker } from '../sidebar/TypePicker';
 import { useMeetingActions } from '../meeting/useMeetingActions';
+import { holdLeaving, useLeavingTasks } from '../task-row/useLeavingTasks';
+import { useDayLines } from '../tasks/useDayLines';
+import { dueOn } from '../../lib/tasks/dueOn';
+import { isLate } from '../../lib/tasks/late';
+import { isEmptyPrep, type MeetingPrep } from '../../lib/calendar/meetingPrep';
 import { rowKey, useAgendaPreps } from '../meeting/useMeetingPrep';
 
 const NO_OCCURRENCES: Occurrence[] = [];
+const NO_TASKS: TaskItem[] = [];
 
 /**
  * Daily Note — a calm writing column plus a "day at a glance" rail.
@@ -39,11 +47,12 @@ const NO_OCCURRENCES: Occurrence[] = [];
  * Two-column layout inside the reading column:
  *   .day-grid
  *     .day-grid__col   → the note (DocEditor) + a LinkedRow footer of pill chips
- *     .day-grid__rail  → OverdueCard (overdue, then due), then TodayAgenda ("Today")
+ *     .day-grid__rail  → DueCard (any day but today), then TodayAgenda ("Today")
  *
  * What changed vs. the old single-column DayView:
- *   - Overdue tasks moved OUT of the flat DailyTasks box into their own
- *     tinted rail card (OverdueCard) so they read as "needs attention".
+ *   - Today's note has the to-dos of other notes at its top (AlsoToday): those
+ *     for today, and at most three overdue ones. Tasks has all that is overdue,
+ *     by topic.
  *   - "On this day" + "Mentions" replaced by LinkedRow ("Referenced in this
  *     note"): the note's backlinks as grouped context quotes under the note;
  *     dated objects live in TodayAgenda.
@@ -133,6 +142,15 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const calendar = dayMeetings(calendarDays[date] ?? NO_OCCURRENCES, calendars, date, now);
   const preps = useAgendaPreps(calendar.meetings, date);
 
+  // Today's note only: what other notes have for today, and the few older to-dos it is about.
+  const isToday = date === todayIso();
+  const tasks = useWorkspaceSelector((s) => s.tasks);
+  const datedLines = useWorkspaceSelector((s) => s.datedLines);
+  const cycleTodo = useWorkspaceSelector((s) => s.cycleTodo);
+  const { leaving, tick } = useLeavingTasks((taskId) => void cycleTodo(taskId));
+  const held = isToday ? holdLeaving(tasks, leaving) : NO_TASKS;
+  const { lines, sendAway } = useDayLines({ today: todayIso(), tasks: held, meetings: isToday ? meetingsRead(calendarDays[date], calendars, statuses, calendar.meetings) : null });
+
   if (data.kind !== 'day') return null;
 
   // A note that belongs to a meeting is reached from its meeting, not listed again.
@@ -152,6 +170,16 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   );
   const goDay = (iso: string) => openTarget({ kind: 'day', date: iso });
   const week = weekOf(date, first);
+
+  // A project or another Task object for today is in the agenda beside the note.
+  const planned = dueOn(held, date, data.objectId ?? '').filter((t) => t.kind === 'todo');
+  // A to-do at the top of the note is not listed again under its meeting.
+  const listed = new Set([...planned, ...lines.map((l) => l.task)].map((t) => t.taskId));
+  const prepOf = (prep: MeetingPrep | undefined): MeetingPrep | undefined => {
+    if (!prep || listed.size === 0) return prep;
+    const rest = { ...prep, todos: prep.todos.filter((t) => !listed.has(t.taskId)) };
+    return isEmptyPrep(rest) ? undefined : rest;
+  };
 
   const openObject = (id: string) => openTarget({ kind: 'object', objectId: id });
 
@@ -179,6 +207,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
         <div className="day-grid__col">
           <section aria-label="Daily note" className="app-blocks">
             {data.objectId && <ConflictBanner objectId={data.objectId} />}
+            {isToday && <AlsoToday today={date} planned={planned} dated={datedLines.filter((l) => l.date === date && l.objectId !== data.objectId)} lines={lines} total={held.filter((t) => isLate(t, date)).length} leaving={leaving} onTick={tick} onAway={sendAway} />}
             {editorDoc && (
               <DocEditor
                 findable
@@ -206,8 +235,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
 
         {/* ── right: the day at a glance ─────────────────────────────── */}
         <aside className="day-grid__rail" aria-label="Day at a glance">
-          <OverdueCard dayIso={date} dailyObjectId={data.objectId ?? ''} />
-          <OverdueCard dayIso={date} dailyObjectId={data.objectId ?? ''} due />
+          {!isToday && <DueCard dayIso={date} dailyObjectId={data.objectId ?? ''} />}
           <TodayAgenda
             onDay={onDay}
             onSelect={openObject}
@@ -218,7 +246,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
             onNotes={(occ) => void openNotes(occ)}
             openExternal={openExternal}
             onJoin={(occ) => void join(occ)}
-            prepOf={(row) => preps[rowKey(row)]}
+            prepOf={(row) => prepOf(preps[rowKey(row)])}
           />
           <DayHabits dayIso={date} />
         </aside>

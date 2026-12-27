@@ -21,7 +21,7 @@ import { useKeymap } from '../../lib/keymap/keymap';
 import { shortcutLabel } from '../settings/keys';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
-import { openTaskCount } from '../../lib/tasks/count';
+import { todayTaskCount } from '../../lib/tasks/count';
 import { useListenSelector } from '../../stores/ListenContext';
 import { needsSetup } from '../../stores/useListenStore';
 import { useNow } from '../home/useNow';
@@ -139,7 +139,7 @@ export function Sidebar({ onOpenSearch, onNewObject }: Props) {
         <SidebarItem icon={<DayGlyph day={Number(today.slice(8))} />} label="Daily note" active={onDaily} {...nav({ kind: 'day', date: today })} />
         <SidebarItem icon={<DsIcon name="Calendar" />} label="Calendar" active={currentTarget.kind === 'calendar'} {...nav({ kind: 'calendar' })} />
         <InboxRow count={inboxObjects.length || undefined} active={currentTarget.kind === 'inbox'} {...nav({ kind: 'inbox' })} />
-        <SidebarItem icon={<DsIcon name="CheckSq" />} color="green" label="Tasks" count={openTaskCount(tasks) || undefined} active={currentTarget.kind === 'tasks'} {...nav({ kind: 'tasks' })} />
+        <SidebarItem icon={<DsIcon name="CheckSq" />} color="green" label="Tasks" count={todayTaskCount(tasks, today) || undefined} active={currentTarget.kind === 'tasks'} {...nav({ kind: 'tasks' })} />
       </div>
 
       {/* Only the lists scroll: the workspace, search, main views and Settings stay put. */}

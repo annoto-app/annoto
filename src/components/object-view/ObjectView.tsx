@@ -15,7 +15,7 @@ import { PropertyPanel } from './PropertyPanel';
 import { ConvertTypeDialog } from './ConvertTypeDialog';
 import { TypePicker } from '../sidebar/TypePicker';
 import { DayStrip } from '../day/DayStrip';
-import { DailyTasks } from '../day/DailyTasks';
+import { DueCard } from '../day/DueCard';
 import { TagBar } from './TagBar';
 import { useTagRows } from '../tag/useTagRows';
 import { Button } from '../ui/Button';
@@ -191,7 +191,7 @@ export function ObjectView({ target }: ObjectViewProps) {
           <div className="app-divider" />
           <TagBar />
           <PropertyPanel object={active} />
-          <DailyTasks dayIso={active.title} dailyObjectId={active.id} />
+          <DueCard dayIso={active.title} dailyObjectId={active.id} />
           <LinkedReferences />
           <ContextualQuerySections />
           {promoteTaskId && (

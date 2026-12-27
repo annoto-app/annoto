@@ -8,6 +8,9 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Added
 
+- **Tasks suggests which note an overdue to-do belongs to**, from the notes' titles and, when Search by meaning is on,
+  from what they say. One click files it, with Undo; **File under…** files any other by hand
+  ([Overdue](docs/daily-and-tasks.md#overdue)).
 - **Accounts for the Home**, in Settings › Home. Add your Claude and ChatGPT accounts, as many as you have, by signing in
   in the browser, and choose with a switch what each one reads: Slack, Gmail, a task tracker or anything else connected to
   it. No command to write and no token to copy. An account you already use is found by itself, and the refresh command you
@@ -29,6 +32,13 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Changed
 
+- **Overdue is short in today's note.** It used to list all that was late, which grew every night and buried the day.
+  Now it is three to-dos, no more than one for each project, person or note, each with how late it is, then how many
+  there are in all and **See all** for the rest. When you deal with one, no other takes its place
+  ([Planned for today, and Overdue](docs/daily-and-tasks.md#planned-for-today-and-overdue)).
+- **Today's note has the to-dos of other notes at its top**, under *Planned for today*, not in the column beside it.
+- **Tasks groups what is overdue by project, person or note**, each with how late it is. The number beside Tasks is how
+  many are for today, not all that is open.
 - **A simpler Home**: the meeting now or next, who is waiting on you, who you wait on, and your projects. The Today list
   and the sentence at the top are gone, since today's to-dos are in the Daily note and in Tasks. Each row says in words
   where it comes from and when it is due; its buttons show when you point at it.
@@ -47,6 +57,7 @@ All notable changes to Annoto are documented here. Format follows
 
 ### Fixed
 
+- Today's meetings no longer go missing for a moment while a calendar is being refreshed.
 - **Esc closes a dialog at every step.** It did nothing after a step in which the button you had clicked went away.
 - **The outline marks the right heading.** A click on a heading could mark one further down when sections were short,
   and the mark ran back and through every section on its way. It also marked headings hidden in a folded section.

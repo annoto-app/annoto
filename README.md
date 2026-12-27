@@ -45,7 +45,7 @@ small open-source models, each picked for one job, and they run on your computer
   that are moving. The AI you already use fills it: add your Claude or ChatGPT accounts and choose
   which chat, email and task tracker each one reads. Annoto holds no model key. [More](docs/ai.md)
 - **Daily notes that leave nothing behind.** One note per day with its tasks, habits and meetings.
-  Open to-dos from earlier days come with you, and overdue ones stay in sight.
+  Today's note keeps a few overdue to-dos in sight, with how late they are; Tasks has them all, by project.
 - **Meetings that take their own notes.** **Join** on a meeting in the Daily note opens the call and
   records it. You write your notes while the transcript fills in; at the end you get a summary of
   what was decided and who does what, with the key moments linked to the audio.
