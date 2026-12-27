@@ -6,6 +6,17 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-12-27
+
+**Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:
+seconds on a large workspace, and behind a locked screen it could stop at "Opening your notes…". Now the window opens
+first, and search catches up behind it.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.5.1 keep syncing.
+At the first start after the update, search reads your notes once more in the background, for a few seconds on a large
+workspace, while you work. The browser and the phone run the version your sync server serves, so update the server
+image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
 ### Fixed
 
 - **Annoto opens at once on a large workspace.** The desktop app read every note into its search index before it showed
