@@ -39,6 +39,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
   check of how long something takes goes in a `*.perf.test.ts` file, which `npm run test:perf` runs
   alone. `.ts` tests run without a DOM; one that needs it starts with `// @vitest-environment jsdom`.
 - **Small pull requests.** One change each, with a description of what it does and how you tested it.
+- **A change people notice** comes with a note in its own file in [changelog.d/](changelog.d/README.md).
+  `CHANGELOG.md` itself changes only in a release.
 - **Commit messages** follow `type: what changes`, with `feat`, `fix`, `refactor`, `docs`, `test`,
   `chore`, `perf` or `ci` as the type.
 - **Interface text** names no operating system ("this computer", "the desktop app"), because
