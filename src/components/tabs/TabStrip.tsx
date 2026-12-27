@@ -83,7 +83,7 @@ function TabButton({ tab, index, active, dragged, style, onPointerDown, onKeyDow
       role="tab"
       aria-selected={active}
       tabIndex={active ? 0 : -1}
-      style={{ ...style, ...(color ? { ['--_tint' as string]: `var(--type-${color}-solid)` } : {}) }}
+      style={{ ...style, ...(color ? { ['--_tint' as string]: `var(--type-${color}-solid)`, ['--_soft' as string]: `var(--type-${color}-soft)` } : {}) }}
       // The whole title, cut short on the tab, and the key that comes here.
       data-tooltip={dragged ? undefined : label}
       data-tooltip-kbd={index < NUMBERED_TABS ? formatCombo(`Mod+Digit${index + 1}`, isMac()) : undefined}

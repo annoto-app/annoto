@@ -55,6 +55,16 @@ describe('TabStrip', () => {
     expect(screen.getByRole('tab', { name: /Home/ })).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('tints a tab with the color of its object type, and leaves the others neutral', async () => {
+    const { store, objectId } = await setup();
+    const { typeId } = store.getState().objects.find((o) => o.id === objectId)!;
+    const { color } = store.getState().objectTypes.find((t) => t.id === typeId)!;
+    harness(store, objectId);
+    fireEvent.click(screen.getByText('seed'));
+    expect(screen.getByRole('tab', { name: /Roadmap/ }).style.getPropertyValue('--_soft')).toBe(`var(--type-${color}-soft)`);
+    expect(screen.getByRole('tab', { name: /Home/ }).style.getPropertyValue('--_soft')).toBe('');
+  });
+
   it('clicking a tab selects it', async () => {
     const { store, objectId } = await setup();
     harness(store, objectId);

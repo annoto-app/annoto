@@ -62,6 +62,17 @@ describe('TypeSection', () => {
     expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
+  it('gives each object the icon and color of its type, and the open one its tint', async () => {
+    await setup(books(2), { at: { kind: 'object', objectId: 'b1' } });
+    const [type, closed, open] = screen.getAllByRole('button', { name: /^Book/ });
+    const icon = (row: HTMLElement) => row.querySelector('.an-side__icon')?.innerHTML;
+    expect(icon(type)).toBeTruthy();
+    expect(icon(closed)).toBe(icon(type));
+    expect(closed.style.getPropertyValue('--_tint')).toBe('var(--type-amber-solid)');
+    expect(open).toHaveAttribute('aria-current', 'true');
+    expect(open.style.getPropertyValue('--_soft')).toBe('var(--type-amber-soft)');
+  });
+
   it('says when there are none', async () => {
     await setup([]);
     expect(screen.getByText('No books yet')).toBeInTheDocument();
