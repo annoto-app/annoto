@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
@@ -91,7 +91,7 @@ async function renderLabelTaskObject(initialStatus: string = 'Todo') {
   return { store, obj, taskTypeId, container };
 }
 
-// ── doc helpers (shared with DailyTasks tests) ────────────────────────────────
+// ── doc helpers ───────────────────────────────────────────────────────────────
 
 function todoDoc(text: string, dueDate?: string): ProseMirrorJSON {
   const paragraphContent: ProseMirrorJSON['content'] = dueDate
@@ -242,7 +242,7 @@ describe('ObjectView', () => {
     expect(screen.getAllByText('OV Linked Task').length).toBeGreaterThan(0);
   });
 
-  it('daily note shows carried-over task box with tasks from other objects', async () => {
+  it('daily note shows what other notes have for its day', async () => {
     const db = createTestClient();
     await runMigrations(db);
     const repos = createRepos(db);
@@ -254,9 +254,9 @@ describe('ObjectView', () => {
     const today = todayIso();
     const yesterday = addDays(today, -1);
 
-    // Yesterday's daily with an overdue task (no dueDate node → carried because it's old)
+    // Yesterday's daily with a to-do for today
     const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
-    await repos.objectDocs.save(pastDaily.id, todoDoc('overdue from past daily'));
+    await repos.objectDocs.save(pastDaily.id, todoDoc('from past daily', today));
 
     await store.getState().loadObjects();
     await store.getState().loadObjectTypes();
@@ -273,9 +273,7 @@ describe('ObjectView', () => {
       </NavProvider>,
     );
 
-    // The DailyTasks box should appear with "Carried over" heading
-    expect(await screen.findByText(/carried over/i)).toBeInTheDocument();
-    expect(screen.getByText('overdue from past daily')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Due' })).toHaveTextContent('from past daily');
   });
 
   it('non-daily object does NOT render the task box', async () => {
@@ -287,7 +285,7 @@ describe('ObjectView', () => {
         </WorkspaceProvider>
       </NavProvider>,
     );
-    expect(container.querySelector('.app-taskbox')).toBeNull();
+    expect(container.querySelector('.day-railsec--due')).toBeNull();
   });
 
   // ── task-object page: TriCheckbox in title row ────────────────────────────
@@ -355,25 +353,31 @@ describe('ObjectView', () => {
   });
 });
 
-describe('ObjectView › Properties', () => {
-  it('Add property opens Settings at Types', async () => {
+describe('ObjectView › one page', () => {
+  it('has no tabs: properties, tags and the note follow the title', async () => {
     await renderTaskObject();
-    fireEvent.click(screen.getByRole('tab', { name: /Properties/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Add property/ }));
-    expect(captured).toEqual({ kind: 'settings', section: 'types' });
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Properties' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add tag/ })).toBeInTheDocument();
+    expect(await screen.findByTestId('doc-editor')).toBeInTheDocument();
   });
 
-  it('a type with no properties says so, with Add property as its action', async () => {
-    await renderView();
-    fireEvent.click(screen.getByRole('tab', { name: /Properties/ }));
-    expect(screen.getByText('No properties yet').closest('.an-empty')).toContainElement(screen.getByRole('button', { name: /Add property/ }));
+  it('Add property beside the properties opens the type in Settings, also when it has none yet', async () => {
+    const { store, taskTypeId } = await renderTaskObject();
+    await act(() => store.getState().updateType(taskTypeId, { properties: [] }));
+    expect(screen.queryByRole('region', { name: 'Properties' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add property' }));
+    expect(captured).toEqual({ kind: 'settings', section: 'types', typeId: taskTypeId });
   });
-});
 
-describe('ObjectView › Backlinks', () => {
-  it('says so when nothing links here yet', async () => {
+  it('a Page, whose properties are fixed, offers none to add', async () => {
+    const { store } = await renderView();
+    await act(() => store.getState().loadObjectTypes());
+    expect(screen.queryByRole('button', { name: 'Add property' })).toBeNull();
+  });
+
+  it('says nothing of links until one leads here', async () => {
     await renderView();
-    fireEvent.click(screen.getByRole('tab', { name: /Backlinks/ }));
-    expect(screen.getByText('No backlinks yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /linked reference/i })).toBeNull();
   });
 });

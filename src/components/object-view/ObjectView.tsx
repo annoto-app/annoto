@@ -7,7 +7,7 @@ import { TitleField } from './TitleField';
 import { DocEditor } from '../doc-editor/DocEditor';
 import { ConflictBanner } from '../sync/ConflictBanner';
 import { createTypeOptions } from '../doc-editor/WikiLinkSuggestion';
-import { LinkedReferences } from './LinkedReferences';
+import { LINKED_REFERENCES_ID, LinkedReferences } from './LinkedReferences';
 import { UnlinkedMentions } from './UnlinkedMentions';
 import { RelatedNotes } from './RelatedNotes';
 import { ContextualQuerySections } from './ContextualQuerySections';
@@ -15,23 +15,22 @@ import { PropertyPanel } from './PropertyPanel';
 import { ConvertTypeDialog } from './ConvertTypeDialog';
 import { TypePicker } from '../sidebar/TypePicker';
 import { DayStrip } from '../day/DayStrip';
-import { DailyTasks } from '../day/DailyTasks';
+import { DueCard } from '../day/DueCard';
 import { TagBar } from './TagBar';
 import { useTagRows } from '../tag/useTagRows';
-import { Tabs } from '../ui/Tabs';
 import { Button } from '../ui/Button';
-import { EmptyState } from '../ui/EmptyState';
 import { ObjectActions } from './ObjectActions';
 import { ViewShell } from '../shell/ViewShell';
 import { TriCheckbox } from '../ui/TriCheckbox';
 import { useIsWebBuild } from '../../stores/syncController';
 import { useExportObject } from '../export/useExportObject';
-import { CalendarDays, Link2, List, Plus } from '../../lib/icons/ui';
+import { CalendarDays, Link2, Plus } from '../../lib/icons/ui';
 import { asTypeColor } from '../../lib/typeColor';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { formatDayLong } from '../../lib/date/day';
 import { asTaskState, nextTaskState } from '../../lib/tasks/types';
 import { resolveTaskDef, taskStateFromLabel, nextLabelChoice } from '../../lib/tasks/statusLabel';
+import { still } from '../../lib/motion/motion';
 import { objectLabel } from '../../lib/objectLabel';
 import { useCalendarSelector } from '../../stores/CalendarContext';
 import { findMeetingType, meetingOfNote } from '../../lib/calendar/meetingNotes';
@@ -39,6 +38,13 @@ import { RecordingStrip } from '../meeting/RecordingStrip';
 import { MeetingGrid } from '../meeting/MeetingRail';
 import { lastRecording, type MeetingRecordingAttrs } from '../../lib/editor/MeetingRecordingNode';
 import type { ProseMirrorJSON } from '../../types/domain';
+
+/** Down to the notes that link here; the focus goes along, so Tab carries on from the first. */
+function showLinkedReferences() {
+  const section = document.getElementById(LINKED_REFERENCES_ID);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+}
 
 interface ObjectViewProps {
   target: { kind: 'object'; objectId: string };
@@ -65,7 +71,6 @@ export function ObjectView({ target }: ObjectViewProps) {
   const exportObject = useExportObject();
   // The web build can't write files to a chosen place: Export is the desktop app's.
   const canExport = !useIsWebBuild();
-  const [tab, setTab] = useState('content');
   const [promoteTaskId, setPromoteTaskId] = useState<string | null>(null);
   /** The last recording block as edited since the doc loaded: its summary lands while the note is open. */
   const [edited, setEdited] = useState<{ key: string; recording: MeetingRecordingAttrs | null } | null>(null);
@@ -153,16 +158,26 @@ export function ObjectView({ target }: ObjectViewProps) {
       {resolveTypeIcon(type?.icon)} {type?.name ?? 'Object'}
     </span>
   );
+  // As the section counts them: one per object, whatever the ways it links here.
+  const linkedCount = new Set([...data.backlinks, ...data.incomingRelations].map((r) => r.sourceObjectId)).size;
   const actions = isDaily ? undefined : (
-    <ObjectActions
-      object={active}
-      onConvert={() => setConverting(true)}
-      // Opens beside the note, on the new template, to name it and set its title.
-      onSaveAsTemplate={() => void saveAsTemplate(active.id).then((templateId) => {
-        if (templateId) openInNewTab({ kind: 'settings', section: 'types', typeId: active.typeId, templateId });
-      })}
-      onExport={canExport ? () => void exportObject(active.id) : undefined}
-    />
+    <>
+      {linkedCount > 0 ? (
+        <Button variant="ghost" size="sm" className="obj-linked" leadingIcon={<Link2 aria-hidden="true" />} onClick={showLinkedReferences}
+          aria-label={`${linkedCount} linked ${linkedCount === 1 ? 'reference' : 'references'}`} data-tooltip="Linked references">
+          {linkedCount}
+        </Button>
+      ) : null}
+      <ObjectActions
+        object={active}
+        onConvert={() => setConverting(true)}
+        // Opens beside the note, on the new template, to name it and set its title.
+        onSaveAsTemplate={() => void saveAsTemplate(active.id).then((templateId) => {
+          if (templateId) openInNewTab({ kind: 'settings', section: 'types', typeId: active.typeId, templateId });
+        })}
+        onExport={canExport ? () => void exportObject(active.id) : undefined}
+      />
+    </>
   );
 
   if (isDaily) {
@@ -176,7 +191,7 @@ export function ObjectView({ target }: ObjectViewProps) {
           <div className="app-divider" />
           <TagBar />
           <PropertyPanel object={active} />
-          <DailyTasks dayIso={active.title} dailyObjectId={active.id} />
+          <DueCard dayIso={active.title} dailyObjectId={active.id} />
           <LinkedReferences />
           <ContextualQuerySections />
           {promoteTaskId && (
@@ -193,14 +208,6 @@ export function ObjectView({ target }: ObjectViewProps) {
       </ObjectViewDataProvider>
     );
   }
-
-  const propCount = type?.properties.length ?? 0;
-  const openTypeSettings = () => openTarget({ kind: 'settings', section: 'types' });
-  const tabs = [
-    { id: 'content', label: 'Content' },
-    { id: 'props', label: 'Properties', count: propCount || undefined },
-    { id: 'links', label: 'Backlinks', count: data.backlinks.length || undefined },
-  ];
 
   // Winning task-state def (checkbox first, else status label) — issue #81.
   const resolved = type ? resolveTaskDef(type.properties) : null;
@@ -230,8 +237,16 @@ export function ObjectView({ target }: ObjectViewProps) {
           endsAt={meetingOfNote(active.id, objects, objectTypes, noteLinks, calendarDays)?.occ.end ?? null}
         />
       ) : null}
-      <TagBar />
-      <PropertyPanel object={active} />
+      <div className="object-meta">
+        <PropertyPanel object={active} />
+        <div className="object-meta__tags"><span className="object-meta__name">Tags</span><TagBar /></div>
+        {/* In Settings, since every object of the type gets it. A built-in type's properties are fixed. */}
+        {type && !type.isBuiltin ? (
+          <button type="button" className="object-meta__add" data-tooltip={type.properties.length > 0 ? 'Add property' : undefined} onClick={() => openTarget({ kind: 'settings', section: 'types', typeId: type.id })}>
+            <Plus size={14} aria-hidden="true" /> Add property
+          </button>
+        ) : null}
+      </div>
       {editor}
       <LinkedReferences />
       <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
@@ -255,30 +270,7 @@ export function ObjectView({ target }: ObjectViewProps) {
             <TitleField objectId={active.id} value={active.title} onCommit={(v) => renameObject(target.objectId, v)} />
           )}
         </div>
-        <div className="app-tabs-wrap">
-          <Tabs variant="segmented" tabs={tabs} value={tab} onChange={setTab} />
-        </div>
-        {tab === 'content' && (isMeeting ? <MeetingGrid note={active} recording={recording}>{content}</MeetingGrid> : content)}
-        {tab === 'props' && (
-          <>
-            <PropertyPanel object={active} />
-            {propCount === 0 ? (
-              <EmptyState icon={<List />} title="No properties yet"
-                hint={type ? `Properties belong to the type, so every ${type.name} shares them.` : undefined}
-                action={<Button variant="secondary" size="sm" leadingIcon={<Plus size={14} />} onClick={openTypeSettings}>Add property</Button>} />
-            ) : (
-              <button type="button" className="app-add-prop" onClick={openTypeSettings}>
-                <Plus size={14} aria-hidden="true" /> Add property
-              </button>
-            )}
-          </>
-        )}
-        {tab === 'links' && (
-          <>
-            <LinkedReferences empty={<EmptyState icon={<Link2 />} title="No backlinks yet" hint="Type [[ in another note and pick this one: the link shows here." />} />
-            <UnlinkedMentions key={active.id} objectId={active.id} title={active.title} />
-          </>
-        )}
+        {isMeeting ? <MeetingGrid note={active} recording={recording}>{content}</MeetingGrid> : content}
         {converting && <ConvertTypeDialog object={active} onClose={() => setConverting(false)} />}
         {promoteTaskId && (
           <TypePicker

@@ -1,8 +1,7 @@
 # Daily notes and tasks
 
-Each day has its own note. Next to it, Annoto shows what the day holds: your meetings, the tasks
-due that day, your habits, and the to-dos you left open on earlier days. A to-do stays in front of
-you until you close it.
+Each day has its own note. With it, Annoto shows what the day holds: your meetings, your habits and the to-dos
+for that day. Today's note also keeps a few overdue ones in sight.
 
 ## A note for each day
 
@@ -26,8 +25,7 @@ Past days start blank. In a Daily note template, `{{date}}` becomes the note's d
 
 The column beside the note:
 
-- **Overdue**: open tasks dated before this day, from any note.
-- **Due**: to-dos from other notes dated this day.
+- **Due**: to-dos and lines from other notes dated this day. In today's note they are at the top of the note instead.
 - **Today**: your meetings from your [calendars](calendars.md), with **Join** and **Notes**, plus
   all-day events and anything dated this day.
 - **Habits**: the habits for this kind of day, with your streak.
@@ -39,14 +37,25 @@ In the evening, today's note says in one quiet line what got done: the to-dos yo
 the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00. Annoto
 remembers today's ticks on this computer, for today only.
 
-## Nothing left behind
+## Planned for today, and Overdue
 
-A to-do that has a date and is not done shows in **Overdue** on every day after it, until you
-close it. A to-do written in a Daily note takes that day as its date.
+At the top of today's note are the to-dos of other notes, in two lists:
 
-It is the same to-do, not a copy: checking it in **Overdue** checks it in the note where you wrote
-it, and it leaves the list. Overdue is counted from the day you are looking at, so an old Daily
-note shows what was open back then.
+- **Planned for today**: the ones dated today, each with the note it is in.
+- **Overdue**: how many open to-dos have a day that went by, and three of them, each with what it is about and how
+  late it is ("2 days late"). **See all** opens [Tasks](#overdue).
+
+A to-do typed in a Daily note takes that day as its date, so what you leave open tonight is overdue tomorrow.
+
+The three are no more than one for each project, person or note. What is in progress and what is about a meeting
+today come before the rest, then the latest to slip. They are chosen once a day, on each computer. When you deal with
+one, no other takes its place, so the list ends.
+
+On a row:
+
+- **The box** ticks the to-do in the note where you wrote it. It is the same to-do, not a copy.
+- **Do it today** (the sun) sets its day to today.
+- **Not today** (✕) takes it off the list until tomorrow. It stays overdue.
 
 ## To-dos
 
@@ -90,7 +99,7 @@ Changed your mind? Uncheck it, or press ⌘Z: the next one goes away again while
 touched it. To change the rule, click the pill or type `!` in the to-do, and pick another; to stop
 it, pick **Don't repeat**, which keeps the date.
 
-Checking the to-do in **Tasks**, **Overdue** or **Due** works the same way. Two devices that check
+Checking the to-do in **Tasks**, in **Due** or at the top of today's note works the same way. Two devices that check
 the same to-do end up with one next to-do once they sync.
 
 To-dos can live in any note: a project, a meeting, a person. They all gather in **Tasks**.
@@ -119,23 +128,42 @@ not once it has moved to the notification center. The browser app does not send 
 
 ## Tasks
 
-**Tasks** in the sidebar shows every to-do and every task object (see below), with the number of
-open ones beside it.
+**Tasks** in the sidebar shows every to-do and every task object (see below). The number beside it is how many are
+for today.
 
 The field on top adds a to-do to today's Daily note: press **N**, type it, press ↵. End with `!` and
 a date, a time or a rule, as in a note: `Call Ada !friday 9am`, `Water the plants !every monday`.
 
 It has three views:
 
-- **Agenda**: Overdue, Today, Upcoming, No date and Done.
+- **Agenda**: Today, Overdue, Upcoming, No date and Done.
 - **Board**: To do, Doing and Done. Carry a card to another column to change its state, or press ⌥← or ⌥→ on it.
   Esc puts it back.
 - **Table**: title, the note it comes from, and the due date.
 
 In the Agenda, a to-do you check stays in its place for a moment, so a wrong click is easy to take
-back, then goes to **Done**. When nothing is overdue or due today, the top of the list says so.
+back, then goes to **Done**. When nothing is due today, the top of the list says so.
 
 Filter, sort and group them like any [collection](objects.md#collections).
+
+### Overdue
+
+**Overdue** groups what is late by what it is about, projects first, each with how late it is, the latest to slip on
+top. Click a group's name to fold it. Annoto puts a to-do in a group by itself when it is sure:
+
+1. the note it is written in, unless that is a Daily note;
+2. the project, person or note its text names, by a link or by name (`Ask Ada for the icons`);
+3. what the heading over it names, or a line ending in a colon right before the list (`Website relaunch:`);
+4. the one open project with a word of its title in the to-do (`Measure the kitchen window` goes to *Kitchen renovation*).
+
+A project or another [task object](#task-objects) that is late itself, with no late to-dos, is a row after the groups.
+
+**Suggestions** has the ones Annoto can only guess, each with its guess. Click the guess to take it: Annoto adds
+a link to that note at the end of the to-do, and **Undo** takes it back. **Confirm all** takes them all. With
+[Search by meaning](search-by-meaning.md) on, Annoto also guesses for to-dos that share no word with the note.
+
+**Without a note** has the rest, folded. **File under…**, on a row the pointer or the keyboard is on, files one under a
+project or a note you pick.
 
 ## Task objects
 
@@ -145,7 +173,7 @@ in **Overdue** like a to-do. The Projects type from the first-launch setup works
 project with a past due date shows as overdue.
 
 To turn a to-do into an object of its own, put the cursor in it and choose **Promote to object**
-in the `/` menu, or use **Promote** on a row in **Overdue** or **Due**. Pick a type: Annoto creates
+in the `/` menu, or use **Promote** on a row in **Due**, or on one for today at the top of today's note. Pick a type: Annoto creates
 the object with the to-do's text as its title, carries over its state and date, and puts the
 object in the note where the to-do was.
 

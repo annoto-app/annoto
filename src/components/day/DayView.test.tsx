@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor, within, act } from '@testing-librar
 import { createTestClient } from '../../lib/db/testClient';
 import { runMigrations } from '../../lib/db/migrations';
 import { createRepos } from '../../lib/db/index';
-import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
+import { createWorkspaceStore, type WorkspaceState } from '../../stores/useWorkspaceStore';
+import { useToasts } from '../toast/toastStore';
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider } from '../../stores/NavContext';
 import { useNav } from '../../stores/NavContext';
@@ -283,33 +284,131 @@ describe('DayView', () => {
     });
   });
 
-  it('DayView shows the Overdue rail card with tasks from other objects', async () => {
-    const db = createTestClient();
-    await runMigrations(db);
-    const repos = createRepos(db);
-    const allTypes = await repos.objectTypes.findAll();
-    const pageTypeId = allTypes.find((t) => t.name === 'Page')!.id;
-    const dailyTypeId = allTypes.find((t) => t.name === 'Daily Note')!.id;
-    const store = createWorkspaceStore(repos, pageTypeId);
+  describe('the to-dos of other notes at the top of today’s note', () => {
+    const at = (h: number, m = 0) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
 
-    const today = todayIso();
-    const yesterday = addDays(today, -1);
+    async function mountToday(events: object[] = [], more: (st: () => WorkspaceState, ids: { page: string; daily: string }) => Promise<void> = async () => {}) {
+      localStorage.clear();
+      useToasts.setState({ toasts: [] });
+      const db = createTestClient();
+      await runMigrations(db);
+      const repos = createRepos(db);
+      const all = await repos.objectTypes.findAll();
+      const [page, daily] = ['Page', 'Daily Note'].map((n) => all.find((t) => t.name === n)!.id);
+      const store = createWorkspaceStore(repos, page);
+      const left = await repos.objects.create({ typeId: daily, title: addDays(todayIso(), -1) });
+      await repos.objectDocs.save(left.id, todoDoc('left open yesterday'));
+      const old = await repos.objects.create({ typeId: daily, title: addDays(todayIso(), -40) });
+      await repos.objectDocs.save(old.id, todoDoc('ask Ada for the icons'));
+      const plan = await repos.objects.create({ typeId: page, title: 'Launch plan' });
+      await repos.objectDocs.save(plan.id, todoDoc('send the report', todayIso()));
+      await store.getState().loadObjectTypes();
+      await more(store.getState, { page, daily });
+      await store.getState().loadObjects();
+      await store.getState().loadTasks();
+      await repos.calendar.replace('work', events as never, new Date().toISOString());
+      const calendar = createCalendarStore(repos.calendar, {
+        list: async () => [{ id: 'work', name: 'Work', color: 'blue', host: 'calendar.google.com', address: null }],
+        probe: async () => '', add: async () => { throw new Error('no'); }, update: async () => { throw new Error('no'); }, remove: async () => {}, fetch: async () => '',
+      }, { now: () => new Date() });
+      await calendar.getState().load();
+      const view = <CalendarProvider store={calendar}><NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: todayIso() }} /></WorkspaceProvider></NavProvider></CalendarProvider>;
+      return { store, view, ...render(view) };
+    }
+    const late = () => screen.findByRole('region', { name: 'Overdue' });
+    const textsIn = (region: HTMLElement | null) => [...(region?.querySelectorAll('.also-row__text') ?? [])].map((e) => e.textContent);
+    const texts = async () => textsIn(await late());
 
-    // Yesterday's daily with an overdue task
-    const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
-    await repos.objectDocs.save(pastDaily.id, todoDoc('carried from dayview past'));
+    it('has what is planned for today, then what is overdue, each with how late it is', async () => {
+      await mountToday();
+      await waitFor(async () => expect(await texts()).toEqual(['left open yesterday', 'ask Ada for the icons']));
+      const planned = screen.getByRole('region', { name: 'Planned for today' });
+      expect(textsIn(planned)).toEqual(['send the report']);
+      expect(planned).toHaveTextContent('Launch plan');
+      expect((await late()).querySelector('h2')).toHaveTextContent(/^Overdue2$/); // both are here: nothing more to see
+      expect([...(await late()).querySelectorAll('.late')].map((e) => e.textContent)).toEqual(['1 day late', '5 weeks late']);
+      expect(within(screen.getByRole('complementary', { name: 'Day at a glance' })).queryByText('send the report')).toBeNull();
+    });
 
-    // Ensure today's daily note exists so DayView can resolve data.objectId
-    await repos.objects.create({ typeId: dailyTypeId, title: today });
+    it('says who an overdue one is about, and does not list it again under a meeting with them', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(new Date().setHours(8, 0, 0, 0)) });
+      try {
+        await mountToday(
+          [{ key: 'sync', calendarId: 'work', start: at(10), end: at(11), allDay: false, title: 'Design sync', location: null, description: null, attendees: [{ name: 'Ada Lovelace', email: null }], videoUrl: null }],
+          async (st) => {
+            const person = await st().createType({ name: 'Person' });
+            await st().loadObjectTypes();
+            await st().createObjectTitled('Ada Lovelace', person);
+          },
+        );
+        await waitFor(async () => expect(await texts()).toEqual(['left open yesterday', 'ask Ada for the icons']));
+        expect(await late()).toHaveTextContent('ask Ada for the iconsAda Lovelace');
+        expect(within(screen.getByRole('complementary', { name: 'Day at a glance' })).queryByText('ask Ada for the icons')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
 
-    await store.getState().loadObjects();
-    await store.getState().loadObjectTypes();
-    await store.getState().loadTasks();
+    it('sends one away for the day, and keeps it away when the note is opened again', async () => {
+      const { view, unmount } = await mountToday();
+      fireEvent.click(within((await screen.findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Not today' }));
+      await waitFor(async () => expect(await texts()).toEqual(['ask Ada for the icons']));
+      unmount();
+      render(view);
+      await waitFor(async () => expect(await texts()).toEqual(['ask Ada for the icons']));
+    });
 
-    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><DayView target={{ kind: 'day', date: today }} /></WorkspaceProvider></NavProvider>);
+    it('keeps the morning’s choice: one done brings no other in, and the count and See all lead to the rest', async () => {
+      const { store, view, unmount } = await mountToday([], async (st, { daily }) => {
+        for (const ago of [2, 3]) await st().saveDoc(await st().createObject(daily, addDays(todayIso(), -ago)), todoDoc(`left ${ago} days ago`));
+      });
+      await waitFor(async () => expect(await texts()).toEqual(['left open yesterday', 'left 2 days ago', 'left 3 days ago']));
+      expect((await late()).querySelector('h2')).toHaveTextContent('Overdue4See all');
+      await act(() => store.getState().setTaskState(store.getState().tasks.find((t) => t.text === 'left open yesterday')!.taskId, 'done'));
+      unmount();
+      render(view);
+      await waitFor(async () => expect(await texts()).toEqual(['left 2 days ago', 'left 3 days ago']));
+      fireEvent.click(within(await late()).getByRole('button', { name: 'See all' }));
+      expect(captured).toEqual({ kind: 'tasks' });
+    });
 
-    expect(await screen.findByText('Overdue')).toBeInTheDocument();
-    expect(screen.getByText('carried from dayview past')).toBeInTheDocument();
+    it('holds the only one left in its place for a moment once ticked', async () => {
+      const { store } = await mountToday([], async (st) => { await st().loadObjects(); await st().loadTasks(); await st().setTaskState(st().tasks.find((t) => t.text === 'ask Ada for the icons')!.taskId, 'done'); });
+      await waitFor(async () => expect(await texts()).toEqual(['left open yesterday']));
+      const box = () => within(screen.getByText('left open yesterday').closest('li')!).getByRole('checkbox');
+      fireEvent.click(box()); // in progress
+      await waitFor(() => expect(store.getState().tasks.find((t) => t.text === 'left open yesterday')!.state).toBe('doing'));
+      fireEvent.click(box());
+      await waitFor(() => expect(store.getState().tasks.find((t) => t.text === 'left open yesterday')!.state).toBe('done'));
+      expect(await texts()).toEqual(['left open yesterday']);
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Overdue' })).toBeNull(), { timeout: 2000 });
+    });
+
+    it('chooses later in the day when there was nothing overdue at first', async () => {
+      const { store } = await mountToday([], async (st) => { await st().loadObjects(); await st().loadTasks(); for (const t of st().tasks.filter((x) => x.date !== todayIso())) await st().setTaskState(t.taskId, 'done'); });
+      await screen.findByText('send the report');
+      expect(screen.queryByRole('region', { name: 'Overdue' })).toBeNull();
+      await act(() => store.getState().setTaskState(store.getState().tasks.find((t) => t.text === 'left open yesterday')!.taskId, 'open'));
+      expect(await texts()).toEqual(['left open yesterday']);
+    });
+
+    it('offers to make one planned for today an object, as Due does on other days', async () => {
+      await mountToday();
+      const asked: string[] = [];
+      const listen = (e: Event) => asked.push((e as CustomEvent<{ taskId: string }>).detail.taskId);
+      document.addEventListener('annoto:promote-todo', listen);
+      fireEvent.click(within((await screen.findByText('send the report')).closest('li')!).getByRole('button', { name: 'Promote to task' }));
+      document.removeEventListener('annoto:promote-todo', listen);
+      expect(asked).toHaveLength(1);
+    });
+
+    it('moves one to today, in the note it was written in', async () => {
+      const { store } = await mountToday();
+      fireEvent.click(within((await screen.findByText('left open yesterday')).closest('li')!).getByRole('button', { name: 'Do it today' }));
+      await waitFor(() => expect(store.getState().tasks.find((t) => t.text === 'left open yesterday')).toMatchObject({ date: todayIso(), sourceTitle: addDays(todayIso(), -1) }));
+      await waitFor(() => expect(textsIn(screen.getByRole('region', { name: 'Planned for today' }))).toContain('left open yesterday'));
+      expect(await texts()).toEqual(['ask Ada for the icons']);
+    });
   });
 
   it("a todo dated tomorrow in today's note shows on tomorrow's day, before it has a note", async () => {

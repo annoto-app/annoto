@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { dayMeetings, peopleLine, staleLine } from './today';
+import { dayMeetings, meetingsRead, peopleLine, staleLine } from './today';
 import type { Occurrence } from './types';
 import type { CalendarView } from './client';
+import type { CalendarStatus } from '../db/CalendarRepo';
 
 /** A local wall-clock time on 2026-10-<day>, as an ISO instant. */
 const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m).toISOString();
@@ -81,5 +82,20 @@ describe('staleLine', () => {
   it('stays quiet when every calendar is fresh or not fetched yet', () => {
     expect(staleLine(CALS, status(hoursAgo(0.5), null), NOW)).toBeNull();
     expect(staleLine(CALS, {}, NOW)).toBeNull();
+  });
+});
+
+describe('meetingsRead', () => {
+  const work = [{ id: 'work' }] as CalendarView[];
+  const fetched = { work: {} } as unknown as Record<string, CalendarStatus>;
+
+  it('waits for the day, and for a calendar never fetched yet', () => {
+    expect(meetingsRead(undefined, work, fetched, [])).toBeNull();
+    expect(meetingsRead([], work, {}, [])).toBeNull();
+    expect(meetingsRead([], work, fetched, [])).toEqual([]);
+  });
+
+  it('has nothing to wait for without calendars, as on the phone', () => {
+    expect(meetingsRead([], [], {}, [])).toEqual([]);
   });
 });

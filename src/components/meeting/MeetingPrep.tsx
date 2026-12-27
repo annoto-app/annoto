@@ -23,7 +23,7 @@ function Section({ label, children }: { label: string; children: ReactNode }): R
 
 /**
  * A meeting's prep (meeting prep, round 2 #3): what the last meeting with these people decided,
- * the open to-dos that name them or came out of their meetings (the rows of Overdue and Due), and
+ * the open to-dos that name them or came out of their meetings (as the rows of Due), and
  * the earlier meetings and notes as object rows. The caller shows nothing when nothing was found.
  */
 export function MeetingPrepPanel({ prep, onOpen, id }: PanelProps): ReactElement {

@@ -1,11 +1,6 @@
 /**
- * #37 — Open-task count must equal the open subset of the Tasks collection query.
- *
- * The Tasks badge (Sidebar/Home) counts open + doing. The seeded `tasks`
- * collection_def (block source, no state rule since #63) returns ALL todos so
- * surfaces can group done ones (agenda Done section, board Done column) — so
- * the badge reconciles against the query's non-done rows. Both derive from the
- * same `tasks` TaskItem set via `openTaskCount`.
+ * The number beside Tasks counts what is open for today, over the same to-dos the seeded `tasks` collection lists (it
+ * returns all of them, done ones too, for the agenda's Done section).
  */
 import { describe, it, expect } from 'vitest';
 import { createTestClient } from '../lib/db/testClient';
@@ -16,7 +11,7 @@ import type { ProseMirrorJSON } from '../types/domain';
 import { BUILTIN_COLLECTIONS } from '../lib/collections/collectionSeeds';
 import { runCollection } from '../lib/collections/engine';
 import { taskItemsToRows } from '../lib/collections/blockSource';
-import { openTaskCount } from '../lib/tasks/count';
+import { todayTaskCount } from '../lib/tasks/count';
 import { todayIso } from '../lib/date/day';
 import type { BlockRow, EngineData } from '../lib/collections/types';
 import type { TaskItem } from '../lib/tasks/types';
@@ -57,8 +52,8 @@ function queryTaskRows(tasks: TaskItem[]) {
   return runCollection(tasksDef.source, tasksDef.filter, [], data, todayIso());
 }
 
-describe('#37 — open-task count == Tasks query result length', () => {
-  it('matches for a mixed set of doc-todos and object-tasks', async () => {
+describe('the number beside Tasks', () => {
+  it('counts to-dos and task objects for today, not the rest of what is open', async () => {
     const { s, repos, pageTypeId } = await setup();
 
     // Custom type with a checkbox property → object-tasks
@@ -91,18 +86,17 @@ describe('#37 — open-task count == Tasks query result length', () => {
     await s.getState().loadTasks();
 
     const tasks = s.getState().tasks;
-    const count = openTaskCount(tasks);
     const rows = queryTaskRows(tasks) as BlockRow[];
     const openRows = rows.filter((r) => r.state !== 'done');
 
-    // Query returns everything incl. done (5); badge counts open+doing only:
-    // 2 object-tasks (open, doing) + 1 doc-todo (open) = 3
     expect(rows).toHaveLength(5);
     expect(openRows).toHaveLength(3);
-    expect(count).toBe(openRows.length);
+    expect(todayTaskCount(tasks, todayIso())).toBe(0);
+    await s.getState().setTaskDue([{ taskId: 'doc-open', date: todayIso() }, { taskId: 'doc-done', date: todayIso() }]);
+    expect(todayTaskCount(s.getState().tasks, todayIso())).toBe(1);
   });
 
-  it('matches when there are no open tasks', async () => {
+  it('is nothing when all is done', async () => {
     const { s, repos, pageTypeId } = await setup();
     const docDone = await s.getState().createObject(pageTypeId);
     await repos.objectDocs.save(docDone, todoDoc('only-done', 'done', true));
@@ -113,7 +107,6 @@ describe('#37 — open-task count == Tasks query result length', () => {
     const rows = queryTaskRows(tasks) as BlockRow[];
     // The done todo still reaches the view (Done section) but not the badge.
     expect(rows).toHaveLength(1);
-    expect(openTaskCount(tasks)).toBe(rows.filter((r) => r.state !== 'done').length);
-    expect(openTaskCount(tasks)).toBe(0);
+    expect(todayTaskCount(tasks, todayIso())).toBe(0);
   });
 });

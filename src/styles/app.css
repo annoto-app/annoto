@@ -67,12 +67,13 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.obj-linked { font-variant-numeric: tabular-nums; }
+.obj-linked .an-btn__icon svg { width: 16px; height: 16px; }
 .app-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .app-doc { max-width: var(--content-max); margin: 0 auto; padding: 28px 28px 80px; }
 /* Notes/pages read in a narrower measure than dashboards (home keeps --content-max). */
 .app-view--read .app-doc { max-width: var(--content-read); }
 .app-title { font: var(--type-h1); letter-spacing: var(--tracking-tight); margin: 0 0 14px; }
-.app-tabs-wrap { margin: 0 0 18px; }
 /* Object title: the editable Input renders as the big borderless page title */
 .object-header.app-title { margin: 0 0 14px; }
 .object-title { flex: 1; margin: 0; text-wrap: balance; font: var(--type-h1); letter-spacing: var(--tracking-tight); outline: none; border-radius: var(--radius-sm); }
@@ -112,7 +113,6 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .shortcut-sheet__group h3,
 .q-scope__k,
 .cv-menu__h,
-.app-taskbox__h,
 .day-railsec__lbl,
 .app-refs__lbl,
 .home-eyebrow,
@@ -356,6 +356,7 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-date-menu__empty { margin: 0; padding: 6px var(--space-2); font: var(--type-ui); color: var(--text-tertiary); }
 li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: var(--text-tertiary); }
 .linked-references { margin-top: 28px; border-top: 1px solid var(--border-default); padding-top: var(--space-4); }
+.linked-references:focus { outline: none; } /* the focus lands here from the top bar's count: a place, not a control */
 .linked-references h2 { display: flex; align-items: center; gap: 6px; }
 .linked-references h2 svg { color: var(--accent); }
 .linked-references ul { list-style: none; padding: 0; }
@@ -435,12 +436,40 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .icon-pick:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 /* Property panel — kit .kit-props */
 .property-panel { display: flex; flex-direction: column; gap: 2px; margin: var(--space-2) 0 var(--space-4); padding: 4px 0 6px; }
+/* Under an object's title, a sheet between two hairlines: each property's name over its value, then the tags. Without
+   properties it is only the tags' line. What changes a value (the ✕ of a tag or a link, the + of a link) shows on hover
+   in room that is there already, so nothing on the sheet moves. */
+.object-meta { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 var(--space-5); }
+.object-meta:has(.an-prop) { align-items: flex-start; gap: 14px 36px; padding: 14px 34px 14px 0; border-block: 1px solid var(--border-subtle); }
+.object-meta > .property-panel { display: contents; }
+.object-meta .an-prop { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; min-height: 0; padding: 0; }
+.object-meta :is(.an-prop__key, .object-meta__name) { height: auto; font: var(--text-xs)/1.35 var(--font-sans); color: var(--text-tertiary); }
+.object-meta .an-prop__key > [aria-hidden] { display: none !important; } /* the name says it: the kind's icon is for Settings */
+.object-meta .an-prop__val { min-height: 26px; }
+.object-meta button.an-prop__val { width: auto; }
+.object-meta .an-prop--editing .an-prop__val { width: 220px; max-width: 100%; }
+.object-meta__tags { display: flex; flex-direction: column; gap: 3px; }
+.object-meta:not(:has(.an-prop)) .object-meta__name { display: none; }
+.object-meta .tag-bar { margin: 0; min-height: 26px; }
+.object-meta .tag-bar:has(.an-tag) .tag-bar__add { font-size: 0; } /* beside tags, its plus is enough */
+.object-meta__add { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; transition: var(--transition-colors); }
+.object-meta__add:hover { color: var(--text-secondary); }
+.object-meta__add:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+/* On the sheet, its plus alone at the right end; the words are in its tooltip. */
+.object-meta:has(.an-prop) .object-meta__add { position: absolute; top: 14px; right: 0; width: 26px; height: 26px; font-size: 0; }
+.object-meta:has(.an-prop) .object-meta__add:hover { background: var(--surface-hover); }
+/* A link's own chip only: a Meeting's proposed people are .object-ref-chip too, with a + where the ✕ would land. */
+@media (hover: hover) {
+  .object-meta :is(.an-tag, .object-refs > .chips > .object-ref-chip) { position: relative; }
+  .object-meta :is(.an-tag__remove, .object-refs > .chips > .object-ref-chip:not(.object-ref-chip--missing) > .an-iconbtn) { position: absolute; left: 3px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; margin: 0; padding: 0; align-items: center; justify-content: center; opacity: 0; }
+  .object-meta :is(.an-tag, .object-refs > .chips > .object-ref-chip):is(:hover, :focus-within) > :is(.an-tag__remove, .an-iconbtn) { opacity: 1; }
+  .object-meta .an-tag:is(:hover, :focus-within) .an-tag__hash, .object-meta .object-refs > .chips > .object-ref-chip:not(.object-ref-chip--missing):is(:hover, :focus-within) .an-obj__icon { opacity: 0; }
+  .object-meta .object-ref-chip ~ .prop-anchor { width: 0; opacity: 0; } /* in the gap before the next property */
+  .object-meta .an-prop:is(:hover, :focus-within, :has(.object-add[aria-expanded="true"])) .object-ref-chip ~ .prop-anchor { opacity: 1; }
+  .object-meta .object-ref-chip ~ .prop-anchor .object-add { flex: none; width: 20px; padding: 0; justify-content: center; }
+}
 /* Read-only display value inside an inline-edit cell. */
 .property-display { font-size: var(--text-sm); color: var(--text-primary); }
-/* "+ Add property" / "+ Add to collection" ghost affordance — kit .kit-add-task */
-.property-add, .app-add-prop { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: none; border: 0; color: var(--text-tertiary); font: var(--text-sm) var(--font-sans); cursor: pointer; padding: 2px 0; }
-.property-add:hover, .app-add-prop:hover { color: var(--text-secondary); }
-.property-add svg, .app-add-prop svg { flex: none; }
 /* Progress meter + empty hint — kit .kit-progress / .kit-empty */
 .app-progress { width: 120px; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
 .app-progress span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
@@ -856,13 +885,7 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 /* destructive item in a popover: ghost button, danger text (hover keeps it red) */
 .an-btn.cv-menu__del, .an-btn.cv-menu__del:hover, .an-btn.cv-vopts__del, .an-btn.cv-vopts__del:hover { color: var(--status-danger); justify-content: flex-start; }
 
-/* ── Daily note task box (carried over + due today) ───────────────────────── */
-/* Ported from kit .kit-taskbox / .kit-carry / .kit-task-obj / .kit-todo-text */
-.app-taskbox { background: var(--surface-sunken); border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg); padding: 13px 15px 12px; display: flex; flex-direction: column; gap: 9px; }
-.app-taskbox__h { display: flex; align-items: center; gap: 7px; }
-.app-taskbox__div { height: 1px; background: var(--border-subtle); margin: 5px -15px 4px; }
-
+/* ── A to-do outside its note (task-row/TaskRow), and a to-do's text ──────── */
 /* The checkbox hangs in its own column, so a wrapped second line (source, promote) starts under the text */
 .app-carry { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-width: 0; padding-left: calc(18px + 9px); }
 .app-carry > :first-child { position: absolute; left: 0; top: 1px; }
@@ -1313,3 +1336,56 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .tag-suggest__uses { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tag-merge-row { flex-wrap: wrap; }
 .tag-merge-row__q { margin: 0; flex-basis: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* ── To-dos of other notes at the top of today's note (components/day/AlsoToday), drawn as the note's own ── */
+.also { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.also-h { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-sans); color: var(--text-secondary); }
+.also-h--late { color: var(--status-danger); }
+.also-h__n { font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+.also-h .home-link { margin-left: auto; }
+/* How late, the same words in today's note and in Tasks. */
+.late { flex: none; font: var(--text-xs) var(--font-sans); color: var(--status-danger); font-variant-numeric: tabular-nums; }
+.also-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.also-row { display: flex; align-items: flex-start; gap: 10px; }
+.also-row > :first-child { flex: none; margin-top: 3px; }
+.also-row > .app-carry__dot { height: 18px; align-items: center; }
+.also-row__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.also-row__text { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; font: var(--type-body); border-radius: var(--radius-sm); }
+.also-row__text:hover { color: var(--text-link); }
+.also-row__tools { display: inline-flex; align-self: center; margin-left: auto; opacity: 0; }
+.also-row:is(:hover, :focus-within) .also-row__tools { opacity: 1; }
+@media (hover: none) { .also-row__tools { opacity: 1; } }
+.also-row__meta { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.also-row__tools + .also-row__meta { margin-left: 0; }
+.also-row__about { font: var(--text-xs) var(--font-sans); color: var(--text-tertiary); }
+.also-row__meta b { font-weight: var(--weight-medium); color: var(--text-secondary); }
+.also-row__text:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+
+/* ── Overdue by topic (components/tasks/TasksByTopic) ── */
+.topics { display: flex; flex-direction: column; gap: var(--space-5); }
+.topic { border-bottom: 1px solid var(--border-subtle); }
+.app-list > .topic:last-child { border-bottom: 0; }
+.topic__h { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none; text-align: left; font: var(--type-ui); color: var(--text-primary); cursor: pointer; }
+.topic__h:hover { background: var(--surface-hover); }
+.topic__h:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.topic__chev { flex: none; color: var(--text-tertiary); transition: transform var(--dur-fast) var(--ease-out); }
+.topic__h[aria-expanded='true'] .topic__chev { transform: rotate(90deg); }
+.topic__ic { flex: none; display: inline-flex; color: var(--_s, var(--text-tertiary)); }
+.topic__ic svg { width: 15px; height: 15px; }
+.topic__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); }
+.topic__rows { list-style: none; margin: 0; padding: 0 0 var(--space-1) 26px; }
+.topic__rows .app-srow { border-bottom: 0; min-height: 36px; }
+/* Its words are what tells where it belongs: in a narrow window the rest goes under them, before they are cut. */
+.topic__rows .app-srow { flex-wrap: wrap; padding-block: var(--space-1); row-gap: 0; }
+.topic__rows .app-srow__t { flex-basis: 14rem; }
+.topic__end { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; margin-left: auto; }
+.topic__rows--single { padding-block: var(--space-1); }
+.topic__guess { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); background: none; font: var(--text-2xs) var(--font-sans); color: var(--text-secondary); cursor: pointer; }
+.topic__guess .topic__ic svg { width: 12px; height: 12px; }
+.topic__guess:hover { border-style: solid; color: var(--text-link); }
+.topic__guess:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
+.topic__file { flex: none; opacity: 0; }
+.app-srow:is(:hover, :focus-within) .topic__file, .topic__file[data-open] { opacity: 1; }
+@media (hover: none) { .topic__file { opacity: 1; } }
+.topic__offer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 14px var(--space-2) 40px; font: var(--type-ui); color: var(--text-tertiary); }
+@media (prefers-reduced-motion: reduce) { .topic__chev { transition: none; } }

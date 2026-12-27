@@ -44,6 +44,21 @@ describe('CalendarRepo', () => {
     expect(await repo.attendeeMemory()).toEqual({ is: { 'tom@x.org': 'p2' }, refused: { 'm@x.org': ['mg'], 'z@x.org': [''] }, leftOut: { n1: ['out@x.org'] } });
   });
 
+  it('a refresh never leaves the day empty for who reads it meanwhile', async () => {
+    const { db, repo } = await setup();
+    await repo.replace('c1', [occ('stays', at(19, 9), at(19, 10)), occ('goes', at(19, 11), at(19, 12))], NOW);
+    const seen: string[][] = [];
+    const watched = createCalendarRepo({ ...db, execute: async (query, params) => {
+      const result = await db.execute(query, params);
+      seen.push((await repo.onDay('2026-10-19')).map((o) => o.key));
+      return result;
+    } });
+    await watched.replace('c1', [occ('stays', at(19, 9), at(19, 10)), occ('comes', at(19, 14), at(19, 15))], NOW);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.every((keys) => keys.includes('stays'))).toBe(true);
+    expect(seen.at(-1)).toEqual(['stays', 'comes']);
+  });
+
   it("a new snapshot replaces that calendar's rows only", async () => {
     const { repo } = await setup();
     await repo.replace('c1', [occ('a', at(19, 9), at(19, 10))], NOW);

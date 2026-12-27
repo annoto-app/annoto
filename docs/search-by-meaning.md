@@ -28,6 +28,8 @@ stop typing.
   have chosen.
 - **[Ask your notes](ask.md)** reads these notes too, so a question need not use your notes' words.
 - **[Related](objects.md)**, under a note, also lists notes on the same subject that share no words with it.
+- **[Tasks](daily-and-tasks.md#overdue)** guesses which note a to-do belongs to, also when they share no word. It guesses only
+  when one note stands out, so many to-dos get no guess.
 - **[An AI you connected](ai.md#search-by-meaning)** finds them with the same search.
 
 It can be wrong both ways: a note that is only close can show, and a short or unusual one can be missed. A name, a code

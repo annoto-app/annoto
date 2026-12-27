@@ -8,7 +8,7 @@ import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useNav } from '../../stores/NavContext';
 import type { ViewTarget } from '../../lib/nav/target';
 import type { ProseMirrorJSON } from '../../types/domain';
-import { OverdueCard } from './OverdueCard';
+import { DueCard } from './DueCard';
 import { todayIso, addDays } from '../../lib/date/day';
 
 function todoDoc(text: string, dueDate?: string): ProseMirrorJSON {
@@ -59,45 +59,44 @@ function mount(s: ReturnType<typeof createWorkspaceStore>, dayIso: string, daily
     <NavProvider>
       <NavProbe />
       <WorkspaceProvider store={s}>
-        <OverdueCard dayIso={dayIso} dailyObjectId={dailyObjectId} />
+        <DueCard dayIso={dayIso} dailyObjectId={dailyObjectId} />
       </WorkspaceProvider>
     </NavProvider>,
   );
 }
 
-describe('OverdueCard', () => {
-  it('renders null when nothing is overdue (a due-today task is not overdue)', async () => {
-    const { repos, s, dailyObj, pageTypeId, today } = await setup();
+describe('DueCard', () => {
+  it('renders nothing for a day no other note has something for, whatever is open from before', async () => {
+    const { repos, s, dailyObj, pageTypeId, today, yesterday } = await setup();
     const pageObj = await repos.objects.create({ typeId: pageTypeId, title: 'Project Alpha' });
-    await repos.objectDocs.save(pageObj.id, todoDoc('due today from project', today));
+    await repos.objectDocs.save(pageObj.id, todoDoc('due before', yesterday));
     await s.getState().loadObjects();
     await s.getState().loadObjectTypes();
     await s.getState().loadTasks();
 
     const { container } = mount(s, today, dailyObj.id);
-    expect(container.querySelector('.day-railsec--ovd')).toBeNull();
     expect(container.firstChild).toBeNull();
   });
 
-  it('shows the Overdue header with count and the carried task', async () => {
+  it('shows the header with the count, and the task', async () => {
     const { repos, s, dailyObj, dailyTypeId, today, yesterday } = await setup();
     const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
-    await repos.objectDocs.save(pastDaily.id, todoDoc('overdue carried task'));
+    await repos.objectDocs.save(pastDaily.id, todoDoc('call the bank', today));
     await s.getState().loadObjects();
     await s.getState().loadObjectTypes();
     await s.getState().loadTasks();
 
     mount(s, today, dailyObj.id);
-    expect(await screen.findByText('Overdue')).toBeInTheDocument();
+    expect(await screen.findByText('Due')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('overdue carried task')).toBeInTheDocument();
+    expect(screen.getByText('call the bank')).toBeInTheDocument();
   });
 
   it('cycling the checkbox calls cycleTodo; the source chip navigates', async () => {
     captured = null;
     const { repos, s, dailyObj, dailyTypeId, today, yesterday } = await setup();
     const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
-    await repos.objectDocs.save(pastDaily.id, todoDoc('overdue carried task'));
+    await repos.objectDocs.save(pastDaily.id, todoDoc('call the bank', today));
     await s.getState().loadObjects();
     await s.getState().loadObjectTypes();
     await s.getState().loadTasks();
@@ -112,7 +111,7 @@ describe('OverdueCard', () => {
     });
 
     mount(s, today, dailyObj.id);
-    await screen.findByText('overdue carried task');
+    await screen.findByText('call the bank');
 
     fireEvent.click(screen.getByRole('checkbox'));
     await waitFor(() => expect(cycleCalls.length).toBe(1));
@@ -124,13 +123,13 @@ describe('OverdueCard', () => {
   it('todo rows expose a Promote action that dispatches annoto:promote-todo', async () => {
     const { repos, s, dailyObj, dailyTypeId, today, yesterday } = await setup();
     const pastDaily = await repos.objects.create({ typeId: dailyTypeId, title: yesterday });
-    await repos.objectDocs.save(pastDaily.id, todoDoc('overdue carried task'));
+    await repos.objectDocs.save(pastDaily.id, todoDoc('call the bank', today));
     await s.getState().loadObjects();
     await s.getState().loadObjectTypes();
     await s.getState().loadTasks();
 
     mount(s, today, dailyObj.id);
-    await screen.findByText('overdue carried task');
+    await screen.findByText('call the bank');
 
     const events: string[] = [];
     const listener = (e: Event) => events.push((e as CustomEvent<{ taskId: string }>).detail.taskId);

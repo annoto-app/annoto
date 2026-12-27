@@ -41,22 +41,24 @@ newest objects of each type, with how many the type has; **Show all** under them
 there. Click a type to fold its list, or press ← and → on its row. Point at an object, or reach it with Tab, and its **⋯** button holds **Open in new tab**, **Add to favorites**, **Copy link** and **Move to Trash**. A
 right-click on the row opens the same menu, and so do Shift+F10 and the menu key.
 
-An object page has three tabs:
+An object is one page. Under its title, a sheet holds its properties, each with its name over its value,
+and its tags; then comes the note itself. Under the note, **Linked references** shows every object that
+links here. When there are any, the link sign at the top right says how many: click it to go down to
+them. A Daily note starts with its text instead: its tags and the rest come below, and it has no link sign.
 
-- **Content**: its tags, its properties and the note itself. Under the note, **Linked references**
-  shows every note that links here. A note with three headings or more shows an **Outline** of
-  them to the right of the text, when the window has room: click a heading (or Tab to it and press
-  ↵) to jump there with the cursor on it. The heading of the part you are reading is marked as you
-  scroll.
-  **Fold** a heading with the arrow at its left (it shows when you point at the heading), or with ⌘.
-  (Ctrl+. on Windows and Linux) from the heading or any line under it: everything up to the next
-  heading of the same size or larger hides, and the same again shows it. Folds belong to this
-  device: the note itself does not change, and Annoto remembers them for each note. Search, ⌘F and
-  the outline still find words in a folded part; ⌘F and the outline open it at what they found.
-- **Properties**: the type's properties, to fill in. A type with none says so, with **Add
-  property**, which opens the type in Settings › Types.
-- **Backlinks**: the objects that link here, with how many. Until one does, it says "No backlinks
-  yet".
+The **+** at the right end of the sheet (**Add property**) opens the type in Settings › Types.
+Properties belong to the type, so every object of it gets them. A **Page** has none: to give one
+properties, make it another type with **Convert type** in the **⋯** menu.
+
+A note with three headings or more shows an **Outline** of them to the right of the text, when the
+window has room: click a heading (or Tab to it and press ↵) to jump there with the cursor on it. The
+heading of the part you are reading is marked as you scroll.
+
+**Fold** a heading with the arrow at its left (it shows when you point at the heading), or with ⌘.
+(Ctrl+. on Windows and Linux) from the heading or any line under it: everything up to the next
+heading of the same size or larger hides, and the same again shows it. Folds belong to this
+device: the note itself does not change, and Annoto remembers them for each note. Search, ⌘F and
+the outline still find words in a folded part; ⌘F and the outline open it at what they found.
 
 **Convert type** in the **⋯** menu changes an object's type. It carries over the properties the
 two types share and tells you which values would be dropped.
@@ -219,7 +221,7 @@ Links work in both directions. The object you link to lists your note in **Linke
 with the line that mentions it. A property of kind Object counts too: it shows as "Linked as" and
 the property's name.
 
-**Unlinked mentions**, under Linked references (and in the Backlinks tab), lists the notes that
+**Unlinked mentions**, under Linked references, lists the notes that
 name the object in plain text, without a link: its title as a whole word, outside code, links, web
 addresses and a transcript's speaker names. A title of one word ("Plugins") counts only as you wrote
 it, so everyday text in lower case stays out. It starts folded with how many there are. Open, each
