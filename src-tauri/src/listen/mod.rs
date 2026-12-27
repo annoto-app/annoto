@@ -22,6 +22,7 @@ mod echo;
 #[cfg(test)]
 mod eval;
 mod kept;
+mod language;
 mod leftovers;
 pub mod meaning;
 mod model;
@@ -30,6 +31,7 @@ pub mod permission;
 mod promises;
 pub mod summary;
 mod polish;
+mod primer;
 #[cfg(target_os = "macos")]
 mod tap;
 mod tidy;

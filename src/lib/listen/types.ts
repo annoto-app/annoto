@@ -65,7 +65,8 @@ export type ListenEvent =
   | { type: 'warning'; message: string }
   /** How loud each side is, 0–1, about ten times a second. */
   | { type: 'level'; mic: number; system: number }
-  | { type: 'text'; source: Source; final: boolean; text: string; at: number }
+  /** `again`: a final line read once more, now that the language is known; it replaces the one of that side and time. */
+  | { type: 'text'; source: Source; final: boolean; text: string; at: number; again?: boolean }
   | { type: 'stopped'; audio: string | null; seconds: number; transcribed: boolean }
   | { type: 'error'; message: string }
   | { type: 'exited'; code: number | null }
@@ -85,6 +86,8 @@ export interface Moment {
 export interface SummaryPart {
   notes: string;
   moments: Moment[];
+  /** The language the part was spoken in, for the whole summary to be in the meeting's; null when unclear. */
+  language?: string | null;
 }
 
 /** The whole meeting's summary and key moments, merged from its parts. */

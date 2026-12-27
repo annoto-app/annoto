@@ -217,6 +217,8 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
       if (lines.length === 0) return;
       const text = partText(lines);
       s.chain = s.chain.then(async () => {
+        // Every part is made again at the stop: one more now would be thrown away.
+        if (s.failed) return;
         try {
           s.parts = [...s.parts, await client.summaryPart(text)];
         } catch {
@@ -236,6 +238,20 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
       queuePart(session, lines.slice(session.taken, upTo));
       session.taken = upTo;
       while (at >= session.partStart + PART_S) session.partStart += PART_S;
+    }
+
+    /** A line read again takes the place of the first; when that was not kept it comes in at its time, and it goes when nothing is left. */
+    function correct(line: Line): void {
+      const { lines } = get();
+      const kept = !!line.text && !isBackchannel(line.text);
+      const first = lines.findIndex((l) => l.source === line.source && l.at === line.at);
+      if (first < 0 && !kept) return;
+      const later = lines.findIndex((l) => l.at > line.at);
+      const i = first >= 0 ? first : later >= 0 ? later : lines.length;
+      // ponytail: every part is made again at the stop; lines are read again in the first minutes, seldom after.
+      if (i < session.taken) session.failed = true;
+      set({ lines: [...lines.slice(0, i), ...(kept ? [line] : []), ...lines.slice(first >= 0 ? i + 1 : i)] });
+      keep();
     }
 
     /** All the parts of a finished recording, one after the other. */
@@ -355,6 +371,10 @@ export function createListenStore(client: ListenClient, deps: ListenDeps) {
         case 'text': {
           if (!e.final) {
             set((s) => ({ live: { ...s.live, [e.source]: e.text } }));
+            return;
+          }
+          if (e.again) {
+            correct({ source: e.source, text: e.text, at: e.at });
             return;
           }
           lastHeard = deps.now().getTime();

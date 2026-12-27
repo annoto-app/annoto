@@ -6,7 +6,8 @@ use std::sync::LazyLock;
 
 use serde_json::{json, Value};
 
-use super::summary::{complete, language_of, write_in, Endpoint};
+use super::language::{language_of, write_in};
+use super::summary::{complete, Endpoint};
 
 /// Where the note came from, so "Friday" means a day and "Sara" a person.
 #[derive(Debug, Default, serde::Deserialize)]

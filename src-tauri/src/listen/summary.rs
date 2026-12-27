@@ -1,4 +1,4 @@
-//! Summaries on the computer (meeting recording spec §3, §4.3): Qwen3.5-2B through llama.cpp's
+//! Summaries on the computer (meeting recording spec §3, §4.3): Qwen3.5 through llama.cpp's
 //! `llama-server`, started for each request on a 127.0.0.1 port and stopped after it. The app
 //! speaks to it only through the OpenAI-compatible chat API with a JSON schema, so the answer is
 //! always well-formed — and the engine could move behind a server later without touching the rest.
@@ -11,6 +11,8 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
+
+use super::language::{language_of, write_in};
 
 /// The summary model's file in a summary folder (beside the unpacked `llama/`): the one `.gguf` there.
 fn model_in(dir: &Path) -> Option<PathBuf> {
@@ -31,33 +33,6 @@ const WHOLE_SYSTEM: &str = "You get the notes and key moments of the consecutive
 Use only what the parts say. Never invent moments or times. \
 summary: up to 5 sentences on what was decided, who does what and by when. \
 key_moments: up to 8 of the most important moments of the whole meeting in time order, keeping their at times; title is 2-5 words, line is one short sentence.";
-
-/// Common words of the languages most meetings are in. A small model told "the transcript's
-/// language" drifts into English; told "Italian" it writes Italian.
-/// ponytail: a word count, not a language detector — other languages get the generic instruction.
-const LANGUAGES: [(&str, &[&str]); 7] = [
-  ("Italian", &["il", "gli", "di", "che", "è", "non", "per", "sono", "ho", "ha", "abbiamo", "sto", "mi", "ti", "ci", "questo", "questa", "anche", "perché", "quindi", "allora", "però", "bene", "sì", "cosa", "poi", "già", "molto", "alle", "della", "del", "nel", "anzi", "cioè", "domani", "oggi"]),
-  ("English", &["the", "and", "is", "are", "was", "to", "of", "that", "we", "this", "have", "has", "with", "what", "so", "will", "would", "can", "it's", "let's", "i'd", "okay", "you", "for", "need", "my"]),
-  ("German", &["der", "die", "das", "und", "ist", "nicht", "ich", "wir", "zu", "mit", "ein", "eine", "auch", "auf", "für", "dass", "über", "sie", "also", "müssen", "haben", "sind", "den", "noch"]),
-  ("French", &["les", "et", "est", "pas", "je", "nous", "vous", "des", "pour", "avec", "dans", "ce", "mais", "qui", "au", "sur", "une", "du", "c'est"]),
-  ("Spanish", &["el", "los", "las", "y", "pero", "muy", "también", "hay", "yo", "esto", "eso", "porque", "usted", "nosotros"]),
-  ("Portuguese", &["não", "você", "também", "os", "do", "da", "em", "uma", "um", "mas", "isso", "isto", "nós", "são", "então", "muito"]),
-  ("Dutch", &["het", "een", "niet", "ik", "wij", "je", "van", "op", "voor", "met", "ook", "maar", "zijn", "wordt", "nog", "dit"]),
-];
-
-/// The language of a transcript ("mm:ss Who: text" lines) or of plain text, when its common words say it clearly.
-pub(super) fn language_of(text: &str) -> Option<&'static str> {
-  // The speaker labels ("You", "Others") are English in every meeting.
-  let said = text.lines().map(|l| l.split_once(": ").map_or(l, |(_, t)| t)).collect::<Vec<_>>().join(" ").to_lowercase();
-  let words: Vec<&str> = said.split(|c: char| !(c.is_alphabetic() || c == '\'')).filter(|w| !w.is_empty()).collect();
-  let mut scores: Vec<(usize, &str)> = LANGUAGES.iter().map(|(name, common)| (words.iter().filter(|w| common.contains(w)).count(), *name)).collect();
-  scores.sort_by_key(|s| std::cmp::Reverse(s.0));
-  (scores[0].0 >= 2 && scores[0].0 > scores[1].0).then_some(scores[0].1)
-}
-
-pub(super) fn write_in(language: Option<&str>) -> String {
-  language.map_or_else(|| "Write in the language of the transcript.".to_string(), |l| format!("Write in {l}."))
-}
 
 fn part_system(transcript: &str) -> String {
   format!("{PART_SYSTEM} {}", write_in(language_of(transcript)))
@@ -286,7 +261,18 @@ pub async fn part(dir: &Path, transcript: &str) -> Result<Value, String> {
   let mut value = complete(&server.base, &server.key, &part_system(transcript), transcript, &PART_SCHEMA, 800).await?;
   let said: HashSet<String> = transcript.lines().filter_map(|l| l.split_once(' ').map(|(at, _)| at.to_string())).collect();
   value["moments"] = only_known(&value["moments"], &said);
+  value["language"] = json!(language_of(transcript));
   Ok(value)
+}
+
+/// The language most parts were spoken in; without one, what their notes say.
+fn spoken_in(parts: &[Value]) -> Option<String> {
+  let named: Vec<&str> = parts.iter().filter_map(|p| p["language"].as_str()).collect();
+  let most = named.iter().max_by_key(|l| named.iter().filter(|n| n == l).count());
+  most.map(|l| l.to_string()).or_else(|| {
+    let lines = |p: &Value| std::iter::once(&p["notes"]).chain(p["moments"].as_array().into_iter().flatten().map(|m| &m["line"])).filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>();
+    language_of(&parts.iter().flat_map(lines).collect::<Vec<_>>().join("\n")).map(str::to_string)
+  })
 }
 
 /// The summary and key moments of a meeting, from its parts. One part is already the summary: asking
@@ -296,8 +282,7 @@ pub async fn whole(dir: &Path, parts: &[Value]) -> Result<Value, String> {
     return Ok(json!({ "summary": part["notes"], "key_moments": part["moments"] }));
   }
   let known: HashSet<String> = parts.iter().flat_map(|p| p["moments"].as_array().into_iter().flatten()).filter_map(|m| m["at"].as_str().map(str::to_string)).collect();
-  let text: String = parts.iter().flat_map(|p| std::iter::once(&p["notes"]).chain(p["moments"].as_array().into_iter().flatten().map(|m| &m["line"]))).filter_map(Value::as_str).collect::<Vec<_>>().join("\n");
-  let system = format!("{WHOLE_SYSTEM} {}", write_in(language_of(&text)));
+  let system = format!("{WHOLE_SYSTEM} {}", write_in(spoken_in(parts).as_deref()));
   let server = start(dir, Job::Write)?;
   ready(&server).await?;
   let parts = serde_json::to_string_pretty(parts).map_err(|e| e.to_string())?;
@@ -346,14 +331,6 @@ pub(super) mod tests {
 
   fn ask(base: &str) -> Result<Value, String> {
     tauri::async_runtime::block_on(complete(base, "k1", "system words", "user words", &PART_SCHEMA, 100))
-  }
-
-  #[test]
-  fn the_transcripts_language_is_named() {
-    assert_eq!(language_of("00:01 You: Prova, prova. Sto provando la registrazione.\n00:12 Others: Sì, ti sento bene."), Some("Italian"));
-    assert_eq!(language_of("00:03 Others: Okay, let's look at the launch date.\n00:20 You: The payment flow still fails, so I'd move it a week."), Some("English"));
-    assert_eq!(language_of("00:15 You: Ich schlage vor, das Projekt um einen Monat zu verschieben.\n00:30 Others: Einverstanden, Thomas schreibt die Mail."), Some("German"));
-    assert_eq!(language_of(""), None);
   }
 
   #[test]
@@ -453,6 +430,18 @@ pub(super) mod tests {
   fn nonsense_is_an_error() {
     let (base, _) = fake("Sure! Here is your summary");
     assert!(ask(&base).unwrap_err().contains("not JSON"));
+  }
+
+  #[test]
+  fn the_whole_is_in_the_language_most_parts_were_spoken_in() {
+    let part = |language: Value, notes: &str| json!({ "notes": notes, "moments": [], "language": language });
+    let english = "The release is on Friday and we have to tell the team.";
+    // One part whose lines were mostly noise came out in English: the meeting was still Italian.
+    assert_eq!(spoken_in(&[part(json!("English"), english), part(json!("Italian"), ""), part(json!("Italian"), "")]).as_deref(), Some("Italian"));
+    assert_eq!(spoken_in(&[part(Value::Null, english), part(json!("Italian"), "")]).as_deref(), Some("Italian"));
+    // Parts an earlier version made name no language.
+    assert_eq!(spoken_in(&[json!({ "notes": english, "moments": [] })]).as_deref(), Some("English"));
+    assert_eq!(spoken_in(&[]), None);
   }
 
   #[test]

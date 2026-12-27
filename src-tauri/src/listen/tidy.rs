@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 
 use super::kept::Kept;
 use super::polish::{fit_caret, sounds_like, spell_as_listed, strip_fillers};
-use super::summary::{complete_chat, language_of, write_in, Endpoint, Job};
+use super::language::{language_of, write_in};
+use super::summary::{complete_chat, Endpoint, Job};
 
 /// Where a dictation goes. `before` (the text up to the caret) only sets the first letter's case:
 /// shown to the model, a 2B one copies it into its answer.
