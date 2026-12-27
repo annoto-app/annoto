@@ -11,7 +11,7 @@ import { Input } from '../ui/Input';
 interface Props {
   type: ObjectType;
   template: ObjectTemplate;
-  /** Saves a patch of the template (TemplateEditor's update). */
+  /** Saves a patch of the template (TemplatePage's change). */
   onChange: (patch: Partial<ObjectTemplate>) => void;
 }
 
@@ -37,21 +37,6 @@ export function TemplateDefaults({ type, template, onChange }: Props) {
 
   return (
     <section className="template-defaults" aria-label="New objects start with">
-      <span className="template-editor__lbl">Starts with</span>
-      {type.properties.length > 0 && (
-        <div className="property-panel">
-          {type.properties.map((def) => (
-            <PropertyValueRow
-              key={def.id}
-              def={def}
-              value={getValue(template.properties ?? null, def.id)}
-              onSetValue={(defId, value) => onChange({ properties: setValueInMap(template.properties ?? null, defId, value) })}
-              objects={objects}
-              objectTypes={objectTypes}
-            />
-          ))}
-        </div>
-      )}
       <div className="tag-bar">
         {chosen.map((t) => (
           <Tag key={t.id} label={t.name} color={asTypeColor(t.color) ?? asTypeColor(type.color)} removeLabel={`Remove tag ${t.name}`}
@@ -81,6 +66,20 @@ export function TemplateDefaults({ type, template, onChange }: Props) {
           {tags.filter((t) => !tagIds.includes(t.id)).map((t) => <option key={t.id} value={t.name} />)}
         </datalist>
       </div>
+      {type.properties.length > 0 && (
+        <div className="property-panel">
+          {type.properties.map((def) => (
+            <PropertyValueRow
+              key={def.id}
+              def={def}
+              value={getValue(template.properties ?? null, def.id)}
+              onSetValue={(defId, value) => onChange({ properties: setValueInMap(template.properties ?? null, defId, value) })}
+              objects={objects}
+              objectTypes={objectTypes}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
