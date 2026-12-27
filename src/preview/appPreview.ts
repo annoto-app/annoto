@@ -3,6 +3,7 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { seedPreview } from './seed';
 import { importAnswer } from './importVault';
 import { seedRefs } from './seedRefs';
+import { seedSyncVault, syncAnswer } from './syncVault';
 import { meaningAlike, meaningEmbed, meaningModel, meaningSearch } from './previewMeaning';
 
 /**
@@ -112,6 +113,9 @@ function answer(cmd: string, args: Args): unknown {
     case 'plugin:app|version': return '0.0.0-preview';
     // ?preview&update shows the sidebar's update row; installing then stays at "Updating…".
     case 'update_check': return new URLSearchParams(location.search).has('update') ? '0.2.0' : null;
+    // ?preview&sync (syncVault.ts); `&host=` names the server, for a long one.
+    case 'sync_config_get': return params.has('sync') ? { url: `https://${params.get('host') ?? 'notes.example.org'}` } : null;
+    case 'sync_request': return syncAnswer(String(args?.path), (args?.body ?? null) as string | null);
     // Markdown export: the dialogs answer as if the person chose, writes go nowhere (`&slowexport` shows the progress).
     case 'export_choose_file': return args?.name ?? null;
     case 'export_choose_folder': return `~/Documents/${String(args?.name ?? '')}`;
@@ -135,5 +139,6 @@ export async function installAppPreview(): Promise<void> {
   if (!new URLSearchParams(location.search).has('fresh')) await seedPreview();
   // `?preview&refs`: object lists like a grown vault's (seedRefs.ts), on top of the sample workspace.
   if (params.has('refs')) await seedRefs();
+  if (params.has('sync')) await seedSyncVault();
   seeded = true;
 }

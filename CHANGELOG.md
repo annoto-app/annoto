@@ -14,6 +14,11 @@ All notable changes to Annoto are documented here. Format follows
   had set keeps working ([Fill the Home](docs/ai.md#fill-the-home)).
 - **The Home says whose account its rows come from**, and when each source was last read. When one source stops coming in,
   the line names it: before, one fresh source hid the others' age.
+- **How your notes stand, under the logo**: *On this computer*, *Synced · 2 min ago*, *Offline · changes saved here*,
+  *Can't reach the server*, in place of a fixed "Local workspace" and of the line at the bottom of the sidebar. A
+  click shows the server, this device, the last sync and what waits, with **Sync now**
+  ([Is it synced?](docs/sync.md#is-it-synced)).
+- **Pause sync**, from the same place, until you resume it or Annoto opens again.
 - **Search by meaning**, off until you turn it on in Settings › AI: find the notes that say it in other words, or in
   another language. *retreat* finds the note about the *offsite*, *broken boiler* the one that says *la caldaia perde
   acqua*. ⌘K lists them under **By meaning**, each with the line that says it; Ask your notes and Related read them too.
@@ -34,6 +39,8 @@ All notable changes to Annoto are documented here. Format follows
 - **Templates show as small sheets**, so you can see what each one holds. A template opens as a page laid out like the
   object it makes, with its habits under it for the Daily note.
 - **All of Settings has one calmer look**: rows on cards, plain headings and fewer explanations.
+- Sync tries again as soon as the network is back, in place of waiting up to ten minutes.
+- Settings › Sync says why a sync failed in plain words, and tells no network from a server that doesn't answer.
 
 ### Fixed
 

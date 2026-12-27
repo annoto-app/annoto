@@ -524,6 +524,82 @@ describe('sync scheduler', () => {
     await h.scheduler.stop();
   });
 
+  it('pause() holds every trigger and still counts what waits; start() goes on from there', async () => {
+    const h = harness();
+    h.scheduler.start();
+    await flush();
+    expect(h.cycle).toHaveBeenCalledTimes(1);
+    const synced = h.scheduler.status().lastSyncAt;
+
+    await h.scheduler.pause();
+    expect(h.scheduler.status()).toMatchObject({ state: 'paused', lastSyncAt: synced, error: null });
+    h.pending.mockResolvedValue(2);
+    h.scheduler.notifyWrite();
+    await vi.advanceTimersByTimeAsync(WRITE_SETTLE_MS);
+    expect(h.scheduler.status()).toMatchObject({ state: 'paused', pending: 2 });
+    h.showPage();
+    await h.scheduler.syncNow();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(h.cycle).toHaveBeenCalledTimes(1);
+    expect(h.rev).toHaveBeenCalledTimes(1); // no poll either
+
+    h.pending.mockResolvedValue(0);
+    h.scheduler.start();
+    await flush();
+    expect(h.cycle).toHaveBeenCalledTimes(2);
+    expect(h.scheduler.status()).toMatchObject({ state: 'idle', pending: 0 });
+    await h.scheduler.stop();
+  });
+
+  it('pause() in the middle of a cycle reads paused at once, and stays so when that cycle ends', async () => {
+    const running = deferred<unknown>();
+    const h = harness(() => running.promise);
+    const seen: string[] = [];
+    h.scheduler.subscribe((s) => seen.push(s.state));
+    h.scheduler.start();
+    await flush();
+
+    const pausing = h.scheduler.pause();
+    expect(h.scheduler.status().state).toBe('paused');
+    running.resolve(caughtUp(1)); // its last request was already done
+    await pausing;
+    expect(h.scheduler.status().state).toBe('paused');
+    expect(h.scheduler.status().lastSyncAt).not.toBeNull();
+    expect([...new Set(seen)]).toEqual(['syncing', 'paused']);
+  });
+
+  it('resuming before the paused cycle has ended runs a new one after it', async () => {
+    const h = harness((signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => setTimeout(() => reject(signal.reason), 10))));
+    h.scheduler.start();
+    await flush();
+    void h.scheduler.pause();
+    h.cycle.mockImplementation(async () => caughtUp(1));
+    h.scheduler.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(h.cycle).toHaveBeenCalledTimes(2);
+    expect(h.scheduler.status().state).toBe('idle');
+    await h.scheduler.stop();
+  });
+
+  it('pause() leaves a sync that stopped for good as it is, and stop() ends a pause', async () => {
+    const h = harness();
+    h.scheduler.start();
+    await flush();
+    await h.scheduler.pause();
+    await h.scheduler.stop(); // Disconnect, or Lock
+    const counted = h.pending.mock.calls.length;
+    h.scheduler.notifyWrite();
+    await vi.advanceTimersByTimeAsync(WRITE_SETTLE_MS);
+    expect(h.pending).toHaveBeenCalledTimes(counted);
+
+    const gone = harness();
+    gone.rev.mockResolvedValue(at(0, null));
+    gone.scheduler.start();
+    await flush();
+    await gone.scheduler.pause();
+    expect(gone.scheduler.status().state).toBe('vault-missing');
+  });
+
   it('stop() asks the running cycle to end after its current request, and that end is no failure (I3)', async () => {
     const signals: AbortSignal[] = [];
     // The engine: it stops at its next check of the signal, once the request in flight is done.

@@ -4,6 +4,8 @@ import { ChangePassphrase } from './ChangePassphrase';
 import { ServerRow, SyncConnect } from './SyncConnect';
 import { SyncStatusRow } from './SyncSection';
 import { SettingRow } from './SettingRow';
+import { useServerUrl } from '../sync/useServerUrl';
+import { changes } from '../../lib/sync/statusText';
 import { desktopSetup } from '../../lib/sync/desktopSetup';
 import { BACKUP_KEY } from '../../lib/sync/backup';
 import { getMeta } from '../../lib/sync/rows';
@@ -21,22 +23,6 @@ export interface MacSyncSectionProps {
   reload?: () => void;
   /** Deletes the copy taken before sync started (tests pass a fake). */
   deleteBackups?: () => Promise<number>;
-}
-
-/** The server address Rust keeps; null until read, or when it cannot be (the row is left out). */
-function useServerUrl(config: SyncConfigBridge): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    config.get().then(
-      (saved) => live && setUrl(saved?.url ?? null),
-      () => live && setUrl(null),
-    );
-    return () => {
-      live = false;
-    };
-  }, [config]);
-  return url;
 }
 
 /** Where the copy taken before sync started went (backup.ts); null when there is none or it cannot be read. */
@@ -136,8 +122,6 @@ function BackupCopy({ path, remove }: { path: string; remove(): Promise<void> })
   );
   return <SettingRow name="Copy from before sync" about={about} extra={question} />;
 }
-
-const changes = (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
 /** Asked in the page, not in a dialog: what stays, and the changes not synced yet. */
 function Disconnect({ running, disconnect }: { running: RunningSync; disconnect(): Promise<void> }): ReactElement {

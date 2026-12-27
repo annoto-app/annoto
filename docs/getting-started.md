@@ -60,6 +60,9 @@ Settings, at the bottom of the sidebar, has three groups:
 An amber dot marks a section where something still needs you. ⌘K opens a section too: type what it
 holds, such as `microphone` or `shortcuts`.
 
+The line under the logo, at the top of the sidebar, says where your notes stand: **On this computer**, or, with sync
+on, when they last synced. Click it for the details ([Is it synced?](sync.md#is-it-synced)).
+
 ## What Annoto downloads
 
 At launch, in the background, Annoto downloads two model packs once, so that meetings and
