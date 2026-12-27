@@ -9,6 +9,9 @@ import { NavProvider } from '../../stores/NavContext';
 import { createFeedStore } from '../../stores/useFeedStore';
 import { FeedProvider } from '../../stores/FeedContext';
 import { todayIso } from '../../lib/date/day';
+import { mockIPC } from '@tauri-apps/api/mocks';
+import { ONBOARDED_KEY } from '../../lib/onboarding/onboarding';
+import { SEEN_KEY } from '../../lib/updates/news';
 import { WorkspaceShell } from '../../App';
 
 /** Query only the TabStrip tablist, not in-view segmented Tabs (Content/Properties/Backlinks). */
@@ -64,6 +67,30 @@ describe('tabs integration', { timeout: 15_000 }, () => {
     fireEvent.click(await within(dialog).findByText('Roadmap'));
     expect(await tabStrip().findByRole('tab', { name: /Roadmap/ })).toBeInTheDocument();
     expect(tabStrip().getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('the first start after an update shows What\'s new once, and no shortcut acts behind it', async () => {
+    const app = globalThis as { isTauri?: boolean };
+    app.isTauri = true;
+    mockIPC(() => null, { shouldMockEvents: true });
+    localStorage.setItem(ONBOARDED_KEY, '1');
+    localStorage.setItem(SEEN_KEY, '0.0.1');
+    try {
+      await renderShell();
+      const news = await screen.findByRole('dialog', { name: /What's new in Annoto/ });
+      await waitFor(() => expect(news).toContainElement(document.activeElement as HTMLElement)); // it listens by now
+      fireEvent.keyDown(news, { key: 'k', code: 'KeyK', ctrlKey: true });
+      expect(screen.queryByRole('dialog', { name: /command palette/i })).toBeNull();
+
+      fireEvent.keyDown(news, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /What's new/ })).toBeNull());
+      fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true });
+      expect(await screen.findByRole('dialog', { name: /command palette/i })).toBeInTheDocument();
+      expect(localStorage.getItem(SEEN_KEY)).not.toBe('0.0.1');
+    } finally {
+      delete app.isTauri;
+      localStorage.clear();
+    }
   });
 
   it('Cmd+W closes the active tab', async () => {

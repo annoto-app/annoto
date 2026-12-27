@@ -77,6 +77,9 @@ import { watchFnLauncher } from './lib/keymap/fnKey';
 import { restoreAnywhere } from './lib/dictation/anywhere';
 import { browserStorage, markOnboarded, shouldOnboard } from './lib/onboarding/onboarding';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
+import { UpdateArrival } from './components/updates/UpdateScene';
+import { WhatsNew } from './components/updates/WhatsNew';
+import { browserNewsStorage, markSeen, newsAtStart } from './lib/updates/news';
 import { needsTemplateChoice } from './lib/editor/template';
 
 // Memoize boot at module scope so a React StrictMode double-mount (which fires the
@@ -260,6 +263,9 @@ export function WorkspaceShell() {
   // First launch on an empty workspace: the wizard instead of the app, decided once at mount.
   const [onboarding, setOnboarding] = useState(() =>
     shouldOnboard({ desktop: isTauri(), objectCount: store.getState().objects.length, storage: browserStorage() }));
+  // The first start of a newer version says what changed, once (Settings › General has it afterwards).
+  const [news, setNews] = useState(() => (isTauri() ? newsAtStart(browserNewsStorage(), { fresh: onboarding }) : null));
+  useEffect(() => { if (isTauri()) markSeen(browserNewsStorage()); }, []);
   // null = closed; otherwise the palette is open and the mode decides whether a chosen
   // object reuses the active tab ('replace', via ⌘K) or opens in a new tab ('new-tab', via [+]/⌘T).
   const [search, setSearch] = useState<null | { mode: OpenMode; view: PaletteView }>(null);
@@ -282,7 +288,7 @@ export function WorkspaceShell() {
     // The combos are the person's (Settings › Keyboard); ⌘1–9 stay fixed.
     const onKey = (e: KeyboardEvent) => {
       const combo = comboOf(e);
-      if (onboarding || !combo?.startsWith('Mod+')) return;
+      if (onboarding || news || !combo?.startsWith('Mod+')) return;
       // The shortcut sheet toggles, as search does; nothing else reaches the app behind it.
       if (combo === keysFor('shortcuts')) { e.preventDefault(); if (!search) setShortcuts((s) => !s); return; }
       if (shortcuts) return;
@@ -301,19 +307,19 @@ export function WorkspaceShell() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeTab, selectIndex, reopenTab, store, activeTabId, search, shortcuts, newObject, onboarding, goBack, goForward]);
+  }, [closeTab, selectIndex, reopenTab, store, activeTabId, search, shortcuts, newObject, onboarding, news, goBack, goForward]);
 
   // The mouse's back and forward buttons (3 and 4), as in a browser.
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
-      if (onboarding || search || shortcuts || (e.button !== MOUSE_BACK && e.button !== MOUSE_FORWARD)) return;
+      if (onboarding || news || search || shortcuts || (e.button !== MOUSE_BACK && e.button !== MOUSE_FORWARD)) return;
       e.preventDefault();
       if (e.button === MOUSE_BACK) goBack();
       else goForward();
     };
     window.addEventListener('mouseup', onMouse);
     return () => window.removeEventListener('mouseup', onMouse);
-  }, [onboarding, search, shortcuts, goBack, goForward]);
+  }, [onboarding, news, search, shortcuts, goBack, goForward]);
 
   if (onboarding) return <OnboardingWizard onDone={() => { markOnboarded(browserStorage()); setOnboarding(false); }} />;
 
@@ -347,6 +353,7 @@ export function WorkspaceShell() {
         onShowShortcuts={() => setShortcuts(true)}
       />
       {shortcuts ? <ShortcutSheet onClose={() => setShortcuts(false)} onOpenSettings={() => { setShortcuts(false); openTarget({ kind: 'settings', section: 'keyboard' }); }} /> : null}
+      {news ? <WhatsNew {...news} onClose={() => setNews(null)} /> : null}
     </>
   );
 }
@@ -377,6 +384,8 @@ export default function App() {
   const [finishing, setFinishing] = useState<'joined' | 'created' | null>(null);
   const [error, setError] = useState<unknown>(null);
   const received = useSyncExternalStore(subscribeProgress, () => notesReceived);
+  // Back from an update: the window opens on the page the old version closed with.
+  const [arriving] = useState(() => isTauri() && (newsAtStart(browserNewsStorage(), { fresh: false })?.arriving ?? false));
 
   useEffect(() => {
     let cancelled = false;
@@ -406,6 +415,7 @@ export default function App() {
     };
     return <UnlockScreen actions={boot.actions} onJoined={(v) => finish(v, 'joined')} onCreated={(v) => finish(v, 'created')} />;
   }
+  if (!booted && arriving) return <UpdateArrival />;
   // A join resumed at boot (its first pull was cut) reports its progress too.
   if (!booted) return received !== null ? <BootMessage title="Opening your notes…" detail={receivedLine(received)} /> : <BootMessage late title="Opening your notes…" />;
 

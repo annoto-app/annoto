@@ -5,7 +5,9 @@ import { SettingRow } from './SettingRow';
 import { shortcutLabel } from './keys';
 import { useKeymap } from '../../lib/keymap/keymap';
 import { useIsWebBuild } from '../../stores/syncController';
+import { Button } from '../ui/Button';
 import { Switch } from '../ui/Switch';
+import { WhatsNew } from '../updates/WhatsNew';
 import { setRemindersOn, useRemindersOn } from '../../lib/reminders/prefs';
 import { Kbd } from '../ui/Kbd';
 import { Segmented } from '../ui/Segmented';
@@ -38,6 +40,7 @@ export function GeneralSection(): ReactElement {
   const { choice, setChoice } = useTheme();
   const version = useVersion();
   const web = useIsWebBuild();
+  const [news, setNews] = useState(false);
   const reminders = useRemindersOn();
   const firstDay = useFirstWeekday();
   useKeymap(); // the launcher row follows Settings › Keyboard
@@ -65,7 +68,9 @@ export function GeneralSection(): ReactElement {
       <p className="settings__about">
         <span className="settings__version">{version ? `Annoto ${version}` : 'Annoto'}</span>
         {web ? 'The web app: notes are encrypted in this browser before they reach your server' : 'Your notes, recordings and summaries stay on this computer'}
+        <Button variant="ghost" size="sm" className="settings__news" onClick={() => setNews(true)}>What&apos;s new</Button>
       </p>
+      {news ? <WhatsNew from="0.0.0" arriving={false} onClose={() => setNews(false)} /> : null}
     </>
   );
 }
