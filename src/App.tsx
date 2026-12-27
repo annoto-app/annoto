@@ -3,6 +3,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { createTauriClient } from './lib/db/tauriClient';
 import { runMigrations } from './lib/db/migrations';
 import { createRepos } from './lib/db/index';
+import { catchUpSearch } from './lib/db/searchCatchUp';
 import type { SqlClient } from './lib/db/SqlClient';
 import { browserBootDeps, startSync, startWeb, startWebSync, webStoreOptions, type RunningSync, type SyncVault, type WebVault } from './lib/sync/webBoot';
 import { desktopSyncDeps, desktopSyncEnv, desktopSyncVault, liveDesktopSync, type LiveDesktopSync } from './lib/sync/desktopSync';
@@ -74,7 +75,7 @@ import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { needsTemplateChoice } from './lib/editor/template';
 
 // Memoize boot at module scope so a React StrictMode double-mount (which fires the
-// effect twice in dev) runs migrations and the search backfill exactly once, sharing
+// effect twice in dev) runs migrations and the search catch-up exactly once, sharing
 // a single store. The DB seeds are race-safe on their own, but this also avoids
 // duplicate reindexing and redundant client connections.
 interface Booted {
@@ -140,6 +141,7 @@ async function bootDesktop(): Promise<Boot> {
   let onWrite = () => {};
   let deviceId: string | undefined;
   const booted = await bootWorkspace(withWriteHook(client, () => onWrite()), true, { deviceId: () => deviceId });
+  void booted.workspace.getState().catchUpSearch(() => catchUpSearch(client)); // behind the window, never before it
   /** Sync on a vault, or none: at start, and when Settings › Sync sets one up or disconnects, without a restart. */
   const launch = (v: SyncVault | null): RunningSync | null => {
     const running = v ? startSync(v, booted, desktopSyncEnv()) : null;
@@ -157,6 +159,7 @@ async function bootWeb(): Promise<Boot> {
     // The app's repos wake the scheduler once it exists; writes during the boot need no cycle (start runs one).
     let onWrite = () => {};
     const booted = await bootWorkspace(withWriteHook(vault.db, () => onWrite()), false, webStoreOptions(vault));
+    void booted.workspace.getState().catchUpSearch(() => catchUpSearch(vault.db));
     const sync = startWebSync(vault, booted);
     onWrite = sync.scheduler.notifyWrite;
     return { ...booted, sync, desktopSync: null };
@@ -176,10 +179,6 @@ async function bootWorkspace(client: SqlClient, desktop: boolean, options?: Work
   await s.getState().loadTags();
   await s.getState().loadHabitCheckins();
   await s.getState().loadCollectionDefs();
-  // backfill the search index (guard-wrapped: a failure leaves search empty but the app still boots).
-  // Web: every save and every pull (derived.ts) keep the index, and a phone rebuilding it at each start reads
-  // every document through the worker, so it is rebuilt only when empty.
-  if (desktop || (await repos.search.count()) === 0) await s.getState().reindexAllSearch();
   await s.getState().loadTasks();
   // What is ticked from here on, in any view, is what the Home counts as done today.
   s.subscribe((now, before) => { if (now.tasks !== before.tasks) logDone(before.tasks, now.tasks, todayIso()); });
