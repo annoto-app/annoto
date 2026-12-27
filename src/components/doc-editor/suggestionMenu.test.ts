@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { positionMenu, fitSubmenu, POPOVER_OFFSET_PX } from './suggestionMenu';
+import type { SuggestionProps } from '@tiptap/suggestion';
+import { onceLoaded, positionMenu, fitSubmenu, POPOVER_OFFSET_PX } from './suggestionMenu';
 
 const rect = (r: Partial<DOMRect>) => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}), ...r }) as DOMRect;
 
@@ -18,6 +19,29 @@ function menuOf(size: { width: number; height: number }) {
   el.appendChild(inner);
   return el;
 }
+
+describe('onceLoaded', () => {
+  it('opens with the first rows, keeps them while the next load, and starts over after closing', () => {
+    const seen: string[] = [];
+    const props = (loading: boolean, ...items: string[]) => ({ loading, items }) as SuggestionProps<string, string>;
+    const menu = onceLoaded<string, string>({
+      onStart: ({ items }) => { seen.push(`start ${items}`); },
+      onUpdate: ({ items }) => { seen.push(`update ${items}`); },
+      onKeyDown: () => true,
+      onExit: () => { seen.push('exit'); },
+    });
+    menu.onStart(props(true));
+    menu.onUpdate(props(true));
+    expect(seen).toEqual([]);
+    menu.onUpdate(props(false, 'Ada'));
+    menu.onUpdate(props(true));
+    menu.onUpdate(props(false, 'Bo'));
+    menu.onExit();
+    menu.onStart(props(true));
+    menu.onUpdate(props(false, 'Cy'));
+    expect(seen).toEqual(['start Ada', 'update Bo', 'exit', 'start Cy']);
+  });
+});
 
 describe('positionMenu', () => {
   it('opens below the caret when there is room', () => {

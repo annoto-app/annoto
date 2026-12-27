@@ -79,6 +79,7 @@ afterEach(() => {
 function open(stored: Json): Editor {
   const e = new Editor({ extensions: richDocExtensions(''), content: toEditorDoc(stored) });
   editors.push(e);
+  e.view.dispatch(e.state.tr); // as the note editor does when it opens: to-dos get their id and state
   return e;
 }
 /** What the note editor saves. */

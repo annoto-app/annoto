@@ -124,7 +124,7 @@ describe('tables in the note editor', () => {
     editor = new Editor({ extensions: richDocExtensions('p'), content: '<table><tr><th>Name</th><th>Role</th></tr><tr><td><ul><li>Ada</li></ul></td><td>Lead</td></tr></table>' });
     expect(editor.state.doc.firstChild?.type.name).toBe('table');
     expect(grid()).toEqual([['Name', 'Role'], ['Ada', 'Lead']]);
-    expect(editor.getHTML()).toContain('<td colspan="1" rowspan="1"><ul>');
+    expect(editor.getHTML()).toContain('<td><ul>');
   });
 
   it('leaves ⌘⌥ arrows alone outside a table', () => {

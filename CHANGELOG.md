@@ -6,6 +6,12 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Embed object** and **Link preview**: type right away. The field in the new card now has the caret; before, what you
+  typed went into the note and replaced the card.
+- Enter works again in a note you just emptied with select all and Delete.
+
 ## [0.6.0] — 2026-12-27
 
 **What's new at a glance.** **Overdue is a list you can deal with**: three to-dos in today's note, each with how late it

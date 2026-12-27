@@ -31,7 +31,7 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 }
-// TipTap v3 Placeholder extension uses posAtCoords → elementFromPoint in jsdom.
+// ProseMirror's posAtCoords asks for elementFromPoint, which jsdom does not have.
 if (typeof document !== 'undefined' && !document.elementFromPoint) {
   document.elementFromPoint = () => null;
 }

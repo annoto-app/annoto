@@ -41,7 +41,7 @@ describe('pasteMarkdown', () => {
     expect(pasteMarkdown(editor.view, 'Team:\n\n| Name | Role |\n| --- | ---: |\n| Ada | Lead |\n\nDone.')).toBe(true);
     expect(editor.state.doc.content.content.map((n) => n.type.name)).toEqual(['paragraph', 'table', 'paragraph']);
     const html = editor.getHTML();
-    expect(html).toContain('<th colspan="1" rowspan="1"><p>Name</p></th>');
+    expect(html).toContain('<th><p>Name</p></th>');
     expect(html).toContain('text-align: right');
     expect(editor.getText()).toContain('Ada');
   });

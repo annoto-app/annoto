@@ -46,7 +46,9 @@ describe('SelectionBar', () => {
     await screen.findByText('hello world');
     const pm = document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor };
     pm.editor.commands.setTextSelection({ from: 1, to: 6 });
+    fireEvent.focus(pm); // the bar answers a focus a moment later, with a timer nothing clears
     view.unmount();
+    await new Promise((r) => setTimeout(r)); // closing places the bar once more, at once: the window is still there
     // The delayed reposition can fire after the window (or jsdom) is gone: no DOMRect, no getComputedStyle.
     vi.stubGlobal('DOMRect', undefined);
     const computedStyle = vi.spyOn(document.defaultView!, 'getComputedStyle').mockImplementation(() => {

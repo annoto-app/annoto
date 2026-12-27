@@ -1,4 +1,32 @@
+import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion';
+
 export type FloatingMenu = HTMLDivElement;
+
+interface MenuSteps<Row, Picked> {
+  onStart: (props: SuggestionProps<Row, Picked>) => void;
+  onUpdate: (props: SuggestionProps<Row, Picked>) => void;
+  onKeyDown: (props: SuggestionKeyDownProps) => boolean;
+  onExit: () => void;
+}
+
+/**
+ * TipTap calls a menu once before its rows are there, with none, at every letter. The menu waits for the rows: it
+ * opens with them, and keeps the ones it shows while the next load, so it never flashes empty nor lets ↵ through.
+ */
+export function onceLoaded<Row, Picked>(menu: MenuSteps<Row, Picked>): MenuSteps<Row, Picked> {
+  let isOpen = false;
+  const show = (props: SuggestionProps<Row, Picked>) => {
+    if (props.loading) return;
+    if (isOpen) return menu.onUpdate(props);
+    isOpen = true;
+    menu.onStart(props);
+  };
+  const onExit = () => {
+    isOpen = false;
+    menu.onExit();
+  };
+  return { ...menu, onStart: show, onUpdate: show, onExit };
+}
 
 /** Breathing room kept between a floating menu and the window edge. */
 const EDGE_GAP = 8;
