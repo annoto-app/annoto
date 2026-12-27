@@ -1,6 +1,7 @@
 /* Annoto app surfaces — authored against semantic tokens (DS-2a).
    All color comes from src/styles/annoto/tokens; no literals here. */
 @import './blocks.css';
+@import './recording-playback.css';
 /* Native controls follow the theme (scrollbars, <select>, date inputs), and
    buttons/fields inherit text colour + font instead of the UA's black system
    font — otherwise any button without an explicit colour vanishes in dark. */
@@ -64,6 +65,16 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .app-crumb-sep { color: var(--text-tertiary); flex: none; }
 .app-crumb-cur { font: var(--weight-medium) var(--text-sm) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A page with the title on it: the bar takes the name over as that one scrolls away, at the pace of the scroll. */
+.app-crumb-up { min-width: 0; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
+.app-crumb-up:hover { background: var(--surface-hover); }
+.app-crumb-up:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+  .app-view:has(.app-crumb-up) { timeline-scope: --page-title; }
+  .object-header { view-timeline: --page-title block; }
+  .app-crumbs:has(.app-crumb-up) > :is(.app-crumb-sep, .app-crumb-up) { opacity: 0; visibility: hidden; animation: title-up linear both; animation-timeline: --page-title; animation-range: exit 30% exit 100%; }
+  @keyframes title-up { from { opacity: 0; visibility: hidden; translate: 0 calc(var(--enter-y) * 2); } to { opacity: 1; visibility: visible; translate: 0 0; } }
+}
 .app-crumb-tag { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 8px; border-radius: var(--radius-sm); font: var(--weight-medium) var(--text-xs) var(--font-sans); color: var(--_s, var(--text-secondary)); background: var(--_b, var(--surface-sunken)); }
 .app-crumb-tag svg { width: 13px; height: 13px; }
 .app-topbar__actions { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -283,8 +294,20 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-outline__item:hover { background: var(--surface-hover); color: var(--text-secondary); }
 .doc-outline__item[aria-current] { color: var(--text-primary); font-weight: var(--weight-medium); }
 .doc-outline__item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-/* A meeting's rail already fills that space. */
-.meeting-grid.day-grid .doc-outline { display: none; }
+/* Its narrow form (doc-editor/NoteMap): a line per block in the page's right margin. */
+.doc-map { position: absolute; top: 0; bottom: 0; width: 28px; z-index: 1; }
+.doc-map__lines { position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 160px); padding: 6px 3px 6px 0; cursor: pointer; touch-action: none; }
+.doc-map__line { position: relative; flex: 0 1 8px; min-height: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px 0 0; border: 0; background: none; cursor: inherit; }
+.doc-map__line::before { content: ''; width: 7px; height: 2px; border-radius: var(--radius-pill); background: var(--border-strong); transform-origin: right; scale: calc(1 + .5 * var(--_near)) 1; transition: scale var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-standard); }
+.doc-map__line--heading::before { width: 14px; }
+.doc-map__line[data-active]::before { background: var(--text-secondary); }
+.doc-map__line--heading[data-active]::before { background: var(--accent); }
+.doc-map__line:focus-visible { outline: var(--focus-ring); outline-offset: 1px; border-radius: var(--radius-xs); }
+.doc-map__label { position: absolute; right: calc(100% + var(--popover-offset)); top: 50%; translate: 0 -50%; max-width: 260px; padding: 4px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-md);
+  font: var(--type-ui); font-weight: var(--weight-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .doc-map__line::before { scale: none; } }
+.app-scroll[data-map] { scrollbar-width: none; }
+@media (hover: none) { .doc-map { display: none; } } /* a finger there scrolls the note */
 .doc-editor .ProseMirror ul, .doc-editor .ProseMirror ol { margin: 0 0 0.875em; padding-left: 22px; }
 .doc-editor .ProseMirror ul { list-style: disc; }
 .doc-editor .ProseMirror ol { list-style: decimal; }
@@ -1315,6 +1338,15 @@ button.q-rl:focus-visible { outline: var(--focus-ring); outline-offset: var(--ri
 .an-tri .an-check input:checked + .an-check__box {      /* done */
   background: var(--status-success-soft); border-color: var(--status-success); }
 .an-tri .an-check input:checked + .an-check__box svg { color: var(--status-success); }
+/* In progress, with to-dos of its own: a ring (ui/ProgressRing) says how many are done. The lengths are of 1 (pathLength). */
+.ring { --part: 0; flex: none; width: 18px; height: 18px; fill: none; stroke: var(--border-strong); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ring__part { stroke: var(--status-warning); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--part)); opacity: calc(var(--part) * 100); /* no round end on an empty ring */
+  transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset var(--motion-move), stroke var(--dur-base); }
+.ring__tick { stroke: var(--status-success); stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--motion-enter), opacity var(--dur-instant); }
+:is(.app-crumb-cur, .an-side__count) > .ring { width: 14px; height: 14px; vertical-align: -2px; } /* beside a line of text */
+.app-crumb-cur > .ring { margin-right: 7px; }
+.ring[data-full] .ring__part { stroke: var(--status-success); }
+.ring[data-full] .ring__tick { stroke-dashoffset: 0; opacity: 1; transition-delay: var(--dur-fast); }
 /* Same three-state coloring for the note body's todos (restyled native inputs). */
 .doc-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"]:indeterminate {
   background: var(--status-warning-soft); border-color: var(--status-warning); }

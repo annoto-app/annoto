@@ -165,6 +165,11 @@ a link to that note at the end of the to-do, and **Undo** takes it back. **Confi
 **Without a note** has the rest, folded. **File under…**, on a row the pointer or the keyboard is on, files one under a
 project or a note you pick.
 
+To change several to-dos at once, drag across their rows in the Agenda or the Table. ⌘+click or
+Ctrl+click picks one more, ⇧+click takes every row up to that one, and on a touch screen a long
+press starts. A bar at the bottom then offers **Done**, **Today**, **Tomorrow** and **Date**, with
+one **Undo** for the whole group. Esc or a click elsewhere lets go.
+
 ## Task objects
 
 An object is a task when its type has a checkbox property, or a label property whose choices

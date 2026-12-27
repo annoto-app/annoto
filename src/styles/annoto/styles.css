@@ -17,3 +17,6 @@
 @import "tokens/elevation.css";
 @import "tokens/motion.css";
 @import "tokens/base.css";
+
+/* Squircles where the browser draws them */
+@import "../corners.css";

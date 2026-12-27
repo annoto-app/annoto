@@ -123,10 +123,15 @@ const GROUPS: readonly Group[] = [
   },
   {
     title: 'Tasks',
-    about: 'A single key in Tasks.',
+    about: 'Single keys in Tasks.',
     rows: [
       { what: 'Add a to-do', combos: ['KeyN'] },
       { what: 'Move the card to the next column', combos: ['Alt+ArrowLeft', 'Alt+ArrowRight'], about: 'On a board' },
+      { what: 'Select more to-dos', combos: ['Shift+ArrowUp', 'Shift+ArrowDown'], about: 'From a row of a list; ⌘A or Ctrl+A then takes them all, Esc lets go' },
+      { what: 'Mark the selected to-dos done', combos: ['KeyE'] },
+      { what: 'Move the selected to-dos to today', combos: ['KeyT'] },
+      { what: 'Move the selected to-dos to tomorrow', combos: ['KeyS'] },
+      { what: 'Undo', combos: ['Mod+KeyZ'], about: 'While Undo shows' },
     ],
   },
   {

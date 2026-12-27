@@ -4,6 +4,7 @@ import { useEditorState } from '@tiptap/react';
 import { isHidden } from '../../lib/editor/folding';
 import { docOutline, type OutlineHeading } from '../../lib/editor/outline';
 import { still } from '../../lib/motion/motion';
+import { NOTE_MAP_WIDTH, NoteMap } from './NoteMap';
 
 /** Fewer headings than this and the note is short enough to read without one. */
 const MIN_HEADINGS = 3;
@@ -11,33 +12,36 @@ const MIN_HEADINGS = 3;
 const GAP_START = 32;
 const GAP_END = 20;
 const MAX_WIDTH = 220;
-/** Narrower than this, headings wrap too much to read: the outline hides. */
+/** Narrower than this, headings wrap too much to read: the outline becomes a map of lines. */
 const MIN_WIDTH = 120;
 /** A heading above this share of the pane's height is the section being read. */
 const READING_LINE = 0.3;
 
 /**
  * The note's headings in the empty space right of the text, for long notes: click one to jump there
- * (the cursor lands on it), the section being read is marked as you scroll. Hidden when the pane
- * has no room beside the text or the note has fewer than three headings.
+ * (the cursor lands on it), the section being read is marked as you scroll. With no room for the words it is
+ * a map of lines at the pane's edge (NoteMap). Hidden when the note has fewer than three headings.
  */
 export function NoteOutline({ editor, container }: { editor: Editor; container: RefObject<HTMLElement | null> }): ReactElement | null {
   const doc = useEditorState({ editor, selector: ({ editor: e }) => e.state.doc, equalityFn: Object.is });
   const headings = useMemo(() => docOutline(doc), [doc]);
-  const [width, setWidth] = useState(0);
+  /** Empty space right of the text; null until it is measured. */
+  const [room, setRoom] = useState<number | null>(null);
   const [active, setActive] = useState(-1);
   /** The heading last clicked here. It stays marked on the way to it, then for as long as it is above the reading line. */
   const jumped = useRef<{ el: HTMLElement; onTheWay: boolean } | null>(null);
   const shown = headings.length >= MIN_HEADINGS;
 
-  // Room right of the text column, up to the scrolling pane's edge (its scrollbar excluded).
+  // Room right of the text column, up to the scrolling pane's edge (its scrollbar excluded), or up to the right
+  // column of a Meeting note.
   useEffect(() => {
     const column = container.current;
     const pane = column?.closest('.app-scroll');
     if (!column || !pane) return;
     const measure = () => {
-      const room = pane.getBoundingClientRect().left + pane.clientWidth - column.getBoundingClientRect().right;
-      setWidth(Math.min(MAX_WIDTH, Math.floor(room - GAP_START - GAP_END)));
+      const { right } = column.getBoundingClientRect();
+      const gap = (column.closest('.day-grid > .meeting-grid__col')?.getBoundingClientRect().right ?? right) - right;
+      setRoom(Math.floor(gap >= NOTE_MAP_WIDTH ? gap : pane.getBoundingClientRect().left + pane.clientWidth - right));
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -102,6 +106,7 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
   // One marker slides from section to section. It fades in where it first belongs, never from the top of the list.
   const list = useRef<HTMLUListElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const width = Math.min(MAX_WIDTH, (room ?? 0) - GAP_START - GAP_END);
   const visible = shown && width >= MIN_WIDTH;
   useLayoutEffect(() => {
     const mark = marker.current;
@@ -119,7 +124,7 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     else if (top + item.offsetHeight > panel.scrollTop + panel.clientHeight) panel.scrollTop = top + item.offsetHeight - panel.clientHeight;
   }, [active, headings, width, visible]);
 
-  if (!visible) return null;
+  if (!shown || room === null) return null;
 
   const jump = (h: OutlineHeading, i: number) => {
     // The cursor goes to the heading, so the keyboard carries on from there.
@@ -130,6 +135,7 @@ export function NoteOutline({ editor, container }: { editor: Editor; container: 
     jumped.current = { el, onTheWay: true };
     setActive(i);
   };
+  if (!visible) return <NoteMap editor={editor} doc={doc} headings={headings} active={active} room={room} onJump={(i) => jump(headings[i], i)} />;
   const top = Math.min(...headings.map((h) => h.level));
   return (
     <nav className="doc-outline" aria-label="Outline" style={{ left: `calc(100% + ${GAP_START}px)`, width }}>

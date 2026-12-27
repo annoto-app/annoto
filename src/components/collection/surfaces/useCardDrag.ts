@@ -10,7 +10,7 @@ const STEP_PX = 10;
 interface Drag<C extends string> { id: string; over: C | null }
 
 /** The nearest ancestor that scrolls along an axis. */
-function scroller(el: Element, axis: 'x' | 'y'): Element | null {
+export function scroller(el: Element, axis: 'x' | 'y'): Element | null {
   for (let at = el.parentElement; at; at = at.parentElement) {
     const room = axis === 'x' ? at.scrollWidth - at.clientWidth : at.scrollHeight - at.clientHeight;
     if (room > 1 && /auto|scroll/.test(getComputedStyle(at)[axis === 'x' ? 'overflowX' : 'overflowY'])) return at;

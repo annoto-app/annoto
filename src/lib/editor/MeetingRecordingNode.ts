@@ -3,14 +3,9 @@ import { ReactNodeViewRenderer } from '@tiptap/react';
 import { MeetingRecordingView } from '../../components/doc-editor/media/MeetingRecordingView';
 import type { ProseMirrorJSON } from '../../types/domain';
 import type { Line, Moment } from '../listen/types';
+import { recordingTurnsPlugin } from './recordingTurns';
 
-/** Ask the recording `recordingId` to open its transcript and play from `seconds`. */
-export const RECORDING_SEEK_EVENT = 'annoto:recording-seek';
-export interface RecordingSeek { recordingId: string; seconds: number }
-
-export function seekRecording(recordingId: string, seconds: number): void {
-  document.dispatchEvent(new CustomEvent<RecordingSeek>(RECORDING_SEEK_EVENT, { detail: { recordingId, seconds } }));
-}
+export { RECORDING_SEEK_EVENT, seekRecording, type RecordingSeek } from './recordingTurns';
 
 /** What a recording block keeps (spec §4.3). */
 export interface MeetingRecordingAttrs {
@@ -55,5 +50,6 @@ export const MeetingRecordingNode = Node.create({
     },
   }],
   renderHTML: ({ node }) => ['div', mergeAttributes({ 'data-meeting-recording': '', 'data-recording': JSON.stringify(node.attrs) }), 0],
+  addProseMirrorPlugins: () => [recordingTurnsPlugin()],
   addNodeView: () => ReactNodeViewRenderer(MeetingRecordingView),
 });
