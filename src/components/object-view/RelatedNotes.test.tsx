@@ -47,7 +47,7 @@ describe('RelatedNotes', () => {
   it('folded at first; open, it lists the notes most like this one, and one click opens a note', async () => {
     const ids = await setup({
       Offsite: 'Venue and catering for the offsite in Lisbon.',
-      'Lisbon venues': 'Three venues in Lisbon with catering.',
+      'Lisbon venues': 'Three venues in Lisbon with catering, for the offsite.',
       Garden: 'Tomatoes and basil.',
     });
     const toggle = await screen.findByRole('button', { name: 'Related' });

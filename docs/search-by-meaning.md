@@ -26,8 +26,7 @@ stop typing.
 - **⌘K** (Ctrl+K on Windows and Linux): under the notes that hold your words, **By meaning** lists up to five that say
   it differently, each with the line that does. They come a moment after you stop typing, and never move the row you
   have chosen.
-- **[Ask your notes](ask.md)** reads these notes too, so a question need not use your notes' words.
-- **[Related](objects.md)**, under a note, also lists notes on the same subject that share no words with it.
+- **[Related](objects.md)**, under a note, finds more notes on the same subject, also when they share no words with it.
 - **[Tasks](daily-and-tasks.md#overdue)** guesses which note a to-do belongs to, also when they share no word. It guesses only
   when one note stands out, so many to-dos get no guess.
 - **[An AI you connected](ai.md#search-by-meaning)** finds them with the same search.
@@ -50,7 +49,7 @@ computer reads its own copy. A note you delete takes its numbers with it, also w
   or its text changed since.
 - `src-tauri/src/listen/meaning.rs` runs the model through llama.cpp and compares a question with every piece. The model
   stops after two minutes without use.
-- `src/lib/meaning/rank.ts` says how near is near enough, and joins these notes with those the words found: two by
-  meaning for each one by words, and first the notes both found.
+- `src/lib/meaning/rank.ts` says how near is near enough. For **Related** it adds the rare words two notes share to how
+  alike they read, without their headings and template lines (`src/lib/editor/ownText.ts`).
 - `src/lib/meaning/eval/` measures how well it finds, with the real model, on made-up notes in English and Italian. Run
   it when the model, the pieces or the ranking change.

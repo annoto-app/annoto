@@ -32,37 +32,8 @@ async function setup(found: { title: string; score: number; pieces?: number[] }[
   await note('Retreat reading', p('A retreat from Moscow, 1812.'));
   await note('Garden', p('Tomatoes along the south wall.'));
   await ws.getState().loadObjects();
-  return { ws: ws.getState(), ids, note };
+  return { ws: ws.getState(), ids, note, repos };
 }
-
-describe('notesFor (Ask your notes)', () => {
-  it('off: the notes that hold the words, as before', async () => {
-    const { ws } = await setup(null);
-    const found = await ws.notesFor('Where is the retreat?');
-    expect(found.map((n) => n.title)).toEqual(['Retreat reading']);
-    expect(found[0].lead).toBeUndefined();
-    expect(await ws.notesFor('what?')).toEqual([]);
-  });
-
-  it('on: also the notes that say it in other words, led by the lines that do', async () => {
-    const { ws } = await setup([{ title: 'Budget call', score: 0.5, pieces: [1, 0] }]);
-    const found = await ws.notesFor('Where is the retreat?');
-    expect(found.map((n) => n.title)).toEqual(['Budget call', 'Retreat reading']);
-    expect(found[0].lead).toEqual(['Offsite', VENUE, RAIN]);
-    expect(found[0].body).toBe([RAIN, 'Offsite', VENUE].join('\n'));
-  });
-
-  it('reads nothing when neither the words nor the meaning are there', async () => {
-    const { ws } = await setup([{ title: 'Garden', score: 0.2 }]);
-    expect(await ws.notesFor('capital of Peru')).toEqual([]);
-  });
-
-  it('leaves out a note deleted since, and a piece the note no longer has', async () => {
-    const { ws } = await setup([{ title: 'Deleted', score: 0.9 }, { title: 'Garden', score: 0.5, pieces: [7] }]);
-    const found = await ws.notesFor('vegetables');
-    expect(found.map((n) => [n.title, n.lead])).toEqual([['Garden', []]]);
-  });
-});
 
 describe('searchByMeaning (⌘K, AI clients)', () => {
   it('gives the near notes with the line that says it', async () => {
@@ -87,5 +58,27 @@ describe('relatedNotes', () => {
     const related = await ws.relatedNotes(id, 5);
     expect(related.map((r) => r.title)).toEqual(['Budget call']);
     expect(related[0].snippet).toContain('If it rains');
+  });
+
+  it('lists nothing for a note that says too little to be like another, and never one that does', async () => {
+    const { ws, note } = await setup([{ title: 'Budget call', score: 0.9 }, { title: 'Stub', score: 0.8 }]);
+    const stub = await note('Stub', p('Call back'));
+    expect(await ws.relatedNotes(stub, 5)).toEqual([]);
+    const id = await note('Away days', p('Two nights in the countryside, with long walks and a fire.'));
+    expect((await ws.relatedNotes(id, 5)).map((r) => r.title)).toEqual(['Budget call']);
+  });
+
+  it('does not take two notes that name the same person for the same subject', async () => {
+    const { ws, note, repos } = await setup(null);
+    const person = await repos.objectTypes.create({ name: 'Person', properties: [] });
+    await repos.objects.create({ typeId: person.id, title: 'Sam Lee' });
+    // Enough other notes for a word in three of them to be rare.
+    for (let i = 0; i < 40; i++) await note(`Filler ${i}`, p(`Nothing here matters${i}.`));
+    const garden = await note('Herbs', p('Sam Lee has spare wood for the raised beds.'));
+    await note('Train', p('Sam Lee books the tickets.'));
+    await note('Allotment', p('Raised beds along the path, built with Sam Lee.'));
+    await ws.loadObjectTypes();
+    await ws.loadObjects();
+    expect((await ws.relatedNotes(garden, 5)).map((r) => r.title)).toEqual(['Allotment']);
   });
 });

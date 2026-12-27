@@ -1,6 +1,6 @@
-import type { ProseMirrorJSON } from '../../types/domain';
+import type { ProseMirrorJSON, TemplateSet } from '../../types/domain';
 import { docPlainText } from '../editor/doc';
-import { textChunks } from '../ai/ask';
+import { ownText } from '../editor/ownText';
 
 /*
  * A note cut into the pieces search by meaning compares (docs/search-by-meaning.md): a paragraph, a list item or a
@@ -8,6 +8,8 @@ import { textChunks } from '../ai/ask';
  * whole section blurs its subjects, and an answer in the middle of a long note is then found half as often.
  */
 
+/** A longer line is cut at its sentences. */
+const CHUNK_CHARS = 300;
 /** Neighbours this short together are one piece: "milk", "eggs". */
 const SHORT = 90;
 /** A note's gist: its title and its start. */
@@ -16,6 +18,18 @@ const GIST_CHARS = 600;
 export interface NotePiece {
   heading: string;
   text: string;
+}
+
+/** A text's lines, those over about CHUNK_CHARS cut at a sentence where it can be. */
+function textChunks(body: string): string[] {
+  return body.split('\n').map((l) => l.trim()).filter(Boolean).flatMap((line) => {
+    if (line.length <= CHUNK_CHARS) return [line];
+    const sentences = line.match(/[^.!?]+[.!?]*\s*/g) ?? [line];
+    return sentences.reduce<string[]>((out, s) => {
+      const last = out.at(-1);
+      return last !== undefined && last.length + s.length <= CHUNK_CHARS ? [...out.slice(0, -1), last + s] : [...out, s];
+    }, []).map((c) => c.trim().slice(0, CHUNK_CHARS * 2)).filter(Boolean);
+  });
 }
 
 /** A block's lines. A recording's summary, moments and turns are lines too; docPlainText runs them together. */
@@ -45,4 +59,4 @@ export function notePieces(doc: ProseMirrorJSON): NotePiece[] {
 
 /** What the model reads for a piece, and for the note as a whole. */
 export const pieceText = ({ heading, text }: NotePiece): string => (heading ? `${heading}\n${text}` : text);
-export const noteGist = (title: string, doc: ProseMirrorJSON): string => `${title}\n${docPlainText(doc)}`.trim().slice(0, GIST_CHARS);
+export const noteGist = (title: string, doc: ProseMirrorJSON, templates?: TemplateSet | null): string => `${title}\n${ownText(doc, templates)}`.trim().slice(0, GIST_CHARS);

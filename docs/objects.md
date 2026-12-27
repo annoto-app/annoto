@@ -264,11 +264,13 @@ start is lighter. ↑ and ↓ move between the rows, ↵ opens one, and **…** 
 right-click on it) opens its menu: **Open in new tab**, **Add to favorites**, **Copy link** and
 **Move to Trash**, as on its sidebar row.
 
-**Related**, under them, lists up to five notes most like this one, by the words that set it apart
-from your other notes (a word in half your notes or more doesn't count). Notes it already links to,
-or that link to it, are left out. It starts folded, with a line of each note that shares the words.
-It is worked out on your device from the search index, with no model, when you open the note. With
-[Search by meaning](search-by-meaning.md) on, notes on the same subject in other words are listed too.
+**Related**, under them, lists up to five notes on the same subject as this one. It is not there when no note is close
+enough, so many notes have none. Two notes are related by the words that set both apart from your other notes: common
+words, days, months and the text of a template don't count, a person's full name counts once, and one word is not
+enough. Notes it already links to, or that link to it, are left out. It starts folded, with the line of each note that
+says why it is there. It is worked out on your device when you open the note. With [Search by
+meaning](search-by-meaning.md) on, how alike two notes read counts as well: it finds more of them, also in other
+words, and drops those that only share words.
 
 **Rest on a link** in a text or a property to see what it leads to: its type and title, its first
 properties and how its text starts. Move onto the card and click to open it; a key, a scroll or moving
@@ -362,7 +364,6 @@ The same box goes anywhere in Annoto and starts anything:
 | Anything else | Create an object with that title, or capture the text to today's note or to the Inbox |
 
 **Keyboard shortcuts** there is the list of every shortcut.
-In the desktop app, a question typed there can be asked of your notes: see [Ask your notes](ask.md).
 
 ⌘F (Ctrl+F) finds text in the open note, a daily note too. Every match is highlighted, with how
 many there are; Enter and ⇧Enter go to the next and the previous one, and Esc puts the cursor on
