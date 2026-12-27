@@ -340,8 +340,8 @@ fn report(app: &AppHandle, account: &str, state: &'static str, error: Option<Str
   let _ = app.emit_to("main", "ai://refresh", event);
 }
 
-/// One account's run: see who is signed in and what is connected now (it may have changed outside Annoto; two seconds,
-/// and no model is asked), then let its tool fill the Home.
+/// One account's run: see who is signed in and what is connected now (it may have changed outside Annoto; a few
+/// seconds, and no model is asked), then let its tool fill the Home.
 fn run_account(app: &AppHandle, account: &Account) -> Result<(), String> {
   let ai = app.state::<AiState>();
   let endpoint = ai.endpoint().ok_or("Annoto's MCP endpoint is not running.")?;

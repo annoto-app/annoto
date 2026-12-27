@@ -6,6 +6,11 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A Claude account on the Home no longer says that none of its sources can be reached** when they are connected. Claude
+  Code lists an account's connectors only once they have answered, and Annoto now waits for that.
+
 ### Changed
 
 - **Overdue** in today's note is one line in a box of its own, so it takes less room and is not mistaken for what you
