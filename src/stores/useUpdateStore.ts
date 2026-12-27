@@ -16,8 +16,10 @@ export interface UpdateState {
   version: string | null;
   step: UpdateStep;
   check(): Promise<void>;
-  /** The row's one action, whatever comes next: download, restart, or try again. */
+  /** The pill's one action, whatever comes next: download, restart, or try again. */
   advance(): Promise<void>;
+  /** Puts the update off: nothing more is said until the next start asks again. */
+  later(): void;
   /** Installs and restarts; called once the update's page covers the window. It returns only when it could not. */
   restart(): Promise<void>;
 }
@@ -55,6 +57,7 @@ export function createUpdateStore(client: UpdateClient) {
         if (step.kind === 'offer' || (step.kind === 'failed' && !step.downloaded)) await download(version);
         else if (step.kind === 'ready' || step.kind === 'failed') set({ step: { kind: 'restarting' } });
       },
+      later: () => set({ version: null, step: { kind: 'offer' } }),
       async restart() {
         try {
           await client.restart();
@@ -68,7 +71,7 @@ export function createUpdateStore(client: UpdateClient) {
 
 export type UpdateStore = ReturnType<typeof createUpdateStore>;
 
-/** One for the window: the sidebar shows it in two places, and a download outlives them both. */
+/** One for the window: a download outlives the pill that shows it. */
 export const updateStore = createUpdateStore(tauriUpdateClient);
 
 /** How much is downloaded, 0 to 100; null while the size is not known. */

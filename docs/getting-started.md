@@ -114,10 +114,10 @@ running.
 ## Updates
 
 At launch Annoto asks GitHub Releases whether a newer version exists. When one does, the bottom of the sidebar
-shows **Update to** and the version number. Click it to download the update. A thin line under the logo shows how far
-it is, and you can go on with your notes.
+names it. Click **Update** to download it: a ring there fills as it goes, and you can go on with your notes. **Later**
+(✕) puts it off until the next time you open Annoto.
 
-When the download ends, the sidebar shows **Restart to update**. Click it when you are ready: Annoto restarts in the
+When the download ends, the same place says **Update ready**. Click **Restart** when you want: Annoto restarts in the
 new version, with your notes as you left them. It never restarts by itself, and it does not restart while it is
 recording a meeting.
 

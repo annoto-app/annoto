@@ -4,7 +4,7 @@ import { useFeedSelector } from '../../stores/FeedContext';
 import { useNav } from '../../stores/NavContext';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { noteForOccurrence } from '../../lib/calendar/meetingNotes';
-import type { MeetingRow } from '../../lib/calendar/today';
+import { isMeeting, type MeetingRow } from '../../lib/calendar/today';
 import type { FeedItem } from '../../lib/feed/types';
 import { isSoon, meetingWhen, openBetween, type MeetingAhead } from '../../lib/home/meetingAhead';
 import { asTypeColor } from '../../lib/typeColor';
@@ -64,10 +64,13 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
   const hasNote = noteForOccurrence(occ, today, objects, objectTypes, noteLinks) !== null;
   const when = meetingWhen(row, now);
   const soon = isSoon(row, now);
+  // A lunch or a class is not a meeting: its title leads to the day, and a note is only made when asked for.
+  const met = isMeeting(occ) || hasNote;
+  const open = () => (hasPrep ? togglePrep() : met ? void openNotes(occ) : onOpenDay());
   const togglePrep = () => setPrepOpen((o) => !o);
 
   return (
-    <section className="home-meet" data-move="meeting" aria-label={row.now ? 'Meeting now' : 'Next meeting'}>
+    <section className="home-meet" data-move="meeting" aria-label={met ? (row.now ? 'Meeting now' : 'Next meeting') : row.now ? 'Now' : 'Next event'}>
       <div className="home-meet__card" style={{ '--_s': `var(--type-${asTypeColor(row.color) ?? 'slate'}-solid)` } as CSSProperties}>
         <div className="home-meet__top">
           <p className="home-meet__when"><b>{when.at}</b> {when.note}</p>
@@ -77,13 +80,13 @@ export function MeetingCard({ ahead, today, now, onOpenDay }: Props): ReactEleme
             data-home-row=""
             aria-expanded={hasPrep ? prepOpen : undefined}
             aria-controls={hasPrep ? prepId : undefined}
-            onClick={() => (hasPrep ? togglePrep() : void openNotes(occ))}
+            onClick={open}
           >
             {occ.title}
           </button>
           <div className="home-meet__acts">
             {hasPrep ? <Button variant="ghost" size="sm" aria-expanded={prepOpen} aria-controls={prepId} onClick={togglePrep}>{prepOpen ? 'Hide prep' : 'Prep'}</Button> : null}
-            <Button variant={soon && !occ.videoUrl ? 'primary' : 'secondary'} size="sm" onClick={() => void openNotes(occ)}>{hasNote ? 'Open notes' : 'Notes'}</Button>
+            <Button variant={soon && met && !occ.videoUrl ? 'primary' : 'secondary'} size="sm" onClick={() => void openNotes(occ)}>{hasNote ? 'Open notes' : 'Notes'}</Button>
             {occ.videoUrl ? <Button variant={soon ? 'primary' : 'secondary'} size="sm" onClick={() => void join(occ)}>Join</Button> : null}
           </div>
         </div>

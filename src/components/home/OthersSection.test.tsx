@@ -47,6 +47,13 @@ describe('OthersSection', () => {
     expect(within(lines[0].closest('li')!).getByLabelText('waiting 4 days')).toBeInTheDocument();
   });
 
+  it('shows 3 people, and the others on a click', async () => {
+    await setup(Array.from({ length: 6 }, (_, i) => owed(`q${i}`, `Person ${i}`)));
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: '+3 more people' }));
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(6);
+  });
+
   it('is under the same headings as Waiting on you', async () => {
     const { feed } = await setup([owed('q', 'Noor')]);
     await act(() => feed.getState().setItems('slack@b2', [owed('r', 'Priya')], 'Codex'));

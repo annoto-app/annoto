@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, Check } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
-import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import type { AnnotoObject } from '../../types/domain';
@@ -182,19 +181,8 @@ export function InboxView(): React.ReactElement {
     </>
   );
 
-  const captureButton = (
-    <Button
-      variant="primary"
-      size="sm"
-      leadingIcon={<Plus size={14} aria-hidden="true" />}
-      onClick={() => capRef.current?.focus()}
-    >
-      Capture
-    </Button>
-  );
-
   return (
-    <ViewShell label="Inbox" crumb={crumb} actions={captureButton}>
+    <ViewShell label="Inbox" crumb={crumb}>
       <div ref={rootRef} className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
         {/* Quick capture input */}
         <div className="ibx-cap">

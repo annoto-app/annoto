@@ -57,7 +57,7 @@ describe('WaitingSection', () => {
     show(feed);
     const row = rowOf('Fix the ticket #12 status');
     const line = within(row).getByRole('button', { name: /jordan blake/i });
-    expect(within(row).getByText('Email')).toBeInTheDocument();
+    expect(line).toHaveTextContent('Jordan Blake via Email');
     expect(within(row).getByText('5h')).toBeInTheDocument();
     expect(within(row).queryByText(/Northwind/)).toBeNull();
     expect(screen.getByRole('heading', { name: /waiting on you/i })).toHaveTextContent('1');
@@ -100,11 +100,11 @@ describe('WaitingSection', () => {
     expect(screen.getByText('Ask b')).toBeInTheDocument();
   });
 
-  it('caps at 6 people with "+N more"', async () => {
+  it('caps at 4 people with "+N more"', async () => {
     const { feed } = await setup(Array.from({ length: 8 }, (_, i) => ask(`p${i}`, `Person ${i}`, { occurred_at: hoursAgo(10 - i) })));
     show(feed);
-    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(6);
-    fireEvent.click(screen.getByRole('button', { name: '+2 more people' }));
+    expect(screen.getAllByText(/^Person \d$/)).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: '+4 more people' }));
     expect(screen.getAllByText(/^Person \d$/)).toHaveLength(8);
   });
 
@@ -127,7 +127,7 @@ describe('WaitingSection', () => {
       const line = screen.getByRole('button', { name: /sara lindqvist.*and 1 more/i });
       // Due today, the promise comes before the Slack ask for later of the same person.
       expect(line).toHaveTextContent('Send the budget draft');
-      expect(within(line.closest('li')!).getAllByText('Your notes').length).toBeGreaterThan(0);
+      expect(line).toHaveTextContent('via Your notes');
       const row = line.closest('li')!;
       expect(within(row).getByText('Today')).toBeInTheDocument();
       fireEvent.click(line);
@@ -341,10 +341,10 @@ describe('WaitingSection', () => {
     expect(screen.queryByText('Work')).toBeNull();
 
     act(() => feed.getState().setAccounts([testAccount({ role: 'Work' }), testAccount({ id: 'b2', email: 'maya@harbor.example', role: 'Choir' })]));
-    // Gus is past the first six: the heading is there already, so his does not turn up over a list without one.
-    expect(within(screen.getByRole('list', { name: 'Work' })).getAllByText(/^Ask /)).toHaveLength(6);
+    // Gus is past the first four: the heading is there already, so his does not turn up over a list without one.
+    expect(within(screen.getByRole('list', { name: 'Work' })).getAllByText(/^Ask /)).toHaveLength(4);
     expect(screen.queryByRole('list', { name: 'Choir' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '+1 more people' }));
+    fireEvent.click(screen.getByRole('button', { name: '+3 more people' }));
     expect(within(screen.getByRole('list', { name: 'Choir' })).getByText('Gus')).toBeInTheDocument();
     expect(screen.getByText('Choir')).toHaveClass('home-pgroup__label');
 

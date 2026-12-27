@@ -20,15 +20,15 @@
   /* Pills and circles are arcs from end to end: a squircle would flatten them. A new one goes in this list
      (corners.test.ts names what is missing). */
   .lx-field, .lx-dest, .lx-tool, .lx-row__hint, .lx-rec__dot, .lx-rec__meter i,
-  .doc-outline__marker, .doc-map__line::before, .due-pill, .fav-row.is-drop-before::before, .fav-row.is-drop-after::after, .swatch, .swatch::after, .choice, .choice__rm, .sheet__bullet::before, [data-drop]::after, .app-progress, .app-cell__n, .app-cell__n[data-note]::after, .app-cal-col__head[data-note] .app-cal-col__n::after, .app-event__dot, .app-cal-col__n, .app-palette__input, .app-palette__hint, .app-palette__dots, .app-count, .tasks-clear__ic, .app-srow__type, .topic__guess, .q-n, .cv-chip, .app-carry__dot::before, .app-timeline__track, .app-timeline__dot, .day-railsec__n, .day-railsec__dot, .day-hdot, .app-gcard__bar, .app-gcard__cover--in .app-gcard__initials, .app-ag__next, .app-ag__nowbar::before, .mprep__decisions li::before, .app-cite__n, .sync-dot,
+  .doc-outline__marker, .doc-map__line::before, .due-pill, .fav-row.is-drop-before::before, .fav-row.is-drop-after::after, .swatch, .swatch::after, .choice, .choice__rm, .sheet__bullet::before, [data-drop]::after, .app-progress, .app-cell__n, .app-event__dot, .app-cal-col__n, .app-palette__input, .app-palette__hint, .app-palette__dots, .app-count, .tasks-clear__ic, .app-srow__type, .topic__guess, .q-n, .cv-chip, .app-carry__dot::before, .app-timeline__track, .app-timeline__dot, .day-railsec__n, .day-railsec__dot, .day-hdot, .app-gcard__bar, .app-gcard__cover--in .app-gcard__initials, .app-ag__next, .app-ag__nowbar::before, .mprep__decisions li::before, .app-cite__n, .sync-dot,
   .bk-sw, .bk-prog, .bk-pill, .bk-step, .bk-step button, .sel-bar, .sel-bar__btn, .sel-bar__chip, .block-drop-line, .block-bar, .block-bar__btn, .audio-note__play, .audio-note__stop, .audio-note__icon, .audio-note__dot, .audio-note__spinner, .rec-wave__bar, .rec-block__toggle, .rec-block__legend li::before, .rec-block__back, .table-bar .an-iconbtn,
   .calendars__dot, .calendars__swatch,
-  .home-chip, .home-meet__card::before, .home-sync__text::before, .home-av, .home-thread__step::before, .home-plus,
+  .home-chip, .home-meet__card::before, .home-sync__text::before, .home-av, .home-av__src, .home-thread__step::before, .home-plus,
   .import-facts li::before,
   .onb-aurora > span, .onb-pip, .onb-pips__now, .onb-chip, .onb-type__check, .onb-wait__dot, .onb-landed__ic, .onb-done,
   .rec__dot, .rec-progress, .rec-capsule__bar, .rec-capsule__dot, .rec-capsule__wave i, .an-btn.rec-capsule__stop, .rec-capsule__bar .an-btn, .an-btn.rec-latest__btn, .dictation, .dictation__dot, .dictation__level i, .dictation .an-btn,
   .setup-row__mark, .setup-row__bar, .setup-meter__bars i,
-  .upd-bar, .news__kind, .news__group li::before,
+  .upd-pill, .upd-pill__go, .upd-pill__x.an-iconbtn, .news__kind, .news__group li::before,
   .vh-notch, .many-bar, .many-bar__act,
   .an-toast, .an-toast__action, .an-toast__close,
   .an-badge--pill, .an-badge__dot, .date-btn,
@@ -44,7 +44,6 @@
   .onb-card::before, .onb-done::after,
   .rec__dot::after, .rec-progress > span,
   .setup-row__bar > span,
-  .upd-bar > span,
   .an-obj__main,
   .an-seg__opt:has(input:checked)::before,
   .an-tabs--segmented .an-tab--active::before { corner-shape: inherit; }

@@ -1,17 +1,18 @@
 # The Home
 
-The Home is the page Annoto opens on. It tells you, in one screen, who is waiting on you, which meeting
-is next and which projects are moving. Your own notes fill part of it with no AI at all. The AI you
-already use can fill the rest: see [Accounts](ai.md#fill-the-home).
+The Home is the page Annoto opens on. It tells you, in one screen, which meeting is next, what is overdue,
+who is waiting on you and which projects are moving. Your own notes fill part of it with no AI at all.
+The AI you already use can fill the rest: see [Accounts](ai.md#fill-the-home).
 
-Your to-dos are not here: today's are in the [Daily note](daily-and-tasks.md), and all of them are in **Tasks**.
+Each section shows a few rows, the most pressing ones, and a link to the rest. The to-dos of today are not here:
+they are in the [Daily note](daily-and-tasks.md), and all of them are in **Tasks**.
 
 At the top are the date and the week number. On Fridays, **Review this week** sits beside them, and on
 Mondays **Review last week**: both open the [Weekly review](weekly-review.md).
 
 ## Fold what you do not need
 
-Click a section's title (Waiting on you, Waiting on others, Projects in motion) to fold it to one
+Click a section's title (Overdue, Waiting on you, Projects in motion, Waiting on others) to fold it to one
 line with its count, and again to open it. Each computer remembers what you folded.
 
 ## The meeting now or next
@@ -27,8 +28,18 @@ next one takes over five minutes before it starts. After the last meeting of the
 - **Join** does what it does in the Daily note: it opens the call and, where Annoto can
   [record](recording.md), the meeting's note with the recording on.
 
+An event with no one else in it and no video call, such as a lunch or a class, is no meeting: the card calls it
+the next event, and its title opens the day.
+
 One line under the card names the rest of the day ("Then 14:30 1:1 with Sam Lee"). Click it for today's
 Daily note, which lists every meeting. The card needs a calendar, so it shows in the desktop app.
+
+## Overdue
+
+How many of your to-dos are past their day, and three of them at most: the same three that today's
+[Daily note](daily-and-tasks.md) brings back. Each says what it is about and how late it is. Tick it, click it to
+open the note it is in, or use the buttons at the end of its row: **Do it today** gives it today's date, and
+**Not today** hides it until tomorrow. **See all** opens Tasks. The section goes when nothing is overdue.
 
 ## Waiting on you
 
@@ -49,7 +60,7 @@ The buttons show on the row the pointer or the keyboard is on, in place of those
   or a date you pick. The to-do keeps who asked, where, the quote and a link back. People and
   projects that already have a note in Annoto become links.
 
-From the keyboard, J and K move between the meeting, people and projects. On a person, E is Done, S snoozes
+From the keyboard, J and K move between the meeting, overdue to-dos, people and projects. On a person, E is Done, S snoozes
 it until tomorrow, R replies, T puts the ask in today's note and N marks it
 [Not relevant](#not-relevant). See [Keyboard shortcuts](keyboard.md#home).
 
@@ -78,7 +89,7 @@ other roles, then **Other** for accounts without a role and for promises from yo
 role on all of them, the list stays as it is.
 
 - A person who writes to two accounts keeps one row, under the role of the most urgent ask.
-- The first six people are still the most urgent of all, whatever their role.
+- The first four people are still the most urgent of all, whatever their role.
 - A project from your task tracker goes under its account's role in **Projects in motion**, and under Work when the
   account has none. A project of yours goes where its own label says (Work, Personal or one of your roles).
 

@@ -7,6 +7,7 @@ import { useIsWebBuild } from '../../stores/syncController';
 import { sourceLabel, syncLabel } from '../../lib/feed/syncLabel';
 import type { FeedState } from '../../stores/useFeedStore';
 import { todayIso } from '../../lib/date/day';
+import { fewOf } from '../../lib/home/few';
 import { waitingRows } from '../../lib/home/waiting';
 import type { Openers } from './reply';
 import { FoldSection } from './FoldSection';
@@ -17,7 +18,7 @@ import { useNow } from './useNow';
 import { dismissToast } from '../toast/toastStore';
 import { undoToast } from './undoToast';
 
-const PEOPLE_CAP = 6;
+const PEOPLE_CAP = 4;
 const TICK_MS = 60_000;
 const RUNNING_TICK_MS = 1_000;
 
@@ -108,7 +109,7 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
   const today = todayIso();
   const sync = syncLabel(syncs, now, intervalMin, refresh);
   const rows = waitingRows(items, now);
-  const shown = allPeople ? rows : rows.slice(0, PEOPLE_CAP);
+  const shown = allPeople ? rows : fewOf(rows, PEOPLE_CAP);
   const refreshNow = () => void feed.getState().refreshNow();
   const open: Openers = { openExternal, openNote };
 
@@ -137,8 +138,8 @@ export function WaitingSection({ openExternal, openNote, onConnect }: Props): Re
       {rows.length > 0 ? (
         <People list="you" rows={rows} shown={shown} items={items} today={today} now={now} open={open} />
       ) : null}
-      {!allPeople && rows.length > PEOPLE_CAP ? (
-        <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - PEOPLE_CAP} more people</button>
+      {shown.length < rows.length ? (
+        <button type="button" className="home-more" onClick={() => setAllPeople(true)}>+{rows.length - shown.length} more people</button>
       ) : null}
       {sync.tone === 'never' ? (
         <Empty

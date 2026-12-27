@@ -139,11 +139,18 @@ describe('ProjectsSection', () => {
     expect(screen.queryByRole('button', { name: /track in annoto/i })).toBeNull();
   });
 
-  it('caps at 8 projects with "+N more"', async () => {
-    await show(Array.from({ length: 10 }, (_, i) => row(`P${i}`)));
-    expect(screen.queryByRole('button', { name: /^P9/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '+2 more' }));
-    expect(screen.getByRole('button', { name: /^P9/ })).toBeInTheDocument();
+  it('shows the 5 most pressing with "+N more", an overdue one of the last group among them', async () => {
+    await show([...Array.from({ length: 9 }, (_, i) => row(`P${i}`)), row('Late', { group: 'Unsorted', overdue: 1 })]);
+    expect(screen.getByRole('button', { name: /^Late/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^P8/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+5 more' }));
+    expect(screen.getByRole('button', { name: /^P8/ })).toBeInTheDocument();
+  });
+
+  it('shows all when just one would be left out', async () => {
+    await show(Array.from({ length: 6 }, (_, i) => row(`P${i}`)));
+    expect(screen.getByRole('button', { name: /^P5/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /more$/ })).toBeNull();
   });
 
   describe('nothing in motion', () => {

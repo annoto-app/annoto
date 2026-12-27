@@ -26,9 +26,9 @@ the calendar button in the top bar jumps to the week of any day, typed (`oct 15`
   - **Overdue**: dated before today and not done. In a past week, everything not done is here.
   - **Still open**: dated today or later in the week.
   Tick a to-do here as anywhere else; its source note opens from the name on the right.
-- **Meetings**: the meetings from your [calendars](calendars.md) that have begun, then the Meeting
-  notes dated in the week that no calendar event holds. A meeting with a recording shows its
-  summary. Its title opens its note, or that day's Daily note when it has none.
+- **Meetings**: the [meetings](calendars.md#in-the-calendar) from your calendars that have begun (not a lunch
+  or a class with no one else in it), then the Meeting notes dated in the week that no calendar event
+  holds. A meeting with a recording shows its summary. Its title opens its note, or that day's Daily note when it has none.
 - **Promises**: what you promised and what you are owed, from the [Home](home.md#promises-from-your-meetings).
   **Still yours to keep** lists your promises found by the week's end and not yet done, the soonest
   due first; **Kept** the ones you marked done or made a to-do in the week; **Owed to you** what
