@@ -57,7 +57,7 @@ describe('WaitingSection', () => {
     show(feed);
     const row = rowOf('Fix the ticket #12 status');
     const line = within(row).getByRole('button', { name: /jordan blake/i });
-    expect(within(row).getByText('Email')).toBeInTheDocument();
+    expect(line).toHaveTextContent('Jordan Blake via Email');
     expect(within(row).getByText('5h')).toBeInTheDocument();
     expect(within(row).queryByText(/Northwind/)).toBeNull();
     expect(screen.getByRole('heading', { name: /waiting on you/i })).toHaveTextContent('1');
@@ -127,7 +127,7 @@ describe('WaitingSection', () => {
       const line = screen.getByRole('button', { name: /sara lindqvist.*and 1 more/i });
       // Due today, the promise comes before the Slack ask for later of the same person.
       expect(line).toHaveTextContent('Send the budget draft');
-      expect(within(line.closest('li')!).getAllByText('Your notes').length).toBeGreaterThan(0);
+      expect(line).toHaveTextContent('via Your notes');
       const row = line.closest('li')!;
       expect(within(row).getByText('Today')).toBeInTheDocument();
       fireEvent.click(line);

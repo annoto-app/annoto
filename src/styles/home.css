@@ -131,6 +131,8 @@
 }
 .home-person__line:hover, .home-person__line:focus-within { background: var(--surface-hover); }
 .home-av { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--type-violet-soft); color: var(--type-violet-solid); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); }
+/* Where the ask came from (Slack, Email, the person's notes), on the avatar's corner. */
+.home-av__src { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-round); background: var(--surface-raised); color: var(--text-secondary); }
 .home-person__main { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: var(--text-sm)/var(--leading-snug) var(--font-sans); cursor: pointer; }
 .home-person__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
 .home-person__main .home-plus { margin-left: var(--space-2); vertical-align: 1px; }
