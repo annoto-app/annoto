@@ -6,6 +6,26 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Accounts for the Home**, in Settings › Home. Add your Claude and ChatGPT accounts, as many as you have, by signing in
+  in the browser, and choose with a switch what each one reads: Slack, Gmail, a task tracker or anything else connected to
+  it. No command to write and no token to copy. An account you already use is found by itself, and the refresh command you
+  had set keeps working ([Fill the Home](docs/ai.md#fill-the-home)).
+- **The Home says whose account its rows come from**, and when each source was last read. When one source stops coming in,
+  the line names it: before, one fresh source hid the others' age.
+
+### Changed
+
+- **A simpler Home**: the meeting now or next, who is waiting on you, who you wait on, and your projects. The Today list
+  and the sentence at the top are gone, since today's to-dos are in the Daily note and in Tasks. Each row says in words
+  where it comes from and when it is due; its buttons show when you point at it.
+- **Settings › AI is only about your notes**: connecting an AI app to them, and what it changed there.
+
+### Fixed
+
+- **Esc closes a dialog at every step.** It did nothing after a step in which the button you had clicked went away.
+
 ## [0.5.2] — 2026-12-27
 
 **Annoto opens at once, on a large workspace too.** The desktop window used to wait until search had read every note:

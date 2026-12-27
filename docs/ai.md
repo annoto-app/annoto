@@ -1,42 +1,82 @@
 # Connect an AI
 
-The Home is a one-page briefing of your day: today's agenda, tasks and habits; who is waiting on
-you (one row per person, with how long they have waited); and the projects in motion, work and
-personal. Today and your Annoto projects come from your notes and work with no AI at all. The
-rest is written by an AI you already use, as four kinds of items: **asks** (chat and email
-threads waiting on you), **owed** (threads where you wait on someone: a reply, a file, a decision),
-**tasks** you are actively on (due soon, recently updated, or you were mentioned) and **projects**
-(the tracker's projects or epics, or the theme at the start of task names). The sources are yours to pick: any chat, email account or task tracker your AI has a
-connector for. Annoto never talks to them and holds no model key: your AI reads them with its own
-connectors and writes into Annoto through an MCP server that Annoto runs on
-`127.0.0.1:47821/mcp` while it is open (closing the window keeps it running).
+There are two ways to use your own AI with Annoto, and neither needs the other:
 
-Open **Settings › AI** (or **Connect an AI** on the Home). It has three numbered steps, and each says where it
-stands: a check once it is done, a warning when something needs you.
+- **Fill the Home.** Add an account, and the [Home](home.md) lists who is waiting on you in your chat,
+  email and task tracker. This is all most people need.
+- **Work in your notes.** Connect an AI app, and it can search, read and write your notes.
 
-1. **Add Annoto to your AI.** Your token and ready-to-paste configs. Once an AI has written the Home, the step
-   says which client and when, and folds the configs away (**Connect another** opens them again).
-2. **Choose your sources.** Turn on your AI's connectors; once it has written, the step lists the sources it read.
-3. **Refresh on its own** (optional). A refresh command and how its last run went.
+Annoto holds no model key and never talks to your chat, email or tracker. The AI does, through your account with it.
 
-The configs in step 1:
+## Fill the Home
 
-- **Any MCP client** — a plain HTTP server entry
-- **Clients that only start local servers** (Claude Desktop, for one) — a `mcp-remote` bridge entry
-- **Claude Code** — `claude mcp add --scope user --transport http annoto <endpoint> --header "Authorization: Bearer <token>"`
+In the desktop app, open **Settings › Home** and choose **Add an account**:
 
-Then ask your AI to "refresh Annoto's home". For automatic refreshes, set a **refresh command**
-(any AI command-line tool that takes a prompt and MCP servers; the panel has a Claude Code example)
-and an interval: Annoto runs it while its window is shown, at most every N minutes (default 60),
-and on ↻. A run reads every source and takes minutes of your AI quota, so a list nobody is
-looking at is not refreshed. The Claude Code example runs on
-Sonnet with the other connectors' tools loaded on demand (`--tools "ToolSearch"`), and it is
-confined because it reads text other people wrote: no file or shell tools, no prompting
-(`--permission-mode dontAsk`), only Annoto's feed
-tools — through a separate `annoto_feed` server with a feed-only token (`$ANNOTO_MCP_CONFIG`) — and
-the read-only tools listed in its `--allowedTools`, run from an empty folder. It lists Slack, Gmail
-and ClickUp as a starting point: swap in the read-only tools of the connectors you use. A command you write yourself is
-confined only as much as you make it.
+1. Pick **Claude** or **ChatGPT**. Annoto reads through the free app their makers offer for it (Claude Code
+   or Codex) with the plan you already have. If the app is not on this computer, Annoto links to it.
+2. If the app is already signed in, choose **Use this account**. To add a different one, choose **Sign in as
+   someone else**: your browser opens the provider's own page. Annoto never sees your password. Check which
+   account the page shows before you agree, since your browser may be signed in as someone else.
+
+The first reading starts at once and takes a minute or two.
+
+Add as many accounts as you have, from either provider: a work one and a personal one, for example. Each
+shows its email address, when it was last read, and a switch for everything connected to it, such as Slack, Gmail or
+Linear:
+
+- **Turn a source off** and Annoto stops reading it and takes its rows off the Home.
+- **Connect Slack, email, a tracker…** opens the page where your provider lets you connect one more. Then
+  choose **Check again**. Connecting is done there, once, for every app that uses your account. Something you connect
+  later starts off: nothing is read before you turn it on here.
+- **Sign in again** shows when the provider has ended the sign-in, which happens now and then.
+- **⋯** has **Read now** and **Remove account**. An account you signed in to from Annoto is also signed out.
+
+**Read them every** sets how often: every hour unless you change it, and only while Annoto's window is open. Each
+reading uses a little of your plan with the provider.
+
+Accounts belong to one computer. The rows they bring sync to your
+[other devices](sync.md). A mailbox or a workspace that two accounts read, or two computers, is listed once.
+
+### What a reading can do
+
+A reading takes in messages that anyone can send you, so Annoto starts it with very little:
+
+- it can use only the tools of your connectors that read. It cannot send, reply, change or delete;
+- what you allowed Claude Code or Codex for your own work does not count: Annoto refuses it by name, your other MCP
+  servers included, and leaves your hooks and instructions out;
+- it has no access to your files, and cannot run anything;
+- it can fill the Home and see what is on it, including the promises found in your notes, but cannot open your notes.
+
+Claude's connectors do not say which of their tools only read, so there Annoto goes by the tool's name and leaves out
+any it is not sure of.
+
+### Another AI
+
+**Another AI** takes a command you write, for any command-line tool that accepts a prompt and MCP servers. Ask it
+to call `home_get_items`, follow the rules it returns, and call `home_set_items` once per source. Annoto runs it from an
+empty folder with these variables:
+
+| Variable | Holds |
+| -------- | ----- |
+| `ANNOTO_MCP_URL` | Annoto's MCP endpoint |
+| `ANNOTO_FEED_TOKEN` | a token that fills the Home and cannot open your notes |
+| `ANNOTO_MCP_CONFIG` | the path of a ready JSON config with both |
+
+Such a command is confined only as much as you make it: give it read-only tools. A refresh command you saved in an earlier
+version keeps working as an account of this kind; the Claude Code example became a Claude account that reads what the
+example read: Slack, Gmail and ClickUp, where they are connected.
+
+## Connect an AI app to your notes
+
+In the desktop app, open **Settings › AI** and choose **Set up**. Annoto runs an MCP server (the standard way an AI
+app connects to other apps) on `127.0.0.1:47821/mcp` while it is open; closing the window keeps it running. Paste one of
+these into your AI app:
+
+- **Any MCP client**: a plain HTTP server entry
+- **Clients that only start local servers** (Claude Desktop, for one): a `mcp-remote` bridge entry
+- **Claude Code**: `claude mcp add --scope user --transport http annoto <endpoint> --header "Authorization: Bearer <token>"`
+
+The app can also fill the Home when you ask it to "refresh Annoto's home", for sources that none of your accounts reads.
 
 ## Notes your AI writes
 
