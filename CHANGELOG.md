@@ -13,6 +13,12 @@ All notable changes to Annoto are documented here. Format follows
   finished opening. Now the window opens first, in under a second, and search reads only what changed, in the
   background. A start that is cut short goes on where it stopped, and a damaged search index is made anew.
 
+### Removed
+
+- **A type no longer has a page of its own.** Click a type in the sidebar to fold its list, as before 0.5.0;
+  **Show all** lists the rest right there. For all your books in one table, make a
+  [collection](docs/objects.md#collections).
+
 ## [0.5.1] — 2026-12-27
 
 **Two fixes for lost work come first.** When a connected AI rewrote a page, what you had typed there in the last few
