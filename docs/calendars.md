@@ -1,8 +1,9 @@
 # Calendars
 
-Your meetings show in each Daily note's side column, with their times, who is in them, **Join**
-for video calls and **Notes** for a Meeting note that opens again from the same meeting. They are
-in the [Calendar](#in-the-calendar) too, and the Home's summary counts them. Annoto reads any calendar that has an ICS link, without the AI: open
+Your events show in each Daily note's side column, with their times, who is in them, **Join**
+for video calls and **Notes** for a Meeting note that opens again from the same event. They are
+in the [Calendar](#in-the-calendar) too, and the [Home](home.md#the-meeting-now-or-next) shows the
+one now or next. Annoto reads any calendar that has an ICS link, without the AI: open
 **Settings › Calendars** and paste the link.
 
 - **Google** — Settings → your calendar → Integrate calendar → Secret address in iCal format
@@ -21,16 +22,19 @@ database: never in a note, never shown to the AI.
 
 The **Calendar** in the sidebar shows a month, a week or 3 days (**M**, **W**, **3**). Each day lists:
 
-- **Meetings**, by time, as chips in their calendar's color, with all-day events first. Click one for its
-  Meeting note; the first click makes it, as **Notes** does in the Daily note. All-day events have no note.
+- **Meetings**, by time, as chips in the Meeting type's color. An event is a meeting when it has other people
+  or a video call, or when you have made its note. Click one for its Meeting note; the first click makes it,
+  as **Notes** does in the Daily note.
+- **Other events**, such as a lunch or a class, as chips in their calendar's color. Click one to open its day.
+  All-day events are chips to read only.
 - **Objects dated that day**, as chips in their type's color. Drag one to another day to change its date.
-- **To-dos due that day**, by their date or by the day of the Daily note they are in. Tick them there: the
-  box goes from to do to doing to done, and **Undo** (⌘Z) takes it back. Click the words to open the note. A
-  late to-do stays on its own day. A done one is gone the next time you open the Calendar; a Task object stays,
-  crossed out.
+- **Daily note**, a chip on each day that has one. Click it, or the day's number, to open the day.
+- **To-dos due that day**, by their date or by the day of the Daily note they are in. In the week and in 3
+  days, tick them there: the box goes from to do to doing to done, and **Undo** (⌘Z) takes it back. Click the
+  words to open the note. In the month they are one line, **4 to-dos**, which opens the day. A late to-do stays
+  on its own day. A done one is gone the next time you open the Calendar; a Task object stays, crossed out.
 
-A dot beside a day's number says it has a Daily note; click the number to open the day. In the month, a
-crowded day ends with **+3 more**, which opens the day too. Weeks start on Monday, or on Sunday if you
+In the month, a crowded day ends with **+3 more**, which opens the day too. Weeks start on Monday, or on Sunday if you
 choose so in **Settings › General**.
 
 ## Prep

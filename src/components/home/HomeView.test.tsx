@@ -145,6 +145,14 @@ describe('HomeView', () => {
       expect(s.getState().objects.find((o) => captured?.kind === 'object' && o.id === captured.objectId)?.title).toBe('Orion Pro sync');
     }));
 
+    it('calls an event with no one in it an event, and its title opens the day', () => at(12, 30, async () => {
+      await setup(false, MEETINGS);
+      const next = await card('Next event');
+      expect(screen.queryByRole('region', { name: 'Next meeting' })).toBeNull();
+      fireEvent.click(within(next).getByRole('button', { name: 'Retro' }));
+      expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    }));
+
     it('goes once the last one is over', () => at(18, 0, async () => {
       await setup(false, MEETINGS);
       await screen.findByRole('button', { name: /apartment move next/i });

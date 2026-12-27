@@ -23,6 +23,9 @@ export interface MeetingRow {
 
 export interface AllDayChip { occ: Occurrence; color: string }
 
+/** With people, or on a call: a meeting, which gets a note. Anything else on a calendar (a lunch, a class) is an event. */
+export const isMeeting = (occ: Occurrence): boolean => !occ.allDay && (occ.attendees.length > 0 || occ.videoUrl !== null);
+
 const hhmm = (iso: string) => {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

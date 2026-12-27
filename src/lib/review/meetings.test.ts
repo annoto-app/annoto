@@ -27,6 +27,8 @@ const noor = obj('noor', 'person', 'Noor Haddad');
 const occ = (key: string, day: string, h: number, title: string, extra: Partial<Occurrence> = {}): Occurrence => ({
   key, calendarId: 'work', start: local(day, h), end: local(day, h + 1), allDay: false, title, location: null, description: null, attendees: [], videoUrl: null, ...extra,
 });
+/** What makes it a meeting: no people, but a call. */
+const CALL: Partial<Occurrence> = { videoUrl: 'https://meet.example.com/x' };
 
 const inputs = (extra: Partial<MeetingInputs>): MeetingInputs => ({
   days: DAYS, occurrences: {}, calendars: [{ id: 'work', name: 'Work', color: 'blue', host: 'example.com', address: null }],
@@ -34,23 +36,23 @@ const inputs = (extra: Partial<MeetingInputs>): MeetingInputs => ({
 });
 
 describe('the week’s meetings', () => {
-  it('lists timed meetings that have begun, in order, with their note; all-day, later and unlisted ones stay out', () => {
+  it('lists meetings that have begun, in order, with their note; events, all-day, later and unlisted ones stay out', () => {
     const note = obj('n-sync', 'meeting', 'Design sync', { date: '2026-12-01', people: ['ines'] });
     const occurrences = {
       '2026-12-01': [occ('sync', '2026-12-01', 10, 'Design sync'), occ('offsite', '2026-12-01', 0, 'Offsite', { allDay: true })],
-      '2026-12-02': [occ('other', '2026-12-02', 9, 'Hidden calendar', { calendarId: 'gone' })],
-      '2026-12-04': [occ('lunch', '2026-12-04', 11, 'Lunch'), occ('later', '2026-12-04', 15, 'Later today')],
+      '2026-12-02': [occ('other', '2026-12-02', 9, 'Hidden calendar', { ...CALL, calendarId: 'gone' })],
+      '2026-12-04': [occ('call', '2026-12-04', 9, 'Call', CALL), occ('lunch', '2026-12-04', 11, 'Lunch'), occ('later', '2026-12-04', 15, 'Later today', CALL)],
     };
     const meetings = weekMeetings(inputs({ occurrences, objects: [ines, noor, note], links: { sync: 'n-sync' } }));
     expect(meetings.map((m) => [m.title, m.day, m.noteId, m.people])).toEqual([
       ['Design sync', '2026-12-01', 'n-sync', ['ines']],
-      ['Lunch', '2026-12-04', null, []],
+      ['Call', '2026-12-04', null, []],
     ]);
     expect(meetings[0].time).toMatch(/^10:00–11:00$/);
   });
 
   it('counts a meeting that spans two days once', () => {
-    const late = occ('late', '2026-12-01', 23, 'Late call');
+    const late = occ('late', '2026-12-01', 23, 'Late call', CALL);
     const meetings = weekMeetings(inputs({ occurrences: { '2026-12-01': [late], '2026-12-02': [late] } }));
     expect(meetings).toHaveLength(1);
   });

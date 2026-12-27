@@ -28,6 +28,9 @@ next one takes over five minutes before it starts. After the last meeting of the
 - **Join** does what it does in the Daily note: it opens the call and, where Annoto can
   [record](recording.md), the meeting's note with the recording on.
 
+An event with no one else in it and no video call, such as a lunch or a class, is no meeting: the card calls it
+the next event, and its title opens the day.
+
 One line under the card names the rest of the day ("Then 14:30 1:1 with Sam Lee"). Click it for today's
 Daily note, which lists every meeting. The card needs a calendar, so it shows in the desktop app.
 

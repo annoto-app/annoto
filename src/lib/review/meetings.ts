@@ -2,7 +2,7 @@
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import type { CalendarView } from '../calendar/client';
 import type { Occurrence } from '../calendar/types';
-import { dayMeetings } from '../calendar/today';
+import { dayMeetings, isMeeting } from '../calendar/today';
 import { findMeetingType, findPersonType, noteForOccurrence, peopleDefOf } from '../calendar/meetingNotes';
 import { matchAttendees, type AttendeeMemory } from '../calendar/meetingPeople';
 import { isoDayOf } from '../date/day';
@@ -36,7 +36,8 @@ export interface MeetingInputs {
 const relationIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
 /**
- * The week's meetings that have begun, in order: timed calendar meetings (the same one twice, once), then the
+ * The week's meetings that have begun, in order: the calendars' (the same one twice, once; an event with no people,
+ * no call and no Meeting note is not one: lib/calendar/today isMeeting), then the
  * week's Meeting notes no calendar event holds. People: those the note links in its People property, and the
  * attendees Annoto is sure about (lib/calendar/meetingPeople).
  */
@@ -57,13 +58,14 @@ export function weekMeetings(input: MeetingInputs): WeekMeeting[] {
   const fromCalendar = days.flatMap((day) =>
     dayMeetings(input.occurrences[day] ?? [], input.calendars, day, now).meetings
       .filter(({ occ }) => Date.parse(occ.start) <= now.getTime() && !seen.has(`${occ.key}|${occ.start}`))
-      .map(({ occ, time }): WeekMeeting => {
+      .flatMap(({ occ, time }): WeekMeeting[] => {
         seen.add(`${occ.key}|${occ.start}`);
         const noteId = noteForOccurrence(occ, day, objects, types, links);
+        if (!noteId && !isMeeting(occ)) return [];
         if (noteId) attached.add(noteId);
         const others = occ.attendees.filter((a) => !a.email || !self.has(a.email.trim().toLowerCase()));
         const sure = matchAttendees(others, persons, memory).flatMap((m) => (m.kind === 'sure' ? [m.personId] : []));
-        return { key: occ.key, day, time, title: occ.title, noteId, people: [...new Set([...linked(noteId), ...sure])] };
+        return [{ key: occ.key, day, time, title: occ.title, noteId, people: [...new Set([...linked(noteId), ...sure])] }];
       }));
 
   const today = days.find((d) => d === isoDayOf(now)) ?? null;
