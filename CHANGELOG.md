@@ -6,6 +6,39 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-28
+
+**What's new at a glance.** **Annoto on a phone works like an app of its own**: places and search at the bottom, pages
+that slide, writing tools on the keyboard, an icon on the home screen, and it opens without a connection. And **sync
+stops when the server goes back to an older copy** of your notes, in place of missing changes in silence.
+
+**To update.** The desktop app needs nothing: notes are saved and synced as before, so devices still on 0.8.0 keep
+syncing. **If you run a sync server, update it too**: the browser and the phone run the version it serves, and it now
+keeps a browser signed in ([Upgrades](docs/self-hosting/upgrading.md)).
+
+### Added
+
+- **Annoto on a phone works like an app of its own.** Opened from your sync server, it has Home, Today, Tasks, Browse
+  and Search at the bottom, a button to add anything, and large titles. Pages slide over one another and Back takes you
+  where you were. Menus come up from the bottom, and you pull them down to close them. Search takes the whole screen.
+- **Writing on a phone.** The tools lie on the keyboard: to-do, list, heading, bold, link and undo, and + opens every
+  block. The line you write on stays in view.
+- **Annoto on your home screen.** Add it from your phone's browser: it has an icon, opens full screen, and opens
+  without a connection. [How](docs/sync.md#on-your-phone)
+
+### Changed
+
+- **A browser signs in to your server once.** It asks for the server password again after **Lock this browser**, or
+  when you change the password on the server. Update the server to get this.
+
+### Fixed
+
+- **Sync stops when the server goes back to an older copy of your notes**, such as an old backup put back, and says so.
+  Before, it went on as if nothing had happened, and devices could miss changes. Your notes stay on the device
+  ([Put a backup back](docs/self-hosting/upgrading.md#put-a-backup-back)).
+- **On a touch screen, a button no longer stays lit** after your finger leaves it.
+- **Cancel always stops an import's reading**, also when you press it just as the folder has been read.
+
 ## [0.8.0] — 2026-12-28
 
 **What's new at a glance.** **Meetings stay in the language you speak**, transcript and summary, and a recording shows
