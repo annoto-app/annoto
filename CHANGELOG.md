@@ -6,6 +6,55 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-28
+
+**What's new at a glance.** **Meetings stay in the language you speak**, transcript and summary, and a recording shows
+its real waveform. **The Home is lighter**, with Overdue back on it. **The Calendar has its colored chips again.**
+**Related** lists only notes on the same subject. And **Ask your notes is gone**: it was wrong too often.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.7.0 keep syncing.
+The browser and the phone run the version your sync server serves, so update the server image to have this version
+there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
+### Added
+
+- **Overdue is on the Home**: three late to-dos at a time, with how late each one is. **See all** opens Tasks.
+
+### Changed
+
+- **The Home is lighter**: each list shows its first few rows, and **+3 more** opens the rest.
+- **The Home shows where a request came from with an icon** again, in place of a word.
+- **The sidebar has the type's icon on the type only**, not on each of its pages. A page takes the type's color when
+  it is open and when the pointer is on it.
+- **The Calendar has its colored chips back**, each with a dot: meetings and Daily notes in the color of their type,
+  other events in the color of their calendar. In the month, the to-dos of a day are one line.
+- **Not every event is a meeting**: a meeting has other people, a video call or a Meeting note. A lunch or a class is
+  an event: a click opens its day, and the Weekly review leaves it out.
+- **Inbox and Tasks have the same layout**: title, count, field and list are in the same place in both.
+- **Planned for today, Overdue and Done today in the Daily note** share one row: the to-do first, then where it is
+  from. **Done today** is a list to open, one line for each.
+- **An update is one button in the sidebar**: it shows the download as it goes, then restarts Annoto when you click it.
+- **One card for a meeting's recording.** The player, the waveform and the transcript are now one card, with the
+  times in a column of their own. What you have heard stands out from what is still to hear, and the time shows where
+  you are in the recording.
+
+### Removed
+
+- **+ Capture** at the top of the Inbox: the field below it and **N** do the same.
+- **Ask your notes**, and asking by voice in ⌘K. About one answer in eight was wrong, and it could make one up when your
+  notes held none: not good enough to rely on. ⌘K still finds notes by their words and by meaning.
+
+### Fixed
+
+- **A meeting's transcript stays in the language you speak.** Short lines of an Italian meeting, or of any other
+  language than English, came out as English words. Annoto now reads them together with what was said just before.
+- **The summary is in the meeting's language**, even when a part of the transcript came out in another one.
+- **The waveform of a recording is back**, and shows the real sound: talk and pauses, not a flat line. Earlier
+  recordings up to an hour long have it too.
+- **Related lists notes on the same subject**, and nothing when there are none. Before, about half of the notes it
+  listed only shared a common word or the text of a template. With Search by meaning on, Annoto reads your notes once
+  more after this update.
+
 ## [0.7.0] — 2026-12-27
 
 **What's new at a glance.** **Change things where you read them**: drag a block to move it, write in the cells of a
