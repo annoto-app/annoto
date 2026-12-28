@@ -62,7 +62,7 @@ describe('ImportSection', () => {
     await renderSection(bridge);
     fireEvent.click(await screen.findByRole('button', { name: 'One note…' }));
     await waitFor(() => expect(bridge.chooseFile).toHaveBeenCalled());
-    expect(screen.getByText('Import Markdown')).toBeInTheDocument();
+    expect(await screen.findByText('Import Markdown')).toBeInTheDocument();
 
     bridge.chooseFolder = vi.fn().mockResolvedValue(memorySource(VAULT));
     fireEvent.click(screen.getByRole('button', { name: 'Choose folder…' }));

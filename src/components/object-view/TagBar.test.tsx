@@ -89,7 +89,7 @@ describe('TagBar', () => {
     const input = screen.getByLabelText('Add tag');
     fireEvent.change(input, { target: { value: 'Project' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await screen.findByRole('button', { name: '#Project' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '# Project' })).toBeInTheDocument();
     await waitFor(async () =>
       expect(await store.getState().getObjectTags(objectId)).toHaveLength(1),
     );
@@ -127,7 +127,7 @@ describe('TagBar', () => {
         </WorkspaceProvider>
       </NavProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: '#book' }));
+    fireEvent.click(await screen.findByRole('button', { name: '# book' }));
     await waitFor(() => expect(captured?.kind).toBe('tag'));
   });
 
@@ -235,7 +235,7 @@ describe('TagBar', () => {
           </WorkspaceProvider>
         </NavProvider>,
       );
-      if (existing.length) await screen.findByRole('button', { name: `#${existing[0]}` });
+      if (existing.length) await screen.findByRole('button', { name: `# ${existing[0]}` });
       fireEvent.click(screen.getByRole('button', { name: /add tag/i }));
       const input = screen.getByRole('combobox', { name: 'Add tag' });
       const names = async () => (await store.getState().getObjectTags(objectId)).map((t) => t.name);

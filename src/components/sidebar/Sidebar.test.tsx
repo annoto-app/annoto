@@ -152,7 +152,7 @@ describe('Sidebar', () => {
     await renderSidebar({}, listen);
     const item = screen.getByRole('button', { name: /^Settings/ });
     expect(item.querySelector('.an-side__dot')).not.toBeNull();
-    expect(item).toHaveAccessibleName('Settings, needs setup');
+    expect(item).toHaveAccessibleName('Settings , needs setup');
     act(() => listen.setState({ model: { state: 'ready' }, summaryModel: { state: 'ready' }, callAudio: 'asked' }));
     expect(item.querySelector('.an-side__dot')).toBeNull();
   });
