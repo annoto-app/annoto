@@ -22,7 +22,7 @@ serde_json = "1.0"
 base64 = "0.22"
 sha2 = "0.10"
 # Meeting recording (spec 2026-10-19, revised 2026-10-20 §3): the speech engine, echo, audio file.
-sherpa-onnx = "1.13.8"
+sherpa-onnx = "2.0.4"
 sonora = "0.2"
 unsafe-libopus = "0.2"
 webm = "2.2"
