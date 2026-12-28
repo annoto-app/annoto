@@ -3,7 +3,8 @@
 // server, then asked again at once; a server that answers at once is polled every 5 s instead. One cycle at a time;
 // a trigger during a cycle becomes one follow-up. Failures back off 30 s, doubling, up to 10 min; a vault from a newer version stops
 // sync until this device is updated, and so does a server that holds another vault than this browser's, or none
-// (P2-R24): each cycle and each poll checks the vault's id first.
+// (P2-R24): each cycle and each poll checks the vault's id first. A server behind what this device already pulled stops
+// it too: each cycle checks the revision, and a poll that sees it move starts a cycle.
 import { SchemaMismatchError } from './incoming';
 import type { RevInfo } from './protocol';
 import { isNetworkError } from './transport';
@@ -29,9 +30,19 @@ export const VAULT_MISSING = {
   detail: 'Sync is stopped and the notes here are kept. To start over, lock this browser below.',
 };
 
+/** The server's revision is lower than one this device pulled: revisions only go up, so its vault is an older copy (a
+ *  backup put back), or the server hides changes. Syncing on would lose changes: the revisions it gives out next are
+ *  ones devices already passed, and they would skip them. */
+export const VAULT_BEHIND = {
+  title: 'This server went back to an older copy',
+  detail:
+    'Sync is stopped and the notes here are kept. Put the newest copy of the vault back on the server, then open Annoto again. ' +
+    'With no newer copy, start a new vault from the desktop app: the self-hosting guide says how, under Upgrades and backups.',
+};
+
 export interface SyncStatus {
-  /** update-required, vault-changed and vault-missing stop sync until the page starts again; paused, until start(). */
-  state: 'idle' | 'syncing' | 'offline' | 'error' | 'paused' | 'update-required' | 'vault-changed' | 'vault-missing';
+  /** update-required, vault-changed, vault-missing and vault-behind stop sync until the page starts again; paused, until start(). */
+  state: 'idle' | 'syncing' | 'offline' | 'error' | 'paused' | 'update-required' | 'vault-changed' | 'vault-missing' | 'vault-behind';
   /** ISO time of the last cycle that finished. */
   lastSyncAt: string | null;
   /** Local changes not yet in the vault. */
@@ -71,6 +82,8 @@ export interface SchedulerDeps {
   cycle(signal: AbortSignal): Promise<unknown>;
   /** The server's revision and the id of the vault it holds. */
   rev(): Promise<RevInfo>;
+  /** The last server revision this device pulled (rows.ts LAST_PULLED_REV); 0 before the first pull. */
+  pulledRev(): Promise<number>;
   /** The id of the vault this browser's keys open. */
   vaultId: string;
   pending(): Promise<number>;
@@ -198,13 +211,26 @@ export function createSyncScheduler(deps: SchedulerDeps): SyncScheduler {
     return false;
   }
 
-  /** One cycle, after the vault check. Never throws: the outcome goes into the status. */
+  /** True when the server holds all this device pulled from it. Otherwise sync stops for good, as in sameVault. */
+  function notBehind(server: RevInfo, pulled: number): boolean {
+    if (server.rev >= pulled) return true;
+    blocked = true;
+    cancelAll();
+    update({ state: 'vault-behind', error: null });
+    return false;
+  }
+
+  /** One cycle, after the vault checks. Never throws: the outcome goes into the status. */
   async function runOnce(): Promise<void> {
     retryTimer = cancel(retryTimer);
     const { signal } = stopping;
     update({ state: 'syncing' });
     try {
-      if (sameVault(await untilStopped(deps.rev(), signal))) {
+      // Read before the server is asked: another tab may pull further while the answer is on its way.
+      const pulled = await deps.pulledRev();
+      signal.throwIfAborted();
+      const server = await untilStopped(deps.rev(), signal);
+      if (sameVault(server) && notBehind(server, pulled)) {
         const rev = caughtUpRev(await deps.cycle(signal));
         if (rev !== null) lastSeenRev = rev;
         failures = 0;

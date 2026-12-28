@@ -51,7 +51,7 @@ describe('data/nav components', () => {
   it('Tag fires onClick and onRemove (remove labelled "Remove tag")', () => {
     const open = vi.fn(); const rm = vi.fn();
     render(<Tag label="book" onClick={open} onRemove={rm} />);
-    fireEvent.click(screen.getByRole('button', { name: '#book' }));
+    fireEvent.click(screen.getByRole('button', { name: '# book' }));
     expect(open).toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText('Remove tag'));
     expect(rm).toHaveBeenCalled();

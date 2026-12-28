@@ -94,6 +94,11 @@ describe('SyncSection', () => {
     act(() => scheduler.set({ state: 'vault-missing' }));
     expect(row().getByText('This server has no vault')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sync now' })).toBeDisabled();
+
+    act(() => scheduler.set({ state: 'vault-behind' }));
+    expect(row().getByText('This server went back to an older copy')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('This server went back to an older copy');
+    expect(screen.getByRole('button', { name: 'Sync now' })).toBeDisabled();
   });
 
   it('the Lock dialog counts the changes waiting when it opens, not from the last sync (M1)', async () => {
@@ -188,6 +193,7 @@ describe('SyncSection', () => {
     const scheduler = createSyncScheduler({
       cycle,
       rev: async () => ({ rev: 1, vaultId: 'v1' }),
+      pulledRev: async () => 0,
       vaultId: 'v1',
       pending: async () => 0,
       isVisible: () => true,

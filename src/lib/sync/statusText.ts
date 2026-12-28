@@ -1,5 +1,5 @@
 // What the sync status says to a person: the line under the logo, its details, and Settings › Sync use the same words.
-import { UPDATE_REQUIRED, VAULT_CHANGED, VAULT_MISSING, type SyncStatus } from './scheduler';
+import { UPDATE_REQUIRED, VAULT_BEHIND, VAULT_CHANGED, VAULT_MISSING, type SyncStatus } from './scheduler';
 
 const MINUTE = 60_000;
 
@@ -61,6 +61,8 @@ export function syncLine(s: SyncStatus, now: number, online: boolean): StatusLin
     case 'vault-changed':
     case 'vault-missing':
       return { tone: 'todo', label: 'Sync stopped', hint: `${(s.state === 'vault-changed' ? VAULT_CHANGED : VAULT_MISSING).title}. The notes here are kept.` };
+    case 'vault-behind':
+      return { tone: 'todo', label: 'Sync stopped', hint: `${VAULT_BEHIND.title}. The notes here are kept.` };
     case 'idle':
       return s.lastSyncAt ? { tone: 'ok', label: 'Synced', more: ago(s.lastSyncAt, now) } : { tone: 'idle', label: 'Not synced yet' };
   }

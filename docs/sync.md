@@ -48,7 +48,7 @@ The line under the Annoto logo, at the top of the sidebar, says how your notes s
 | **Sync failed** | The server answered with an error, such as a refused password |
 | **Sync paused** | You paused it. The number is the changes waiting here |
 | **Update Annoto to sync** | Another device runs a newer Annoto that this one can't follow ([Versions](#versions)) |
-| **Sync stopped** | The server holds a different vault, or none |
+| **Sync stopped** | The server holds a different vault, none, or an older copy of yours ([Put a backup back](self-hosting/upgrading.md#put-a-backup-back)) |
 
 Point at the line to read why. In a narrow sidebar only the first words show.
 

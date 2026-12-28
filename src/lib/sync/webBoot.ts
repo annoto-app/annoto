@@ -23,7 +23,7 @@ import { leaveServer } from './leaveServer';
 import type { SyncController } from './lock';
 import { countPending } from './pending';
 import { reloadAfterSync } from './reload';
-import { getMeta, setMeta } from './rows';
+import { LAST_PULLED_REV, getMeta, setMeta } from './rows';
 import { createSyncScheduler, UPDATE_REQUIRED, warnInConsole, type SyncScheduler } from './scheduler';
 import { createFetchTransport, isNetworkError, type SyncTransport } from './transport';
 import { createVaultActions, type UnlockActions } from './vaultActions';
@@ -300,6 +300,7 @@ export function startSync(vault: SyncVault, stores: { workspace: WorkspaceStore;
   const scheduler = createSyncScheduler({
     cycle,
     rev: () => vault.transport.rev(),
+    pulledRev: async () => Number((await getMeta(vault.db, LAST_PULLED_REV)) ?? 0),
     vaultId: vault.stored.vaultId,
     pending: () => countPending(vault.db),
     isVisible: env.isVisible,

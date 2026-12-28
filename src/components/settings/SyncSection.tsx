@@ -6,13 +6,18 @@ import { SettingRow, StatusMark, type Tone } from './SettingRow';
 import { KeysNotClearedError, lockBrowser, type SyncController } from '../../lib/sync/lock';
 import { ago, changes, reasonText } from '../../lib/sync/statusText';
 import { useOnline } from '../../hooks/useOnline';
-import { UPDATE_REQUIRED, VAULT_CHANGED, VAULT_MISSING, type SyncScheduler, type SyncStatus } from '../../lib/sync/scheduler';
+import { UPDATE_REQUIRED, VAULT_BEHIND, VAULT_CHANGED, VAULT_MISSING, type SyncScheduler, type SyncStatus } from '../../lib/sync/scheduler';
 
 /** How often "synced N min ago" is brought up to date. */
 const AGO_TICK_MS = 30_000;
 
 /** The states in which sync stopped until the page starts again: Sync now cannot help. */
-const STOPPED = { 'update-required': UPDATE_REQUIRED, 'vault-changed': VAULT_CHANGED, 'vault-missing': VAULT_MISSING } as const;
+const STOPPED = {
+  'update-required': UPDATE_REQUIRED,
+  'vault-changed': VAULT_CHANGED,
+  'vault-missing': VAULT_MISSING,
+  'vault-behind': VAULT_BEHIND,
+} as const;
 const isStopped = (state: SyncStatus['state']): state is keyof typeof STOPPED => Object.hasOwn(STOPPED, state);
 
 /** The status row: a mark, a headline over a quiet line (spec §12: synced, syncing, offline (n pending), error). */
@@ -38,6 +43,7 @@ function describe(s: SyncStatus, now: number, online: boolean): { tone: Tone; he
       };
     case 'vault-changed':
     case 'vault-missing':
+    case 'vault-behind':
       return { tone: 'todo', headline: STOPPED[s.state].title, line: STOPPED[s.state].detail };
     case 'idle':
       return s.lastSyncAt
@@ -61,6 +67,7 @@ function announcement(s: SyncStatus | null, online: boolean): string {
     case 'update-required':
     case 'vault-changed':
     case 'vault-missing':
+    case 'vault-behind':
       return STOPPED[s.state].title;
     default:
       return '';
