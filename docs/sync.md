@@ -23,6 +23,14 @@ control.
   keeps every recording and image of that moment, also the ones you delete later: **Delete…** beside
   *Copy from before sync* in Settings › Sync removes it once sync works for you.
 
+## On your phone
+
+Open the server in your phone's browser and add the page to the home screen, from the browser's share or main
+menu. Annoto then has an icon of its own and opens full screen, like any app.
+
+The icon may open a separate copy of Annoto: enter the server password and the passphrase there once more. After
+that the server password is not asked again on that device until you lock it, or change the password on the server.
+
 ## Is it synced?
 
 The line under the Annoto logo, at the top of the sidebar, says how your notes stand:
@@ -93,7 +101,9 @@ notes with them once a newer version has.
 ## Stop
 
 - **Lock this browser** (Settings › Sync) deletes that browser's copy of the notes, any changes it has
-  not synced yet, and the key. The vault keeps the rest; the passphrase brings it back.
+  not synced yet, and the key. The vault keeps the rest; the passphrase brings it back. It also signs the
+  browser out of the server, when the server can be reached; on a computer you share, quit the browser too, because
+  it may remember the server password until then.
 - **Disconnect this computer** (Settings › Sync) stops sync and removes the vault keys from the computer; its notes
   stay. Reconnecting to the same vault with the passphrase picks up where it left off.
 - **Erase the server's vault** to start a new one: the desktop app offers it (Settings › Sync, behind a typed

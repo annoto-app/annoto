@@ -3,13 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The colour around the page, --surface-app of each theme; useTheme.ts keeps it when the theme changes. -->
+    <meta name="theme-color" content="#fafafa" />
     <title>Annoto</title>
     <script>
       try {
         var t = localStorage.getItem('annoto-theme');
         if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
+        if (t === 'dark') document.querySelector('meta[name=theme-color]').content = '#0a0a0a';
       } catch (e) {}
     </script>
   </head>

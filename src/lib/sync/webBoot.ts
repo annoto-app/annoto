@@ -19,6 +19,7 @@ import { rebuildAllDerived, rebuildDerived } from './derived';
 import { createSyncEngine, SchemaMismatchError, type SyncEngine } from './engine';
 import { createIndexedDbKeyStore, type KeyStore, type StoredVault } from './keyStore';
 import { createAttachmentFetcher } from './lazy';
+import { leaveServer } from './leaveServer';
 import type { SyncController } from './lock';
 import { countPending } from './pending';
 import { reloadAfterSync } from './reload';
@@ -320,7 +321,7 @@ export function startSync(vault: SyncVault, stores: { workspace: WorkspaceStore;
 export function startWebSync(
   vault: WebVault,
   stores: { workspace: WorkspaceStore; feed: FeedStore },
-  env: WebSyncEnv = { ...visibilityEnv(), reload: () => location.reload() },
+  env: WebSyncEnv = { ...visibilityEnv(), reload: () => void leaveServer().then(() => location.reload()) },
 ): SyncController {
   return {
     ...startSync(vault, stores, env),
