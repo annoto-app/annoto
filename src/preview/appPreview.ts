@@ -95,17 +95,10 @@ function answer(cmd: string, args: Args): unknown {
     case 'dictation_tidy': return { text: String(args?.text ?? ''), note: null };
     case 'dictation_edit': return String(args?.text ?? '');
     case 'dictation_can_type': return true;
-    // Ask your notes: no model in the preview; the sentence holding most of the question's words stands in.
+    // The Weekly review's recap: no model in the preview; the first line of its first sections stands in.
     case 'notes_ask': {
       const notes = (args?.notes ?? []) as { title: string; text: string }[];
-      // The Weekly review's recap: the first line of its first sections stands in for the paragraph.
-      if (String(args?.question ?? '').startsWith('Recap my week')) {
-        return { text: notes.slice(0, 3).map((n) => `${n.title}: ${n.text.split('\n')[0].replace(/^- /, '')}.`).join(' '), sources: [] };
-      }
-      const words = String(args?.question ?? '').toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3);
-      const best = notes.flatMap((n, i) => n.text.split(/(?<=[.!?])\s+|\n/).map((text) => ({ i, text, hits: words.filter((w) => text.toLowerCase().includes(w)).length })))
-        .sort((a, b) => b.hits - a.hits)[0];
-      return best ? { text: best.text, sources: [best.i] } : { text: '', sources: [] };
+      return { text: notes.slice(0, 3).map((n) => `${n.title}: ${n.text.split('\n')[0].replace(/^- /, '')}.`).join(' '), sources: [] };
     }
     // Search by meaning (previewMeaning.ts).
     case 'meaning_model': return meaningModel(params.get('meaning'));

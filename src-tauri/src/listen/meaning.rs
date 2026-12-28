@@ -31,7 +31,7 @@ const MAX_TITLE: usize = 200;
 /// The window sends a note's pieces a few dozen at a time.
 const MAX_PIECES: usize = 64;
 const MAX_QUESTION: usize = 500;
-/// Pieces of one note named in a hit: the lines Ask reads.
+/// Pieces of one note named in a hit, the closest first.
 const PIECES_NAMED: usize = 4;
 /// Notes read from the index at a time.
 const PAGE: i64 = 500;

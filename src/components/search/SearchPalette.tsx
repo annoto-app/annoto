@@ -8,7 +8,7 @@ import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
 import { firstWeekday } from '../../lib/date/firstWeekday';
 import { reviewableWeek, weekOf, weekTitle } from '../../lib/review/week';
-import { AudioLines, CalendarPlus, CalendarRange, FileDown, Handshake, History, Keyboard, LayoutTemplate, Sparkles } from 'lucide-react';
+import { CalendarPlus, CalendarRange, FileDown, Handshake, History, Keyboard, LayoutTemplate } from 'lucide-react';
 import { openVersionHistory } from '../history/historyStore';
 import { Search, Plus, Inbox, ChevronLeft, FileText } from '../../lib/icons/ui';
 import { DsIcon } from '../../lib/icons/DsIcon';
@@ -23,27 +23,17 @@ import { useDesktopSync, useIsWebBuild } from '../../stores/syncController';
 import { formatCombo, isMac, useKeymap } from '../../lib/keymap/keymap';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { useFindPromises } from '../home/useFindPromises';
-import { useListenSelector } from '../../stores/ListenContext';
-import { looksLikeQuestion, questionWords } from '../../lib/ai/ask';
 import { matchPieces, titleMatches } from '../../lib/search/matchText';
 import { useTheme } from '../../hooks/useTheme';
 import { refMeta } from '../object-chip/refMeta';
 import { listsFor, newOfType, pagesFor, sectionsFor, startsWords, type Place } from './places';
-import { useAskNotes } from './useAskNotes';
 import { useNearNotes } from './useNearNotes';
-import { AskAnswer } from './AskAnswer';
-import { revealLine } from '../../lib/editor/reveal';
-import { IconButton } from '../ui/IconButton';
-import { fieldTarget } from '../../lib/dictation/targets';
-import { useDictationSelector, useDictationStoreApi } from '../../stores/DictationContext';
-import { shortcutLabel } from '../settings/keys';
 import { Kbd } from '../ui/Kbd';
 import { EmptyState } from '../ui/EmptyState';
 import { Scrim } from '../ui/Dialog';
 import { toggleSidebar, useSidebarHidden } from '../../hooks/useSidebarHidden';
 
-/** ask: Ask your notes, the answer over the notes it came from. */
-export type PaletteView = 'search' | 'create' | 'template' | 'ask';
+export type PaletteView = 'search' | 'create' | 'template';
 
 interface Props {
   open: boolean;
@@ -57,9 +47,8 @@ interface Props {
 }
 
 type Entry =
-  /** `snippet`: the note's words around the match, when the title alone doesn't say why it was found. `answer`: in Ask,
-   *  the lines of the note behind the answer. */
-  | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType; meta?: string; snippet?: string; answer?: { lines: string[]; words: string[] } }
+  /** `snippet`: the note's words around the match, when the title alone doesn't say why it was found. */
+  | { key: string; kind: 'object'; objectId: string; title: string; type?: ObjectType; meta?: string; snippet?: string }
   /** A page, a day, a Settings section, a tag or a collection to open. */
   | { key: string; kind: 'place'; place: Place }
   /** "new book Dune": a Book titled Dune. */
@@ -77,9 +66,7 @@ type Entry =
   | { key: string; kind: 'favorite'; objectId: string; title: string; starred: boolean }
   | { key: string; kind: 'type'; type: ObjectType }
   | { key: string; kind: 'fromTemplate'; type: ObjectType }
-  | { key: string; kind: 'template'; type: ObjectType; option: TemplateOption }
-  /** Ask your notes: the query as a question to the writing model. */
-  | { key: string; kind: 'ask' };
+  | { key: string; kind: 'template'; type: ObjectType; option: TemplateOption };
 
 interface Section { label: string; entries: Entry[]; empty?: string }
 
@@ -92,7 +79,7 @@ const notListed = (near: readonly SearchHit[], results: readonly SearchHit[]): S
 const FAVORITE_QUERY = /^(fav|star|unstar)/i;
 /** What Enter does on the chosen row, shown on it (the launcher's hint pill). */
 const HINT: Record<Entry['kind'], string> = {
-  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', sidebar: 'Switch', ask: 'Ask', week: 'Open', promises: 'Find', place: 'Open', newOf: 'Create', theme: 'Switch',
+  object: 'Open', type: 'Create', create: 'Create', today: 'Capture', inbox: 'Capture', export: 'Export', history: 'Open', favorite: 'Star', fromTemplate: 'Choose', template: 'Create', shortcuts: 'Show', sidebar: 'Switch', week: 'Open', promises: 'Find', place: 'Open', newOf: 'Create', theme: 'Switch',
 };
 
 /** ⌘K commands "New <type> from template…" whose words all appear in what was typed. */
@@ -124,10 +111,10 @@ function PlaceIcon({ place }: { place: Place }) {
   return <TintedIcon color={place.color}>{place.icon ? resolveTypeIcon(place.icon) : <DsIcon name={glyph} />}</TintedIcon>;
 }
 
-/** The note's words around what was typed, those in bold; `whole`, a line to read to its end. */
-function Snippet({ text, query, whole }: { text: string; query: string; whole?: boolean }) {
+/** The note's words around what was typed, those in bold. */
+function Snippet({ text, query }: { text: string; query: string }) {
   return (
-    <span className={`app-palette__snip${whole ? ' app-palette__snip--whole' : ''}`}>
+    <span className="app-palette__snip">
       {matchPieces(text, query).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}
     </span>
   );
@@ -164,35 +151,14 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
   const paletteRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const canAsk = useWritingModel();
+  const canWrite = useWritingModel();
   const findPromisesIn = useFindPromises();
-  const writingModel = useListenSelector((s) => s.summaryModel);
-  const asking = useAskNotes();
-  const resetAsk = asking.reset;
-  const askState = asking.state;
-  const askedQuestion = askState.status === 'idle' ? '' : askState.question;
-  const dictation = useDictationStoreApi();
-  const listening = useDictationSelector((s) => s.phase === 'starting' || s.phase === 'listening');
-  const askBlocked = writingModel.state === 'ready' ? null : writingModel.state === 'downloading'
-    ? `The writing model is downloading (${Math.floor(writingModel.progress * 100)}%). Ask works once it is there.`
-    : 'Ask needs the writing model. It comes with meeting recording: Settings › Meeting recording.';
 
   /** One step back (template → where it came from, types → search); undefined when already on the search. */
   function goBack(): true | undefined {
     if (view === 'template') { setView(picking?.back ?? 'create'); return true; }
     if (view === 'create') { setView('search'); return true; }
-    if (view === 'ask') { asking.reset(); setView('search'); return true; }
     return undefined;
-  }
-
-  /** Ask by voice: dictation fills the box, hands-free, in place of what is typed; a click while it listens ends it. */
-  function dictateQuestion(): void {
-    const input = inputRef.current;
-    if (!input) return;
-    input.focus();
-    if (!listening) input.select();
-    const target = fieldTarget(input);
-    if (target) dictation.getState().toggle(target);
   }
 
   function startTemplateStep(type: ObjectType, back: PaletteView): void {
@@ -223,9 +189,8 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const sole = initialView === 'create' ? soleRef.current : null;
     setPicking(sole ? { type: sole, back: 'search' } : null);
     setView(sole ? 'template' : initialView);
-    resetAsk();
     void runSearch('');
-  }, [open, initialView, runSearch, resetAsk]);
+  }, [open, initialView, runSearch]);
   useEffect(() => {
     if (!open) return;
     const id = setTimeout(() => void runSearch(q), 120);
@@ -278,18 +243,10 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     if (view === 'create') {
       return [{ label: title ? `Create “${title}” as` : 'New object', entries: types.map((type) => ({ key: type.id, kind: 'type', type })) }];
     }
-    if (view === 'ask') {
-      if (askState.status !== 'answered') return [];
-      if (askState.notes.length === 0) return [];
-      return [{
-        label: askState.backed ? 'From your notes' : 'Closest in your notes',
-        entries: askState.notes.map((n) => ({ ...objectEntry(n.objectId, n.title), answer: { lines: n.lines, words: n.words } })),
-      }];
-    }
     const createEntry: Entry = { key: 'create', kind: 'create' };
     const exportEntry: Entry[] = shown && (!title || matchesExport(title)) ? [{ key: 'export', kind: 'export', objectId: shown.id, title: shown.title }] : [];
     const historyEntry: Entry[] = onScreen && (!title || matchesHistory(title)) ? [{ key: 'history', kind: 'history', objectId: onScreen.id, title: onScreen.title }] : [];
-    const promisesEntry: Entry[] = onScreen && canAsk && findPromisesIn && (!title || matchesPromises(title)) ? [{ key: 'promises', kind: 'promises', objectId: onScreen.id, title: onScreen.title }] : [];
+    const promisesEntry: Entry[] = onScreen && canWrite && findPromisesIn && (!title || matchesPromises(title)) ? [{ key: 'promises', kind: 'promises', objectId: onScreen.id, title: onScreen.title }] : [];
     const favorite: Entry[] = openObject
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
@@ -314,27 +271,23 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const asked = newOfType(title, types);
     const newOf: Entry[] = asked ? [{ key: 'newOf', kind: 'newOf', ...asked }] : [];
     const themeEntry: Entry[] = matchesTheme(title) ? [{ key: 'theme', kind: 'theme' }] : [];
-    const askEntry: Entry[] = canAsk && questionWords(title).length > 0 ? [{ key: 'ask', kind: 'ask' }] : [];
-    // Typed as a question, Ask leads: ↵ asks. Otherwise it waits under the other actions.
-    const askFirst = askEntry.length > 0 && looksLikeQuestion(title);
     const fromTemplate = types
       .filter((type) => type.templates?.templates.length && matchesCommand(fromTemplateLabel(type), title))
       .map((type): Entry => ({ key: `from:${type.id}`, kind: 'fromTemplate', type }));
     return [
-      ...(askFirst ? [{ label: 'Ask', entries: askEntry }] : []),
       ...(pages.length ? [{ label: 'Go to', entries: pages }] : []),
       ...(hits.length || !(pages.length || lists.length || byMeaning.length) ? [{ label: 'Objects', entries: hits, empty: catchingUp ? `No objects match “${title}” yet: search is still catching up with your notes` : `No objects match “${title}”` }] : []),
       ...(byMeaning.length ? [{ label: BY_MEANING, entries: byMeaning }] : []),
       ...(lists.length ? [{ label: 'Tags and collections', entries: lists }] : []),
       // Typed as a command ("fav", "star"…), the favorite action leads.
-      { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...sidebarEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }, ...(askFirst ? [] : askEntry)] },
+      { label: 'Actions', entries: [...newOf, ...themeEntry, ...weekEntry, ...sidebarEntry, ...shortcutsEntry, ...exportEntry, ...historyEntry, ...promisesEntry, ...(FAVORITE_QUERY.test(title) ? favorite : []), ...settings, createEntry, ...fromTemplate, { key: 'today', kind: 'today' }, { key: 'inbox', kind: 'inbox' }] },
     ];
-  }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canAsk, askState, findPromisesIn, tags, collectionDefs, web, syncs, catchingUp]);
+  }, [view, title, types, objects, results, near, objectEntry, shown, onScreen, openObject, picking, onShowShortcuts, canWrite, findPromisesIn, tags, collectionDefs, web, syncs, catchingUp]);
   const flat = sections.flatMap((s) => s.entries);
   useLayoutEffect(() => {
     // Where its rows would start: after Objects.
     const at = sections.findIndex((s) => s.label === 'Objects');
-    nearFrom.current = sections.slice(0, at < 0 ? sections.findIndex((s) => s.label !== 'Ask' && s.label !== 'Go to') : at + 1).flatMap((s) => s.entries).length;
+    nearFrom.current = sections.slice(0, at < 0 ? sections.findIndex((s) => s.label !== 'Go to') : at + 1).flatMap((s) => s.entries).length;
   }, [sections]);
 
   useEffect(() => {
@@ -353,12 +306,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const openMode: OpenMode = newTab ? 'new-tab' : mode;
     const leave = () => { movedOn.current = true; onClose(); };
     switch (entry.kind) {
-      case 'object':
-        go({ kind: 'object', objectId: entry.objectId }, newTab);
-        // From an answer, the note opens at the line it came from.
-        if (entry.answer?.lines.length) revealLine(entry.type?.id === dailyNoteTypeId ? `day:${entry.title}` : entry.objectId, entry.answer.lines[0]);
-        leave();
-        return;
+      case 'object': go({ kind: 'object', objectId: entry.objectId }, newTab); leave(); return;
       case 'place': go(entry.place.target, newTab); leave(); return;
       case 'theme': onClose(); toggleTheme(); return;
       case 'newOf':
@@ -387,7 +335,6 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       // After the close has given focus back: hiding moves it on if it was in the sidebar.
       case 'sidebar': onClose(); setTimeout(toggleSidebar); return;
       case 'week': go({ kind: 'week', start: entry.start }, newTab); leave(); return;
-      case 'ask': setView('ask'); if (!askBlocked) asking.ask(title); return;
     }
   }
 
@@ -395,8 +342,6 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
     const n = Math.max(flat.length, 1);
     if (e.key === 'ArrowDown') setActive((a) => (a + 1) % n);
     else if (e.key === 'ArrowUp') setActive((a) => (a + n - 1) % n);
-    // In Ask, ↵ on a changed question asks it, once the one asked is answered; on the one answered, it opens the chosen note.
-    else if (e.key === 'Enter' && view === 'ask' && (title !== askedQuestion || flat.length === 0)) { if (!askBlocked && title && askState.status !== 'asking') asking.ask(title); }
     else if (e.key === 'Enter') run(flat[active], e.metaKey || e.ctrlKey);
     else return;
     e.preventDefault();
@@ -407,8 +352,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'object': return (
         <>
           <TypeIcon type={entry.type} />
-          <span className="app-palette__t">{objectLabel(entry.title)}{entry.snippet ? <Snippet text={entry.snippet} query={title} /> : null}
-            {entry.answer?.lines.map((line) => <Snippet key={line} text={line} query={entry.answer!.words.join(' ')} whole />)}</span>
+          <span className="app-palette__t">{objectLabel(entry.title)}{entry.snippet ? <Snippet text={entry.snippet} query={title} /> : null}</span>
           {entry.meta ? <span className="app-palette__ty">{entry.meta}</span> : null}
         </>
       );
@@ -434,7 +378,6 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       case 'sidebar': return <><span className="app-palette__ic"><DsIcon name="Panel" size={15} /></span><span className="app-palette__t">{sidebarHidden ? 'Show' : 'Hide'} sidebar</span><span className="app-palette__meta">{formatCombo(keysFor('sidebar'), isMac())}</span></>;
       case 'shortcuts': return <><span className="app-palette__ic"><Keyboard size={15} /></span><span className="app-palette__t">Keyboard shortcuts</span><span className="app-palette__meta">{formatCombo(keysFor('shortcuts'), isMac())}</span></>;
       case 'week': return <><span className="app-palette__ic"><CalendarRange size={15} /></span><span className="app-palette__t">Weekly review</span><span className="app-palette__meta">{weekTitle(entry.start).week}</span></>;
-      case 'ask': return <><span className="app-palette__ic"><Sparkles size={15} /></span><span className="app-palette__t">Ask your notes: &ldquo;{title}&rdquo;</span></>;
       case 'favorite': {
         const name = <>&ldquo;{objectLabel(entry.title)}&rdquo;</>;
         return <><span className="app-palette__ic"><DsIcon name="Star" size={15} /></span><span className="app-palette__t">{entry.starred ? <>Remove {name} from favorites</> : <>Add {name} to favorites</>}</span></>;
@@ -451,18 +394,12 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
             ? <button type="button" className="app-palette__back" aria-label={view === 'template' && picking?.back === 'create' ? 'Back to types' : 'Back to search'} onClick={goBack}><ChevronLeft size={18} /></button>
             : <Search size={18} aria-hidden="true" />}
           {/* In the type step the field is the new object's title. */}
-          <input ref={inputRef} aria-label={view === 'ask' ? 'Question' : creating ? 'Title' : 'Search everything'} placeholder={view === 'ask' ? 'Ask your notes…' : creating ? 'Untitled' : 'Search, go to or create…'}
+          <input ref={inputRef} aria-label={creating ? 'Title' : 'Search everything'} placeholder={creating ? 'Untitled' : 'Search, go to or create…'}
             value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown} />
-          {canAsk && (view === 'search' || view === 'ask') && (
-            <IconButton size="sm" label="Ask by voice" shortcut={shortcutLabel('dictate')} active={listening} aria-pressed={listening} className="app-palette__voice" onClick={dictateQuestion}>
-              <AudioLines />
-            </IconButton>
-          )}
         </div>
         {isPhone() ? <button type="button" className="app-palette__cancel" onClick={onClose}>Cancel</button> : null}
         <div className="app-palette__card">
-        {view === 'ask' && <AskAnswer state={askState} blocked={askBlocked} />}
-        <div className="app-palette__list" role="listbox" aria-label={view === 'ask' ? 'Notes' : view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>
+        <div className="app-palette__list" role="listbox" aria-label={view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>
           {sections.map((sec) => (
             <div key={sec.label} role="group" aria-label={sec.label}>
               <div className="app-palette__sec">{sec.label}</div>
@@ -482,7 +419,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
         </div>
         <div className="app-palette__foot" aria-hidden="true">
           <span className="h"><Kbd size="sm">↑</Kbd><Kbd size="sm">↓</Kbd> choose</span>
-          <span className="h"><Kbd size="sm">↵</Kbd> {view === 'ask' ? 'ask, or open a note' : creating ? 'create' : 'open'}</span>
+          <span className="h"><Kbd size="sm">↵</Kbd> {creating ? 'create' : 'open'}</span>
           <span className="h"><Kbd size="sm">{formatCombo('Mod+Enter', isMac())}</Kbd> new tab</span>
           <span className="h"><Kbd size="sm">esc</Kbd> {creating ? 'back' : 'close'}</span>
         </div>

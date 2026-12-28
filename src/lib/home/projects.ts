@@ -135,6 +135,10 @@ function indexWorkspace({ objects, tasks, activity, dailyNoteTypeId, today }: In
   return { linksFrom, linksTo, openTasks, meetingsOf };
 }
 
+/** Those with something overdue first, then the latest to move. */
+export const byPressing = (a: ProjectRow, b: ProjectRow): number =>
+  Number(b.overdue > 0) - Number(a.overdue > 0) || b.lastActivity.localeCompare(a.lastActivity);
+
 /**
  * "Projects in motion" (LifeOS spec §4.4): the person's Annoto Projects with activity in
  * the last 14 days, open tasks or a meeting, merged with the ClickUp projects the AI sent.
@@ -234,7 +238,5 @@ export function projectsInMotion(input: Input): ProjectRow[] {
   }
 
   return rows.sort((a, b) =>
-    groups.indexOf(a.group) - groups.indexOf(b.group)
-    || Number(b.overdue > 0) - Number(a.overdue > 0)
-    || b.lastActivity.localeCompare(a.lastActivity));
+    groups.indexOf(a.group) - groups.indexOf(b.group) || byPressing(a, b));
 }

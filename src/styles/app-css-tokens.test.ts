@@ -59,8 +59,8 @@ describe('every stylesheet stays on the design scale', () => {
     expect(raw).toEqual([]);
   });
   it('times one-off animations with the --dur-* scale too', () => {
-    // Loops keep their own beat. These are not a response: the app's celebration, a tint that lingers to be seen, the block's beam lighting up.
-    const own = /\b(zero-pop|task-added|doc-revealed|block-bar-in)\b/;
+    // Loops keep their own beat. These are not a response: the app's celebration, the block's beam lighting up.
+    const own = /\b(zero-pop|task-added|block-bar-in)\b/;
     const onboarding = sheet(resolve(stylesDir, 'onboarding.css')).replace(/\/\*[\s\S]*?\*\//g, ''); // the first launch: a choreography of its own
     const runs = [...everyCss.replace(onboarding, '').matchAll(/\banimation(?:-duration)?\s*:\s*([^;{}]+)/g)].flatMap((m) => m[1].split(/,(?![^(]*\))/));
     const raw = runs.map((r) => r.trim()).filter((r) => !/\binfinite\b/.test(r) && !own.test(r) && /^([\w-]+\s+)?\d*\.?\d+m?s\b/.test(r));

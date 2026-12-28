@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Under Unlinked mentions, folded: the notes most like this one by its distinctive words, leaving out
- * those already linked to or from it. Not shown when none is. Mount it with `key={objectId}`.
+ * Under Unlinked mentions, folded: the notes on the same subject as this one (stores/meaningReads.ts),
+ * leaving out those already linked to or from it. Not shown when none is. Mount it with `key={objectId}`.
  * ponytail: looked up once per opening of the note; what is typed meanwhile counts the next time.
  */
 export function RelatedNotes({ objectId }: Props): ReactElement | null {

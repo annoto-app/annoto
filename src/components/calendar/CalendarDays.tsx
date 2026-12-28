@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
-import type { DayContents } from '../../lib/calendar/dayContents';
+import type { CalendarItem } from '../../lib/calendar/dayContents';
 import { addDays, shortDate } from '../../lib/date/day';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
-import { DayItems, type ItemActions } from './DayItems';
+import { DayItems, MonthItems, type ItemActions } from './DayItems';
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const weekdayName = (iso: string): string => WEEKDAY.format(new Date(`${iso}T00:00:00Z`));
@@ -11,7 +11,7 @@ const NUDGE: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -
 
 export interface DaysProps {
   today: string;
-  contents: ReadonlyMap<string, DayContents>;
+  contents: ReadonlyMap<string, CalendarItem[]>;
   typeById: Map<string, ObjectType>;
   actions: ItemActions;
   onMove: (o: AnnotoObject, type: ObjectType, from: string, to: string) => void;
@@ -80,19 +80,14 @@ function useDayDrag({ contents, typeById, onMove }: DaysProps, root: RefObject<H
   return { itemDrag, dropTarget, dayClass, isDragging };
 }
 
-/** The button that opens a day, on its number; a dot beside it says the day has a Daily note. */
-function dayButton(iso: string, props: DaysProps) {
-  const hasNote = props.contents.get(iso)?.hasNote ?? false;
-  return {
-    type: 'button' as const,
-    'data-tooltip': hasNote ? `Open the note of ${shortDate(iso)}` : `Open ${shortDate(iso)}`,
-    'aria-description': hasNote ? 'Has a Daily note' : undefined,
-    'data-note': hasNote || undefined,
-    onClick: () => props.actions.openDay(iso),
-  };
-}
+/** The button that opens a day, on its number. */
+const dayButton = (iso: string, props: DaysProps) => ({
+  type: 'button' as const,
+  'data-tooltip': `Open ${shortDate(iso)}`,
+  onClick: () => props.actions.openDay(iso),
+});
 
-/** Lines a day of the month has room for: past them, the last one counts the rest. */
+/** Lines a day of the month has room for (lib/calendar/dayContents monthLines). */
 const MONTH_LINES = 4;
 
 /** The month grid: the weeks the month touches; their days outside `month` are muted. */
@@ -113,7 +108,7 @@ export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: strin
               <button {...dayButton(iso, props)} className="app-cell__n" aria-label={`Open ${iso}`}>
                 {Number(iso.split('-')[2])}
               </button>
-              <DayItems day={iso} items={props.contents.get(iso)?.items ?? []} cap={MONTH_LINES} typeById={props.typeById} actions={props.actions} drag={drag} />
+              <MonthItems day={iso} items={props.contents.get(iso) ?? []} cap={MONTH_LINES} typeById={props.typeById} actions={props.actions} drag={drag} />
             </div>
           );
         })}
@@ -122,7 +117,7 @@ export function MonthGrid({ weeks, month, ...props }: DaysProps & { weeks: strin
   );
 }
 
-/** Week and 3-day views: one tall column per day, the same items the month grid shows. */
+/** Week and 3-day views: one tall column per day, its to-dos listed with their boxes. */
 export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const drag = useDayDrag(props, root);
@@ -135,7 +130,7 @@ export function DayColumns({ days, ...props }: DaysProps & { days: string[] }): 
               <span className="app-cal-col__w">{weekdayName(iso)}</span>
               <span className="app-cal-col__n">{Number(iso.split('-')[2])}</span>
             </button>
-            <DayItems day={iso} items={props.contents.get(iso)?.items ?? []} typeById={props.typeById} actions={props.actions} drag={drag} />
+            <DayItems day={iso} items={props.contents.get(iso) ?? []} typeById={props.typeById} actions={props.actions} drag={drag} />
           </div>
         ))}
       </div>

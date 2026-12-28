@@ -201,9 +201,40 @@ fn source_gain(path: &Path) -> io::Result<f32> {
   Ok(10f32.powf(gain_db / 20.0))
 }
 
-/// Mixes the WAVs that exist into one Opus WebM at `out`, each brought to the same speech level;
-/// returns its length in seconds.
-pub fn encode_webm(sources: &[PathBuf], out: &Path) -> Result<f64, String> {
+/// Bars of a recording's waveform (as many as the window draws: `RECORDING_BARS`).
+const BARS: usize = 160;
+/// A bar louder than this share of the others does not set the scale: a cough must not flatten the voices.
+const LOUD_BAR: f32 = 0.95;
+/// But the scale is never under this share of the loudest bar: a few words in a long silence stand out.
+const LEAST_SCALE: f32 = 0.25;
+
+/// The shape of the sound: how loud each of `n` equal stretches is on average, 0–1, from the levels of
+/// its frames. The average, not the peak: over an hour every stretch holds a peak, but not as much talk.
+fn shape(levels: &[f32], n: usize) -> Vec<f32> {
+  if levels.is_empty() {
+    return vec![0.0; n];
+  }
+  let bars: Vec<f32> = (0..n)
+    .map(|i| {
+      let from = i * levels.len() / n;
+      let stretch = &levels[from..((i + 1) * levels.len() / n).max(from + 1)];
+      stretch.iter().sum::<f32>() / stretch.len() as f32
+    })
+    .collect();
+  let mut sorted = bars.clone();
+  sorted.sort_by(f32::total_cmp);
+  let scale = sorted[(n as f32 * LOUD_BAR) as usize].max(sorted[n - 1] * LEAST_SCALE);
+  bars.iter().map(|b| if scale > 0.0 { (b / scale).min(1.0) } else { 0.0 }).collect()
+}
+
+/// The note's audio file: its length in seconds, and its waveform.
+pub struct Encoded {
+  pub seconds: f64,
+  pub peaks: Vec<f32>,
+}
+
+/// Mixes the WAVs that exist into one Opus WebM at `out`, each brought to the same speech level.
+pub fn encode_webm(sources: &[PathBuf], out: &Path) -> Result<Encoded, String> {
   let mut readers: Vec<(WavReader, f32)> = sources
     .iter()
     .filter_map(|p| Some((WavReader::open(p).ok()?, source_gain(p).ok()?)))
@@ -218,7 +249,7 @@ pub fn encode_webm(sources: &[PathBuf], out: &Path) -> Result<f64, String> {
   let (builder, track) = SegmentBuilder::new(Writer::new(file)).map_err(failed)?.add_audio_track(48_000, 1, AudioCodecId::Opus, None).map_err(failed)?;
   let mut segment = builder.set_codec_private(track, &opus_head(encoder.pre_skip())).map_err(failed)?.build();
   let (mut frame, mut part, mut packet) = ([0f32; OPUS_FRAME], [0f32; OPUS_FRAME], [0u8; 1500]);
-  let (mut frames, mut samples) = (0u64, 0u64);
+  let (mut frames, mut samples, mut levels) = (0u64, 0u64, Vec::new());
   loop {
     frame.fill(0.0);
     let mut longest = 0;
@@ -231,13 +262,14 @@ pub fn encode_webm(sources: &[PathBuf], out: &Path) -> Result<f64, String> {
       break;
     }
     frame.iter_mut().for_each(|s| *s = s.clamp(-1.0, 1.0));
+    levels.push(frame.iter().map(|s| s.abs()).sum::<f32>() / OPUS_FRAME as f32);
     let n = encoder.encode(&frame, &mut packet)?;
     segment.add_frame(track, &packet[..n], frames * 20_000_000, true).map_err(failed)?;
     frames += 1;
     samples += longest as u64;
   }
   segment.finalize(None).map_err(|_| "Could not finish the audio file".to_string())?;
-  Ok(samples as f64 / RATE as f64)
+  Ok(Encoded { seconds: samples as f64 / RATE as f64, peaks: shape(&levels, BARS) })
 }
 
 /// A device's interleaved samples, at its own rate, as 16 kHz mono.
@@ -306,7 +338,7 @@ mod tests {
     let dir = tempdir("webm");
     let source = wav(&dir, "mic.wav", &sine(10.0, RATE));
     let out = dir.join("meeting.webm");
-    let seconds = encode_webm(&[source], &out).unwrap();
+    let seconds = encode_webm(&[source], &out).unwrap().seconds;
     assert!((seconds - 10.0).abs() < 0.05, "{seconds}");
     let bytes = std::fs::read(&out).unwrap();
     assert_eq!(bytes[..4], [0x1A, 0x45, 0xDF, 0xA3]);
@@ -319,7 +351,7 @@ mod tests {
   fn one_source_alone_still_makes_the_file() {
     let dir = tempdir("one");
     let source = wav(&dir, "system.wav", &sine(3.0, RATE));
-    let seconds = encode_webm(&[dir.join("mic.wav"), source], &dir.join("meeting.webm")).unwrap();
+    let seconds = encode_webm(&[dir.join("mic.wav"), source], &dir.join("meeting.webm")).unwrap().seconds;
     assert!((seconds - 3.0).abs() < 0.05, "{seconds}");
   }
 
@@ -344,9 +376,33 @@ mod tests {
   }
 
   #[test]
+  fn the_waveform_follows_the_sound() {
+    let dir = tempdir("shape");
+    let samples: Vec<f32> = sine(10.0, RATE).iter().enumerate().map(|(i, s)| if i < 80_000 { 0.0 } else { *s }).collect();
+    let peaks = encode_webm(&[wav(&dir, "mic.wav", &samples)], &dir.join("meeting.webm")).unwrap().peaks;
+    assert_eq!(peaks.len(), BARS);
+    assert!(peaks[..BARS / 2 - 1].iter().all(|p| *p < 0.05), "{peaks:?}");
+    assert!(peaks[BARS / 2 + 1..].iter().all(|p| *p > 0.9), "{peaks:?}");
+  }
+
+  #[test]
+  fn one_loud_noise_does_not_flatten_the_voices() {
+    let levels: Vec<f32> = (0..1000).map(|i| if i == 500 { 1.0 } else if i % 100 < 50 { 0.1 } else { 0.0 }).collect();
+    let bars = shape(&levels, 100);
+    assert!(bars[0] > 0.3 && bars[50] == 1.0 && bars[7] == 0.0, "{bars:?}");
+  }
+
+  #[test]
+  fn a_recording_shorter_than_its_bars_or_silent_still_has_them_all() {
+    assert_eq!(shape(&[0.2, 0.4], 4), [0.5, 0.5, 1.0, 1.0]);
+    assert_eq!(shape(&[0.0; 9], 4), [0.0; 4]);
+    assert_eq!(shape(&[], 4), [0.0; 4]);
+  }
+
+  #[test]
   fn nothing_recorded_is_an_error() {
     let dir = tempdir("none");
-    let err = encode_webm(&[dir.join("mic.wav"), dir.join("system.wav")], &dir.join("meeting.webm")).unwrap_err();
+    let err = encode_webm(&[dir.join("mic.wav"), dir.join("system.wav")], &dir.join("meeting.webm")).err().unwrap();
     assert_eq!(err, "Nothing was recorded");
   }
 

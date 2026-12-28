@@ -7,7 +7,7 @@ import { newId } from '../lib/db/ids';
 import { todayIso } from '../lib/date/day';
 import { ensureMeetingType } from '../lib/calendar/meetingNotes';
 import { turnParagraphs } from '../lib/listen/transcript';
-import { SAMPLE_SECONDS, sampleLines, silentWav } from './sampleRecording';
+import { SAMPLE_SECONDS, sampleLines, sampleMoments, samplePeaks, silentWav } from './sampleRecording';
 import type { ProseMirrorJSON, PropertyDef } from '../types/domain';
 import { pillAttrs } from '../lib/editor/repeatTodo';
 import type { FeedRepo } from '../lib/db/FeedRepo';
@@ -189,7 +189,7 @@ export async function seedPreview(): Promise<void> {
   const attachmentId = await st().saveAttachment(silentWav(SAMPLE_SECONDS), 'Design sync.wav');
   await st().saveDoc(lastSync, { type: 'doc', content: [
     { type: 'meetingRecording', content: turnParagraphs(sampleLines, new Date(startedAt)), attrs: {
-      recordingId: 'rec-preview', attachmentId, title: 'Design sync', duration: SAMPLE_SECONDS, peaks: null, startedAt, lines: sampleLines, moments: null,
+      recordingId: 'rec-preview', attachmentId, title: '', duration: SAMPLE_SECONDS, peaks: samplePeaks, startedAt, lines: sampleLines, moments: sampleMoments,
       summary: 'The homepage keeps one call to action. Ada sends the final hero mockups by Thursday; Sam starts the redirects once they are in.',
     } },
     ...toNodes([

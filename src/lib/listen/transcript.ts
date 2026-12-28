@@ -63,8 +63,9 @@ export function turnParagraphs(lines: Line[], startedAt: Date): ProseMirrorJSON[
 export interface RecordingBlockInput {
   recordingId: string;
   attachmentId: string | null;
-  title: string;
   duration: number;
+  /** The waveform; null when the recorder did not say. */
+  peaks: number[] | null;
   startedAt: string;
   lines: Line[];
   /** Said before the transcript: the audio too long, no transcript and why. */
@@ -79,7 +80,7 @@ export function recordingBlock(r: RecordingBlockInput): ProseMirrorJSON {
   const notice = (text: string): ProseMirrorJSON => ({ type: 'paragraph', content: [{ type: 'text', text }] });
   return {
     type: 'meetingRecording',
-    attrs: { recordingId: r.recordingId, attachmentId: r.attachmentId, title: r.title, duration: r.duration, peaks: null, startedAt: r.startedAt, lines: r.lines, summary: null, moments: null },
+    attrs: { recordingId: r.recordingId, attachmentId: r.attachmentId, title: '', duration: r.duration, peaks: r.peaks, startedAt: r.startedAt, lines: r.lines, summary: null, moments: null },
     content: [...r.notices.map(notice), ...turnParagraphs(r.lines, new Date(r.startedAt))],
   };
 }

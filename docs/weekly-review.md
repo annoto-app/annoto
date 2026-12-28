@@ -26,9 +26,9 @@ the calendar button in the top bar jumps to the week of any day, typed (`oct 15`
   - **Overdue**: dated before today and not done. In a past week, everything not done is here.
   - **Still open**: dated today or later in the week.
   Tick a to-do here as anywhere else; its source note opens from the name on the right.
-- **Meetings**: the meetings from your [calendars](calendars.md) that have begun, then the Meeting
-  notes dated in the week that no calendar event holds. A meeting with a recording shows its
-  summary. Its title opens its note, or that day's Daily note when it has none.
+- **Meetings**: the [meetings](calendars.md#in-the-calendar) from your calendars that have begun (not a lunch
+  or a class with no one else in it), then the Meeting notes dated in the week that no calendar event
+  holds. A meeting with a recording shows its summary. Its title opens its note, or that day's Daily note when it has none.
 - **Promises**: what you promised and what you are owed, from the [Home](home.md#promises-from-your-meetings).
   **Still yours to keep** lists your promises found by the week's end and not yet done, the soonest
   due first; **Kept** the ones you marked done or made a to-do in the week; **Owed to you** what
@@ -60,8 +60,8 @@ paragraph about the week: what got done, what the meetings decided, which promis
 still open or overdue.
 It is written only when you click, never on its own, and **Write again** asks once more.
 
-The writing model is the one that comes with [meeting recording](recording.md) and answers
-[Ask your notes](ask.md); it runs on this computer through llama.cpp on 127.0.0.1. It reads what
+The writing model is the one that comes with [meeting recording](recording.md); it runs on this
+computer through llama.cpp on 127.0.0.1. It reads what
 this page shows (the to-dos with the notes they are in, the meetings with their summaries, the
 [promises](#what-it-shows), the people's names, the notes' titles) and nothing else. Nothing
 leaves the computer. Until the model is downloaded (**Settings › Meeting recording**), the page says
@@ -94,5 +94,5 @@ the weeks in the sidebar, gives each one the date that ties it to its week, and 
 - The note: `src/lib/review/note.ts` (its body, the type, one per week); the button in
   `KeepWeekNote.tsx`.
 - The recap: `src/lib/review/recap.ts` turns the page into what the model reads, and
-  `useWeekRecap.ts` asks through Ask your notes' `notes_ask` (`src-tauri/src/listen/ask.rs`), with the
-  recap as the question.
+  `useWeekRecap.ts` sends it to `notes_ask` (`src-tauri/src/listen/ask.rs`), with the recap as the
+  question.

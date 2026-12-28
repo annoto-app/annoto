@@ -52,14 +52,16 @@ describe('CalendarView', () => {
     await waitFor(() => expect(captured).toEqual({ kind: 'object', objectId: bookId }));
   });
 
-  it('marks a day with a Daily note by its number, not with an item', async () => {
+  it('a Daily note is a chip that opens its day, and cannot be dragged', async () => {
+    captured = null;
     const { store } = await setup();
     await store.getState().saveDaily(todayIso(), { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hi' }] }] });
     await store.getState().loadObjects();
-    render(<NavProvider><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
-    expect(await screen.findByLabelText(`Open ${todayIso()}`)).toHaveAccessibleDescription('Has a Daily note');
-    expect(document.querySelectorAll('[data-note]')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Daily note' })).toBeNull();
+    render(<NavProvider><NavProbe /><WorkspaceProvider store={store}><CalendarView /></WorkspaceProvider></NavProvider>);
+    const note = await screen.findByRole('button', { name: 'Daily note' });
+    expect(note).not.toHaveAttribute('draggable');
+    fireEvent.click(note);
+    expect(captured).toEqual({ kind: 'day', date: todayIso() });
   });
 
   it('clicking a day opens the Day view for that day', async () => {
@@ -244,7 +246,7 @@ const occ = (key: string, h: number, extra: Partial<Occurrence> = {}): Occurrenc
 const lines = () => [...column(todayIso()).querySelectorAll('.app-cell__events > *')].map((el) => el.textContent);
 const due = (text: string) => ({ text, due: todayIso() });
 
-describe('CalendarView meetings and to-dos', () => {
+describe('CalendarView events, meetings and to-dos', () => {
   // A Wednesday in the middle of a month: the days around it are drawn in every view.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -254,24 +256,38 @@ describe('CalendarView meetings and to-dos', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it.each(['Month', 'Week', '3 days'])('%s: meetings in time order, then objects, then due to-dos', async (view) => {
+  it.each(['Month', 'Week', '3 days'])('%s: events in time order, then objects, then due to-dos', async (view) => {
     await renderFull([occ('Review', 17), occ('Standup', 9)], [{ type: 'tasks', items: [due('Send the report')] }]);
     fireEvent.click(screen.getByRole('tab', { name: view }));
     await waitFor(() => expect(lines()).toEqual(['09:00 Standup', '17:00 Review', 'Dune', 'Send the report']));
     expect((screen.getByRole('button', { name: '09:00 Standup' }) as HTMLElement).style.getPropertyValue('--_s')).toBe('var(--type-green-solid)');
   });
 
-  it.each(['Month', 'Week'])('%s: every item is the same soft chip, led by a dot, or by a to-do\'s box', async (view) => {
-    await renderFull([occ('Standup', 9), occ('Fair', 0, { allDay: true, start: todayIso(), end: tomorrow() })], [{ type: 'tasks', items: [due('Send the report')] }]);
-    fireEvent.click(screen.getByRole('tab', { name: view }));
-    await waitFor(() => expect(lines()).toEqual(['Fair', '09:00 Standup', 'Dune', 'Send the report']));
-    const items = [...column(todayIso()).querySelectorAll('.app-cell__events > *')];
-    items.forEach((el) => expect(el).toHaveClass('app-event'));
-    expect(items.map((el) => el.firstElementChild?.className)).toEqual(['app-event__dot', 'app-event__dot', 'app-event__dot', 'an-tri']);
+  it('the month tells how many to-dos a day has, in one line that opens the day; one alone is its words', async () => {
+    const { store, plan } = await renderFull([], [{ type: 'tasks', items: [due('Send the report'), due('Order seeds')] }]);
+    await waitFor(() => expect(lines()).toEqual(['Dune', '2 to-dos']));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^2 to-dos on/ }));
+    expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    const seeds = store.getState().tasks.find((t) => t.text === 'Order seeds')!;
+    await act(() => store.getState().setTaskState(seeds.taskId, 'done'));
+    await waitFor(() => expect(lines()).toEqual(['Dune', 'Send the report']));
+    fireEvent.click(screen.getByRole('button', { name: 'Send the report' }));
+    expect(captured).toEqual({ kind: 'object', objectId: plan });
+  });
+
+  it('an event with no people and no call opens its day, and makes no note', async () => {
+    const { store } = await renderFull([occ('Lunch', 13)]);
+    const before = store.getState().objects.length;
+    const lunch = await screen.findByRole('button', { name: '13:00 Lunch' });
+    expect(lunch).toHaveAccessibleDescription('13:00–13:30 · Open the day');
+    fireEvent.click(lunch);
+    expect(captured).toEqual({ kind: 'day', date: todayIso() });
+    expect(store.getState().objects).toHaveLength(before);
   });
 
   it("a click on a meeting makes its note, dated that day; the next one opens it again", async () => {
-    const { store } = await renderFull([occ('Standup', 9)]);
+    const { store } = await renderFull([occ('Standup', 9, { videoUrl: 'https://meet.example.com/standup' })]);
     const meeting = await screen.findByRole('button', { name: '09:00 Standup' });
     expect(meeting).toHaveAccessibleDescription('09:00–09:30 · Make its note');
     fireEvent.click(meeting);
@@ -297,6 +313,7 @@ describe('CalendarView meetings and to-dos', () => {
 
   it('a to-do goes to doing, then done in place, and Undo opens it again; its words open its note', async () => {
     const { store, plan } = await renderFull([], [{ type: 'tasks', items: [due('Send the report'), due('Order seeds')] }]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
     const state = () => store.getState().tasks.find((t) => t.text === 'Send the report')?.state;
     const box = () => screen.getByRole('checkbox', { name: 'Send the report' });
     fireEvent.click(box());
@@ -313,12 +330,12 @@ describe('CalendarView meetings and to-dos', () => {
   });
 
   it('a crowded day of the month says how many more, and opens the day; the week shows them all', async () => {
-    await renderFull([occ('Standup', 9), occ('Review', 17)], [{ type: 'tasks', items: [due('One'), due('Two')] }]);
-    await waitFor(() => expect(lines()).toEqual(['09:00 Standup', '17:00 Review', 'Dune', '+2 more']));
-    fireEvent.click(screen.getByRole('button', { name: /^\+2 more on/ }));
+    await renderFull([occ('Standup', 9), occ('Review', 17), occ('Retro', 18)], [{ type: 'tasks', items: [due('One'), due('Two')] }]);
+    await waitFor(() => expect(lines()).toEqual(['09:00 Standup', '17:00 Review', '18:00 Retro', '+3 more']));
+    fireEvent.click(screen.getByRole('button', { name: /^\+3 more on/ }));
     expect(captured).toEqual({ kind: 'day', date: todayIso() });
     fireEvent.keyDown(window, { key: 'w' });
-    expect(lines()).toHaveLength(5);
+    expect(lines()).toHaveLength(6);
   });
 
   it('an object moved by key to a crowded day leaves the focus on its "more"', async () => {

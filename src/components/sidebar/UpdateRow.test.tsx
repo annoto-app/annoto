@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { UpdateRow } from './UpdateRow';
-import { UpdateBar } from '../updates/UpdateBar';
 import { createUpdateStore } from '../../stores/useUpdateStore';
 import { COMING_KEY } from '../../lib/updates/news';
 import type { DownloadProgress, UpdateClient } from '../../lib/updates/client';
@@ -19,10 +18,9 @@ function slowDownload() {
   return { download, tell: (p: DownloadProgress) => act(async () => tell(p)), finish: () => act(async () => finish()) };
 }
 
-/** The sidebar's two places: the line under the logo and the row in the footer. */
 function show(patch: Partial<UpdateClient>) {
   const store = createUpdateStore(client(patch));
-  return render(<><UpdateBar store={store} /><UpdateRow store={store} /></>);
+  return render(<UpdateRow store={store} />);
 }
 const click = (name: string | RegExp) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 async function startDownload(patch: Partial<UpdateClient>) {
@@ -49,18 +47,22 @@ describe('sidebar update row', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('downloads behind the person\'s work: a line that fills, and nothing over the notes', async () => {
+  it('downloads behind the person\'s work: a ring that fills in the same pill, and nothing over the notes', async () => {
     const d = slowDownload();
     const restart = vi.fn(async () => {});
     await startDownload({ download: d.download, restart });
+    const pill = document.querySelector('.upd-pill')!;
     await d.tell({ done: 12_000_000, total: 40_000_000 });
 
     expect(screen.getByRole('progressbar', { name: 'Downloading the update' })).toHaveAttribute('aria-valuenow', '30');
-    expect(screen.getByRole('button', { name: 'Downloading 0.2.0…' })).toBeDisabled();
+    expect(pill).toHaveTextContent('Downloading30%');
+    expect(screen.queryByRole('button')).toBeNull(); // nothing to do but wait
     expect(document.querySelector('.upd')).toBeNull();
 
     await d.finish();
     expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(document.querySelector('.upd-pill')).toBe(pill); // the same one, changed in place
+    expect(pill).toHaveTextContent('Update ready');
     expect(document.querySelector('.upd')).toBeNull();
     expect(restart).not.toHaveBeenCalled(); // they may be writing: it waits for the click
     expect(localStorage.getItem(COMING_KEY)).toBe('0.2.0');
@@ -82,7 +84,9 @@ describe('sidebar update row', () => {
     await click('Restart to update');
     expect(document.querySelector('.upd')).toBeNull(); // the notes are back
 
-    await click('Update failed: Stop the recording first, then update. Try again');
+    expect(screen.getByText('Update failed')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Stop the recording first, then update.');
+    await click('Try again');
     expect(restart).toHaveBeenCalledTimes(2);
     expect(download).toHaveBeenCalledTimes(1);
   });
@@ -91,7 +95,8 @@ describe('sidebar update row', () => {
     const download = vi.fn().mockRejectedValueOnce(new Error('The connection was lost.')).mockReturnValueOnce(new Promise(() => {}));
     await startDownload({ download });
     expect(screen.queryByRole('progressbar')).toBeNull();
-    await click('Update failed: The connection was lost. Try again');
+    expect(screen.getByRole('alert')).toHaveTextContent('The connection was lost.');
+    await click('Try again');
     expect(download).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
@@ -102,6 +107,18 @@ describe('sidebar update row', () => {
     await d.finish();
     await d.tell({ done: 40, total: 40 });
     expect(screen.getByRole('button', { name: 'Restart to update' })).toBeEnabled();
+  });
+
+  it('goes away with Later, until the next start asks again', async () => {
+    const store = createUpdateStore(client({}));
+    const { container, unmount } = render(<UpdateRow store={store} />);
+    await screen.findByRole('button', { name: 'Update to 0.2.0' });
+    await click('Later');
+    expect(container).toBeEmptyDOMElement();
+
+    unmount();
+    render(<UpdateRow store={store} />);
+    expect(await screen.findByRole('button', { name: 'Update to 0.2.0' })).toBeInTheDocument();
   });
 
   it('gives no percentage when the size is not known', async () => {

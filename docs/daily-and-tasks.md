@@ -33,17 +33,17 @@ The column beside the note:
 A card shows only when it has something in it. Under the note, **Referenced in this note** lists
 the notes that link to this day.
 
-In the evening, today's note says in one quiet line what got done: the to-dos you ticked, in any note, and
-the asks you marked done on the Home. It shows from 17:00 once your last meeting is over, or from 20:00. Annoto
-remembers today's ticks on this computer, for today only.
+In the evening, today's note says on one line how much got done: the to-dos you ticked, in any note, and
+the asks you marked done on the Home. Click **Done today** to see them, one on each line. It shows from 17:00
+once your last meeting is over, or from 20:00. Annoto remembers today's ticks on this computer, for today only.
 
 ## Planned for today, and Overdue
 
 At the top of today's note are the to-dos of other notes, in two lists:
 
 - **Planned for today**: the ones dated today, each with the note it is in.
-- **Overdue**: one line in a box, with how many open to-dos have a day that went by and the names of three of them.
-  Click it to open the three, each with what it is about and how late it is ("2 days late"). **See all** opens
+- **Overdue**: one line with how many open to-dos have a day that went by. Click it to see three of them, each with
+  what it is about and how late it is ("2 days late"). It stays open or closed as you leave it. **See all** opens
   [Tasks](#overdue).
 
 A to-do typed in a Daily note takes that day as its date, so what you leave open tonight is overdue tomorrow.

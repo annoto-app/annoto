@@ -109,8 +109,8 @@ function Details({ item, items, now }: { item: FeedItem; items: FeedItem[]; now:
 }
 
 /**
- * The end of a row: when it is due, where it came from and how long it has waited; the buttons take the same place while
- * the pointer or the keyboard is on the row.
+ * The end of a row: when it is due and how long it has waited; the buttons take the same place while the pointer or the
+ * keyboard is on the row. Where it came from is the small icon on the avatar.
  */
 function RowEnd({ item, waitingMs, urgent, today, open }: { item: FeedItem; waitingMs: number | null; urgent: boolean; today: string; open: Openers }): ReactElement {
   return (
@@ -118,7 +118,6 @@ function RowEnd({ item, waitingMs, urgent, today, open }: { item: FeedItem; wait
       <span className="home-end__facts">
         {urgent ? <span className="home-urgent">Urgent</span> : null}
         <Due item={item} today={today} />
-        <span className="home-end__src">{sourceLabel(item.source)}</span>
         <WaitTime ms={waitingMs} />
       </span>
       <ItemActions item={item} today={today} open={open} />
@@ -143,11 +142,12 @@ export function Person({ list, row, items, today, now, open: openers }: PersonPr
     <li className="home-person" data-move={`${list}-${row.key}`}>
       <ListMotion order={String(open)} />
       <div className="home-person__line">
-        <span className="home-av" aria-hidden="true">
+        <span className="home-av" aria-hidden="true" data-tooltip={sourceLabel(first.source)}>
           {initials(row.who)}
+          <span className="home-av__src"><SourceIcon item={first} size={9} /></span>
         </span>
         <button type="button" className={open ? 'home-person__main' : 'home-person__main home-trunc'} aria-expanded={open} data-home-row="" data-ask={first.id} onClick={() => setOpen((o) => !o)}>
-          <span className="home-person__who">{row.who}</span>
+          <span className="home-person__who">{row.who}</span><span className="home-sr"> via {sourceLabel(first.source)}</span>
           {rest.length > 0 ? <><span className="home-plus" aria-hidden="true">+{rest.length}</span><span className="home-sr"> and {rest.length} more</span></> : null}{' '}
           <span className="home-ask">{first.title}</span>
         </button>

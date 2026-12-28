@@ -29,7 +29,7 @@ import { Folding } from '../../lib/editor/folding';
 import { comboOf } from '../../lib/keymap/keymap';
 import { APPEND_BLOCKS_EVENT, UPDATE_RECORDING_EVENT, type AppendBlocks, type UpdateRecording } from '../../lib/editor/appendBlocks';
 import { takeFocusOnOpen } from '../../lib/editor/focusOnOpen';
-import { lineStart, REVEAL_EVENT, Revealed, takePendingReveal, tint, todoLineEnd, type Reveal, type RevealRequest } from '../../lib/editor/reveal';
+import { REVEAL_EVENT, takePendingReveal, todoLineEnd, type Reveal, type RevealRequest } from '../../lib/editor/reveal';
 
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
@@ -145,7 +145,6 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
       DatePillClick,
       BlockHandle,
       FindInDoc,
-      Revealed,
       RewriteReviewMarks,
       // Which headings are folded is this device's, per note (never the note's content).
       Folding.configure({ noteId: objectId }),
@@ -235,15 +234,14 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     return () => document.removeEventListener(APPEND_BLOCKS_EVENT, onAppend);
   }, [editor]);
 
-  // A place to show: a to-do (its reminder was clicked), the caret at the end of its line; or a line of text (Ask's),
-  // tinted for a moment. Now, or as soon as this note opens.
+  // A place to show: a to-do (its reminder was clicked), the caret at the end of its line. Now, or as soon as
+  // this note opens.
   useEffect(() => {
     if (!editor) return;
     const reveal = (what: Reveal): boolean => {
-      const at = 'taskId' in what ? todoLineEnd(editor.state.doc, what.taskId) : lineStart(editor.state.doc, what.line);
+      const at = todoLineEnd(editor.state.doc, what.taskId);
       if (at === null) return false;
       editor.chain().focus().setTextSelection(at).scrollIntoView().run();
-      if ('line' in what) tint(editor, at);
       return true;
     };
     const onReveal = (e: Event) => {

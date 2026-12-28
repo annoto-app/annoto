@@ -74,6 +74,7 @@ export function AudioPlayer({ url, duration, bars, title, caption, onChange, pla
   const total = duration || metaDuration;
   const seek = (ratio: number) => { if (el && total) { seekTo(el, ratio * total); setTime(ratio * total); } };
   const toggle = () => { if (el) void (el.paused ? el.play() : el.pause()); };
+  const clock = playing || time ? [time, ...(total ? [total] : [])] : [total];
   useEffect(() => { onTime?.(playing || time ? time : null); }, [onTime, playing, time]);
   return (
     <div className="audio-note audio-note--player">
@@ -82,7 +83,7 @@ export function AudioPlayer({ url, duration, bars, title, caption, onChange, pla
         {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
       </button>
       <MediaMeta kind={kind} title={title} caption={caption} onChange={onChange} fallbackName={fallbackName}
-        aside={<span className="audio-note__time">{formatDuration(playing || time ? time : total)}</span>}>
+        aside={<span className="audio-note__time">{clock.map(formatDuration).join(' / ')}</span>}>
         {wave ? wave({ time, total, seek, toggle }) : <Waveform bars={bars} progress={total ? time / total : 0} onSeek={seek} />}
       </MediaMeta>
       <audio ref={setEl} src={url} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}

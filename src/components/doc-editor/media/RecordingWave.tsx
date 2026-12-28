@@ -1,6 +1,6 @@
-import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
+import { memo, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { formatDuration } from '../../../lib/media/media';
-import { speakerBars } from '../../../lib/listen/playback';
+import { speakerBars, type Speaker } from '../../../lib/listen/playback';
 import type { Line } from '../../../lib/listen/types';
 import type { WaveState } from './AudioNoteView';
 
@@ -14,12 +14,20 @@ interface Props extends WaveState {
   said: (seconds: number) => string;
 }
 
+/** Drawn once: while the audio plays only the mask over the bars moves. */
+const Bars = memo(function Bars({ bars, who }: { bars: number[]; who: Speaker[] | null }): ReactElement {
+  return (
+    <span className="rec-wave__shape">
+      {bars.map((h, i) => <span key={i} className="rec-wave__bar" data-who={who?.[i]} style={{ height: `${h * 100}%` }} />)}
+    </span>
+  );
+});
+
 /** A recording's waveform: each bar in the colour of who speaks, and the words at the point you hover or drag. */
 export function RecordingWave({ bars, lines, said, time, total, seek, toggle }: Props): ReactElement {
   // `key` by the keyboard: it shows at once, a pointer's fades in.
   const [peek, setPeek] = useState<{ ratio: number; key: boolean } | null>(null);
   const who = useMemo(() => (lines?.length && total ? speakerBars(lines, total, bars.length) : null), [lines, total, bars.length]);
-  const progress = total ? time / total : 0;
 
   const ratioAt = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -58,15 +66,13 @@ export function RecordingWave({ bars, lines, said, time, total, seek, toggle }: 
   const now = useMemo(() => said(second), [said, second]);
   return (
     <div className="rec-wave">
-      <div className="audio-wave" role="slider" tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)}
+      <div className="rec-wave__bars" data-heard={time > 0 ? '' : undefined} style={{ '--heard': `${total ? (time / total) * 100 : 0}%` } as CSSProperties}
+        role="slider" tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)}
         aria-valuenow={Math.round(time)} aria-valuetext={now ? `${formatDuration(time)}, ${now}` : formatDuration(time)}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onKeyDown={onKeyDown}
         onPointerUp={(e) => { if (e.pointerType === 'touch') setPeek(null); }}
         onPointerLeave={() => setPeek(null)} onPointerCancel={() => setPeek(null)} onBlur={() => setPeek(null)}>
-        {bars.map((h, i) => (
-          <span key={i} data-who={who?.[i]} className={i / bars.length < progress ? 'audio-wave__bar audio-wave__bar--on' : 'audio-wave__bar'}
-            style={{ transform: `scaleY(${Math.max(0.12, h)})` }} />
-        ))}
+        <Bars bars={bars} who={who} />
       </div>
       {peek && words && (
         <div className="rec-wave__said" data-key={peek.key ? '' : undefined} aria-hidden="true"

@@ -1,6 +1,6 @@
 //! An engine kept loaded between requests: starting one takes from half a second to several seconds, and it holds
-//! memory. So it starts with the first request and stops after a while unused. Dictation, Ask and Rewrite keep the
-//! writing model (tidy.rs); search by meaning keeps its own small one (meaning.rs).
+//! memory. So it starts with the first request and stops after a while unused. Dictation, Rewrite and the week's
+//! recap keep the writing model (tidy.rs); search by meaning keeps its own small one (meaning.rs).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};

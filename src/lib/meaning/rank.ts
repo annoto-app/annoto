@@ -8,27 +8,34 @@ import type { Near } from './client';
 
 /** ⌘K and AI clients list notes from here up: under it, half of what shows is unrelated. */
 export const NEAR = 0.3;
-/** Ask reads notes from here up: the model that answers reads them, not the person, so a near miss costs less. */
-export const NEAR_FOR_ASK = 0.25;
 /** Under a very near note, one this much further is noise. */
 const SPREAD = 0.1;
-/** Related notes (whole notes compared, meaning.rs `alike`) from here up. */
-export const ALIKE = 0.3;
+
+/*
+ * Related notes. Neither sign is enough alone: from 0.3 up, half of the notes that read alike are about something else,
+ * and one shared word is most often "euro". Measured in eval/vault.eval.test.ts, where nine rows in ten are right with
+ * these and two in three were with either sign.
+ */
+
+/** The rarity of the words two notes share, added up, from which the words alone tell: about two rare ones. */
+export const SHARED_ENOUGH = 1.2;
+/** What a shared rare word adds to how alike two notes read, and the most that count. */
+const PER_SHARED = 0.1;
+const MOST_SHARED = 3;
+/** Notes that read less alike than this are not related, whatever words they share. */
+const UNLIKE = 0.15;
+const RELATED = 0.42;
+/** Two notes nearer to each other than to any other are related from here up, with no word in common: the same thing said
+ *  in other words, or in another language. */
+export const NEAREST = 0.3;
+
+/** How related two notes are, 0 when not enough to say so. `alike` is missing when their vectors can't tell: search by
+ *  meaning is off, or one of them is not read yet or almost empty. `nearest`: each is the other's nearest. */
+export function relatedness(shared: number, alike?: number, nearest = false): number {
+  if (alike === undefined) return shared >= SHARED_ENOUGH ? shared : 0;
+  const both = alike + PER_SHARED * Math.min(shared, MOST_SHARED);
+  return (alike >= UNLIKE && both >= RELATED) || (nearest && alike >= NEAREST) ? both : 0;
+}
 
 /** The notes near enough to list, nearest first. */
 export const nearEnough = (found: readonly Near[]): Near[] => found.filter((n) => n.score >= Math.max(NEAR, found[0].score - SPREAD));
-
-/** Reciprocal rank fusion's usual constant: how slowly a place down a list loses weight. */
-const FUSION = 60;
-/** A place among the words' finds counts as one this much further down. */
-const WORDS_STEP = 2.5;
-
-/**
- * The notes found by meaning and by words as one list. A note in both comes first; then two by meaning for each one by
- * words, which are what finds a name, a code or a figure.
- */
-export function fuse(byMeaning: readonly string[], byWords: readonly string[]): string[] {
-  const score = new Map(byMeaning.map((id, i) => [id, 1 / (FUSION + i + 1)]));
-  byWords.forEach((id, i) => score.set(id, (score.get(id) ?? 0) + 1 / (FUSION + WORDS_STEP * (i + 1))));
-  return [...score].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-}

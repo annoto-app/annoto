@@ -8,9 +8,10 @@ export async function readNote(repos: Repos, objectId: string): Promise<NoteText
   const [object, doc, types] = await Promise.all([repos.objects.findById(objectId), repos.objectDocs.get(objectId), repos.objectTypes.findAll()]);
   if (!object) return null;
   const content = doc ?? { type: 'doc', content: [] };
-  const type = types.find((t) => t.id === object.typeId)?.name;
+  const objectType = types.find((t) => t.id === object.typeId);
+  const type = objectType?.name;
   const pieces = notePieces(content);
   // Nothing written, not even a title: nothing to find it by, and its type is not about anything.
   const title = object.title || pieces.length ? [object.title, type && `(${type})`].filter(Boolean).join(' ') : '';
-  return { title, pieces, gist: noteGist(object.title, content) };
+  return { title, pieces, gist: noteGist(object.title, content, objectType?.templates) };
 }

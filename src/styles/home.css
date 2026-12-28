@@ -24,6 +24,11 @@
 .home-sec__title { flex: none; margin: 0; white-space: nowrap; font: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); }
 .home-sec__count { margin-left: var(--space-2); font: var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
 /* The title folds its section. The arrow shows on hover or focus, and always while folded. */
+/* Overdue: the to-dos of today's note (app.css, .also-row), at the Home's size and edges. */
+#home-overdue { color: var(--status-danger); }
+.home .also-row { padding-inline: var(--space-2); }
+.home .also-row > :first-child { margin-top: -1px; }
+.home .also-row__text { font: var(--text-sm)/var(--leading-snug) var(--font-sans); }
 .home-sec__fold { display: inline-flex; align-items: baseline; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; border-radius: var(--radius-sm); }
 .home-sec__chev { align-self: center; margin-left: var(--space-1); color: var(--text-tertiary); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard), rotate var(--dur-fast) var(--ease-out); }
 .home-sec__fold:is(:hover, :focus-visible) .home-sec__chev, .home-sec__fold[aria-expanded="false"] .home-sec__chev { opacity: 1; }
@@ -131,6 +136,8 @@
 }
 .home-person__line:hover, .home-person__line:focus-within { background: var(--surface-hover); }
 .home-av { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--type-violet-soft); color: var(--type-violet-solid); font: var(--weight-semibold) var(--text-2xs) var(--font-sans); }
+/* Where the ask came from (Slack, Email, the person's notes), on the avatar's corner. */
+.home-av__src { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-round); background: var(--surface-raised); color: var(--text-secondary); }
 .home-person__main { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: var(--text-sm)/var(--leading-snug) var(--font-sans); cursor: pointer; }
 .home-person__main:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); border-radius: var(--radius-sm); }
 .home-person__main .home-plus { margin-left: var(--space-2); vertical-align: 1px; }
@@ -178,7 +185,7 @@
 
 /* Projects in motion: name, what's next, one number. */
 .home-pgroup + .home-pgroup { margin-top: var(--space-2); }
-.home-pgroup__label { margin: var(--space-1) 0 0; padding: 0 var(--space-2); }
+.home-pgroup__label { margin: var(--space-1) 0 0; padding: 0 var(--space-2); font: var(--text-xs)/var(--leading-relaxed) var(--font-sans); color: var(--text-tertiary); }
 .home-project { grid-template-columns: 15px minmax(0, 1fr) auto 12px; }
 .home-project__icon { color: var(--type-orange-solid); }
 .home-project__name { font-weight: var(--weight-semibold); }

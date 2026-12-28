@@ -337,15 +337,16 @@ describe('DayView', () => {
       expect(within(screen.getByRole('complementary', { name: 'Day at a glance' })).queryByText('send the report')).toBeNull();
     });
 
-    it('keeps overdue to one line that names the few, until it is opened', async () => {
-      await mountToday();
+    it('keeps overdue to one line until it is opened, and open from then on', async () => {
+      const { view, unmount } = await mountToday();
       const fold = await within(await folded()).findByRole('button', { name: 'Overdue 2', expanded: false });
-      expect(fold).toHaveTextContent('left open yesterday, ask Ada for the icons');
       expect(within(await folded()).queryAllByRole('checkbox')).toEqual([]);
       fireEvent.click(fold);
       expect(fold).toHaveAttribute('aria-expanded', 'true');
-      expect(fold).toHaveTextContent(/^Overdue 2$/);
       expect(within(await folded()).getAllByRole('checkbox')).toHaveLength(2);
+      unmount();
+      render(view);
+      await waitFor(async () => expect(within(await folded()).getAllByRole('checkbox')).toHaveLength(2));
     });
 
     it('leaves the total and See all once the day’s few are dealt with', async () => {

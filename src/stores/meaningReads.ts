@@ -1,14 +1,14 @@
-// Search that also finds by meaning (docs/search-by-meaning.md): the notes Ask reads, ⌘K's By meaning rows and Related
-// notes. Kept out of useWorkspaceStore.ts, which spreads them in. With it off, not ready or failing, each of
-// these gives what the words alone find.
+// Search that also finds by meaning (docs/search-by-meaning.md): ⌘K's By meaning rows and Related notes. Kept out of
+// useWorkspaceStore.ts, which spreads them in. With it off, not ready or failing, Related goes by the words alone.
 import type { Repos } from '../lib/db/index';
-import type { SearchHit } from '../lib/db/SearchRepo';
-import type { AnnotoObject, ProseMirrorJSON } from '../types/domain';
-import { ASK_NOTES, questionWords, type Hit } from '../lib/ai/ask';
+import { tells, tokens, type RelatedHit, type SearchHit } from '../lib/db/SearchRepo';
+import type { AnnotoObject, ObjectType, ProseMirrorJSON } from '../types/domain';
 import type { Near } from '../lib/meaning/client';
 import { notePieces, type NotePiece } from '../lib/meaning/pieces';
-import { ALIKE, fuse, NEAR_FOR_ASK, nearEnough } from '../lib/meaning/rank';
+import { NEAREST, nearEnough, relatedness } from '../lib/meaning/rank';
 import { titleLookup, withLiveLabels } from '../lib/editor/wikilink';
+import { ownText } from '../lib/editor/ownText';
+import { findPersonType } from '../lib/calendar/meetingNotes';
 
 /** What search by meaning answers (useMeaningStore). */
 export interface MeaningSearch {
@@ -18,8 +18,6 @@ export interface MeaningSearch {
 }
 
 export interface MeaningReads {
-  /** The notes to answer `question` from, best first: those holding its words, and those saying it in others. */
-  notesFor(question: string): Promise<Hit[]>;
   /** Notes that say what `query` says, in any words, nearest first; the snippet is the piece that says it. null: they
    *  were not looked for (search by meaning is off, not ready or failing). */
   searchByMeaning(query: string): Promise<SearchHit[] | null>;
@@ -29,45 +27,53 @@ export interface MeaningReads {
 
 interface Deps {
   repos: Repos;
-  get: () => { objects: AnnotoObject[]; getDoc(objectId: string): Promise<ProseMirrorJSON> };
+  get: () => { objects: AnnotoObject[]; objectTypes: ObjectType[]; getDoc(objectId: string): Promise<ProseMirrorJSON> };
   meaning?: MeaningSearch;
 }
 
-/** Notes each search gives before the two become one list. */
+/** Notes looked at for By meaning, before the near enough are kept. */
 const CANDIDATES = 12;
+/** More notes than anyone keeps: Related weighs how alike every note reads. */
+const EVERY = 100_000;
+/** The notes holding a note's distinctive words that Related weighs. */
+const SHARING = 40;
+/** A note with fewer telling words than this says too little for its vector to tell: empty notes all read alike. */
+const SAYS_ENOUGH = 3;
 /** Rows By meaning in ⌘K. */
 const ROWS = 5;
 const SNIPPET_CHARS = 160;
 
-/** The pieces' lines, each heading once over its own. */
-const linesOf = (pieces: readonly NotePiece[]): string[] =>
-  pieces.flatMap((p, i) => [...(p.heading && p.heading !== pieces[i - 1]?.heading ? [p.heading] : []), ...p.text.split('\n')]);
+const saysEnough = (text: string): boolean => new Set(tokens(text).filter(tells)).size >= SAYS_ENOUGH;
+const rarityOf = (shared: RelatedHit['shared'] = []): number => shared.reduce((sum, t) => sum + t.rarity, 0);
+
+/** The line of a related note that says why it is there: the one with the most of the shared words, else its first. */
+function tellingLine(text: string, shared: RelatedHit['shared']): string {
+  const lines = text.split('\n').map((line) => {
+    const held = new Set(tokens(line));
+    return { line, by: rarityOf(shared.filter((t) => held.has(t.term))) };
+  });
+  return lines.reduce((best, l) => (l.by > best.by ? l : best)).line;
+}
 
 export function meaningReads({ repos, get, meaning }: Deps): MeaningReads {
   /** A deleted note can linger in an index for a moment. */
   const known = () => new Map(get().objects.map((o) => [o.id, o.title]));
-  const piecesOf = async (objectId: string): Promise<NotePiece[]> =>
-    notePieces(withLiveLabels(await get().getDoc(objectId), titleLookup(get().objects)));
+  const docOf = async (objectId: string): Promise<ProseMirrorJSON> => withLiveLabels(await get().getDoc(objectId), titleLookup(get().objects));
+  const piecesOf = async (objectId: string): Promise<NotePiece[]> => notePieces(await docOf(objectId));
+  const ownTextOf = async (objectId: string): Promise<string> => {
+    const { objects, objectTypes } = get();
+    const typeId = objects.find((o) => o.id === objectId)?.typeId;
+    return ownText(await docOf(objectId), objectTypes.find((t) => t.id === typeId)?.templates);
+  };
+  /** A person's full name counts as one word, the first: two notes that say "Sam Lee" share two rare words, and no subject. */
+  const namesOnce = (text: string): string => {
+    const { objects, objectTypes } = get();
+    const person = findPersonType(objectTypes)?.id;
+    const surnames = new Set(objects.filter((o) => person && o.typeId === person).flatMap((o) => tokens(o.title).slice(1)));
+    return tokens(text).filter((t) => !surnames.has(t)).join(' ');
+  };
 
   return {
-    async notesFor(question) {
-      const words = questionWords(question);
-      const [byWords, near] = await Promise.all([
-        words.length ? repos.search.searchAny(words, CANDIDATES) : [],
-        meaning?.near(question, CANDIDATES) ?? null,
-      ]);
-      const titles = known();
-      const close = (near ?? []).filter((n) => n.score >= NEAR_FOR_ASK && titles.has(n.objectId));
-      const ids = fuse(close.map((n) => n.objectId), byWords.map((h) => h.objectId)).slice(0, ASK_NOTES);
-      return Promise.all(ids.map(async (objectId): Promise<Hit> => {
-        const found = close.find((n) => n.objectId === objectId);
-        if (!found) return byWords.find((h) => h.objectId === objectId)!;
-        const pieces = await piecesOf(objectId);
-        // Edited since its vectors were made, a note can have fewer pieces than they say.
-        const lead = found.pieces.flatMap((i) => (pieces[i] ? linesOf([pieces[i]]) : []));
-        return { objectId, title: titles.get(objectId)!, body: linesOf(pieces).join('\n'), lead };
-      }));
-    },
     async searchByMeaning(query) {
       const found = await meaning?.near(query, CANDIDATES);
       if (!found) return null;
@@ -79,15 +85,29 @@ export function meaningReads({ repos, get, meaning }: Deps): MeaningReads {
     },
     async relatedNotes(objectId, limit) {
       const titles = known();
-      const [byWords, alike] = await Promise.all([
-        // A few spare rows cover the deleted ones dropped here.
-        repos.search.related(objectId, limit + 3),
-        meaning?.alike(objectId, CANDIDATES) ?? [],
+      const own = await ownTextOf(objectId);
+      const [byWords, near] = await Promise.all([
+        repos.search.related(objectId, namesOnce(own), SHARING),
+        saysEnough(own) ? meaning?.alike(objectId, EVERY) ?? [] : [],
       ]);
-      const close = await repos.search.unlinked(objectId, alike.filter((n) => n.score >= ALIKE).map((n) => n.objectId));
-      const ids = fuse(close, byWords.map((h) => h.objectId)).filter((id) => titles.has(id)).slice(0, limit);
-      return Promise.all(ids.map(async (id) => byWords.find((h) => h.objectId === id)
-        ?? { objectId: id, title: titles.get(id)!, snippet: linesOf(await piecesOf(id)).join(' ').slice(0, SNIPPET_CHARS) }));
+      const alike = new Map(near.map((n) => [n.objectId, n.score]));
+      const shared = new Map(byWords.map((h) => [h.objectId, h.shared]));
+      const free = await repos.search.unlinked(objectId, near.map((n) => n.objectId));
+      const nearest = (alike.get(free[0]) ?? 0) >= NEAREST && (await meaning?.alike(free[0], 1))?.[0]?.objectId === objectId ? free[0] : null;
+      const ids = new Set([...shared.keys(), ...free]);
+      const ranked = [...ids]
+        .filter((id) => titles.has(id))
+        .map((id) => ({ id, by: relatedness(rarityOf(shared.get(id)), alike.get(id), id === nearest) }))
+        .filter((r) => r.by > 0)
+        .sort((a, b) => b.by - a.by)
+        .slice(0, limit * 2);
+      const rows = await Promise.all(ranked.map(async ({ id }) => {
+        const words = shared.get(id) ?? [];
+        const text = await ownTextOf(id);
+        if (!saysEnough(text) && !relatedness(rarityOf(words))) return [];
+        return [{ objectId: id, title: titles.get(id)!, snippet: tellingLine(text, words).slice(0, SNIPPET_CHARS) }];
+      }));
+      return rows.flat().slice(0, limit);
     },
   };
 }

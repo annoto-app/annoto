@@ -62,13 +62,13 @@ describe('TypeSection', () => {
     expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
-  it('gives each object the icon and color of its type, and the open one its tint', async () => {
+  it('shows the icon on the type only, and gives its objects the color for the pointer and for the open one', async () => {
     await setup(books(2), { at: { kind: 'object', objectId: 'b1' } });
     const [type, closed, open] = screen.getAllByRole('button', { name: /^Book/ });
     const icon = (row: HTMLElement) => row.querySelector('.an-side__icon')?.innerHTML;
     expect(icon(type)).toBeTruthy();
-    expect(icon(closed)).toBe(icon(type));
-    expect(closed.style.getPropertyValue('--_tint')).toBe('var(--type-amber-solid)');
+    expect(icon(closed)).toBeUndefined();
+    expect(closed.style.getPropertyValue('--_hover')).toContain('var(--type-amber-soft)');
     expect(open).toHaveAttribute('aria-current', 'true');
     expect(open.style.getPropertyValue('--_soft')).toBe('var(--type-amber-soft)');
   });

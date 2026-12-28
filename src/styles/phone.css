@@ -189,6 +189,9 @@
   .q-toolbtns { gap: 8px; }
   button.q-rl { max-width: 100%; }
   .tasks-add { padding: 12px var(--page-x) 0; }
+  .tasks-list { padding: 0 0 28px; }
+  .tasks-list > .kit-query-bar { position: static; flex-direction: row; max-width: none; margin: 0; padding: 12px var(--page-x); }
+  .tasks-list .app-agenda { padding-inline: var(--page-x); }
   .tasks-clear { padding-inline: var(--page-x); }
   .app-table, .app-list { margin-inline: var(--page-x); border-radius: var(--radius-xl); }
   .app-tr.app-tr--head { display: none; }
@@ -209,6 +212,15 @@
   .home-person__line:not(.home-project, .home-ptask, .home-pperson) { grid-template-columns: 24px minmax(0, 1fr); }
   .home-person__line:not(.home-project, .home-ptask, .home-pperson) > .home-end { grid-column: 2; flex-wrap: wrap; justify-content: space-between; }
   .day-head__nav { flex-wrap: wrap; }
+  .also-row { min-height: 0; padding-block: 8px; }
+  :root .also-row__text { flex: 1 0 100%; font: var(--type-body); line-height: var(--leading-snug); }
+  .also-row__body { align-items: center; min-height: 24px; }
+  :is(.also-row__tools, .home-actions) .an-iconbtn { width: 40px; height: 40px; }
+  :is(.also-row__tools, .home-actions) .an-iconbtn svg { width: 19px; height: 19px; }
+  :root .also-row__tools { margin: -10px -10px -10px auto; background: none; }
+  /* No times to show: the words start at the card's edge. */
+  .rec-block:not(:has(.rec-turn__time)) { --rec-text: 22px; }
+  .home-end > .home-actions { margin: -8px -10px -8px auto; }
   .home-meet__card { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
   .home-meet__top { display: contents; }
   .home-meet__title { font-size: var(--text-base); white-space: normal; }

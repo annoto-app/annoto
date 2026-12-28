@@ -67,13 +67,33 @@ const key = (k: string, extra: KeyboardEventInit = {}) => fireEvent.keyDown(docu
 const focused = () => (document.activeElement as HTMLElement | null)?.textContent ?? '';
 
 describe('HomeView', () => {
-  it('shows, in order: the date, who is waiting, the projects in motion; to-dos stay in the notes', async () => {
+  it('shows, in order: the date, what is overdue, who is waiting, the projects in motion', async () => {
     await setup(true);
     await screen.findByRole('button', { name: /^Sam/ });
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
     expect(headings[0]).toMatch(/^\w+ \w{3} \d{1,2}$/);
-    expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Waiting on you', 'Projects in motion']);
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(headings.slice(1).map((h) => h?.replace(/\d+$/, ''))).toEqual(['Overdue', 'Waiting on you', 'Projects in motion']);
+  });
+
+  it('Overdue shows how late each to-do is; ticked, it goes and the section with it', async () => {
+    await setup(false, []);
+    const overdue = await screen.findByRole('region', { name: /^Overdue/ });
+    expect(await within(overdue).findByText('1 day late')).toBeInTheDocument();
+    // All of it is in sight: nowhere else to go.
+    expect(within(overdue).queryByRole('button', { name: 'See all' })).toBeNull();
+    fireEvent.click(within(overdue).getByRole('checkbox'));
+    await waitFor(() => expect(within(overdue).getByRole('checkbox')).toBePartiallyChecked());
+    fireEvent.click(within(overdue).getByRole('checkbox'));
+    await waitFor(() => expect(screen.queryByRole('region', { name: /^Overdue/ })).toBeNull(), { timeout: 3000 });
+  });
+
+  it('Overdue "Not today" puts a to-do away until tomorrow; the count and See all stay, to Tasks', async () => {
+    await setup(false, []);
+    fireEvent.click(await screen.findByRole('button', { name: 'Not today' }));
+    const overdue = screen.getByRole('region', { name: /^Overdue/ });
+    await waitFor(() => expect(within(overdue).queryByRole('checkbox')).toBeNull());
+    fireEvent.click(within(overdue).getByRole('button', { name: 'See all' }));
+    expect(captured).toEqual({ kind: 'tasks' });
   });
 
   describe('the meeting', () => {
@@ -123,6 +143,14 @@ describe('HomeView', () => {
       fireEvent.click(within(await card('Meeting now')).getByRole('button', { name: 'Notes' }));
       await waitFor(() => expect(captured?.kind).toBe('object'));
       expect(s.getState().objects.find((o) => captured?.kind === 'object' && o.id === captured.objectId)?.title).toBe('Orion Pro sync');
+    }));
+
+    it('calls an event with no one in it an event, and its title opens the day', () => at(12, 30, async () => {
+      await setup(false, MEETINGS);
+      const next = await card('Next event');
+      expect(screen.queryByRole('region', { name: 'Next meeting' })).toBeNull();
+      fireEvent.click(within(next).getByRole('button', { name: 'Retro' }));
+      expect(captured).toEqual({ kind: 'day', date: todayIso() });
     }));
 
     it('goes once the last one is over', () => at(18, 0, async () => {

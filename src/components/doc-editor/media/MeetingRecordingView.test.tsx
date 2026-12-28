@@ -15,17 +15,19 @@ import { DocEditor } from '../DocEditor';
 const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const started = new Date(2026, 9, 19, 10, 0, 0).toISOString();
 
-async function renderBlock(attachmentId: string | null) {
+async function renderBlock(attachmentId: string | null | Blob, peaks: number[] | null = null, duration = 180) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
   const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
   const store = createWorkspaceStore(repos, pageTypeId);
+  const id = attachmentId instanceof Blob ? await store.getState().saveAttachment(attachmentId, 'Sync.webm') : attachmentId;
+  if (id && attachmentId instanceof Blob) primeAttachmentUrl(id, 'blob:recording');
   const doc = {
     type: 'doc',
     content: [{
       type: 'meetingRecording',
-      attrs: { recordingId: 'r1', attachmentId, title: 'Sync', duration: 180, startedAt: started, lines: [], summary: null, moments: null },
+      attrs: { recordingId: 'r1', attachmentId: id, title: 'Sync', duration, peaks, startedAt: started, lines: [], summary: null, moments: null },
       content: [p('10:00 You: Hi.'), p('10:01 Others: We start with the release.'), p('10:02 You: Good.')],
     }],
   };
@@ -34,13 +36,60 @@ async function renderBlock(attachmentId: string | null) {
 }
 
 const original = { play: HTMLMediaElement.prototype.play };
-afterEach(() => { HTMLMediaElement.prototype.play = original.play; });
+afterEach(() => { HTMLMediaElement.prototype.play = original.play; vi.unstubAllGlobals(); });
 
 const lit = () => document.querySelector('[aria-current="true"]');
 const editorOf = () => (document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor;
 const audioReady = () => waitFor(() => expect(document.querySelector('audio')).not.toBeNull());
 
+const bars = () => [...document.querySelectorAll<HTMLElement>('.rec-wave__bar')].map((b) => b.style.height);
+
 describe('MeetingRecordingView', () => {
+  it('draws the shape of the sound the recorder saved', async () => {
+    primeAttachmentUrl('att-saved', 'blob:recording');
+    await renderBlock('att-saved', [0, 0.5, 1]);
+    await audioReady();
+    expect(bars()).toEqual(['0%', '50%', '100%']);
+  });
+
+  it('reads the shape of an older recording from its audio, and writes nothing in the note', async () => {
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = async () => ({ getChannelData: () => Float32Array.of(0.2, 0.4) }); });
+    await renderBlock(new Blob(['sound'], { type: 'audio/webm' }));
+    await waitFor(() => expect(new Set(bars())).toEqual(new Set(['50%', '100%'])));
+    expect(bars()).toHaveLength(160);
+    expect(editorOf().state.doc.firstChild!.attrs.peaks).toBeNull();
+  });
+
+  it('draws a flat line, never a made-up shape, when the audio cannot be read', async () => {
+    primeAttachmentUrl('att-unread', 'blob:recording');
+    await renderBlock('att-unread');
+    await audioReady();
+    expect(new Set(bars())).toEqual(new Set(['0%']));
+  });
+
+  it('shows how much was heard once it plays, on the waveform and beside the length', async () => {
+    primeAttachmentUrl('att-heard', 'blob:recording');
+    HTMLMediaElement.prototype.play = async () => {};
+    await renderBlock('att-heard', [1, 1, 1, 1]);
+    await audioReady();
+    const wave = screen.getByRole('slider', { name: 'Seek' });
+    expect(wave).not.toHaveAttribute('data-heard');
+    expect(screen.getByText('3:00')).toBeInTheDocument();
+    fireEvent.keyDown(wave, { key: 'ArrowRight' });
+    expect(wave).toHaveAttribute('data-heard');
+    expect(wave.style.getPropertyValue('--heard')).toBe(`${(5 / 180) * 100}%`);
+    expect(screen.getByText('0:05 / 3:00')).toBeInTheDocument();
+  });
+
+  it('says only the time heard when the length is not known', async () => {
+    primeAttachmentUrl('att-endless', 'blob:recording');
+    await renderBlock('att-endless', null, 0);
+    await audioReady();
+    fireEvent.play(document.querySelector('audio')!);
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(document.querySelector('.audio-note__time')).toHaveTextContent(/^0:00$/);
+  });
+
   it('the transcript is closed until you open it', async () => {
     const toggle = await renderBlock(null);
     expect(toggle).toHaveTextContent('Transcript · 3 turns');

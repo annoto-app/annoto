@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, Check } from '../../lib/icons/ui';
 import { ViewShell } from '../shell/ViewShell';
-import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { useIsPhone } from '../../hooks/usePhone';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import type { AnnotoObject } from '../../types/domain';
 import { comboOf, keysFor } from '../../lib/keymap/keymap';
@@ -22,7 +20,6 @@ interface PickerState { mode: PickerMode; itemId: string }
 
 // ── InboxView ─────────────────────────────────────────────────────────────────
 export function InboxView(): React.ReactElement {
-  const phone = useIsPhone();
   // Store slices
   const inboxObjects = useWorkspaceSelector((s) => s.inboxObjects);
   const captureToInbox = useWorkspaceSelector((s) => s.captureToInbox);
@@ -184,19 +181,8 @@ export function InboxView(): React.ReactElement {
     </>
   );
 
-  const captureButton = (
-    <Button
-      variant="primary"
-      size="sm"
-      leadingIcon={<Plus size={14} aria-hidden="true" />}
-      onClick={() => capRef.current?.focus()}
-    >
-      Capture
-    </Button>
-  );
-
   return (
-    <ViewShell label="Inbox" heading="Inbox" crumb={crumb} actions={phone ? null : captureButton}>
+    <ViewShell label="Inbox" heading="Inbox" crumb={crumb}>
       <div ref={rootRef} className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
         {/* Quick capture input */}
         <div className="ibx-cap">

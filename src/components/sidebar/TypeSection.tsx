@@ -15,9 +15,6 @@ import { SidebarRow } from './SidebarRow';
 /** The newest of a type shown in the sidebar; "Show all" lists the rest in place. */
 export const SHOWN = 8;
 
-/** Half a level: enough to sit under the type, and long titles keep their room next to the icon. */
-const INDENT = 0.5;
-
 interface Props {
   type: ObjectType;
   /** Its objects, newest first. */
@@ -71,11 +68,11 @@ export function TypeSection({ type, objects, expanded, onToggle }: Props): React
       <Collapse open={expanded}>
         <ul className="fav-list">
           {shown.map((o) => (
-            <ObjectListItem key={o.id} object={o} type={type} active={o.id === openId} level={INDENT} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
+            <ObjectListItem key={o.id} object={o} type={type} active={o.id === openId} level={1} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
           ))}
         </ul>
         {objects.length === 0 ? <p className="sidebar-none">No {plural.toLowerCase()} yet</p> : null}
-        {fits ? null : <SidebarItem level={INDENT} className="sidebar-all" label={showAll ? 'Show fewer' : `Show all ${objects.length}`} onClick={() => setShowAll(!showAll)} />}
+        {fits ? null : <SidebarItem level={1} className="sidebar-all" label={showAll ? 'Show fewer' : `Show all ${objects.length}`} onClick={() => setShowAll(!showAll)} />}
       </Collapse>
     </>
   );

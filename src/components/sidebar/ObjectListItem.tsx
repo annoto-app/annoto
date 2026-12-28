@@ -1,7 +1,6 @@
 import { SquareArrowOutUpRight } from 'lucide-react';
 import type { AnnotoObject, ObjectType } from '../../types/domain';
 import { asTypeColor } from '../../lib/typeColor';
-import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import type { ViewTarget } from '../../lib/nav/target';
 import { useLayout } from '../../stores/NavContext';
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
@@ -30,7 +29,8 @@ interface Props {
 const toastFeedback: Feedback = (ok, text) => void showToast({ key: 'copy-link', text, tone: ok ? 'done' : 'error' });
 
 /**
- * An object in the sidebar: a click opens it (⌘/Ctrl or middle click in a new tab), and a More (⋯) button,
+ * An object under its type in the sidebar, in the type's color; the icon is the type's, one row above, not repeated on each.
+ * A click opens it (⌘/Ctrl or middle click in a new tab), and a More (⋯) button,
  * shown on hover or keyboard focus, holds what can be done to it (a right-click or Shift+F10 opens it too). Moving it to Trash is in there, with
  * the shared Undo toast, not a one-click ✕ on every row.
  */
@@ -58,7 +58,6 @@ export function ObjectListItem({ object, type, active, level, onSelect }: Props)
           count={day ? formatDueLabel(day, todayIso()) : progress ? <><ProgressRing {...progress} /><span className="an-side__sr">, {progressLabel(progress)}</span></> : undefined}
           active={active}
           color={asTypeColor(type?.color)}
-          icon={resolveTypeIcon(type?.icon)}
           level={level}
           onClick={(e) => (e.metaKey || e.ctrlKey ? openInNewTab(target) : onSelect(object.id))}
           onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInNewTab(target); } }}

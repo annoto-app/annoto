@@ -3,7 +3,7 @@ import type { AnnotoObject, ObjectType } from '../../types/domain';
 import type { TaskItem } from '../tasks/types';
 import { objectsByDay } from '../date/calendar';
 import type { CalendarView } from './client';
-import { dayContents, type CalendarInput, type CalendarItem } from './dayContents';
+import { dayContents, monthLines, type CalendarInput, type CalendarItem } from './dayContents';
 import type { Occurrence } from './types';
 
 const DAY = '2026-12-16';
@@ -33,24 +33,40 @@ function contents(input: Partial<CalendarInput>) {
   });
 }
 const label = (i: CalendarItem): string =>
-  i.kind === 'meeting' ? `${i.time ?? 'all day'} ${i.occ.title}` : i.kind === 'object' ? i.object.title : `[${i.task.state}] ${i.task.text}`;
-const on = (day: string, input: Partial<CalendarInput>) => contents(input).get(day)!.items.map(label);
+  'occ' in i ? `${i.time ?? 'all day'} ${i.occ.title}` : i.kind === 'todo' ? `[${i.task.state}] ${i.task.text}` : i.kind === 'daily' ? 'Daily note' : i.object.title;
+const on = (day: string, input: Partial<CalendarInput>) => contents(input).get(day)!.map(label);
 
 describe('dayContents', () => {
-  it('lists all-day events, meetings by time from every calendar, objects, then to-dos, timed ones first', () => {
+  it('lists all-day events, the rest by time from every calendar, objects, the Daily note, then to-dos, timed ones first', () => {
     const input = {
       occurrences: { [DAY]: [
         occ('Review', at(DAY, 17), at(DAY, 18)),
         occ('Dentist', at(DAY, 9, 30), at(DAY, 10), { calendarId: 'home' }),
         occ('Fair', DAY, NEXT, { allDay: true }),
       ] },
-      objects: [object('b', 'book', 'Dune', DAY)],
+      objects: [object('d', 'daily', DAY), object('b', 'book', 'Dune', DAY)],
       tasks: [todo('Buy milk', DAY), todo('Call Ada', DAY, { time: '09:00' }), todo('No date', null), todo('Another day', '2026-12-20')],
     };
-    expect(on(DAY, input)).toEqual(['all day Fair', '09:30 Dentist', '17:00 Review', 'Dune', '[open] Call Ada', '[open] Buy milk']);
+    expect(on(DAY, input)).toEqual(['all day Fair', '09:30 Dentist', '17:00 Review', 'Dune', 'Daily note', '[open] Call Ada', '[open] Buy milk']);
     expect(on(NEXT, input)).toEqual([]);
-    const meetings = contents(input).get(DAY)!.items.flatMap((i) => (i.kind === 'meeting' ? [i.color] : []));
-    expect(meetings).toEqual(['blue', 'green', 'blue']);
+  });
+
+  it('is a meeting with people, a call or a Meeting note, in the Meeting type\'s color; anything else is an event, in its calendar\'s', () => {
+    const types = TYPES.map((t) => (t.id === 'meeting' ? { ...t, color: 'teal' } : t));
+    const input: Partial<CalendarInput> = {
+      types, objects: [object('m', 'meeting', 'Kickoff', DAY)],
+      occurrences: { [DAY]: [
+        occ('Offsite', DAY, NEXT, { allDay: true, attendees: [{ name: 'Sam Lee', email: null }] }),
+        occ('One to one', at(DAY, 9), at(DAY, 10), { attendees: [{ name: 'Sam Lee', email: null }] }),
+        occ('Planning', at(DAY, 10), at(DAY, 11), { videoUrl: 'https://meet.example.com/x' }),
+        occ('Kickoff', at(DAY, 11), at(DAY, 12)),
+        occ('Choir', at(DAY, 19), at(DAY, 20), { calendarId: 'home' }),
+      ] },
+    };
+    const seen = (i: Partial<CalendarInput>) => contents(i).get(DAY)!.flatMap((x) => ('occ' in x ? [[x.occ.title, x.kind, x.color]] : []));
+    expect(seen(input)).toEqual([['Offsite', 'event', 'blue'], ['One to one', 'meeting', 'teal'], ['Planning', 'meeting', 'teal'], ['Kickoff', 'meeting', 'teal'], ['Choir', 'event', 'green']]);
+    // Without a Meeting type there is only the calendar's color to take.
+    expect(seen({ ...input, types: [], objects: [] })[1]).toEqual(['One to one', 'meeting', 'blue']);
   });
 
   it('leaves out calendars no longer listed, and shows a meeting two of them hold once', () => {
@@ -65,21 +81,15 @@ describe('dayContents', () => {
   it('a meeting past midnight gives its time on the day it starts only, and its note is of that day', () => {
     const late = occ('Launch', at(DAY, 23, 30), at(NEXT, 0, 30));
     const result = contents({ occurrences: { [DAY]: [late], [NEXT]: [late] } });
-    expect(result.get(DAY)!.items.map(label)).toEqual(['23:30 Launch']);
-    expect(result.get(NEXT)!.items[0]).toMatchObject({ time: null, range: '23:30–00:30', day: DAY });
+    expect(result.get(DAY)!.map(label)).toEqual(['23:30 Launch']);
+    expect(result.get(NEXT)![0]).toMatchObject({ time: null, range: '23:30–00:30', day: DAY });
   });
 
   it('a Meeting note is reached from its meeting, not listed again; one with no meeting stays', () => {
     const objects = [object('m1', 'meeting', 'Sync', DAY), object('m2', 'meeting', 'Coffee', DAY)];
-    const result = contents({ objects, occurrences: { [DAY]: [occ('Sync', at(DAY, 10), at(DAY, 11))] } }).get(DAY)!.items;
+    const result = contents({ objects, occurrences: { [DAY]: [occ('Sync', at(DAY, 10), at(DAY, 11))] } }).get(DAY)!;
     expect(result.map(label)).toEqual(['10:00 Sync', 'Coffee']);
     expect(result[0]).toMatchObject({ hasNote: true });
-  });
-
-  it('a Daily note is a mark on its day, never an item', () => {
-    const result = contents({ objects: [object('d', 'daily', DAY)] });
-    expect(result.get(DAY)).toEqual({ items: [], hasNote: true });
-    expect(result.get(NEXT)).toEqual({ items: [], hasNote: false });
   });
 
   it('a done to-do goes, unless ticked in this visit: then it keeps its place', () => {
@@ -99,5 +109,23 @@ describe('dayContents', () => {
     const moved = [{ ...objects[0], properties: { date: NEXT } }, objects[1]];
     expect(on(NEXT, { objects: moved, tasks })).toEqual(['[done] File taxes']);
     expect(on(DAY, { objects: moved, tasks })).toEqual(['[open] Book flights']);
+  });
+});
+
+describe('monthLines', () => {
+  const chip = (id: string): CalendarItem => ({ kind: 'object', key: id, object: object(id, 'book', id, DAY) });
+  const daily: CalendarItem = { kind: 'daily', key: 'd', object: object('d', 'daily', DAY) };
+  const note = (text: string, state: TaskItem['state'] = 'open'): CalendarItem => ({ kind: 'todo', key: text, task: todo(text, DAY, { state }), object: null });
+  const taskObject: CalendarItem = { kind: 'todo', key: 't', task: todo('File taxes', DAY), object: object('t', 'task', 'File taxes', DAY) };
+  const read = (items: CalendarItem[]) => { const { chips, todos, more } = monthLines(items, 4); return [chips.map((c) => c.key), todos.map((t) => t.text), more]; };
+
+  it('puts the to-dos written in notes in one line, open ones only, and the Daily note after every other chip', () => {
+    expect(read([chip('a'), daily, taskObject, note('One'), note('Two'), note('Gone', 'done')])).toEqual([['a', 't', 'd'], ['One', 'Two'], 0]);
+    expect(read([note('Gone', 'done')])).toEqual([[], [], 0]);
+  });
+
+  it('past four lines keeps three and counts the rest, each to-do as one', () => {
+    expect(read([chip('a'), chip('b'), chip('c'), daily])).toEqual([['a', 'b', 'c', 'd'], [], 0]);
+    expect(read([chip('a'), chip('b'), chip('c'), daily, note('One'), note('Two')])).toEqual([['a', 'b', 'c'], [], 3]);
   });
 });
