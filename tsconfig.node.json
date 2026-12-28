@@ -20,7 +20,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite.preview.ts", "vite.hover.ts", "server"],
+  "include": ["vite.config.ts", "vite.preview.ts", "vite.hover.ts", "vite.offline.ts", "server"],
   /* Integration tests run the client sync engine, whose editor imports bring the DOM types in; they are checked
      with the app (tsconfig.app.json), so the server code here stays checked without them. */
   "exclude": ["server/**/*.integration.test.ts"]

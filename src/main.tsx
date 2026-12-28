@@ -21,6 +21,7 @@ import './styles/updates.css'
 import './styles/selection.css'
 import './styles/phone.css' // last: it overrides the others
 import './lib/inputModality' // <html data-input>: menus keep their entrance for the pointer
+import { keepForOffline } from './lib/offline/offline'
 import App from './App.tsx'
 import { Tooltips } from './components/ui/Tooltip'
 
@@ -39,3 +40,4 @@ void preview.then(() => createRoot(document.getElementById('root')!).render(
     <Tooltips />
   </StrictMode>,
 ))
+keepForOffline()

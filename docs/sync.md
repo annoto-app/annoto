@@ -31,6 +31,9 @@ menu. Annoto then has an icon of its own and opens full screen, like any app.
 The icon may open a separate copy of Annoto: enter the server password and the passphrase there once more. After
 that the server password is not asked again on that device until you lock it, or change the password on the server.
 
+It opens without a connection too, in a browser as well as from its icon: your notes are on the device, and what you
+write syncs when the server can be reached again. A new version arrives the next time you open Annoto with one.
+
 ## Is it synced?
 
 The line under the Annoto logo, at the top of the sidebar, says how your notes stand:
