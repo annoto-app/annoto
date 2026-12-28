@@ -4,7 +4,7 @@
 import type { SqlClient } from './SqlClient';
 
 /** Raise it when the model, how notes are cut (lib/meaning/pieces.ts) or the vectors change: every note is done again. */
-export const MEANING_VERSION = 1;
+export const MEANING_VERSION = 2;
 
 // A new table, and older versions leave it alone: the data format stays (dataFormat.ts).
 // `stamp` says what the vectors were made from. It and the gist come first, so reading them passes over no pieces.

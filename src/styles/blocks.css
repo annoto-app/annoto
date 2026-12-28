@@ -310,11 +310,6 @@
 @media (prefers-reduced-motion: reduce) { .table-bar { animation: none; } }
 
 /* ── Find in note (doc-editor/FindBar, lib/editor/findInDoc) ─────────────── */
-/* The line an answer of Ask came from, as its note opens there: a tint that fades (with Reduce Motion it stays until the
-   caret moves). */
-.doc-revealed { border-radius: var(--radius-sm); background: var(--surface-selected); animation: doc-revealed 2s var(--ease-standard) forwards; }
-@keyframes doc-revealed { 60% { background: var(--surface-selected); } to { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .doc-revealed { animation: none; } }
 .find-match { background: var(--status-warning-soft); border-radius: 2px; }
 .find-match--current { background: color-mix(in oklch, var(--status-warning) 45%, transparent); box-shadow: 0 0 0 1px var(--status-warning); }
 /* Above the note, never over its first lines; sticks to the top of the scrolling view while the note scrolls under it. */

@@ -23,17 +23,6 @@ describe('SearchRepo', () => {
     expect(await s.mentioning('Ada Lovelace', 'self', 10)).toEqual(['a']);
     expect(await s.mentioning('"*', 'self', 10)).toEqual([]); // no words: no query, nothing an FTS operator could break
   });
-  it('searchAny finds notes holding any of the words, a title match first, with their whole text', async () => {
-    const s = await repo();
-    await s.indexObject({ objectId: 'body', title: 'Offsite', body: 'Ines keeps the budget for the offsite' });
-    await s.indexObject({ objectId: 'title', title: 'Budget 2027', body: 'numbers' });
-    await s.indexObject({ objectId: 'none', title: 'Garden', body: 'tomatoes' });
-    const hits = await s.searchAny(['budget'], 10);
-    expect(hits.map((h) => h.objectId)).toEqual(['title', 'body']);
-    expect(hits[1].body).toBe('Ines keeps the budget for the offsite');
-    expect((await s.searchAny(['Ines', 'tomato'], 10)).map((h) => h.objectId).sort()).toEqual(['body', 'none']);
-    expect(await s.searchAny(['"*', ' '], 10)).toEqual([]); // no words: no query an FTS operator could break
-  });
   it('indexes and finds by title and body', async () => {
     const s = await repo();
     await s.indexObject({ objectId: 'a', title: 'Q3 Launch', body: 'pricing and marketing' });
@@ -100,8 +89,11 @@ describe('SearchRepo', () => {
         none: ['Garden', 'Tomatoes and basil'],
         ...filler(6),
       });
-      // `lone` shares one word, in a long note: far weaker than the best, so not listed.
-      expect((await s.related('self', 5)).map((h) => h.objectId)).toEqual(['both', 'two']);
+      const found = await s.related('self', 'The team picks the venue for the offsite in Lisbon and the catering budget this week', 5);
+      expect(found.map((h) => h.objectId)).toEqual(['both', 'two', 'lone']);
+      // What they share, and how rare it is: enough for rank.ts to say that `lone`, with one word in a long note, is no match.
+      expect(found.map((h) => h.shared.map((t) => t.term).sort())).toEqual([['catering', 'lisbon', 'offsite', 'venue'], ['catering', 'lisbon'], ['catering']]);
+      expect(found[2].shared[0].rarity).toBeLessThan(1);
     });
 
     it('leaves out the notes already linked to or from it, by a link or a relation', async () => {
@@ -116,13 +108,13 @@ describe('SearchRepo', () => {
       await createLinkRepo(db).syncForObject('self', ['linksTo']);
       await createLinkRepo(db).syncForObject('linkedFrom', ['self']);
       await createRelationRepo(db).syncForObject({ sourceObjectId: 'related', edges: [{ sourcePropertyId: 'p', targetId: 'self' }] });
-      expect((await s.related('self', 5)).map((h) => h.objectId)).toEqual(['free']);
+      expect((await s.related('self', 'Venue and catering in Lisbon', 5)).map((h) => h.objectId)).toEqual(['free']);
     });
 
     it('is empty for a note not in the index, or sharing nothing distinctive', async () => {
       const { s } = await vault({ self: ['Garden', 'Tomatoes and basil'], other: ['Offsite', 'Lisbon venue'] });
-      expect(await s.related('self', 5)).toEqual([]);
-      expect(await s.related('missing', 5)).toEqual([]);
+      expect(await s.related('self', 'Tomatoes and basil', 5)).toEqual([]);
+      expect(await s.related('missing', 'Lisbon venue', 5)).toEqual([]);
     });
   });
 });

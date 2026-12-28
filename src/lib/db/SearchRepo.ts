@@ -1,8 +1,14 @@
 import type { SqlClient } from './SqlClient';
 import { setMeta } from '../sync/rows';
 import { withWriteQueue } from './writeQueue';
+import { CALENDAR_WORDS, COMMON_WORDS } from '../commonWords';
 
 export interface SearchHit { objectId: string; title: string; snippet: string }
+
+/** A distinctive word of a note. `rarity`: 1 for a word hardly any other note holds, 0 for one in half of them. */
+export interface KeyTerm { term: string; rarity: number }
+/** A note found by another's distinctive words: `shared` are those it holds. */
+export interface RelatedHit { objectId: string; title: string; shared: KeyTerm[] }
 
 export interface SearchRepo {
   indexObject(input: { objectId: string; title: string; body: string }): Promise<void>;
@@ -13,12 +19,9 @@ export interface SearchRepo {
   /** Objects (other than `excludeId`) whose text holds every word of `phrase` in a row, any case: candidates
    *  for a mention, to be checked against their doc. */
   mentioning(phrase: string, excludeId: string, limit: number): Promise<string[]>;
-  /** Objects holding any of `words` (prefixes), best first, title matches weighted up; with their whole text.
-   *  For Ask your notes, which reads the best passages of each. */
-  searchAny(words: string[], limit: number): Promise<{ objectId: string; title: string; body: string }[]>;
-  /** Other objects most like this one by its distinctive words (BM25 over the index), best first,
-   *  leaving out those it links to or from (a link or a relation). Related notes under a note. */
-  related(objectId: string, limit: number): Promise<SearchHit[]>;
+  /** Other objects holding the distinctive words of this one's title and `text` (BM25 over the index), best first,
+   *  leaving out those it links to or from (a link or a relation). How many are enough is the caller's (rank.ts). */
+  related(objectId: string, text: string, limit: number): Promise<RelatedHit[]>;
   /** Of `ids`, those `objectId` neither links to nor is linked from (a link or a relation), in their order. */
   unlinked(objectId: string, ids: readonly string[]): Promise<string[]>;
 }
@@ -31,7 +34,7 @@ export const SEARCH_INDEX_DAMAGED = 'damaged';
  *  malformed"): the text is all every driver passes on. */
 export const isDamage = (e: unknown): boolean => /corrupt|malformed/i.test(String(e));
 
-const tokens = (query: string): string[] => query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export const tokens = (query: string): string[] => query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 // Safe FTS5 prefix MATCH: drop operators, suffix each token with '*'.
 function toMatch(query: string): string {
@@ -51,17 +54,17 @@ interface Row { object_id: string; title: string; body: string }
 const HEAD_CHARS = 320;
 
 /** The most frequent words of a note whose rarity is looked up: enough to find its distinctive ones. */
-const CANDIDATE_TERMS = 40;
+const CANDIDATE_TERMS = 120;
 /** The distinctive words a related note is searched by. */
 const KEY_TERMS = 12;
-/** A related note scores at least this share of the best one: a lone shared word doesn't make the list.
- *  ponytail: a fixed share, tuned on a small vault; a per-vault threshold if lists read thin or noisy. */
-const MIN_SHARE_OF_BEST = 0.25;
 
-/** A note's words by count, most frequent first: three letters or more, with a letter in them (no years, no "12"). */
+/** Three letters or more, with a letter in it (no years, no "12"), and about something. */
+export const tells = (t: string): boolean => t.length >= 3 && /\p{L}/u.test(t) && !COMMON_WORDS.has(t) && !CALENDAR_WORDS.has(t);
+
+/** A note's words by count, most frequent first. */
 function termCounts(text: string): [string, number][] {
   const counts = new Map<string, number>();
-  for (const t of tokens(text)) if (t.length >= 3 && /\p{L}/u.test(t)) counts.set(t, (counts.get(t) ?? 0) + 1);
+  for (const t of tokens(text)) if (tells(t)) counts.set(t, (counts.get(t) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
@@ -69,13 +72,13 @@ function termCounts(text: string): [string, number][] {
  * The words that set a note apart: count × rarity, the IDF BM25 uses, so a word in half the notes or
  * more weighs nothing. A word in no other note (`df` 1, the note itself) finds nothing and is dropped.
  */
-export function keyTerms(counts: [string, number][], df: number[], total: number, k = KEY_TERMS): string[] {
+export function keyTerms(counts: [string, number][], df: number[], total: number, k = KEY_TERMS): KeyTerm[] {
   return counts
-    .map(([term, tf], i) => ({ term, score: df[i] > 1 ? tf * Math.log((total - df[i] + 0.5) / (df[i] + 0.5)) : 0 }))
-    .filter((t) => t.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .map(([term, tf], i) => ({ term, tf, rarity: df[i] > 1 ? Math.log((total - df[i] + 0.5) / (df[i] + 0.5)) / Math.log(total) : 0 }))
+    .filter((t) => t.rarity > 0)
+    .sort((a, b) => b.tf * b.rarity - a.tf * a.rarity)
     .slice(0, k)
-    .map((t) => t.term);
+    .map(({ term, rarity }) => ({ term, rarity }));
 }
 
 export function createSearchRepo(db: SqlClient): SearchRepo {
@@ -151,30 +154,11 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         return rows.map((r) => r.object_id);
       }
     },
-    async searchAny(words, limit) {
-      const terms = [...new Set(words.flatMap(tokens))];
-      if (!terms.length) return [];
+    async related(objectId, text, limit) {
       try {
-        // Column weights: object_id (unindexed), title ×4, body ×1.
-        const rows = await db.select<Row>(
-          `SELECT object_id, title, body FROM search_index WHERE search_index MATCH ? ORDER BY bm25(search_index, 0.0, 4.0, 1.0) LIMIT ?`,
-          [terms.map((t) => `${t}*`).join(' OR '), limit],
-        );
-        return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
-      } catch (e) {
-        await noteDamage(e);
-        // No FTS5: the plain table, any word in the title or the text, in no order. Tokens hold no % or _.
-        const likes = terms.map((t) => `%${t}%`);
-        const where = likes.map(() => 'title LIKE ? OR body LIKE ?').join(' OR ');
-        const rows = await db.select<Row>(`SELECT object_id, title, body FROM search_index WHERE ${where} LIMIT ?`, [...likes.flatMap((l) => [l, l]), limit]);
-        return rows.map((r) => ({ objectId: r.object_id, title: r.title, body: r.body ?? '' }));
-      }
-    },
-    async related(objectId, limit) {
-      try {
-        const [own] = await db.select<Row>('SELECT object_id, title, body FROM search_index WHERE object_id = ?', [objectId]);
+        const [own] = await db.select<{ title: string }>('SELECT title FROM search_index WHERE object_id = ?', [objectId]);
         if (!own) return [];
-        const counts = termCounts(`${own.title} ${own.body ?? ''}`).slice(0, CANDIDATE_TERMS);
+        const counts = termCounts(`${own.title} ${text}`).slice(0, CANDIDATE_TERMS);
         if (!counts.length) return [];
         // How many notes hold each word, and how many there are: one round trip. Tokens hold no quote.
         const phrase = counts.map(([t]) => `"${t}"`);
@@ -185,15 +169,16 @@ export function createSearchRepo(db: SqlClient): SearchRepo {
         const terms = keyTerms(counts, counts.map((_, i) => row?.[`d${i}`] ?? 0), row?.n ?? 0);
         if (!terms.length) return [];
         // Column weights: object_id (unindexed), title ×2, body ×1.
-        // bm25 is negative, lower is better.
-        const rows = await db.select<{ object_id: string; title: string; snippet: string; score: number }>(
-          `SELECT object_id, title, snippet(search_index, 2, '', '', '…', 12) AS snippet, bm25(search_index, 0.0, 2.0, 1.0) AS score FROM search_index
+        const rows = await db.select<Row>(
+          `SELECT object_id, title, body FROM search_index
            WHERE search_index MATCH ? AND ${NOT_LINKED('object_id')}
-           ORDER BY score LIMIT ?`,
-          [terms.map((t) => `"${t}"`).join(' OR '), objectId, objectId, objectId, objectId, objectId, limit],
+           ORDER BY bm25(search_index, 0.0, 2.0, 1.0) LIMIT ?`,
+          [terms.map((t) => `"${t.term}"`).join(' OR '), objectId, objectId, objectId, objectId, objectId, limit],
         );
-        const floor = (rows[0]?.score ?? 0) * MIN_SHARE_OF_BEST;
-        return rows.filter((r) => r.score <= floor).map((r) => ({ objectId: r.object_id, title: r.title, snippet: r.snippet }));
+        return rows.map((r) => {
+          const held = new Set(tokens(`${r.title} ${r.body ?? ''}`));
+          return { objectId: r.object_id, title: r.title, shared: terms.filter((t) => held.has(t.term)) };
+        });
       } catch (e) {
         await noteDamage(e);
         // ponytail: no FTS5 (the plain-table fallback), no related notes; nothing to rank them by.

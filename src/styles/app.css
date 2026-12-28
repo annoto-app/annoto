@@ -704,7 +704,6 @@ div.app-event { cursor: default; }
 .app-palette__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--weight-medium) var(--text-sm) var(--font-sans); }
 /* Why a note was found when its title doesn't say it: its words around the match. */
 .app-palette__snip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-caption); color: var(--text-tertiary); }
-.app-palette__snip--whole { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; line-height: var(--leading-normal); margin-top: 2px; }
 .app-palette__snip mark { background: none; color: var(--text-primary); font-weight: var(--weight-semibold); }
 /* The meta gives way to what Enter does, on the chosen row only. */
 .app-palette__hint { display: none; align-items: center; flex: none; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--accent); color: var(--text-on-accent); font: var(--weight-medium) var(--text-2xs) var(--font-sans); animation: palette-swap var(--dur-fast) var(--ease-out); }
@@ -719,11 +718,6 @@ div.app-event { cursor: default; }
 .app-palette__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: var(--radius-md); background: none; cursor: pointer; transition: var(--transition-colors); }
 .app-palette__back:hover { background: var(--surface-hover); }
 .app-palette__back:hover svg { color: var(--text-primary); }
-.app-palette__voice { flex: none; margin-right: -6px; }
-.app-palette__input .app-palette__voice svg { color: inherit; }
-.app-palette__answer { margin: 0; padding: 16px 20px 4px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; font: var(--type-ui); line-height: var(--leading-relaxed); color: var(--text-primary); }
-.app-palette__answer--quiet { color: var(--text-tertiary); padding-bottom: 14px; }
-.app-palette__answer--error { color: var(--status-danger); padding-bottom: 14px; }
 .app-palette__dots { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: palette-think 1.2s var(--ease-standard) infinite; }
 @keyframes palette-think { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .app-palette__dots { animation: none; } }

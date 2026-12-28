@@ -78,8 +78,7 @@ export function MeaningSettings(): ReactElement | null {
       <h3 className="settings__sub">Search by meaning</h3>
       <p className="settings__text">
         Find notes that say it in other words, or in another language: searching for “retreat” finds the note about the
-        offsite. Used by search, Ask your notes and Related notes. A small model reads your notes on this computer;
-        nothing leaves it.
+        offsite. Used by search and Related notes. A small model reads your notes on this computer; nothing leaves it.
       </p>
       <ul className="setup-list">
         <ModelRow model={model} />
