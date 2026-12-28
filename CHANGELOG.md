@@ -6,7 +6,7 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
-## [0.7.1] — 2026-12-28
+## [0.8.0] — 2026-12-28
 
 **What's new at a glance.** **Meetings stay in the language you speak**, transcript and summary, and a recording shows
 its real waveform. **The Home is lighter**, with Overdue back on it. **The Calendar has its colored chips again.**
