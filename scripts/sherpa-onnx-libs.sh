@@ -5,7 +5,7 @@
 #   scripts/sherpa-onnx-libs.sh <dir> <osx-arm64|osx-x64|linux-x64|win-x64>...
 set -euo pipefail
 
-VERSION=1.13.8
+VERSION=2.0.4
 here=$(cd "$(dirname "$0")/.." && pwd)
 locked=$(grep -A1 '^name = "sherpa-onnx-sys"$' "$here/src-tauri/Cargo.lock" | sed -n 's/^version = "\(.*\)"$/\1/p')
 if [ "$locked" != "$VERSION" ]; then
@@ -18,10 +18,10 @@ shift
 mkdir -p "$dir"
 for platform in "$@"; do
   case $platform in
-    osx-arm64) name=sherpa-onnx-v$VERSION-osx-arm64-static-lib.tar.bz2 sum=9091bf160dc7fdacedbc906b212badf53c2993f4e5277a0e03998e96c31d60da ;;
-    osx-x64) name=sherpa-onnx-v$VERSION-osx-x64-static-lib.tar.bz2 sum=a3f88da3e54c850a12d61431e73f8affcd1f13738b75b768847dd79541835b4b ;;
-    linux-x64) name=sherpa-onnx-v$VERSION-linux-x64-static-lib.tar.bz2 sum=e1fdc5b67530e15741ef897fa5ffff297056f3bf0c6d829a27af9225a4c4b5a6 ;;
-    win-x64) name=sherpa-onnx-v$VERSION-win-x64-static-MT-Release-lib.tar.bz2 sum=56ffcf3c454c1f14f7bc9887286cc8143e7e542dc632804e1c447d5f8d534eaf ;;
+    osx-arm64) name=sherpa-onnx-v$VERSION-osx-arm64-static-lib.tar.bz2 sum=9ad41dac6b0dec78a6750a494eb596c9eadce91e0f232bfe1b361b1ced7cd25e ;;
+    osx-x64) name=sherpa-onnx-v$VERSION-osx-x64-static-lib.tar.bz2 sum=70a47de34c8a1708d80720940b3f197fefef690fd6837e1cbb1772527041a9a2 ;;
+    linux-x64) name=sherpa-onnx-v$VERSION-linux-x64-static-lib.tar.bz2 sum=26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed ;;
+    win-x64) name=sherpa-onnx-v$VERSION-win-x64-static-MT-Release-lib.tar.bz2 sum=e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3 ;;
     *) echo "Unknown platform: $platform" >&2; exit 1 ;;
   esac
   path=$dir/$name

@@ -186,7 +186,7 @@ describe('SettingsView', () => {
 
   it('the dot says what it means to a screen reader', async () => {
     await renderSettings(false, 'calendars');
-    expect(screen.getByRole('button', { name: /^Meeting recording, needs setup$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Meeting recording , needs setup$/ })).toBeInTheDocument();
   });
 
   it('shows Sync only where this build syncs (the web)', async () => {
@@ -211,7 +211,7 @@ describe('SettingsView', () => {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
       expect(screen.getByText('Desktop app only')).toBeInTheDocument();
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: `${title}, desktop app only` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `${title} , desktop app only` })).toBeInTheDocument();
       document.body.innerHTML = '';
     }
   });

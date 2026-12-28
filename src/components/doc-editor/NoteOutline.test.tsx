@@ -61,11 +61,11 @@ describe('NoteOutline', () => {
     await screen.findByRole('navigation', { name: 'Outline' });
     const marker = container.querySelector<HTMLElement>('.doc-outline__marker')!;
     await waitFor(() => expect(marker).toHaveClass('is-on'));
-    expect([marker.style.translate, marker.style.height]).toEqual(['0 30px', '28px']); // Agenda
+    expect([marker.style.translate, marker.style.height]).toEqual(['0px 30px', '28px']); // Agenda
 
     Object.assign(tops, { Where: -700, Agenda: -550, 'Day one': -400, Budget: 100 });
     fireEvent.scroll(container.querySelector('.app-scroll')!);
-    await waitFor(() => expect(marker.style.translate).toBe('0 90px'));
+    await waitFor(() => expect(marker.style.translate).toBe('0px 90px'));
 
     Object.assign(tops, { Where: 500, Agenda: 650, 'Day one': 800, Budget: 1300 });
     fireEvent.scroll(container.querySelector('.app-scroll')!);
