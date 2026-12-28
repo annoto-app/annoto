@@ -107,17 +107,27 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
   const abort = useRef<AbortController | null>(null);
 
   async function choose(pick: () => Promise<ImportSource | null>): Promise<void> {
+    const reading = new AbortController();
+    // Once cancelled, a reading that ends late changes nothing (cancel has gone back already).
+    const show = (next: Step): void => { if (!reading.signal.aborted) setStep(next); };
     try {
       const source = await pick();
       if (!source) return;
-      abort.current = new AbortController();
+      abort.current = reading;
       setMode('skip');
-      setStep({ kind: 'reading', done: 0, total: 0 });
-      const plan = await planImport(source, store.getState().importWorkspace(), { signal: abort.current.signal, onProgress: (p) => setStep({ kind: 'reading', ...p }) });
-      setStep({ kind: 'preview', plan, source });
+      show({ kind: 'reading', done: 0, total: 0 });
+      const plan = await planImport(source, store.getState().importWorkspace(), { signal: reading.signal, onProgress: (p) => show({ kind: 'reading', ...p }) });
+      show({ kind: 'preview', plan, source });
     } catch (e) {
-      setStep(e instanceof DOMException && e.name === 'AbortError' ? { kind: 'idle' } : { kind: 'error', message: exportErrorText(e) });
+      show({ kind: 'error', message: exportErrorText(e) });
     }
+  }
+
+  function cancel(): void {
+    abort.current?.abort();
+    // At once: a click after the reading ended, with the preview not drawn yet, counts too. An import ends by itself,
+    // with what it wrote until then.
+    if (step.kind === 'reading') setStep({ kind: 'idle' });
   }
 
   async function start(plan: ImportPlan, source: ImportSource, total: number): Promise<void> {
@@ -137,7 +147,7 @@ export function ImportSection({ bridge = desktopImport }: { bridge?: ImportBridg
       <Button variant={again ? 'secondary' : 'primary'} size="sm" onClick={() => void choose(bridge.chooseFolder)}>{again ? 'Another folder…' : 'Choose folder…'}</Button>
     </>
   );
-  const stop = <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>Cancel</Button>;
+  const stop = <Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button>;
   let row: ReactNode;
   let below: ReactNode = null;
   switch (step.kind) {

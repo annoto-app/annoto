@@ -9,6 +9,18 @@ import type { ImportBridge } from '../../lib/import/desktop';
 import { memorySource } from '../../lib/import/memorySource';
 import { ImportSection } from './ImportSection';
 
+const planned = vi.hoisted(() => ({ then: null as (() => void) | null }));
+vi.mock('../../lib/import/plan', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../lib/import/plan')>();
+  const planImport: typeof real.planImport = (...args) => {
+    const plan = real.planImport(...args);
+    // Two microtasks on: the section has the plan, and React has not drawn the preview yet.
+    void plan.then(() => null).then(() => planned.then?.(), () => {});
+    return plan;
+  };
+  return { ...real, planImport };
+});
+
 const VAULT = {
   'Ideas.md': 'Garden ideas. See [[Shed]] and [[Nowhere]].',
   'Projects/Shed.md': '---\ntype: Project\nStatus: Doing\n---\n- [ ] Order wood',
@@ -100,6 +112,20 @@ describe('ImportSection', () => {
     await waitFor(() => expect(cancelled).toBe(true));
     await waitFor(() => expect(screen.queryByText('Reading notes…')).toBeNull());
     expect(screen.getByText('Import Markdown')).toBeInTheDocument();
+  });
+
+  it('cancels when the folder is read but the preview is not drawn yet', async () => {
+    let cancelled = false;
+    planned.then = () => {
+      planned.then = null;
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      cancelled = true;
+    };
+    await renderSection(bridgeFor(memorySource(VAULT)));
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose folder…' }));
+    await waitFor(() => expect(cancelled).toBe(true));
+    expect(await screen.findByText('Import Markdown')).toBeInTheDocument();
+    expect(screen.queryByText(/Ready to import/)).toBeNull();
   });
 
   it('says why it could not read the folder', async () => {
