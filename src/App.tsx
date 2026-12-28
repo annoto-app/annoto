@@ -65,6 +65,10 @@ import { promisesAfterMeetings } from './lib/home/prefs';
 import { toggleSidebar } from './hooks/useSidebarHidden';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { MainPane } from './components/MainPane';
+import { CreateSheet } from './components/phone/CreateSheet';
+import { PhoneBar } from './components/phone/PhoneBar';
+import { PhoneSheets } from './components/phone/PhoneSheets';
+import { useIsPhone } from './hooks/usePhone';
 import { TabStrip } from './components/tabs/TabStrip';
 import { SearchPalette, type PaletteView } from './components/search/SearchPalette';
 import { ShortcutSheet } from './components/shortcuts/ShortcutSheet';
@@ -269,13 +273,17 @@ export function WorkspaceShell() {
   // null = closed; otherwise the palette is open and the mode decides whether a chosen
   // object reuses the active tab ('replace', via ⌘K) or opens in a new tab ('new-tab', via [+]/⌘T).
   const [search, setSearch] = useState<null | { mode: OpenMode; view: PaletteView }>(null);
+  const openSearch = useCallback(() => setSearch({ mode: 'replace', view: 'search' }), []);
+  const phone = useIsPhone();
   const [shortcuts, setShortcuts] = useState(false);
   const { types, create } = useCreateObject();
   // One type (and no template to choose): create it straight away; otherwise the palette asks.
+  const [creating, setCreating] = useState(false);
   const newObject = useCallback(() => {
+    if (phone) { setCreating(true); return; }
     if (types.length === 1 && !needsTemplateChoice(types[0].templates)) void create(types[0].id, '', 'replace');
     else setSearch({ mode: 'replace', view: 'create' });
-  }, [types, create]);
+  }, [phone, types, create]);
 
   useEffect(() => {
     void restoreLauncherKeys(); void restoreAnywhere();
@@ -327,12 +335,19 @@ export function WorkspaceShell() {
   return (
     <>
       <div className="app-shell">
-        <Sidebar onOpenSearch={() => setSearch({ mode: 'replace', view: 'search' })} onNewObject={newObject} />
+        {phone ? null : <Sidebar onOpenSearch={openSearch} onNewObject={newObject} />}
         <div className="app-pane">
-          <TabStrip onNewTab={() => setSearch({ mode: 'new-tab', view: 'search' })} />
-          <MainPane />
+          {phone ? null : <TabStrip onNewTab={() => setSearch({ mode: 'new-tab', view: 'search' })} />}
+          <MainPane onOpenSearch={openSearch} onNewObject={newObject} />
         </div>
       </div>
+      {phone ? (
+        <>
+          <PhoneBar onNew={newObject} onBack={() => { setSearch(null); setCreating(false); }} />
+          <PhoneSheets />
+          {creating ? <CreateSheet onClose={() => setCreating(false)} /> : null}
+        </>
+      ) : null}
       <Dictation />
       <TrashToast />
       <TagUndoToast />
@@ -351,7 +366,7 @@ export function WorkspaceShell() {
         mode={search?.mode ?? 'replace'}
         view={search?.view ?? 'search'}
         onClose={() => setSearch(null)}
-        onShowShortcuts={() => setShortcuts(true)}
+        onShowShortcuts={phone ? undefined : () => setShortcuts(true)}
       />
       {shortcuts ? <ShortcutSheet onClose={() => setShortcuts(false)} onOpenSettings={() => { setShortcuts(false); openTarget({ kind: 'settings', section: 'keyboard' }); }} /> : null}
       {news ? <WhatsNew {...news} onClose={() => setNews(null)} /> : null}

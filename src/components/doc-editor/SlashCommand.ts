@@ -3,6 +3,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionProps, type SuggestionKeyDownProps } from '@tiptap/suggestion';
 import { ReactRenderer } from '@tiptap/react';
 import { findEnclosingTaskItemId, isSlashGroup, searchSlash, slashMenu, type SlashEntry, type SlashItem } from '../../lib/editor/slashItems';
+import { isPhone } from '../../hooks/usePhone';
 import { DocSlashMenu } from './DocSlashMenu';
 import { onceLoaded, positionMenu, type FloatingMenu } from './suggestionMenu';
 
@@ -29,7 +30,9 @@ export const createSlashCommand = (getTemplates: () => SlashItem[] = () => []): 
           startOfLine: false,
           items: ({ query, editor }: { query: string; editor: Editor }): SlashEntry[] => {
             const ctx = { templates: getTemplates(), inTodo: findEnclosingTaskItemId(editor.state.selection) != null, inTable: editor.isActive('table') };
-            return query.trim() ? searchSlash(query, ctx) : slashMenu(ctx);
+            if (query.trim()) return searchSlash(query, ctx);
+            const menu = slashMenu(ctx);
+            return isPhone() ? menu.flatMap((e) => (isSlashGroup(e) ? e.children : e)) : menu; // no room beside it for a second menu
           },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: SlashItem }) => {
             // Remove the typed "/query" before applying the block command.

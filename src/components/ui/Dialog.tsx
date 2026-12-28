@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { isPhone } from '../../hooks/usePhone';
 import { lastInputWasKeyboard } from '../../lib/inputModality';
 import { X } from '../../lib/icons/ui';
 import { IconButton } from './IconButton';
 
 /** Matches --dur-fast: a dialog closed with the pointer fades this long before it unmounts. */
 export const DIALOG_EXIT_MS = 140;
+/** On a phone a dialog is a sheet, with the height of the screen to go: --dur-base (styles/phone.css). */
+export const SHEET_EXIT_MS = 200;
 
 if (typeof document !== 'undefined' && !document.getElementById('annoto-dialog-css')) {
   const s = document.createElement('style');
@@ -67,7 +70,7 @@ export function useDialog(onClose: () => void): DialogControl {
       return;
     }
     setClosing(true);
-    timer.current = setTimeout(() => onCloseRef.current(), DIALOG_EXIT_MS);
+    timer.current = setTimeout(() => onCloseRef.current(), isPhone() ? SHEET_EXIT_MS : DIALOG_EXIT_MS);
   }, []);
   return { closing, close };
 }

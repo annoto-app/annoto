@@ -30,7 +30,7 @@ interface TagViewProps {
 export function TagView({ target }: TagViewProps): React.ReactElement | null {
   const tags = useWorkspaceSelector((s) => s.tags);
   const renameTag = useWorkspaceSelector((s) => s.renameTag);
-  const { openTarget } = useNav();
+  const { openTarget, leave } = useNav();
   const setTagColor = useWorkspaceSelector((s) => s.setTagColor);
   const deleteTag = useWorkspaceSelector((s) => s.deleteTag);
   const mergeTags = useWorkspaceSelector((s) => s.mergeTags);
@@ -145,7 +145,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
             label: 'Delete',
             icon: <Trash2 />,
             danger: true,
-            onSelect: () => void deleteTag(target.tagId).then(() => openTarget({ kind: 'home' })),
+            onSelect: () => void deleteTag(target.tagId).then(leave),
           },
         ]}
       />
@@ -153,7 +153,7 @@ export function TagView({ target }: TagViewProps): React.ReactElement | null {
   );
 
   return (
-    <ViewShell label="Tag" crumb={crumb} actions={actions} doc>
+    <ViewShell label="Tag" name={`#${tag.name}`} crumb={crumb} actions={actions} doc>
       <div className="tag-view">
         <h1 className="app-title">#{tag.name}</h1>
         {mergeInto && (

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { isPhone } from '../../hooks/usePhone';
 import { Search } from '../../lib/icons/ui';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { comboOf, formatCombo, isMac, keysFor } from '../../lib/keymap/keymap';
@@ -86,7 +87,7 @@ export function FilingPicker({ mode, item, onPick, onClose, onMode, onArchive, o
   const optionId = (i: number) => `${listId}-${i}`;
   const at = Math.min(active, options.length - 1);
 
-  useEffect(() => { (field.current ?? list.current)?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { ((isPhone() ? null : field.current) ?? list.current)?.focus({ preventScroll: true }); }, []);
   useEffect(() => { document.getElementById(`${listId}-${at}`)?.scrollIntoView?.({ block: 'nearest' }); }, [listId, at]);
 
   const move = (to: number) => setActive(Math.max(0, Math.min(options.length - 1, to)));

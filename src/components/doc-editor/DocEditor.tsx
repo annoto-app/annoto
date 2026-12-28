@@ -13,8 +13,10 @@ import type { TagRow } from '../../lib/tags/suggest';
 import { createDateSuggestion } from './DateSuggestion';
 import { DatePillClick } from './DatePillClick';
 import { SelectionBar, type SelectionRange } from './SelectionBar';
+import { PhoneTools } from './PhoneTools';
 import { RewriteReviewBar } from './RewriteReviewBar';
 import { rewriteReview, RewriteReviewMarks } from '../../lib/editor/rewriteReview';
+import { isPhone, useIsPhone } from '../../hooks/usePhone';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { BlockToolbar } from './BlockToolbar';
@@ -31,6 +33,7 @@ import { lineStart, REVEAL_EVENT, Revealed, takePendingReveal, tint, todoLineEnd
 
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
+const PHONE_PLACEHOLDER = 'Type, or tap + for blocks';
 /** Find in note: fixed, as in every app (keymap.ts keeps it from the changeable shortcuts). */
 const FIND_COMBO = 'Mod+KeyF';
 
@@ -115,7 +118,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
 
   const editor = useEditor({
     extensions: [
-      ...richDocExtensions(placeholder ?? DEFAULT_PLACEHOLDER),
+      ...richDocExtensions(placeholder ?? (isPhone() ? PHONE_PLACEHOLDER : DEFAULT_PLACEHOLDER)),
       // eslint-disable-next-line react-hooks/refs
       createSlashCommand(() => templateSlashItems(templatesRef.current ?? [], () =>
         templateVars(templateContextRef.current?.title ?? '', templateContextRef.current?.date))),
@@ -179,8 +182,9 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
   // clicking its chip); anywhere else, or with Shift, the system menu stays.
   const [barFor, setBarFor] = useState<SelectionRange | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
   const onContextMenu = (e: MouseEvent) => {
-    if (!editor || e.shiftKey || !editor.isEditable) return;
+    if (!editor || phone || e.shiftKey || !editor.isEditable) return;
     if ((e.target as HTMLElement).closest('[data-node-view-wrapper]')) return; // cards keep their own menus
     const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
     const { from, to, empty } = editor.state.selection;
@@ -309,7 +313,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     <div ref={wrapRef} className="doc-editor" data-testid="doc-editor" onContextMenu={onContextMenu} onKeyDown={onKeyDown}>
       {editor && find !== null && <FindBar editor={editor} focusSignal={find} onClose={() => setFindOpen(null)} />}
       <EditorContent editor={editor} />
-      {editor && <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />}
+      {editor && (phone ? <PhoneTools editor={editor} /> : <SelectionBar editor={editor} openFor={barFor} onOpen={setBarFor} />)}
       {editor && <RewriteReviewBar editor={editor} container={wrapRef} onAgain={rewriteAgain} />}
       {editor && <BlockToolbar editor={editor} container={wrapRef} />}
       {editor && outline && <NoteOutline editor={editor} container={wrapRef} />}

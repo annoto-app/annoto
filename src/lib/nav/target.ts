@@ -14,6 +14,8 @@ export type ViewTarget =
   | { kind: 'tasks' }
   | { kind: 'inbox' }
   | { kind: 'trash' }
+  /** On a phone, what the sidebar holds on a computer (components/phone/BrowseView). */
+  | { kind: 'browse' }
   /** No section: it opens where something is missing, else on General. Types can open on one type
    *  (and one of its templates): "Save as template" lands there. */
   | { kind: 'settings'; section?: SettingsSection; typeId?: string; templateId?: string };

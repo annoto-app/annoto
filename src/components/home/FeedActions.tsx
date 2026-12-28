@@ -51,16 +51,16 @@ export function FeedActions({ item, today, onToday, onSchedule, onDone, onSnooze
       <IconButton size="sm" label="Snooze until tomorrow" shortcut="S" onClick={onSnooze}><AlarmClock /></IconButton>
       <IconButton size="sm" label="Done" shortcut="E" onClick={onDone}><Check /></IconButton>
       <RowMenu label={`Plan: ${item.title}`}>
-        <button type="button" className="home-menu__item" onClick={onToday}>Today<span className="home-menu__hint">in today's note · T</span></button>
+        <button type="button" className="home-menu__item" onClick={onToday}>Today<span className="home-menu__hint">in today's note<span className="home-menu__key"> · T</span></span></button>
         <DayItems today={today} initial={item.due ?? addDays(today, 1)} onPick={onSchedule} />
         <hr className="home-menu__sep" />
         {onReply ? <button type="button" className="home-menu__item" onClick={onReply}>{reply} ↗</button> : null}
-        <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow · S</span></button>
+        <button type="button" className="home-menu__item" onClick={onSnooze}>Snooze<span className="home-menu__hint">until tomorrow<span className="home-menu__key"> · S</span></span></button>
         <button type="button" className="home-menu__item" onClick={onDone}>Done</button>
         {item.who ? (
           <>
             <hr className="home-menu__sep" />
-            <button type="button" className="home-menu__item" onClick={() => onMute('similar')}>Not relevant<span className="home-menu__hint">and similar · N</span></button>
+            <button type="button" className="home-menu__item" onClick={() => onMute('similar')}>Not relevant<span className="home-menu__hint">and similar<span className="home-menu__key"> · N</span></span></button>
             {first ? (
               <button type="button" className="home-menu__item" onClick={() => onMute('person')}>Mute {first} in {source}</button>
             ) : null}

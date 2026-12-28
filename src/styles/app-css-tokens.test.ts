@@ -79,7 +79,7 @@ describe('motion in code', () => {
   const code = files.map((f) => ({ f: f.replaceAll('\\', '/'), text: sheet(resolve(srcDir, f)).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '') }));
 
   it('goes through lib/motion, which reads the tokens: no animate(), view transition or curve of its own', () => {
-    const own = code.filter(({ f, text }) => f !== 'lib/motion/motion.ts' && /\.animate\??\.?\(|startViewTransition|cubic-bezier\(/.test(text)).map(({ f }) => f);
+    const own = code.filter(({ f, text }) => !f.startsWith('lib/motion/') && /\.animate\??\.?\(|startViewTransition|cubic-bezier\(/.test(text)).map(({ f }) => f);
     expect(own).toEqual([]);
   });
 });

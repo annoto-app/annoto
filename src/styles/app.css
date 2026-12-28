@@ -74,6 +74,7 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-nav { display: flex; flex-direction: column; gap: 1px; }
 .app-section { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; }
 .app-section__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; }
+.app-section__rows { display: contents; } /* one card on a phone (phone.css) */
 .app-foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .error-banner { color: var(--status-danger); background: var(--status-danger-soft); padding: var(--space-2); border-radius: var(--radius-lg); }
 

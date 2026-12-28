@@ -1,4 +1,6 @@
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion';
+import { isPhone } from '../../hooks/usePhone';
+import { liftLine } from '../../lib/phone/caret';
 
 export type FloatingMenu = HTMLDivElement;
 
@@ -42,6 +44,13 @@ export const POPOVER_OFFSET_PX = 6;
 export function positionMenu(menu: FloatingMenu, clientRect: () => DOMRect | null): void {
   const rect = clientRect();
   if (!rect) return;
+  if (isPhone()) { // held above the keyboard by styles/phone.css: the line comes up over it
+    requestAnimationFrame(() => {
+      const line = menu.isConnected && clientRect();
+      if (line) liftLine(document.querySelector('.app-pane .app-scroll'), line.bottom, menu);
+    });
+    return;
+  }
   const place = () => {
     // The container is 0×0 — the menu inside it is absolutely positioned.
     const content = menu.querySelector<HTMLElement>('.slash-menu, .wikilink-suggest') ?? menu;

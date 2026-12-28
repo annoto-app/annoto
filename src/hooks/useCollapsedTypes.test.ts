@@ -32,6 +32,16 @@ describe('useCollapsedTypes', () => {
     expect(result.current.isExpanded('t2')).toBe(false);
   });
 
+  it('starts folded where asked to, until the person opens it', () => {
+    const folded = (id: string) => id !== 'favorites';
+    const { result } = renderHook(() => useCollapsedTypes(folded));
+    expect(result.current.isExpanded('t1')).toBe(false);
+    expect(result.current.isExpanded('favorites')).toBe(true);
+    act(() => result.current.toggle('t1'));
+    expect(result.current.isExpanded('t1')).toBe(true);
+    expect(renderHook(() => useCollapsedTypes(folded)).result.current.isExpanded('t1')).toBe(true);
+  });
+
   it('restores persisted collapse state on a fresh mount (survives reload)', () => {
     localStorage.setItem('annoto-sidebar-collapsed', JSON.stringify({ t1: true }));
     const { result } = renderHook(() => useCollapsedTypes());

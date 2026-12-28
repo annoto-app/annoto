@@ -7,6 +7,7 @@ import { createWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { WorkspaceProvider } from '../../stores/WorkspaceContext';
 import { NavProvider, useLayout, useNav } from '../../stores/NavContext';
 import { todayIso } from '../../lib/date/day';
+import { stubPhone } from '../../hooks/testPhone';
 import { SearchPalette } from './SearchPalette';
 import { closeVersionHistory, useVersionHistory } from '../history/historyStore';
 
@@ -270,6 +271,21 @@ describe('SearchPalette', () => {
     expect(option.textContent).toMatch(/Week \d+/);
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(screen.getByTestId('obj').textContent).toBe('week');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('on a phone it fills the screen: a button leaves it, and nothing speaks of a sidebar', async () => {
+    const s = await setup();
+    const onClose = vi.fn();
+    const palette = <NavProvider><WorkspaceProvider store={s}><SearchPalette open onClose={onClose} /></WorkspaceProvider></NavProvider>;
+    const { unmount } = render(palette);
+    expect(screen.getByRole('option', { name: /sidebar/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    unmount();
+    stubPhone(true);
+    render(palette);
+    expect(screen.queryByRole('option', { name: /sidebar/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalled();
   });
 });

@@ -2,6 +2,11 @@ import { createContext, useContext, useRef, useState, useEffect, useCallback, ty
 import { useStore } from 'zustand';
 import type { ViewTarget } from '../lib/nav/target';
 import { targetKey } from '../lib/nav/target';
+import { isPhone, useIsPhone } from '../hooks/usePhone';
+import { todayIso } from '../lib/date/day';
+import { turnPage } from '../lib/motion/pages';
+import { isRoot, tabPlace, toPage, toPlace, type Place } from './phoneNav';
+import { keepHistory, pageBack } from './phoneHistory';
 import { createLayoutStore, activeTarget, activeTab, type LayoutState, type LayoutStore, type OpenTabs, type Tab } from './useLayoutStore';
 
 interface NavContextValue {
@@ -61,11 +66,20 @@ function useNavStore(): LayoutStore {
   return ctx.store;
 }
 
-export function useNav(): { currentTarget: ViewTarget; openTarget: (t: ViewTarget) => void } {
+/** Opens a page; on a phone it turns, over the one it is opened from. */
+function open(store: LayoutStore, target: ViewTarget): void {
+  const change = () => store.getState().openTarget(target);
+  const way = isPhone() ? toPage(store.getState(), target, todayIso(), '').way : null;
+  if (way) turnPage(way, change); else change();
+}
+
+export function useNav(): { currentTarget: ViewTarget; openTarget: (t: ViewTarget) => void; leave: () => void } {
   const store = useNavStore();
   const currentTarget = useStore(store, activeTarget);
-  const openTarget = useCallback((t: ViewTarget) => store.getState().openTarget(t), [store]);
-  return { currentTarget, openTarget };
+  const openTarget = useCallback((t: ViewTarget) => open(store, t), [store]);
+  /** Off a page that is no more: to the Home, or on a phone to the page under it. */
+  const leave = useCallback(() => (isPhone() ? pageBack(store) : store.getState().openTarget({ kind: 'home' })), [store]);
+  return { currentTarget, openTarget, leave };
 }
 
 /** The layout store itself, for what must not re-render; null outside a NavProvider. */
@@ -90,15 +104,39 @@ export function useLayout(): {
   const tabs = useStore(store, (s) => s.tabs);
   const activeTabId = useStore(store, (s) => s.activeTabId);
   const canReopen = useStore(store, (s) => s.closed.length > 0);
-  const { openInNewTab, closeTab, selectTab, selectIndex, closeTabs, moveTab, reopenTab } = store.getState();
+  const { closeTab, selectTab, selectIndex, closeTabs, moveTab, reopenTab } = store.getState();
+  // A phone has no tabs: there it opens as any page does.
+  const openInNewTab = useCallback((t: ViewTarget) => (isPhone() ? open(store, t) : store.getState().openInNewTab(t)), [store]);
   return { tabs, activeTabId, openInNewTab, closeTab, selectTab, selectIndex, closeTabs, moveTab, reopenTab, canReopen };
 }
 
 /** Back and forward in the active tab, and whether each has somewhere to go. */
 export function useHistoryNav(): { canGoBack: boolean; canGoForward: boolean; goBack: () => void; goForward: () => void } {
   const store = useNavStore();
-  const canGoBack = useStore(store, (s) => (activeTab(s)?.back.length ?? 0) > 0);
+  const phone = useIsPhone();
+  const canGoBack = useStore(store, (s) => { const tab = activeTab(s); return !!tab && (phone ? !isRoot(tab) : tab.back.length > 0); });
   const canGoForward = useStore(store, (s) => (activeTab(s)?.forward.length ?? 0) > 0);
-  const { goBack, goForward } = store.getState();
-  return { canGoBack, canGoForward, goBack, goForward };
+  const goBack = useCallback(() => (isPhone() ? pageBack(store) : store.getState().goBack()), [store]);
+  return { canGoBack, canGoForward, goBack, goForward: store.getState().goForward };
+}
+
+/** The places at the bottom of a phone's screen (components/phone/PhoneBar), and the page in front. */
+export function usePlaces(): {
+  place: Place;
+  /** The page in front is the first of its place. */
+  root: boolean;
+  /** Changes with the page in front. */
+  page: string;
+  openPlace: (place: Place, isThere: (t: ViewTarget) => boolean) => void;
+  keepHistory: (onBack: () => void) => () => void;
+} {
+  const store = useNavStore();
+  const tab = useStore(store, (s) => activeTab(s)!);
+  const openPlace = useCallback((place: Place, isThere: (t: ViewTarget) => boolean) => {
+    const change = () => store.getState().openPlace(place, isThere);
+    // Another place is simply there; the one in front turns back to its first page.
+    if (toPlace(store.getState(), place, todayIso(), '', isThere).way) turnPage('pop', change); else change();
+  }, [store]);
+  const keep = useCallback((onBack: () => void) => keepHistory(store, onBack), [store]);
+  return { place: tabPlace(tab), root: isRoot(tab), page: `${tab.id}|${tab.back.length}|${targetKey(tab.target)}`, openPlace, keepHistory: keep };
 }

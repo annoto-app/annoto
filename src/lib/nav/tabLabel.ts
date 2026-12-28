@@ -17,6 +17,7 @@ export function tabLabel(t: ViewTarget, l: TabLabelLookups): string {
     case 'tasks': return 'Tasks';
     case 'inbox': return 'Inbox';
     case 'trash': return 'Trash';
+    case 'browse': return 'Browse';
     case 'calendar': return 'Calendar';
     case 'settings': return 'Settings';
     case 'day': return objectLabel(t.date);

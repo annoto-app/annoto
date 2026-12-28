@@ -28,6 +28,8 @@
   .onb-aurora > span, .onb-pip, .onb-pips__now, .onb-chip, .onb-type__check, .onb-wait__dot, .onb-landed__ic, .onb-done,
   .rec__dot, .rec-progress, .rec-capsule__bar, .rec-capsule__dot, .rec-capsule__wave i, .an-btn.rec-capsule__stop, .rec-capsule__bar .an-btn, .an-btn.rec-latest__btn, .dictation, .dictation__dot, .dictation__level i, .dictation .an-btn,
   .setup-row__mark, .setup-row__bar, .setup-meter__bars i,
+  :root :is(:is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop), .an-dialog)::before,
+  .phone-bar__places, .phone-bar__item, .phone-bar__new, .phone-tools__row, .phone-tools__down, .app-topbar__back, .app-view--browse .app-search, .q-toolbtns .an-btn.an-btn--ghost,
   .upd-bar, .news__kind, .news__group li::before,
   .vh-notch, .many-bar, .many-bar__act,
   .an-toast, .an-toast__action, .an-toast__close,

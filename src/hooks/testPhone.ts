@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from 'vitest';
 
-/** Test helper: a window as narrow as a phone (or not), and a way to change it as a resize does. Ends with the test. */
-export function stubNarrow(narrow: boolean): (narrow: boolean) => void {
+/** Test helper: a phone (or not), and a way to change it as a resize does. Ends with the test. */
+export function stubPhone(narrow: boolean): (narrow: boolean) => void {
   const listeners = new Set<() => void>();
   let now = narrow;
   vi.stubGlobal('matchMedia', (media: string) => ({

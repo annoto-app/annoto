@@ -9,11 +9,12 @@ import { CollectionRoute } from './collection/CollectionRoute';
 import { InboxView } from './inbox/InboxView';
 import { TrashView } from './trash/TrashView';
 import { HomeView } from './home/HomeView';
+import { BrowseView } from './phone/BrowseView';
 import { SettingsView } from './settings/SettingsView';
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export function MainPane() {
+export function MainPane({ onOpenSearch, onNewObject }: { onOpenSearch?: () => void; onNewObject?: () => void }) {
   const { currentTarget } = useNav();
   const objects = useWorkspaceSelector((s) => s.objects);
   const dailyNoteTypeId = useWorkspaceSelector((s) => s.dailyNoteTypeId);
@@ -36,6 +37,7 @@ export function MainPane() {
     // the seeded `inbox` collection_def stays as the system query underneath.
     case 'inbox': return <InboxView />;
     case 'trash': return <TrashView />;
+    case 'browse': return <BrowseView onOpenSearch={onOpenSearch} onNewObject={onNewObject} />;
     case 'tasks': return <CollectionRoute defId="tasks" />;
     case 'calendar': return <CalendarView />;
     case 'settings': return <SettingsView target={currentTarget} />;

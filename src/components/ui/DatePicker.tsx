@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { isPhone } from '../../hooks/usePhone';
 import { ChevronLeft, ChevronRight } from '../../lib/icons/ui';
 import { monthGrid } from '../../lib/date/calendar';
 import { addDays, addMonths, formatDayLong } from '../../lib/date/day';
@@ -60,7 +61,7 @@ export function DatePicker({ label, value, onPick, onClear, onShow }: DatePicker
 
   return (
     <div className="an-date">
-      <Input size="sm" autoFocus aria-label={label} placeholder="friday, in 3 weeks, dec 12…" value={text}
+      <Input size="sm" autoFocus={!isPhone()} aria-label={label} placeholder="friday, in 3 weeks, dec 12…" value={text}
         aria-invalid={unread || undefined} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
       <p className="an-date__is" aria-live="polite">{unread ? 'Not a date Annoto knows' : formatDayLong(day)}</p>
       <div className="an-date__month">

@@ -31,7 +31,7 @@ interface Props {
 export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }: Props): ReactElement {
   const toggleFavorite = useWorkspaceSelector((s) => s.toggleFavorite);
   const duplicateObject = useWorkspaceSelector((s) => s.duplicateObject);
-  const { openTarget } = useNav();
+  const { openTarget, leave } = useNav();
   // Where this computer has the writing model and there is a Home to put them on, as in ⌘K.
   const findPromisesIn = useFindPromises();
   const canFind = useWritingModel() && findPromisesIn !== null;
@@ -47,7 +47,7 @@ export function ObjectActions({ object, onConvert, onSaveAsTemplate, onExport }:
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Moved to Trash first: the open editor then unmounts on a missing object and drops its last save.
-  const shared = useObjectMenuItems(object, flash, () => openTarget({ kind: 'home' }));
+  const shared = useObjectMenuItems(object, flash, leave);
   const { starred, starLabel, copy: copyLink } = shared;
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { stubPhone } from '../../hooks/testPhone';
 import { Popover, placeAt } from './Popover';
 
 describe('placeAt', () => {
@@ -37,5 +38,15 @@ describe('Popover', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.scroll(document);
     expect(onClose).toHaveBeenCalledWith(false);
+  });
+
+  it('on a phone it lies at the bottom of the screen: it takes the focus, and a scroll or the keyboard leaves it open', () => {
+    stubPhone(true);
+    const onClose = vi.fn();
+    render(<span><button>Due</button><Popover label="Due" onClose={onClose}><button>Today</button></Popover></span>);
+    expect(screen.getByRole('dialog', { name: 'Due' })).toHaveFocus();
+    fireEvent.scroll(document);
+    fireEvent(window, new Event('resize'));
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

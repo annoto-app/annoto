@@ -7,6 +7,7 @@ import { linkSelectionToObject } from '../../lib/editor/linkSelection';
 import { Strikethrough, Highlighter, AtSign, Type, AudioLines, Sparkles } from 'lucide-react';
 import { RewritePanel } from './RewritePanel';
 import { BAR_KEY } from './barKey';
+import { isPhone } from '../../hooks/usePhone';
 import { useWritingModel } from '../../hooks/useWritingModel';
 import { REWRITE_COMBO } from '../../lib/ai/rewrite';
 import { DICTATE_EVENT } from '../../lib/dictation/targets';
@@ -24,7 +25,7 @@ interface ToolProps {
 }
 
 /** One icon in the pill. The label shows as a tooltip on hover (bencho dock). */
-function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactElement {
+export function Tool({ label, shortcut, active, onRun, children }: ToolProps): ReactElement {
   return (
     <button
       type="button"
@@ -108,8 +109,8 @@ export function SelectionBarTools({ editor, rewrite = false, onRewrite, onShape 
       <Tool label="Link to object" shortcut="[[" onRun={() => linkSelectionToObject(editor)}><AtSign size={15} /></Tool>
       <span className="sel-bar__sep" aria-hidden="true" />
       {canRewrite && <Tool label="Rewrite" shortcut={formatCombo(REWRITE_COMBO, mac)} onRun={() => onRewrite(true)}><Sparkles size={15} /></Tool>}
-      {/* Command mode: say how to change the selection ("make it shorter", "translate to English"). */}
-      <Tool label="Edit by voice" shortcut={shortcutLabel('dictate')} onRun={() => editor.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true }))}><AudioLines size={15} /></Tool>
+      {/* Command mode: say how to change the selection ("make it shorter", "translate to English"). A phone's keyboard dictates. */}
+      {!isPhone() && <Tool label="Edit by voice" shortcut={shortcutLabel('dictate')} onRun={() => editor.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true }))}><AudioLines size={15} /></Tool>}
     </>
   );
 }

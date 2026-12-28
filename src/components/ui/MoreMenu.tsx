@@ -1,5 +1,6 @@
 import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isPhone } from '../../hooks/usePhone';
 import { MoreHorizontal } from '../../lib/icons/ui';
 import { IconButton } from './IconButton';
 import { useMenuGestures } from './useMenuGestures';
@@ -135,7 +136,8 @@ export function MoreMenu({ items, label = 'More', size = 'md', trigger: hasTrigg
     const inside = (node: EventTarget | null) => node instanceof Node && (rootRef.current?.contains(node) || popRef.current?.contains(node));
     const onDocMouseDown = (e: MouseEvent) => { if (!inside(e.target)) setOpen(false); };
     // The menu stays where it was placed: a scroll or a resize under it closes it rather than leave it adrift.
-    const onMove = (e: Event) => { if (!inside(e.target)) setOpen(false); };
+    // On a phone it is a sheet at the bottom, which follows nothing.
+    const onMove = (e: Event) => { if (!isPhone() && !inside(e.target)) setOpen(false); };
     document.addEventListener('mousedown', onDocMouseDown);
     window.addEventListener('scroll', onMove, true);
     window.addEventListener('resize', onMove);

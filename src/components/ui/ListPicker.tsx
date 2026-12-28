@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { isPhone } from '../../hooks/usePhone';
 import { Check } from '../../lib/icons/ui';
 import { Input } from './Input';
 
@@ -48,7 +49,7 @@ export function ListPicker({ label, placeholder, query, onQuery, options, onPick
 
   return (
     <>
-      <Input size="sm" autoFocus role="combobox" aria-label={label} aria-expanded aria-autocomplete="list" aria-controls={listId}
+      <Input size="sm" autoFocus={!isPhone()} role="combobox" aria-label={label} aria-expanded aria-autocomplete="list" aria-controls={listId}
         aria-activedescendant={options[at] ? `${listId}-${at}` : undefined}
         placeholder={placeholder} value={query} onChange={(e) => { onQuery(e.target.value); setActive(0); }} onKeyDown={onKeyDown} />
       {options.length === 0 ? <p className="an-pop__empty">{empty}</p> : null}

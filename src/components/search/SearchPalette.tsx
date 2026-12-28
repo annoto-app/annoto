@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav, useLayout } from '../../stores/NavContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { isPhone } from '../../hooks/usePhone';
 import { resolveTypeIcon } from '../../lib/icons/typeIcon';
 import { asTypeColor } from '../../lib/typeColor';
 import { todayIso } from '../../lib/date/day';
@@ -293,7 +294,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
       ? [{ key: 'favorite', kind: 'favorite', objectId: openObject.id, title: openObject.title, starred: openObject.favoritePosition != null }]
       : [];
     const shortcutsEntry: Entry[] = onShowShortcuts && (!title || matchesShortcuts(title)) ? [{ key: 'shortcuts', kind: 'shortcuts' }] : [];
-    const sidebarEntry: Entry[] = !title || matchesSidebar(title) ? [{ key: 'sidebar', kind: 'sidebar' }] : [];
+    const sidebarEntry: Entry[] = !isPhone() && (!title || matchesSidebar(title)) ? [{ key: 'sidebar', kind: 'sidebar' }] : [];
     const weekEntry: Entry[] = !title || matchesWeek(title) ? [{ key: 'week', kind: 'week', start: reviewableWeek(todayIso()) ?? weekOf(todayIso(), firstWeekday()) }] : [];
     if (!title) {
       const recent = objects
@@ -458,6 +459,7 @@ export function SearchPalette({ open, onClose, mode = 'replace', view: initialVi
             </IconButton>
           )}
         </div>
+        {isPhone() ? <button type="button" className="app-palette__cancel" onClick={onClose}>Cancel</button> : null}
         <div className="app-palette__card">
         {view === 'ask' && <AskAnswer state={askState} blocked={askBlocked} />}
         <div className="app-palette__list" role="listbox" aria-label={view === 'ask' ? 'Notes' : view === 'template' ? 'Template' : creating ? 'Type' : 'Results'} ref={listRef}>

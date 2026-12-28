@@ -7,7 +7,7 @@ import { SETTINGS_SECTIONS, type ViewTarget } from './target';
  */
 const KEY = 'annoto-tabs';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const PLAIN = ['home', 'calendar', 'tasks', 'inbox', 'trash'] as const;
+const PLAIN = ['home', 'calendar', 'tasks', 'inbox', 'trash', 'browse'] as const;
 
 const text = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const day = (v: unknown): v is string => typeof v === 'string' && DAY.test(v);
