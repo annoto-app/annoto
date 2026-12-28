@@ -38,8 +38,10 @@ Known limits:
 - **A server that serves tampered web-app code** can steal the key the next time the browser
   version opens. Every web app loaded from its own server has this limit. The desktop app is not
   affected: its code is on the computer.
-- **Rollback**: a server can withhold changes or serve an older version of a row. Clients warn
-  when the server's revision goes backwards, and nothing more.
+- **Rollback**: a device stops syncing, and says so, when the server's revision is lower than one it
+  already pulled: an old copy of the vault put back. Nothing more is detected. A server can still
+  withhold changes, serve an older version of one row, or go back and then report a high enough
+  revision. A device that joins has no earlier revision to compare with.
 - **Offline guessing**: whoever gets the server's files can try passphrases offline against the
   wrapped key. A long passphrase is the defense.
 

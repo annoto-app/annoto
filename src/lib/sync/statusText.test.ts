@@ -23,6 +23,7 @@ describe('syncLine', () => {
     ['paused with changes', { state: 'paused', pending: 1 }, true, 'Sync paused · 1 waiting', 'idle'],
     ['an old epoch', { state: 'update-required' }, true, 'Update Annoto to sync', 'todo'],
     ['another vault', { state: 'vault-changed' }, true, 'Sync stopped', 'todo'],
+    ['an older copy of the vault', { state: 'vault-behind' }, true, 'Sync stopped', 'todo'],
     ['no vault', { state: 'vault-missing' }, true, 'Sync stopped', 'todo'],
   ])('%s', (_name, status, online, words, tone) => {
     const l = line(status, online);
@@ -31,7 +32,7 @@ describe('syncLine', () => {
   });
 
   it('says why in every state that needs the person', () => {
-    for (const state of ['offline', 'error', 'update-required', 'vault-changed', 'vault-missing'] as const) {
+    for (const state of ['offline', 'error', 'update-required', 'vault-changed', 'vault-missing', 'vault-behind'] as const) {
       expect(line({ state, error: 'boom' }).hint).toBeTruthy();
     }
     expect(line({ state: 'vault-missing' }).hint).toBe('This server has no vault. The notes here are kept.');

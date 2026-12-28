@@ -27,6 +27,7 @@ interface Harness {
   scheduler: SyncScheduler;
   cycle: ReturnType<typeof vi.fn<(signal: AbortSignal) => Promise<unknown>>>;
   rev: ReturnType<typeof vi.fn<() => Promise<RevInfo>>>;
+  pulledRev: ReturnType<typeof vi.fn<() => Promise<number>>>;
   pending: ReturnType<typeof vi.fn<() => Promise<number>>>;
   warn: ReturnType<typeof vi.fn<(message: string, error: unknown) => void>>;
   visible: { value: boolean };
@@ -43,6 +44,7 @@ function harness(
   const h = {
     cycle: vi.fn(cycle),
     rev: vi.fn(async () => at(1)),
+    pulledRev: vi.fn(async () => 0),
     pending: vi.fn(async () => 0),
     warn: vi.fn<(message: string, error: unknown) => void>(),
     visible,
@@ -50,6 +52,7 @@ function harness(
   const scheduler = createSyncScheduler({
     cycle: h.cycle,
     rev: h.rev,
+    pulledRev: h.pulledRev,
     vaultId: VAULT,
     pending: h.pending,
     isVisible: () => visible.value,
@@ -481,6 +484,52 @@ describe('sync scheduler', () => {
     expect(h.cycle).not.toHaveBeenCalled();
     expect(h.rev).toHaveBeenCalledTimes(1); // no poll either
     expect(h.scheduler.status().state).toBe('vault-changed');
+  });
+
+  it('a server behind what this device already pulled stops sync before anything is sent', async () => {
+    const h = harness();
+    h.pulledRev.mockResolvedValue(9);
+    h.rev.mockResolvedValue(at(8)); // an old backup put back, or a server hiding changes
+    h.scheduler.start();
+    await flush();
+    expect(h.cycle).not.toHaveBeenCalled();
+    expect(h.scheduler.status()).toMatchObject({ state: 'vault-behind', error: null });
+
+    h.rev.mockResolvedValue(at(20)); // new changes on the old copy do not make it whole
+    h.scheduler.notifyWrite();
+    await h.scheduler.syncNow();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(h.cycle).not.toHaveBeenCalled();
+    expect(h.scheduler.status().state).toBe('vault-behind');
+  });
+
+  it('a server at the same revision syncs, and one that goes back while Annoto is open is caught by the poll', async () => {
+    const h = harness(async () => caughtUp(9));
+    h.pulledRev.mockResolvedValue(9);
+    h.rev.mockResolvedValue(at(9));
+    h.scheduler.start();
+    await flush();
+    expect(h.cycle).toHaveBeenCalledTimes(1);
+    expect(h.scheduler.status().state).toBe('idle');
+
+    h.rev.mockResolvedValue(at(3));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(h.cycle).toHaveBeenCalledTimes(1);
+    expect(h.scheduler.status().state).toBe('vault-behind');
+  });
+
+  it('reads the pulled revision before asking the server, so a pull in between is no false alarm', async () => {
+    const h = harness();
+    let pulled = 5;
+    h.pulledRev.mockImplementation(async () => pulled);
+    h.rev.mockImplementation(async () => {
+      pulled = 6; // another tab pulls while the answer is on its way
+      return at(5);
+    });
+    h.scheduler.start();
+    await flush();
+    expect(h.scheduler.status().state).toBe('idle');
+    await h.scheduler.stop();
   });
 
   it('a poll that finds no vault on the server stops sync for good (I1)', async () => {

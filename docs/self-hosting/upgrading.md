@@ -63,6 +63,23 @@ Every device that syncs also keeps all the notes. If the server is lost with no 
 then in the desktop app: Settings › Sync, **Disconnect**, connect to the new server and **create** the vault.
 The other devices join it with its passphrase.
 
+## Put a backup back
+
+A backup is older than what your devices already synced. Each device that notices stops syncing, keeps its notes and
+says **This server went back to an older copy**: syncing on would lose changes. A device that has been away may not
+notice. So put a backup back only when the vault itself is lost or damaged, and use the newest copy you have.
+
+If a newer copy than the one on the server exists, stop the server, put that one in place, start it, and open Annoto
+again on each device.
+
+If not, start a new vault from the desktop app, which has all its notes:
+
+1. Let no browser sync meanwhile. Changes that never reached the desktop app are only in the browser that made them:
+   copy them out before you lock it in step 4.
+2. Stop the server, move the three `vault.db` files out of its `data` folder and keep them, then start it.
+3. In the desktop app: Settings › Sync, **Disconnect**, connect to the server and **create** the vault.
+4. In each browser: Settings › Sync, **Lock this browser**, then join with the new vault's passphrase.
+
 ## Move to another server
 
 Stop the old server, copy its `data` folder (all three files) to the new one, and start it there. On each
