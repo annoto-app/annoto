@@ -19,13 +19,13 @@ function Page() {
   );
 }
 
-function renderPhone(initial: ViewTarget, onNew = vi.fn()) {
+function renderPhone(initial: ViewTarget, { onNew = vi.fn(), onSearch = vi.fn() } = {}) {
   render(
     <WorkspaceProvider store={createWorkspaceStore({} as never, 'page')}>
-      <NavProvider initial={initial}><Page /><PhoneBar onNew={onNew} onBack={vi.fn()} /></NavProvider>
+      <NavProvider initial={initial}><Page /><PhoneBar onNew={onNew} onSearch={onSearch} onBack={vi.fn()} /></NavProvider>
     </WorkspaceProvider>,
   );
-  return { onNew };
+  return { onNew, onSearch };
 }
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
 
@@ -60,5 +60,13 @@ describe('PhoneBar', () => {
     const { onNew } = renderPhone({ kind: 'home' });
     fireEvent.click(screen.getByRole('button', { name: 'New' }));
     expect(onNew).toHaveBeenCalledOnce();
+  });
+
+  it('searches from any page, and stays on it', () => {
+    const { onSearch } = renderPhone({ kind: 'tasks' });
+    fireEvent.click(screen.getByRole('button', { name: 'Open a page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(onSearch).toHaveBeenCalledOnce();
+    expect(heading()).toBe('The object page');
   });
 });

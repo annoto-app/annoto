@@ -13,8 +13,8 @@ const ICON_PX = 24;
 
 const toTop = () => document.querySelector('.app-pane .app-scroll')?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
 
-/** The bottom of the screen on a phone: the four places, and beside them what adds something new. */
-export function PhoneBar({ onNew, onBack }: { onNew: () => void; onBack: () => void }): ReactElement {
+/** The bottom of the screen on a phone: the four places, search, and beside them what adds something new. */
+export function PhoneBar({ onNew, onSearch, onBack }: { onNew: () => void; onSearch: () => void; onBack: () => void }): ReactElement {
   const store = useWorkspaceStoreApi();
   const { place, root, page, openPlace, keepHistory } = usePlaces();
   const today = useToday();
@@ -44,6 +44,10 @@ export function PhoneBar({ onNew, onBack }: { onNew: () => void; onBack: () => v
         {item('today', 'Today', <DayGlyph day={Number(today.slice(8))} size={ICON_PX} />)}
         {item('tasks', 'Tasks', <DsIcon name="CheckSq" size={ICON_PX} />)}
         {item('browse', 'Browse', <LibraryBig size={ICON_PX} />)}
+        <button type="button" className="phone-bar__item" aria-haspopup="dialog" onClick={onSearch}>
+          <DsIcon name="Search" size={ICON_PX} />
+          <span>Search</span>
+        </button>
       </nav>
       <button type="button" className="phone-bar__new" aria-label="New" onClick={onNew}><DsIcon name="Plus" size={ICON_PX} /></button>
     </div>

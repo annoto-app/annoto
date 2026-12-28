@@ -343,7 +343,7 @@ export function WorkspaceShell() {
       </div>
       {phone ? (
         <>
-          <PhoneBar onNew={newObject} onBack={() => { setSearch(null); setCreating(false); }} />
+          <PhoneBar onNew={newObject} onSearch={openSearch} onBack={() => { setSearch(null); setCreating(false); }} />
           <PhoneSheets />
           {creating ? <CreateSheet onClose={() => setCreating(false)} /> : null}
         </>
