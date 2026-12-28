@@ -53,6 +53,7 @@ Headings are bold with tight tracking.
 - **Controls:** buttons and text fields share `--control-sm|md|lg` (28/34/40px), so a field and its
   button line up.
 - **Sidebar:** flat, the canvas color, no border; whitespace and a subtle selection fill separate it.
+  Under a type, a line in its color marks its objects. The type's icon is on the type only.
 
 ## Depth and borders
 
@@ -98,6 +99,7 @@ is none.
 ## Interaction states
 
 - **Hover:** a subtle fill (`--surface-hover`) or the accent one step darker.
+  A sidebar row with a type's color wears that color, lighter than when it is open.
 - **Pressed:** a slightly stronger fill, and `--press-scale` on a button.
 - **Selected:** `--surface-selected` (indigo-tinted) with primary-weight text. The row the keyboard is on in
   a menu or list wears it too, so it never reads as a stray hover.

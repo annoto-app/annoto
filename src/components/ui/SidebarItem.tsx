@@ -15,7 +15,7 @@ export interface SidebarItemProps {
   count?: React.ReactNode;
   /** A small amber dot at the end: something here needs the person. */
   dot?: boolean;
-  /** Indentation depth (16px per level). @default 0 */
+  /** Indentation depth: a level lines the label up with the label of the row above it. @default 0 */
   level?: number;
   /** Show a disclosure twist for nested groups. @default false */
   collapsible?: boolean;
@@ -69,6 +69,9 @@ if (typeof document !== 'undefined' && !document.getElementById('annoto-sidebari
   document.head.appendChild(s);
 }
 
+/** The icon and its gap: a row without an icon, one level in, starts its label where its parent's starts. */
+const LEVEL_INDENT = 18 + 8;
+
 export function SidebarItem(props: SidebarItemProps): React.ReactElement {
   const {
     label,
@@ -92,7 +95,7 @@ export function SidebarItem(props: SidebarItemProps): React.ReactElement {
   } = props;
 
   const styleVars = {
-    paddingLeft: `${8 + level * 16}px`,
+    paddingLeft: `${8 + level * LEVEL_INDENT}px`,
     ...(color ? { '--_tint': `var(--type-${color}-solid)`, '--_soft': `var(--type-${color}-soft)`, '--_hover': `color-mix(in oklab, var(--type-${color}-soft) 60%, transparent)` } : {}),
     ...style,
   } as React.CSSProperties;

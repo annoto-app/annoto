@@ -66,7 +66,7 @@ export function TypeSection({ type, objects, expanded, onToggle }: Props): React
         </SidebarRow>
       </div>
       <Collapse open={expanded}>
-        <ul className="fav-list">
+        <ul className="fav-list type-rows">
           {shown.map((o) => (
             <ObjectListItem key={o.id} object={o} type={type} active={o.id === openId} level={1} onSelect={(id) => openTarget({ kind: 'object', objectId: id })} />
           ))}

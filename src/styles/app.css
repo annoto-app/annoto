@@ -439,14 +439,18 @@ li[data-checked="true"] .due-pill { background: var(--surface-sunken); color: va
 .sidebar-row:hover > .an-iconbtn, .sidebar-row:focus-within > .an-iconbtn,
 .sidebar-row:hover > .an-more, .sidebar-row:focus-within > .an-more, .sidebar-row > .an-more[data-open] { opacity: 1; }
 /* Pointing at the button, or with its menu open, the row still reads as the one being acted on. */
-.sidebar-row:hover > .an-side:not(.an-side--active), .sidebar-row:has(> .an-more[data-open]) > .an-side:not(.an-side--active) { background: var(--surface-hover); color: var(--text-primary); }
+.sidebar-row:hover > .an-side:not(.an-side--active), .sidebar-row:has(> .an-more[data-open]) > .an-side:not(.an-side--active) { background: var(--_hover, var(--surface-hover)); color: var(--text-primary); }
 @media (prefers-reduced-motion: reduce) { .sidebar-row > .an-iconbtn, .sidebar-row > .an-more { transition: none; } }
 /* A row that ends with a count or a date: "…" takes its place, so counts stay in one column. */
 .sidebar-row--counted > .an-side { padding-right: 8px; }
 .sidebar-row--counted .an-side__count { transition: opacity var(--dur-fast) var(--ease-standard); }
 .sidebar-row--counted:hover .an-side__count, .sidebar-row--counted:focus-within .an-side__count, .sidebar-row--counted:has(> .an-more[data-open]) .an-side__count { opacity: 0; }
 .app-sidebar .sidebar-all:not(:hover) { color: var(--text-tertiary); }
-.sidebar-none { margin: 0; padding: var(--space-1) 8px var(--space-1) 46px; font: var(--type-caption); color: var(--text-tertiary); }
+/* A line in the type's color runs from the type's icon down its objects: one sign for the group, not one per row.
+   The row under the pointer and the open one thicken their piece of it. 39px is the middle of the type's icon. */
+.type-rows .an-side::before { content: ''; position: absolute; left: 39px; top: 0; bottom: -1px; width: 1px; translate: -50% 0; background: var(--_tint, var(--border-strong)); opacity: 0.4; pointer-events: none; }
+.type-rows .sidebar-row:hover > .an-side::before, .type-rows .an-side--active::before { bottom: 0; width: 3px; opacity: 1; }
+.sidebar-none { margin: 0; padding: var(--space-1) 8px var(--space-1) 56px; font: var(--type-caption); color: var(--text-tertiary); }
 .day-glyph { font: var(--weight-bold) 11px var(--font-sans); font-variant-numeric: tabular-nums; }
 /* Favorites (#28): the head folds the list like a type row; a row drags to reorder, a line marks where it lands. */
 .app-section__toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 26px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; transition: var(--transition-colors); }

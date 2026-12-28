@@ -73,6 +73,15 @@ describe('TypeSection', () => {
     expect(open.style.getPropertyValue('--_soft')).toBe('var(--type-amber-soft)');
   });
 
+  it('starts an object where its type\'s name starts, on the line in the type\'s color', async () => {
+    await setup(books(1));
+    const [type, book] = screen.getAllByRole('button', { name: /^Book/ });
+    const iconAndGap = 18 + 8;
+    expect(parseInt(book.style.paddingLeft)).toBe(parseInt(type.style.paddingLeft) + iconAndGap);
+    expect(book.closest('ul')).toHaveClass('type-rows');
+    expect(book.style.getPropertyValue('--_tint')).toBe('var(--type-amber-solid)');
+  });
+
   it('says when there are none', async () => {
     await setup([]);
     expect(screen.getByText('No books yet')).toBeInTheDocument();
