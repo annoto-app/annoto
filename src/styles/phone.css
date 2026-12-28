@@ -161,6 +161,7 @@
   .app-view--browse .an-side__twist { order: 1; }
   .app-view--browse .an-side__twist--hidden { display: none; }
   .app-view--browse .sidebar-row > .an-more { display: none; } /* what it holds is on the page that the row opens */
+  .app-view--browse .app-section__rows:empty { display: none; }
   .app-view--browse .app-ws { margin-top: 24px; padding: 0; }
 
   /* Settings: its sections are the first page, and each opens its own. */
@@ -189,6 +190,7 @@
   .q-toolbtns { gap: 8px; }
   button.q-rl { max-width: 100%; }
   .tasks-add { padding: 12px var(--page-x) 0; }
+  .tasks-add, .tasks-list, .ibx { max-width: none; } /* on its side, a phone keeps them under the title */
   .tasks-list { padding: 0 0 28px; }
   .tasks-list > .kit-query-bar { position: static; flex-direction: row; max-width: none; margin: 0; padding: 12px var(--page-x); }
   .tasks-list .app-agenda { padding-inline: var(--page-x); }
@@ -211,7 +213,8 @@
   /* Home: what waits under the words, not beside them. */
   .home-person__line:not(.home-project, .home-ptask, .home-pperson) { grid-template-columns: 24px minmax(0, 1fr); }
   .home-person__line:not(.home-project, .home-ptask, .home-pperson) > .home-end { grid-column: 2; flex-wrap: wrap; justify-content: space-between; }
-  .day-head__nav { flex-wrap: wrap; }
+  /* One line: with no room for the arrows, the days beside this one do the same. */
+  @media (max-width: 360px) { .day-head__nav .an-iconbtn { display: none; } }
   .also-row { min-height: 0; padding-block: 8px; }
   :root .also-row__text { flex: 1 0 100%; font: var(--type-body); line-height: var(--leading-snug); }
   .also-row__body { align-items: center; min-height: 24px; }
