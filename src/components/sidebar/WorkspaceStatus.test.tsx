@@ -197,7 +197,7 @@ describe('the details behind it', () => {
     expect(scheduler.start).toHaveBeenCalledOnce();
   });
 
-  it.each(['update-required', 'vault-changed', 'vault-missing'] as const)('%s: only the way to Settings › Sync is left', (state) => {
+  it.each(['update-required', 'vault-changed', 'vault-missing', 'vault-behind'] as const)('%s: only the way to Settings › Sync is left', (state) => {
     const { onSettings } = show(at({ state, error: 'internal words' }));
     const details = open();
     expect(details.queryByText('internal words')).toBeNull();

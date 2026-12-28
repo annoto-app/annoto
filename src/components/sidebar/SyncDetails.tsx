@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** Sync waits for the person elsewhere: neither Sync now nor a pause would do anything. */
-const STOPPED: readonly SyncStatus['state'][] = ['update-required', 'vault-changed', 'vault-missing'];
+const STOPPED: readonly SyncStatus['state'][] = ['update-required', 'vault-changed', 'vault-missing', 'vault-behind'];
 
 function Row({ name, children }: { name: string; children: ReactNode }): ReactElement {
   return <div className="sync-pop__row"><dt>{name}</dt><dd>{children}</dd></div>;

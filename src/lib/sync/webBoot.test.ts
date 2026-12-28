@@ -462,6 +462,27 @@ describe('web sync', () => {
     await sync.scheduler.stop();
   });
 
+  it('a server put back to an older copy stops sync: the notes and the changes waiting here stay', async () => {
+    const transport = createMemoryTransport();
+    await macWithVault(transport);
+    const { vault } = await joined(transport);
+    const repos = createRepos(vault.db);
+    const pageTypeId = (await repos.objectTypes.findAll()).find((t) => t.name === 'Page')!.id;
+    await repos.objects.create({ typeId: pageTypeId, title: 'Written on the phone' });
+    const waiting = await countPending(vault.db);
+    const before = transport.entries();
+    const old: MemoryTransport = { ...transport, rev: async () => ({ ...(await transport.rev()), rev: 1 }) };
+
+    const { sync } = await syncing({ ...vault, transport: old });
+    await sync.scheduler.syncNow();
+
+    expect(sync.scheduler.status().state).toBe('vault-behind');
+    expect(transport.entries()).toEqual(before);
+    expect(await countPending(vault.db)).toBe(waiting);
+    expect(await titles(vault.db)).toEqual(expect.arrayContaining(['Quarterly plan', 'Written on the phone']));
+    await sync.scheduler.stop();
+  });
+
   it('reloads the stores once per cycle, after its last page (P2-R21)', async () => {
     const transport = createMemoryTransport();
     const mac = await macWithVault(transport);
