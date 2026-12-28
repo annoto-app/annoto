@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useIsPhone } from '../../hooks/usePhone';
 import { useMoveDate } from '../tasks/useMoveDate';
 import { Rows3, SearchX } from 'lucide-react';
 import { List, Table, Columns3, CalendarDays, Clock, LayoutGrid, Filter, ArrowUpDown, Plus, Inbox, MoreHorizontal, Trash2 } from '../../lib/icons/ui';
@@ -78,11 +79,12 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
   const setTaskState = useWorkspaceSelector((s) => s.setTaskState);
   const updateCollectionDef = useWorkspaceSelector((s) => s.updateCollectionDef);
   const deleteCollectionDef = useDeleteCollection();
-  const { openTarget } = useNav();
+  const { openTarget, leave } = useNav();
 
   // Editable query state — initialised from the def, reset when navigating to a
   // DIFFERENT collection (guarded on def.id so a structurally-equal re-supply
   // never clobbers live edits). Sort/group live inside each ViewDef.
+  const phone = useIsPhone();
   const [name, setName] = useState(def.name);
   const [icon, setIcon] = useState(def.icon ?? '');
   const [color, setColor] = useState(def.color ?? '');
@@ -242,9 +244,9 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     commitViews(next);
   };
   const deleteCollection = () => {
-    // Def gone → this route is dead; bounce home so we don't render a stale collection. Undo comes back here.
+    // Def gone → this route is dead; leave it so we don't render a stale collection. Undo comes back here.
     void deleteCollectionDef(def.id, (id) => openTarget({ kind: 'collection', collectionId: id }));
-    openTarget({ kind: 'home' });
+    leave();
   };
 
   const ruleCount = countRules(tree);
@@ -268,11 +270,12 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     : undefined;
   // Tasks counts today's, as its row in the sidebar does; each group below has its own count.
   const count = isTasks ? todayTaskCount(tasks, today) : rows.length;
+  const howMany = count > 0 && <span className="app-count"><Rolling value={count} /></span>;
   const crumb = builtin ? (
     // The same title the Inbox has.
     <>
       <span className="app-crumb-cur">{def.name}</span>
-      {count > 0 && <span className="app-count"><Rolling value={count} /></span>}
+      {howMany}
     </>
   ) : (
     <span className="app-crumb-tag" style={tint}>
@@ -304,14 +307,16 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
       <span className="app-count">{rows.length}</span>
     </>
   );
-  const tabsNode = (
-    <div className="cv-tabs">
-      <Tabs
-        variant="line"
-        value={view?.id}
-        onChange={setViewId}
-        tabs={views.map((v) => ({ id: v.id, label: v.name, icon: SURFACE_META[v.surface].icon }))}
-      />
+  const viewTabs = (
+    <Tabs
+      variant={phone ? 'segmented' : 'line'}
+      value={view?.id}
+      onChange={setViewId}
+      tabs={views.map((v) => ({ id: v.id, label: v.name, icon: phone ? undefined : SURFACE_META[v.surface].icon }))}
+    />
+  );
+  const viewMenus = (
+    <>
       <MoreMenu label="Add view" icon={<Plus size={15} />}
         items={ALL_SURFACES.map((s) => ({ id: s, label: SURFACE_META[s].label, icon: SURFACE_META[s].icon, onSelect: () => addView(s) }))} />
       <QPopButton iconOnly align="end" label={builtin ? 'View options' : 'Collection options'} icon={<MoreHorizontal size={15} />} width={248}>
@@ -355,7 +360,7 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
           </div>
         )}
       </QPopButton>
-    </div>
+    </>
   );
 
   const start = (starting || isUnset(source)) && (
@@ -366,12 +371,13 @@ export function CollectionDefView({ def }: CollectionDefViewProps): React.ReactE
     }} />
   );
   if (isUnset(source)) {
-    return <ViewShell label="Collection" crumb={crumb} title={titleNode}><div className="cv" ref={root}>{start}</div></ViewShell>;
+    return <ViewShell label="Collection" heading={titleNode} name={name} crumb={crumb} title={titleNode}><div className="cv" ref={root}>{null}{start}</div></ViewShell>; // null: the step keeps its place, and its focus, once a source is chosen
   }
 
   return (
-    <ViewShell label={isTasks ? 'Tasks' : 'Collection'} crumb={crumb} title={titleNode} actions={tabsNode}>
+    <ViewShell label={isTasks ? 'Tasks' : 'Collection'} heading={titleNode ?? <>{def.name}{howMany}</>} name={name} crumb={crumb} title={titleNode} actions={phone ? viewMenus : <div className="cv-tabs">{viewTabs}{viewMenus}</div>}>
       <div className="cv" ref={root}>
+        {phone ? <div className="cv-tabs">{viewTabs}</div> : null}
         {start}
         {isTasks && <AddTodo onAdded={setAdded} />}
         {/* To-dos in rows (a board has its own drag). Only the agenda moves a done row away, so only there do they leave. */}

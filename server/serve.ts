@@ -2,7 +2,7 @@
 // only; the app's database lives in each browser. It never sees a note.
 // Run: npm run build && ANNOTO_PASSWORD=… npm run serve. Put TLS in front (Caddy, Tailscale).
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
@@ -53,6 +53,18 @@ async function contentSecurityPolicy(root: string): Promise<string> {
   ].join('; ');
 }
 
+/** What a phone needs to put Annoto on its home screen. It asks for these without the password, and nothing in them
+ *  is anyone's: they are the same on every server. */
+const PUBLIC_FILES = new Set(['/manifest.json', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/favicon.svg']);
+
+/** Keeps a browser signed in after its password was right once: an app on a home screen would ask at every start.
+ *  `Secure` always, as the app itself runs on HTTPS only. Strict: no other site can use it. A browser does give it to
+ *  other services on the same host name, on another port: cookies know no ports (SECURITY.md says so). */
+const SIGNED_IN_COOKIE = '__Host-annoto';
+const SIGNED_IN_SECONDS = 365 * 24 * 60 * 60;
+const signedInCookie = (value: string, seconds: number) =>
+  `${SIGNED_IN_COOKIE}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
+
 const sha = (s: string) => createHash('sha256').update(s).digest();
 
 /** What to print at start about the earlier server's database (I5): it kept every note in plaintext, as `ANNOTO_DB`
@@ -81,6 +93,10 @@ export async function createAnnotoServer({ vaultPath, password, dist, revWaitMs 
   if (password.length < MIN_PASSWORD) throw new Error(`ANNOTO_PASSWORD must be at least ${MIN_PASSWORD} characters`);
   const root = resolve(dist);
   const want = sha(password);
+  // The cookie's value: until when, signed with a key from the password, so a new password ends them all. Slow to
+  // derive, so a copied cookie is no quick way to guess the password.
+  const cookieKey = scryptSync(password, 'annoto signed-in cookie', 32);
+  const pass = (until: string) => `${until}.${createHmac('sha256', cookieKey).update(until).digest('base64url')}`;
   const csp = await contentSecurityPolicy(root);
 
   const vault: VaultStore = openVaultStore(vaultPath);
@@ -88,6 +104,9 @@ export async function createAnnotoServer({ vaultPath, password, dist, revWaitMs 
   // Basic auth: the browser asks once and sends it on every same-origin request, fetch included.
   // ponytail: one password, no lockout; the length floor makes guessing it over the network hopeless.
   function signedIn(req: IncomingMessage): boolean {
+    const kept = new RegExp(`(?:^|;\\s*)${SIGNED_IN_COOKIE}=([^;]*)`).exec(req.headers.cookie ?? '')?.[1];
+    const until = kept?.split('.')[0];
+    if (kept && until && timingSafeEqual(sha(kept), sha(pass(until))) && Number(until) > Date.now()) return true;
     const m = /^Basic (.+)$/i.exec(req.headers.authorization ?? '');
     if (!m) return false;
     const pair = Buffer.from(m[1], 'base64').toString('utf8');
@@ -241,13 +260,20 @@ export async function createAnnotoServer({ vaultPath, password, dist, revWaitMs 
       return send(res, 404, 'Not found');
     }
     // Vite fingerprints everything under /assets/; the pages themselves must be revalidated.
-    const cache = pathname.startsWith('/assets/') ? 'private, max-age=31536000, immutable' : 'no-cache';
-    return send(res, 200, data, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream', 'Cache-Control': cache });
+    const cache = pathname.startsWith('/assets/') ? 'private, max-age=31536000, immutable' : 'private, no-cache';
+    const type = TYPES[extname(path)] ?? 'application/octet-stream';
+    // Only a signed-in browser is given a page, and each page opened starts the year again.
+    if (type === TYPES['.html']) {
+      res.setHeader('Set-Cookie', signedInCookie(pass(String(Date.now() + SIGNED_IN_SECONDS * 1000)), SIGNED_IN_SECONDS));
+    }
+    return send(res, 200, data, { 'Content-Type': type, 'Cache-Control': cache });
   }
 
   return createServer(async (req, res) => {
     try {
       res.setHeader('Content-Security-Policy', csp);
+      const isRead = req.method === 'GET' || req.method === 'HEAD';
+      if (isRead && PUBLIC_FILES.has(req.url ?? '')) return await file(req.url ?? '', res);
       if (!signedIn(req)) {
         // A browser's first request carries no password: only a wrong one is worth a line.
         if (req.headers.authorization && Date.now() - signInFailureLoggedAt >= SIGN_IN_FAILURE_LOG_MS) {
@@ -257,9 +283,14 @@ export async function createAnnotoServer({ vaultPath, password, dist, revWaitMs 
         return send(res, 401, 'Sign in', { 'WWW-Authenticate': 'Basic realm="Annoto", charset="UTF-8"' });
       }
       const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+      if (pathname === '/api/sign-in') {
+        // Lock this browser: the next start asks for the password again.
+        if (req.method !== 'DELETE') return send(res, 405, 'DELETE only');
+        return send(res, 204, undefined, { 'Set-Cookie': signedInCookie('', 0) });
+      }
       if (await vaultRoute(req, res, new URL(req.url ?? '/', 'http://localhost'))) return;
       if (pathname.startsWith('/api/')) return send(res, 404, 'Not found'); // no SQL endpoint any more
-      if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+      if (!isRead) return send(res, 405, 'Method not allowed');
       return await file(pathname, res);
     } catch (e) {
       console.error(e);

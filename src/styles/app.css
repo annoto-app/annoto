@@ -10,7 +10,7 @@
 button, input, select, textarea { color: inherit; font: inherit; }
 /* Lucide glyphs left in the chrome draw at the design-system icons' weight (DsIcon: 1.8). */
 svg.lucide { stroke-width: 1.8; }
-.app-shell { display: flex; height: 100vh; width: 100%; overflow: hidden; background: var(--surface-app); color: var(--text-primary); }
+.app-shell { display: flex; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background: var(--surface-app); color: var(--text-primary); }
 nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background: var(--surface-sidebar); padding: 10px 10px 8px; overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
 .app-sidebar__scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 0 10px 8px;
   /* Rows fade under the fixed parts instead of being cut. */
@@ -74,6 +74,7 @@ nav[aria-label="Objects"] { width: var(--sidebar-width); flex: none; background:
 .app-nav { display: flex; flex-direction: column; gap: 1px; }
 .app-section { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; }
 .app-section__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; }
+.app-section__rows { display: contents; } /* one card on a phone (phone.css) */
 .app-foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .error-banner { color: var(--status-danger); background: var(--status-danger-soft); padding: var(--space-2); border-radius: var(--radius-lg); }
 

@@ -182,7 +182,7 @@ export function InboxView(): React.ReactElement {
   );
 
   return (
-    <ViewShell label="Inbox" crumb={crumb}>
+    <ViewShell label="Inbox" heading="Inbox" crumb={crumb}>
       <div ref={rootRef} className={over ? 'ibx drag-over' : 'ibx'} {...drop}>
         {/* Quick capture input */}
         <div className="ibx-cap">

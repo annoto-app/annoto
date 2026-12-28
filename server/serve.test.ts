@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,6 +21,8 @@ beforeAll(async () => {
   mkdirSync(join(dir, 'dist', 'assets'), { recursive: true });
   writeFileSync(join(dir, 'dist', 'index.html'), `<!doctype html><title>Annoto</title><script>${THEME_SCRIPT}</script>`);
   writeFileSync(join(dir, 'dist', 'assets', 'app-abc.js'), 'console.log(1)');
+  writeFileSync(join(dir, 'dist', 'icon-180.png'), 'an icon');
+  writeFileSync(join(dir, 'dist', 'manifest.json'), '{}');
   writeFileSync(join(dir, 'secret.txt'), 'outside dist');
   server = await createAnnotoServer({ vaultPath: join(dir, 'vault.db'), password: PASSWORD, dist: join(dir, 'dist') });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -77,6 +79,62 @@ describe('self-hosted server', () => {
     const files = readdirSync(dir).filter((f) => f !== 'dist' && f !== 'secret.txt');
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) expect(f, f).toMatch(/^vault\.db(-wal|-shm)?$/);
+  });
+});
+
+describe('Annoto on a home screen', () => {
+  const page = (headers: Record<string, string>) => fetch(`${base}/`, { headers });
+  /** What a browser sends back after a page set this cookie. */
+  const kept = (res: Response) => (res.headers.get('set-cookie') ?? '').split(';')[0];
+
+  it('gives its icon and name without the password, and nothing else', async () => {
+    expect((await fetch(`${base}/icon-180.png`)).status).toBe(200);
+    expect((await fetch(`${base}/manifest.json`)).headers.get('content-type')).toBe('application/json');
+    for (const path of ['/', '/index.html', '/assets/app-abc.js', '/api/rev', '/icon-180.png/..', '/icon-180.png%2f..%2findex.html', '//icon-180.png']) {
+      expect((await fetch(base + path)).status, path).toBe(401);
+    }
+    expect((await fetch(`${base}/icon-180.png`, { method: 'POST' })).status).toBe(401);
+  });
+
+  it('a page opened with the password keeps this browser signed in, for the page and for the vault', async () => {
+    const first = await page({ Authorization: AUTH });
+    const cookie = first.headers.get('set-cookie') ?? '';
+    expect(cookie).toMatch(/^__Host-annoto=\d+\.[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=\d+$/);
+    expect(first.headers.get('cache-control')).toBe('private, no-cache'); // no proxy keeps it for someone else
+    const again = await page({ Cookie: `other=1; ${kept(first)}` });
+    expect(again.status).toBe(200);
+    expect(kept(again)).toMatch(/^__Host-annoto=\d+\./); // the year starts again
+    expect((await fetch(`${base}/api/rev`, { headers: { Cookie: kept(first) } })).status).toBe(200);
+  });
+
+  it('only a page sets it, and only after the right password', async () => {
+    expect((await fetch(`${base}/api/rev`, { headers: { Authorization: AUTH } })).headers.get('set-cookie')).toBeNull();
+    expect((await page({})).headers.get('set-cookie')).toBeNull();
+    expect((await page({ Authorization: `Basic ${Buffer.from('me:nope').toString('base64')}` })).headers.get('set-cookie')).toBeNull();
+  });
+
+  it('refuses a made-up one, one made to last longer, one that ran out, and one from before the password changed', async () => {
+    const old = kept(await page({ Authorization: AUTH }));
+    const [until, signature] = old.split('=')[1].split('.');
+    for (const value of ['', 'x', '.', `.${signature}`, `${Number(until) + 1}.${signature}`, until, PASSWORD]) {
+      expect((await page({ Cookie: `__Host-annoto=${value}` })).status, value).toBe(401);
+    }
+    vi.spyOn(Date, 'now').mockReturnValue(Number(until) + 1);
+    expect((await page({ Cookie: old })).status).toBe(401);
+    vi.restoreAllMocks();
+    const renewed = await createAnnotoServer({ vaultPath: ':memory:', password: `${PASSWORD} 2`, dist: join(dir, 'dist') });
+    await new Promise<void>((r) => renewed.listen(0, '127.0.0.1', r));
+    const res = await fetch(`http://127.0.0.1:${(renewed.address() as AddressInfo).port}/`, { headers: { Cookie: old } });
+    expect(res.status).toBe(401);
+    await new Promise((r) => renewed.close(r));
+  });
+
+  it('signing out takes it back', async () => {
+    const cookie = kept(await page({ Authorization: AUTH }));
+    const out = await fetch(`${base}/api/sign-in`, { method: 'DELETE', headers: { Cookie: cookie } });
+    expect(out.status).toBe(204);
+    expect(out.headers.get('set-cookie')).toBe('__Host-annoto=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0');
+    expect((await fetch(`${base}/api/sign-in`, { headers: { Cookie: cookie } })).status).toBe(405);
   });
 });
 

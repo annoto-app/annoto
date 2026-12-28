@@ -49,6 +49,11 @@ The server's login password is separate from the passphrase. It keeps strangers 
 vault, so they cannot delete it or download the wrapped key. It has a 16-character minimum and no
 lockout after wrong attempts; the server logs them, at most once a minute. Serve it over HTTPS only.
 
+A browser that gave the right password gets a cookie, so it is not asked at every start. The cookie works like the
+password for a year, starting again each time Annoto is opened; it never holds the password itself. **Lock this
+browser** deletes it there, and a new server password ends every copy. Browsers send a cookie to every port of a host
+name, so run on Annoto's host name only services that you trust.
+
 ### The AI connection (MCP)
 
 While the desktop app runs, it serves an MCP endpoint on `127.0.0.1:47821`. It answers only

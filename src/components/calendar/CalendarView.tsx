@@ -4,6 +4,7 @@ import { useWorkspaceSelector } from '../../stores/WorkspaceContext';
 import { useNav } from '../../stores/NavContext';
 import { monthGrid, objectsByDay, periodTitle, shiftAnchor, viewDays, type CalendarMode } from '../../lib/date/calendar';
 import { useFirstWeekday } from '../../lib/date/firstWeekday';
+import { useIsPhone } from '../../hooks/usePhone';
 import { useToday } from '../../hooks/useToday';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -48,6 +49,7 @@ export function CalendarView() {
   const links = useCalendarSelector((s) => s.noteLinks);
   const { openTarget } = useNav();
 
+  const phone = useIsPhone();
   const today = useToday();
   const first = useFirstWeekday();
   const [mode, setModeState] = useState<CalendarMode>(readMode);
@@ -105,19 +107,23 @@ export function CalendarView() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode, today]);
 
+  const review = mode === 'week' && (
+    <Button variant="ghost" size="sm" data-tooltip="Read this week back" aria-description="Read this week back" onClick={() => openTarget({ kind: 'week', start: weekOf(anchor, first) })}>
+      Review week
+    </Button>
+  );
+  const modes = (
+    <Tabs
+      variant="segmented"
+      tabs={MODES.map((m) => ({ id: m.id, label: m.label, tooltip: m.label, shortcut: m.key }))}
+      value={mode}
+      onChange={(id) => setMode(id as CalendarMode)}
+    />
+  );
   const actions = (
     <>
-      {mode === 'week' && (
-        <Button variant="ghost" size="sm" data-tooltip="Read this week back" aria-description="Read this week back" onClick={() => openTarget({ kind: 'week', start: weekOf(anchor, first) })}>
-          Review week
-        </Button>
-      )}
-      <Tabs
-        variant="segmented"
-        tabs={MODES.map((m) => ({ id: m.id, label: m.label, tooltip: m.label, shortcut: m.key }))}
-        value={mode}
-        onChange={(id) => setMode(id as CalendarMode)}
-      />
+      {phone ? null : review}
+      {phone ? null : modes}
       <Button variant="secondary" size="sm" data-tooltip="Go to today" data-tooltip-kbd="T" onClick={() => setAnchor(today)}>Today</Button>
       <IconButton label={`Previous ${current.period}`} shortcut="←" onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))}>
         <ChevronLeft size={16} />
@@ -131,7 +137,8 @@ export function CalendarView() {
   const grid = { today, contents, typeById, actions: itemActions, onMove: (...args: Parameters<typeof move>) => void move(...args) };
 
   return (
-    <ViewShell label="Calendar" title={periodTitle(mode, anchor, first)} actions={actions}>
+    <ViewShell label="Calendar" heading={periodTitle(mode, anchor, first)} title={periodTitle(mode, anchor, first)} actions={actions}>
+      {phone ? <div className="app-cal-modes">{modes}{review}</div> : null}
       {mode === 'month'
         ? <MonthGrid {...grid} weeks={weeks} month={month} />
         : <DayColumns {...grid} days={days} />}

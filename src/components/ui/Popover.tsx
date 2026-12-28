@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { isPhone } from '../../hooks/usePhone';
 
 interface PopoverProps {
   /** What it is for, to screen readers. */
@@ -46,6 +47,8 @@ export function Popover({ label, onClose, align = 'start', children }: PopoverPr
     el.style.left = `${Math.round(left)}px`;
     el.style.top = `${Math.round(top)}px`;
     el.dataset.side = side;
+    // On a phone no field takes the focus by itself: its keyboard would cover the choices.
+    if (isPhone()) el.focus({ preventScroll: true });
   }, [align]);
 
   useEffect(() => {
@@ -54,7 +57,8 @@ export function Popover({ label, onClose, align = 'start', children }: PopoverPr
     const outside = (node: EventTarget | null) => node instanceof Node && !panel.current?.contains(node) && !root()?.contains(node);
     const leave = (e: Event) => { if (outside(e.target)) close.current(false); };
     // It stays where it was placed: a resize, or a scroll that moves its control, closes it rather than leave it adrift.
-    const adrift = (e: Event) => { if (!(e.target instanceof Node) || e.target.contains(marker.current)) close.current(false); };
+    // On a phone it is a sheet at the bottom, and opening the keyboard scrolls and resizes.
+    const adrift = (e: Event) => { if (!isPhone() && (!(e.target instanceof Node) || e.target.contains(marker.current))) close.current(false); };
     document.addEventListener('mousedown', leave);
     document.addEventListener('focusin', leave);
     window.addEventListener('scroll', adrift, true);
@@ -72,7 +76,7 @@ export function Popover({ label, onClose, align = 'start', children }: PopoverPr
       <span ref={marker} hidden />
       {createPortal(
         // Portals still bubble to where they are written: a click in here is not a click on the row.
-        <div ref={panel} className="an-pop" data-align={align} role="dialog" aria-label={label}
+        <div ref={panel} className="an-pop" data-align={align} role="dialog" aria-label={label} tabIndex={-1}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return;

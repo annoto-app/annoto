@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { Monitor } from 'lucide-react';
 import { ViewShell } from '../shell/ViewShell';
 import { SidebarItem } from '../ui/SidebarItem';
+import { useIsPhone } from '../../hooks/usePhone';
 import { useNav } from '../../stores/NavContext';
 import { useListenSelector } from '../../stores/ListenContext';
 import { needsSetup } from '../../stores/useListenStore';
@@ -68,7 +69,11 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
   const sync = useSyncController();
   const desktop = useDesktopSync();
   const syncs = sync !== null || desktop !== null;
-  const sections = syncs ? [...SECTIONS, SYNC_SECTION] : SECTIONS;
+  // On a phone the list is a page, and each section one that opens over it. What a phone cannot use is not on it.
+  const phone = useIsPhone();
+  const listing = phone && !target.section;
+  const sections = (syncs ? [...SECTIONS, SYNC_SECTION] : SECTIONS)
+    .filter((s) => !phone || (s.id !== 'keyboard' && !(sync && isDesktopOnly(s.id))));
   const section = target.section === 'sync' && !syncs ? opening : (target.section ?? opening);
   // In a narrow window the list is a row that scrolls sideways: the open section sits in its middle, its neighbours in sight.
   const row = useRef<HTMLDivElement>(null);
@@ -77,13 +82,13 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
     if (row.current && el) row.current.scrollLeft = el.offsetLeft - (row.current.clientWidth - el.offsetWidth) / 2;
   }, [section]);
   // Another section, type or template is another page: it starts at its top, not where the last one was scrolled.
-  const page = `${section}:${target.typeId ?? ''}:${target.templateId ?? ''}`;
+  const page = listing ? '' : `${section}:${target.typeId ?? ''}:${target.templateId ?? ''}`;
   const shown = useRef(page);
   const body = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (shown.current === page) return;
     shown.current = page;
-    const scroller = row.current?.closest('.app-scroll');
+    const scroller = (body.current ?? row.current)?.closest('.app-scroll');
     if (scroller) scroller.scrollTop = 0;
     // What was pressed may have gone with the last page: Tab goes on from the new one, not from the window's start.
     if (document.activeElement === document.body) body.current?.focus({ preventScroll: true });
@@ -91,28 +96,29 @@ export function SettingsView({ target }: { target: Extract<ViewTarget, { kind: '
   const crumb = section === 'types' && target.typeId
     ? <TypeCrumbs typeId={target.typeId} templateId={target.templateId} />
     : <span className="app-crumb-cur">Settings</span>;
+  const name = sections.find((s) => s.id === section)?.label;
   return (
-    <ViewShell label="Settings" crumb={crumb} doc className="app-view--settings">
+    <ViewShell label="Settings" heading={listing ? 'Settings' : undefined} name={listing ? undefined : name} crumb={crumb} doc className="app-view--settings">
       <div className="settings">
-        <nav className="settings__nav" aria-label="Settings sections">
-          <h1 className="settings__heading">Settings</h1>
+        {phone && !listing ? null : <nav className="settings__nav" aria-label="Settings sections">
+          {phone ? null : <h1 className="settings__heading">Settings</h1>}
           {/* Browsers leave a focused tab half under the row's edge: bring all of it in. */}
           <div className="settings__groups" ref={row} onFocus={(e) => e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })}>
-            {SECTION_GROUPS.map((group) => (
+            {SECTION_GROUPS.filter((group) => sections.some((s) => s.group === group)).map((group) => (
               <div key={group} className="settings__group" role="group" aria-label={group}>
                 <p className="settings__group-name" aria-hidden="true">{group}</p>
                 {sections.filter((s) => s.group === group).map((s) => (
-                  <SidebarItem key={s.id} icon={<s.icon />} label={s.label} active={s.id === section} dot={s.id === 'recording' && setup}
+                  <SidebarItem key={s.id} icon={<s.icon />} label={s.label} active={!phone && s.id === section} dot={s.id === 'recording' && setup}
                     count={sync && isDesktopOnly(s.id) ? DESKTOP_HINT : undefined}
                     onClick={() => openTarget({ kind: 'settings', section: s.id })} />
                 ))}
               </div>
             ))}
           </div>
-        </nav>
-        <section ref={body} tabIndex={-1} className="settings__body" aria-label={sections.find((s) => s.id === section)?.label}>
+        </nav>}
+        {listing ? null : <section ref={body} tabIndex={-1} className="settings__body" aria-label={name}>
           <Body section={section} target={target} sync={sync} desktop={desktop} />
-        </section>
+        </section>}
       </div>
     </ViewShell>
   );

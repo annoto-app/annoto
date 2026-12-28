@@ -10,6 +10,7 @@ import { SyncProvider } from '../../stores/SyncContext';
 import type { DesktopSync } from '../../lib/sync/desktopSync';
 import { SettingsView } from './SettingsView';
 import { firstWeekday } from '../../lib/date/firstWeekday';
+import { stubPhone } from '../../hooks/testPhone';
 
 let captured: ViewTarget | null = null;
 function NavProbe() { captured = useNav().currentTarget; return null; }
@@ -241,5 +242,25 @@ describe('SettingsView', () => {
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Sync' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Server address')).toBeInTheDocument();
+  });
+});
+
+describe('Settings on a phone', () => {
+  it('starts with the list of sections, and each opens a page of its own', async () => {
+    stubPhone(true);
+    await renderWeb();
+    const list = screen.getByRole('navigation', { name: 'Settings sections' });
+    expect(screen.queryByRole('region')).toBeNull();
+    fireEvent.click(within(list).getByRole('button', { name: 'General' }));
+    expect(screen.queryByRole('navigation', { name: 'Settings sections' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'General' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+  });
+
+  it('lists nothing that needs a keyboard or the desktop app', async () => {
+    stubPhone(true);
+    await renderWeb();
+    expect(screen.queryByRole('button', { name: /keyboard|shortcuts/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /recording/i })).toBeNull();
   });
 });

@@ -1,11 +1,14 @@
 import { realpathSync } from 'node:fs'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
+import { hoverNeedsMouse } from './vite.hover'
+import { offline } from './vite.offline'
 import { previewSql } from './vite.preview'
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), previewSql()],
+  plugins: [react(), previewSql(), offline()],
+  css: { postcss: { plugins: [hoverNeedsMouse()] } },
   // A git worktree links node_modules from the main checkout: let the dev server read it (fonts).
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), realpathSync('node_modules')] } },
   build: isSsrBuild

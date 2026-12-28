@@ -1,6 +1,7 @@
 import { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { stubPhone } from '../../hooks/testPhone';
 import { MoreMenu, type MoreMenuHandle, type MoreMenuItem } from './MoreMenu';
 
 function items(onSelect = vi.fn()): MoreMenuItem[] {
@@ -82,6 +83,15 @@ describe('MoreMenu', () => {
     fireEvent.click(trigger());
     fireEvent.scroll(screen.getByTestId('list'));
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('on a phone it lies at the bottom of the screen, and a page that scrolls under it leaves it open', () => {
+    stubPhone(true);
+    render(<div data-testid="list"><MoreMenu items={items()} /></div>);
+    fireEvent.click(trigger());
+    fireEvent.scroll(screen.getByTestId('list'));
+    fireEvent(window, new Event('resize')); // the keyboard
+    expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
   it('marks itself open while its menu shows (a sidebar row keeps its button visible)', () => {

@@ -86,7 +86,7 @@ export function WeekReviewView({ target }: { target: { kind: 'week'; start: stri
   );
 
   return (
-    <ViewShell label="Weekly review" crumb={crumb} actions={actions} doc className="app-view--review">
+    <ViewShell label="Weekly review" name={week} crumb={crumb} actions={actions} doc className="app-view--review">
       <div className="review">
         <header className="review-head">
           <h1 className="review-head__t">{week}<span> {range}</span></h1>

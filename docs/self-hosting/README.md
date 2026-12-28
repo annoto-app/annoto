@@ -20,9 +20,12 @@ times over while it syncs.
 ## What you need
 
 - **HTTPS.** Browsers sync only over HTTPS, so every way above puts a certificate in front of the server.
-- **A password** of 16 or more characters (`openssl rand -base64 24` makes one). Every device enters it once;
-  the server asks for it on every request (Basic auth, any user name). It keeps strangers away from the
-  vault; the passphrase you pick in the app is what encrypts your notes.
+- **A password** of 16 or more characters (`openssl rand -base64 24` makes one). Every device enters it once,
+  with any user name (Basic auth); nothing is served without it but the app's icon and name. It keeps strangers
+  away from the vault; the passphrase you pick in the app is what encrypts your notes. A browser stays signed in
+  with a cookie for a year from the last time you opened Annoto; a new password on the server ends that for all of
+  them. The browser gives that cookie to other services on the same host name too, on any port, so give Annoto a
+  name of its own unless you trust them.
 
 ## Configuration
 

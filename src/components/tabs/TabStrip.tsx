@@ -37,6 +37,7 @@ function useTabIcon(target: ViewTarget): { icon: React.ReactNode; color?: string
     }
     case 'settings': return { icon: <Settings size={14} /> };
     case 'trash': return { icon: <Trash2 size={14} /> };
+    case 'browse': return { icon: <Layers size={14} /> };
     case 'object': {
       const obj = objects.find((o) => o.id === target.objectId);
       const type = obj ? objectTypes.find((t) => t.id === obj.typeId) : undefined;

@@ -1,6 +1,9 @@
 import { createStore } from 'zustand/vanilla';
 import type { ViewTarget } from '../lib/nav/target';
 import { targetKey } from '../lib/nav/target';
+import { isPhone } from '../hooks/usePhone';
+import { todayIso } from '../lib/date/day';
+import { startOn, toPage, toPlace, under, type Place } from './phoneNav';
 
 export interface Tab {
   id: string;
@@ -9,6 +12,8 @@ export interface Tab {
   back: ViewTarget[];
   /** Where Back came from, nearest last: Forward pops the last. Cleared by going somewhere new. */
   forward: ViewTarget[];
+  /** On a phone, the place at the bottom of the screen whose pages these are (stores/phoneNav). */
+  place?: Place;
 }
 
 /** The tabs a layout opens with, and which one is in front. */
@@ -30,6 +35,8 @@ export interface LayoutState {
   openTarget(target: ViewTarget): void;
   /** Dedupe by targetKey → select; else push a new tab and activate it. */
   openInNewTab(target: ViewTarget): void;
+  /** On a phone: a place of the bottom bar, as it was left; the one in front goes back to its first page. */
+  openPlace(place: Place, isThere?: (target: ViewTarget) => boolean): void;
   /** Remove a tab; closing the active one focuses the right neighbor (else left); closing the last → one fresh Home tab. */
   closeTab(id: string): void;
   /** Closes every tab but this one, or the ones after it. */
@@ -69,18 +76,28 @@ export function createLayoutStore(initial: ViewTarget | OpenTabs = { kind: 'home
   let seq = 0;
   const nextId = () => `t${++seq}`; // per-store monotonic counter (deterministic, no Date.now/random)
   const { targets, active } = 'targets' in initial ? initial : { targets: [initial], active: 0 };
-  const opening = (targets.length ? targets : [{ kind: 'home' } as const]).map((t) => tabAt(nextId(), t));
+  const opening = isPhone()
+    ? [startOn(targets[active] ?? { kind: 'home' }, todayIso(), nextId())]
+    : (targets.length ? targets : [{ kind: 'home' } as const]).map((t) => tabAt(nextId(), t));
 
   // Not state: nothing on screen is drawn from it, and it changes with every scroll.
   const scrolled = new Map<string, number>();
   const placeOf = (tab: Tab | undefined) => (tab ? `${tab.id}|${targetKey(tab.target)}` : '');
 
-  return createStore<LayoutState>((set, get) => ({
+  return createStore<LayoutState>((set, get) => {
+    /** A phone has no tabs to look for the page in: it opens over the one in front. */
+    const openOver = (target: ViewTarget) => {
+      const { tabs, activeTabId, way } = toPage(get(), target, todayIso(), nextId());
+      if (way === 'push') scrolled.delete(`${activeTabId}|${targetKey(target)}`);
+      set({ tabs, activeTabId });
+    };
+    return ({
     tabs: opening,
     activeTabId: (opening[active] ?? opening[0]).id,
     closed: [],
 
     openTarget: (target) => {
+      if (isPhone()) { openOver(target); return; }
       const { tabs, activeTabId } = get();
       const key = targetKey(target);
       const existing = tabs.find((t) => targetKey(t.target) === key);
@@ -96,6 +113,7 @@ export function createLayoutStore(initial: ViewTarget | OpenTabs = { kind: 'home
     },
 
     openInNewTab: (target) => {
+      if (isPhone()) { openOver(target); return; }
       const { tabs } = get();
       const key = targetKey(target);
       const existing = tabs.find((t) => targetKey(t.target) === key);
@@ -106,6 +124,11 @@ export function createLayoutStore(initial: ViewTarget | OpenTabs = { kind: 'home
       }
       const id = nextId();
       set({ tabs: [...tabs, tabAt(id, target)], activeTabId: id });
+    },
+
+    openPlace: (place, isThere) => {
+      const { tabs, activeTabId } = toPlace(get(), place, todayIso(), nextId(), isThere);
+      set({ tabs, activeTabId });
     },
 
     closeTab: (id) => {
@@ -176,6 +199,7 @@ export function createLayoutStore(initial: ViewTarget | OpenTabs = { kind: 'home
     // ponytail: a place open in another tab may come back here too, as in a browser; openTarget still dedupes.
     goBack: () => {
       const { tabs, activeTabId } = get();
+      if (isPhone()) { set({ tabs: tabs.map((t) => (t.id === activeTabId ? under(t, todayIso()) : t)) }); return; }
       set({
         tabs: tabs.map((t) => {
           if (t.id !== activeTabId || t.back.length === 0) return t;
@@ -196,5 +220,6 @@ export function createLayoutStore(initial: ViewTarget | OpenTabs = { kind: 'home
 
     scrollTop: () => scrolled.get(placeOf(activeTab(get()))) ?? 0,
     rememberScroll: (top) => void scrolled.set(placeOf(activeTab(get())), top),
-  }));
+    });
+  });
 }

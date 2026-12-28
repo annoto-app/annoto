@@ -1,0 +1,268 @@
+/* ============================================================
+   ANNOTO — PHONE
+   The app as a phone has them: the places at the bottom (components/phone/PhoneBar), one page at a time under a slim
+   bar, pages that slide over one another (lib/motion/pages). hooks/usePhone holds the same media query; the desktop
+   window never gets this small (tauri.conf minWidth). The rules for touch, at the end, follow the pointer at any width:
+   a tablet, a touch-first computer. Last in main.tsx: it overrides the other stylesheets.
+   ============================================================ */
+
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  :root {
+    /* Sized for a finger. */
+    --row-height: 48px; --control-sm: 36px; --control-md: 44px;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+    --page-x: 20px;
+    --places-h: 58px;
+    --places-b: max(12px, calc(var(--safe-b) - 10px)); /* a floating bar reaches a little into the strip under it */
+    --page-end: calc(var(--places-h) + var(--places-b) + 24px);
+    --dur-page: 420ms;
+    --ease-page: cubic-bezier(0.32, 0.72, 0, 1); /* thrown by a finger: off at once, a long way to rest */
+  }
+
+  /* ── The page ─────────────────────────────────────────────── */
+  .app-shell { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+  .app-pane { background: var(--surface-app); }
+  .app-view { position: relative; }
+  .app-view:focus { outline: none; }
+  .app-topbar {
+    display: grid; grid-template-columns: minmax(44px, 1fr) minmax(0, max-content) minmax(max-content, 1fr); gap: 4px;
+    height: calc(48px + var(--safe-t)); padding: var(--safe-t) 6px 0; border-bottom-color: transparent;
+    transition: border-color var(--dur-fast) var(--ease-standard);
+  }
+  .app-topbar__back { grid-column: 1; justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; padding: 0 2px 0 0; border: 0; border-radius: var(--radius-round); background: none; color: var(--accent); }
+  .app-topbar__name { grid-column: 2; opacity: 0; font: var(--weight-semibold) var(--text-base) var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity var(--dur-fast) var(--ease-standard); }
+  .app-topbar__actions { grid-column: 3; justify-self: end; gap: 0; }
+  .app-topbar__actions :is(.an-iconbtn, .an-btn[aria-label]) { width: 44px; height: 44px; color: var(--accent); }
+  .app-topbar__actions :is(.an-iconbtn, .an-btn[aria-label]) svg { width: 22px; height: 22px; }
+  .app-view[data-title-away] .app-topbar { border-bottom-color: var(--border-subtle); }
+  .app-view[data-title-away] .app-topbar__name { opacity: 1; }
+  /* Nothing to go back to and nothing to do: the page has the room, and the bar comes over it with the name. */
+  .app-topbar:not(:has(.app-topbar__back, .app-topbar__actions)) { position: absolute; z-index: var(--z-float); inset: 0 0 auto; background: var(--surface-app); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-standard); }
+  .app-view[data-title-away] .app-topbar:not(:has(.app-topbar__back, .app-topbar__actions)) { opacity: 1; }
+  .app-topbar:not(:has(.app-topbar__back, .app-topbar__actions)) + .app-scroll { padding-top: calc(20px + var(--safe-t)); }
+  .app-heading { margin: 0 0 16px; font: var(--weight-semibold) var(--text-2xl) / 1.15 var(--font-display); letter-spacing: var(--tracking-tight); text-wrap: balance; }
+  .app-scroll { overscroll-behavior: contain; padding-bottom: var(--page-end); scroll-padding-bottom: var(--page-end); }
+  .app-doc, .app-view--day .app-doc { padding: 4px var(--page-x) 0; }
+  .app-scroll > .app-heading { margin: 4px 0 12px; padding: 0 var(--page-x); }
+  .app-heading:has(.app-count) { display: flex; align-items: baseline; gap: 10px; }
+  .app-heading .cv-name { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; padding: 0; letter-spacing: inherit; }
+  .app-heading .app-count { padding: 0; background: none; font: var(--weight-medium) var(--text-md) var(--font-sans); letter-spacing: 0; }
+  .app-topbar__actions .an-btn.an-btn--secondary { border-color: transparent; background: none; box-shadow: none; color: var(--accent); font-size: var(--text-base); }
+  /* Pages of one thing (views, spans of time): one control, as wide as the page. */
+  .app-cal-modes, .app-scroll .cv-tabs { display: flex; align-items: center; gap: 8px; padding: 0 var(--page-x) 4px; }
+  .app-scroll .an-tabs--segmented { flex: 1; min-width: 0; }
+  .app-scroll .an-tabs--segmented .an-tab { flex: 1; min-width: 0; justify-content: center; height: 34px; padding: 0 8px; }
+
+  /* ── The places ───────────────────────────────────────────── */
+  .phone-bar { position: fixed; z-index: var(--z-float); left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); bottom: var(--places-b); display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+  .phone-bar > * { pointer-events: auto; }
+  .phone-bar__places { flex: 1; max-width: 420px; display: flex; height: var(--places-h); padding: 4px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); background: var(--surface-raised); }
+  .phone-bar__item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--text-secondary); font: var(--weight-medium) var(--text-2xs) / 1.2 var(--font-sans); }
+  .phone-bar__item[aria-current] { color: var(--accent); background: var(--accent-soft); }
+  .phone-bar__new { flex: none; display: grid; place-items: center; width: var(--places-h); height: var(--places-h); padding: 0; border: 0; border-radius: var(--radius-round); box-shadow: var(--shadow-lg); background: var(--accent); color: var(--text-on-accent); }
+  :is(.phone-bar__item, .phone-bar__new, .app-topbar__back) { transition: scale var(--dur-fast) var(--ease-out); }
+  :is(.phone-bar__item, .phone-bar__new, .app-topbar__back):active { scale: var(--press-scale); }
+  :is(.phone-bar__item, .phone-bar__new, .app-topbar__back):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .app-bottom-dock, :root:has(.many-bar) .app-bottom-dock { bottom: calc(var(--places-h) + var(--places-b) + 12px); }
+
+  /* ── What opens over a page comes up from the bottom ──────── */
+  /* The same menus as MENUS in lib/phone/sheets, which lets a finger pull them down. */
+  .phone-scrim { position: fixed; inset: 0; z-index: calc(var(--z-popover) - 1); background: var(--surface-overlay); opacity: 0; pointer-events: none; touch-action: none; transition: opacity var(--dur-base) var(--ease-standard); }
+  :root:has(:is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop)) .phone-scrim { opacity: 1; pointer-events: auto; }
+  .qb-scrim { display: none; }
+  :root :is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop) { position: fixed; inset: auto 8px calc(8px + max(var(--safe-b), var(--kb, 0px))) !important; translate: none !important; width: auto !important; min-width: 0; max-width: none; max-height: calc((100dvh - var(--kb, 0px)) * 0.8); margin: 0; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; border-color: var(--border-subtle); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl); }
+  :root :is(:is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop), .an-dialog)::before { content: ''; display: block; flex: none; width: 36px; height: 5px; margin: 8px auto; border-radius: var(--radius-pill); background: var(--border-strong); }
+  :root:not([data-input="keyboard"]) :is(:is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop), .an-scrim .an-dialog) { transition: transform var(--dur-page) var(--ease-page); }
+  @starting-style {
+    :root:not([data-input="keyboard"]) :is(:is(.an-more__pop, .an-pop, .home-menu, .qb-pop, .type-picker, .block-menu, .bk-pop), .an-scrim .an-dialog) { opacity: 1; scale: none; transform: translateY(110%); }
+  }
+  .an-scrim:has(.an-dialog) { align-items: flex-end; padding: 0 8px calc(8px + max(var(--safe-b), var(--kb, 0px))); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root .an-dialog { width: 100%; max-height: calc((100dvh - var(--kb, 0px)) * 0.9); border-color: var(--border-subtle); border-radius: var(--radius-2xl); }
+  :root .an-scrim[data-closing] .an-dialog { opacity: 1; transform: translateY(110%); transition: transform var(--dur-base) var(--ease-in-out); }
+  /* Their rows, for a finger. */
+  :root :is(.an-more__item, .an-pop__row, .home-menu__item, .qb-mrow, .block-menu__item, .ibx-pick .app-palette__row, .type-picker .an-side) { min-height: 48px; height: auto; padding-inline: 12px; gap: 12px; font-size: var(--text-base); }
+  .an-pop__list { max-height: none; }
+  .an-pop:focus { outline: none; }
+  :is(.an-pop__row, .ibx-pick .app-palette__row)[aria-selected="true"]:not(:active) { background: none; } /* the arrow keys' row */
+  .home .home-menu { zoom: calc(1 / 1.12); } /* over the page, so not in its larger type (home.css) */
+  .home-menu__pick { max-width: none; width: auto; }
+  .an-date__day { height: 44px; font-size: var(--text-base); }
+  .an-date__month > span, .an-date__quick > .an-btn { font-size: var(--text-base); }
+
+  /* What the + opens: a line to write, where to keep it, or an object of a type. */
+  .create-sheet__to { display: flex; gap: 8px; margin: 10px 0 20px; }
+  .create-sheet__to > .an-btn { flex: 1; }
+  .create-sheet__types { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 16px 4px; padding-bottom: 8px; }
+  .create-sheet__type { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-primary); font: var(--weight-medium) var(--text-xs) / 1.3 var(--font-sans); transition: scale var(--dur-fast) var(--ease-out); }
+  .create-sheet__type:active { scale: var(--press-scale); }
+  .create-sheet__ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-xl); background: var(--surface-sunken); color: var(--text-secondary); }
+  .create-sheet__ic svg { width: 26px; height: 26px; }
+
+  /* ── Writing: the tools lie on the keyboard ───────────────── */
+  /* In the place of the bar of places, and of its shape. */
+  :root:has(.phone-tools) { --tools-h: 56px; }
+  :root:is([data-keyboard], :has(.phone-tools)) .phone-bar { display: none; }
+  :root:has(.phone-tools) .app-scroll { padding-bottom: calc(var(--kb, 0px) + var(--tools-h) + 40dvh); } /* the last line can come up over them */
+  .phone-tools { position: fixed; z-index: var(--z-float); left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + max(var(--kb, 0px), var(--safe-b))); display: flex; gap: 8px; height: 48px; }
+  .phone-tools__row { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 2px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .phone-tools__row, .phone-tools__down { border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); background: var(--surface-raised); }
+  .phone-tools__down { flex: none; display: grid; place-items: center; width: 48px; padding: 0; color: var(--text-secondary); }
+  .phone-tools .sel-bar__btn { flex: none; width: 44px; height: 44px; }
+  .phone-tools svg { width: 21px; height: 21px; }
+  .phone-tools .sel-bar__link { flex: 1; }
+  .phone-tools .sel-bar__link input { flex: 1; width: 0; }
+  .phone-tools__row::-webkit-scrollbar { display: none; }
+  /* The menus of the caret (blocks, objects, tags, dates) lie on the tools, as wide as the screen. */
+  :root .doc-suggestion-floating { position: fixed; inset: auto 8px calc(8px + max(var(--kb, 0px), var(--safe-b)) + var(--tools-h, 0px)) !important; max-width: none; }
+  :root .doc-suggestion-floating :is(.slash-menu, .wikilink-suggest) { position: static; width: 100%; max-width: none; max-height: calc((100dvh - var(--kb, 0px)) * 0.4); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-xl); }
+  :root .doc-suggestion-floating button { min-height: 44px; font-size: var(--text-base); }
+  .doc-slash-menu__n { font-size: var(--text-base); }
+  .doc-slash-menu__ic svg { width: 20px; height: 20px; }
+  .doc-slash-menu__k { display: none; }
+
+  /* ── Search takes the whole screen ────────────────────────── */
+  :root .an-scrim:has(.app-palette) { padding: 0; background: var(--surface-app); -webkit-backdrop-filter: none; backdrop-filter: none; transition: opacity var(--dur-fast) var(--ease-standard); }
+  .app-palette { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; width: 100%; max-width: none; height: 100%; gap: 0; }
+  .app-palette__input { height: 44px; margin: calc(10px + var(--safe-t)) 0 10px var(--page-x); padding: 0 14px; gap: 10px; border-color: transparent; background: var(--surface-sunken); box-shadow: none; }
+  .app-palette__cancel { margin-top: var(--safe-t); padding: 0 var(--page-x) 0 14px; border: 0; background: none; color: var(--accent); font: var(--weight-medium) var(--text-base) var(--font-sans); }
+  .app-palette__card { grid-column: 1 / -1; display: flex; flex-direction: column; min-height: 0; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; box-shadow: none; }
+  .app-palette__list { flex: 1; min-height: 0; max-height: none; padding: 6px 10px calc(24px + max(var(--safe-b), var(--kb, 0px))); overscroll-behavior: contain; }
+  .app-palette__row { min-height: 52px; padding: 6px 10px; }
+  .app-palette__row .app-palette__t { font-size: var(--text-base); }
+  .app-palette__row[aria-selected="true"]:not(:active) { background: none; }
+  .app-palette__row[aria-selected="true"] .app-palette__hint { display: none; }
+  .app-palette__row[aria-selected="true"] .app-palette__ty { display: inline; }
+
+  /* ── A page turns ─────────────────────────────────────────── */
+  :root[data-turn] { view-transition-name: none; }
+  :root[data-turn] .app-pane { view-transition-name: page; }
+  :root[data-turn] .phone-bar { view-transition-name: places; }
+  :root[data-turn]::view-transition-group(places) { z-index: 1; }
+  :root[data-turn]::view-transition-old(page), :root[data-turn]::view-transition-new(page) { mix-blend-mode: normal; animation: var(--dur-page) var(--ease-page) both; }
+  :root[data-turn="push"]::view-transition-new(page) { animation-name: page-in; }
+  :root[data-turn="push"]::view-transition-old(page) { animation-name: page-under; }
+  :root[data-turn="pop"]::view-transition-old(page) { animation-name: page-out; z-index: 1; }
+  :root[data-turn="pop"]::view-transition-new(page) { animation-name: page-back; }
+  @keyframes page-in { from { transform: translateX(100%); } }
+  @keyframes page-out { to { transform: translateX(100%); } }
+  @keyframes page-under { to { transform: translateX(-28%); opacity: 0.6; } }
+  @keyframes page-back { from { transform: translateX(-28%); opacity: 0.6; } }
+
+  /* ── Browse: rows in cards ────────────────────────────────── */
+  .app-view--browse .app-search { width: 100%; height: 44px; margin: 0; padding: 0 14px; gap: 10px; border-color: transparent; border-radius: var(--radius-pill); background: var(--surface-sunken); font-size: var(--text-base); }
+  .app-view--browse .app-section { gap: 0; margin-top: 20px; }
+  .app-view--browse .app-section__head { min-height: 32px; padding: 0 6px 4px 16px; }
+  :is(.app-view--browse .app-section__rows, .app-view--browse .sidebar-favorites .fav-list, .settings__group) { display: block; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); background: var(--surface-raised); }
+  :is(.app-view--browse .app-section__rows, .app-view--browse .fav-list, .settings__group) > * + *, .app-view--browse .app-section__rows .fav-list { border-top: 1px solid var(--border-subtle); }
+  :is(.app-view--browse, .settings__nav) .an-side { gap: 12px; width: 100%; height: auto; min-height: var(--row-height); padding: 0 16px !important; border-radius: 0; font-size: var(--text-base); color: var(--text-primary); }
+  .app-view--browse .app-section__rows .fav-list .an-side { padding-left: 46px !important; } /* under its type's name */
+  :is(.app-view--browse, .settings__nav) .an-side:active { background: var(--surface-active); }
+  .app-view--browse .an-side__count { font-size: var(--text-sm); }
+  .app-view--browse .an-side__twist { order: 1; }
+  .app-view--browse .an-side__twist--hidden { display: none; }
+  .app-view--browse .sidebar-row > .an-more { display: none; } /* what it holds is on the page that the row opens */
+  .app-view--browse .app-section__rows:empty { display: none; }
+  .app-view--browse .app-ws { margin-top: 24px; padding: 0; }
+
+  /* Settings: its sections are the first page, and each opens its own. */
+  .settings { display: block; padding: 0; }
+  .settings__nav { border: 0; }
+  .settings__groups { flex-direction: column; gap: 20px; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .settings__group + .settings__group { padding: 0; border-left: 1px solid var(--border-subtle); }
+  .settings__body { max-width: none; }
+  .settings__title { font: var(--weight-semibold) var(--text-2xl) / 1.15 var(--font-display); letter-spacing: var(--tracking-tight); }
+  .settings__head { min-height: 0; }
+
+  /* ── Lists ────────────────────────────────────────────────── */
+  .ibx { padding: 4px var(--page-x) 0; }
+  /* Inbox and Trash: the words first, their buttons under them. */
+  .ibx-item, .trash .ibx-item { flex-wrap: wrap; align-items: flex-start; }
+  .ibx-item__body { flex-basis: calc(100% - 42px); }
+  .ibx-item--focus { border-color: var(--border-subtle); box-shadow: var(--shadow-xs); } /* no row is chosen before a finger lands */
+  .ibx-item__acts { width: 100%; gap: 8px; opacity: 1; }
+  .ibx-item__acts > .an-btn { flex: 1; }
+  :is(.ibx-item__acts, .q-toolbtns) .an-btn.an-btn--ghost { background: var(--surface-sunken); color: var(--text-primary); }
+  .q-toolbtns .an-btn.an-btn--ghost { border-radius: var(--radius-pill); }
+  .q-toolbtns .an-btn.q-on.q-on { background: var(--accent-soft); color: var(--accent); }
+
+  /* Collections and Tasks: as wide as the page; a table's row is its title, and its values under it. */
+  .kit-query-bar { padding: 12px var(--page-x); gap: 8px 16px; }
+  .q-toolbtns { gap: 8px; }
+  button.q-rl { max-width: 100%; }
+  .tasks-add { padding: 12px var(--page-x) 0; }
+  .tasks-add, .tasks-list, .ibx { max-width: none; } /* on its side, a phone keeps them under the title */
+  .tasks-list { padding: 0 0 28px; }
+  .tasks-list > .kit-query-bar { position: static; flex-direction: row; max-width: none; margin: 0; padding: 12px var(--page-x); }
+  .tasks-list .app-agenda { padding-inline: var(--page-x); }
+  .tasks-clear { padding-inline: var(--page-x); }
+  .app-table, .app-list { margin-inline: var(--page-x); border-radius: var(--radius-xl); }
+  .app-tr.app-tr--head { display: none; }
+  .app-tr { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 12px 16px; }
+  .app-tr > [data-col] { align-self: center; min-height: 0; color: var(--text-secondary); }
+  .app-tr > .app-td--title { flex: 1 0 100%; font-size: var(--text-base); color: var(--text-primary); }
+  .app-tr > .app-td:has(.cell-value:empty, .date-btn:empty) { display: none; }
+  /* A checkbox hangs beside the title, and the values start under its words. */
+  .app-tr:has(> .app-td--title .an-check) { padding-left: 42px; }
+  .app-tr > .app-td--title:has(.an-check) { overflow: visible; }
+  .app-tr > .app-td--title:has(.an-check) > :first-child { margin-left: -26px; }
+  .app-srow { min-height: var(--row-height); padding-block: 8px; }
+  .app-srow__t { white-space: normal; text-wrap: pretty; } /* two lines before three dots */
+  .topic__rows .app-srow__t { flex-basis: 9rem; }
+  input:placeholder-shown { text-overflow: ellipsis; }
+
+  /* Home: what waits under the words, not beside them. */
+  .home-person__line:not(.home-project, .home-ptask, .home-pperson) { grid-template-columns: 24px minmax(0, 1fr); }
+  .home-person__line:not(.home-project, .home-ptask, .home-pperson) > .home-end { grid-column: 2; flex-wrap: wrap; justify-content: space-between; }
+  /* One line: with no room for the arrows, the days beside this one do the same. */
+  @media (max-width: 360px) { .day-head__nav .an-iconbtn { display: none; } }
+  .also-row { min-height: 0; padding-block: 8px; }
+  :root .also-row__text { flex: 1 0 100%; font: var(--type-body); line-height: var(--leading-snug); }
+  .also-row__body { align-items: center; min-height: 24px; }
+  :is(.also-row__tools, .home-actions) .an-iconbtn { width: 40px; height: 40px; }
+  :is(.also-row__tools, .home-actions) .an-iconbtn svg { width: 19px; height: 19px; }
+  :root .also-row__tools { margin: -10px -10px -10px auto; background: none; }
+  /* No times to show: the words start at the card's edge. */
+  .rec-block:not(:has(.rec-turn__time)) { --rec-text: 22px; }
+  .home-end > .home-actions { margin: -8px -10px -8px auto; }
+  .home-meet__card { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+  .home-meet__top { display: contents; }
+  .home-meet__title { font-size: var(--text-base); white-space: normal; }
+  .home-meet__card > .home-meet__facts { margin: 0; }
+  .home-meet__acts { order: 1; gap: 8px; margin: 12px 0 0; }
+  .home-meet__acts > * { flex: 1; }
+  .home-meet__acts .an-btn.an-btn--ghost { border-color: var(--border-default); box-shadow: var(--shadow-xs); color: var(--text-primary); }
+  .home-meet__card > div:not(.home-meet__top) { order: 2; } /* what "Prep" opens */
+
+  /* The chevron that folds a heading has no gutter here: it waits at the end of the line. */
+  .fold-toggle:not(.fold-toggle--block) { left: auto; right: -8px; width: 36px; }
+
+  /* ── Calendar ─────────────────────────────────────────────── */
+  /* A day of the month is 40px wide: its items are dots, and the whole day opens. */
+  .app-cal { padding: 12px 8px; }
+  .app-cal--month .app-cell { position: relative; padding: 4px; }
+  .app-cal--month .app-cell__n { position: static; }
+  .app-cal--month .app-cell__n::before { content: ''; position: absolute; inset: 0; }
+  .app-cal--month .app-cell__n[data-note]::after { left: auto; right: 6px; top: 12px; }
+  .app-cal--month .app-cell__events { flex-flow: row wrap; align-items: center; padding: 2px 4px; pointer-events: none; }
+  .app-cal--month .app-event { padding: 0; background: none; }
+  .app-cal--month .app-event--todo .an-check { padding: 0; }
+  .app-cal--month :is(.app-event__lb, .app-cal-more) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* still read aloud */
+  /* Seven columns do not fit either: the week is a list of days. */
+  .app-cal-cols[style*="7"] { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .app-cal-cols[style*="7"] .app-cal-col { border-right: 0; }
+  .app-cal-cols[style*="7"] .app-cal-col + .app-cal-col { border-top: 1px solid var(--border-subtle); }
+  .app-cal-cols[style*="7"] .app-cal-col__head { border-bottom: 0; }
+}
+
+/* A finger rests on nothing and holds no keys: no key hints. */
+@media (hover: none) {
+  .ibx-hints, .an-more__hint, .home-menu__key, .app-palette__foot, .ibx-pick__keys, .ibx-cap__key, .tasks-add__key, .app-search .an-kbd, button .an-kbd { display: none; }
+}
+
+@media (pointer: coarse) {
+  html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  /* A press on a control is a press: no zoom, no selected label, no link menu. */
+  button, a, [role="button"] { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  /* Safari zooms the page into a field whose text is under 16px, and stays there. */
+  input:not(.cv-name), textarea, select { font-size: var(--text-base) !important; }
+}

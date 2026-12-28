@@ -184,7 +184,7 @@ export function DayView({ target }: { target: { kind: 'day'; date: string } }) {
   const openObject = (id: string) => openTarget({ kind: 'object', objectId: id });
 
   return (
-    <ViewShell label="Day" crumb={crumb} doc className="app-view--day">
+    <ViewShell label="Day" name={`${WEEKDAY.format(utcDay(date))} ${MONTH_DAY.format(utcDay(date))}`} crumb={crumb} doc className="app-view--day">
       <header className="day-head">
         <div className="day-head__l">
           <h1 className="day-head__t">

@@ -75,7 +75,7 @@ export function TrashView() {
   );
 
   return (
-    <ViewShell label="Trash" crumb={crumb} actions={actions}>
+    <ViewShell label="Trash" heading="Trash" crumb={crumb} actions={actions}>
       <div className="ibx trash">
         <ListMotion order={trash.map((entry) => entry.id).join()} />
         {notice && (

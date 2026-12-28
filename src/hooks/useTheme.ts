@@ -10,6 +10,8 @@ const THEME_KEY = 'annoto-theme';
 /** Every control showing the theme hears a choice made in another. */
 const CHANGED = 'annoto:theme';
 const DARK = '(prefers-color-scheme: dark)';
+/** What a phone paints around the page: --surface-app of each theme, as index.html starts with it. */
+const AROUND: Record<Theme, string> = { light: '#fafafa', dark: '#0a0a0a' };
 
 function storedChoice(): ThemeChoice {
   try {
@@ -44,6 +46,7 @@ export function useTheme(): { choice: ThemeChoice; theme: Theme; setChoice: (c: 
   const [choice, theme] = useSyncExternalStore(subscribe, snapshot).split(':') as [ThemeChoice, Theme];
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', AROUND[theme]);
   }, [theme]);
 
   const setChoice = useCallback((c: ThemeChoice) => {

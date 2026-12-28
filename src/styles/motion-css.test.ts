@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { COLLAPSE_MS } from '../components/ui/Collapse';
-import { DIALOG_EXIT_MS } from '../components/ui/Dialog';
+import { DIALOG_EXIT_MS, SHEET_EXIT_MS } from '../components/ui/Dialog';
 
 const here = dirname(new URL(import.meta.url).pathname);
 const motion = readFileSync(resolve(here, 'annoto/tokens/motion.css'), 'utf8');
@@ -60,6 +60,7 @@ describe('the four motions', () => {
   it('the waits written in code match the duration they wait for', () => {
     expect(COLLAPSE_MS).toBe(ms('fast'));
     expect(DIALOG_EXIT_MS).toBe(ms('fast'));
+    expect(SHEET_EXIT_MS).toBe(ms('base'));
   });
 
   it('a press gives nothing under Reduce Motion', () => {

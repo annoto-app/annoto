@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { isPhone } from '../../hooks/usePhone';
 import { X } from '../../lib/icons/ui';
 import type { AnnotoObject } from '../../types/domain';
 import { useWorkspaceStoreApi } from '../../stores/WorkspaceContext';
@@ -115,7 +116,7 @@ export function PeopleProposals({ noteId, defId, proposals, persons }: { noteId:
           {picking ? (
             <div className="object-picker">
               <Input role="combobox" aria-label={`Someone else for ${current.attendee.name}`} aria-expanded={matches.length > 0}
-                value={query} placeholder="Search people…" autoFocus onChange={(e) => setQuery(e.target.value)} />
+                value={query} placeholder="Search people…" autoFocus={!isPhone()} onChange={(e) => setQuery(e.target.value)} />
               {matches.length > 0 ? (
                 <ul role="listbox" className="object-picker-results">
                   {matches.map((o) => (

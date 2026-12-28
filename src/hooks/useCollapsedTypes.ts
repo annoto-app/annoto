@@ -21,7 +21,8 @@ function readCollapsed(): CollapsedMap {
   return {};
 }
 
-export function useCollapsedTypes(): {
+/** `folded`: which ones start folded, until the person opens them. */
+export function useCollapsedTypes(folded: (id: string) => boolean = () => false): {
   isExpanded: (id: string) => boolean;
   toggle: (id: string) => void;
 } {
@@ -35,10 +36,10 @@ export function useCollapsedTypes(): {
     }
   }, [collapsed]);
 
-  const isExpanded = useCallback((id: string) => !collapsed[id], [collapsed]);
+  const isExpanded = useCallback((id: string) => !(collapsed[id] ?? folded(id)), [collapsed, folded]);
   const toggle = useCallback(
-    (id: string) => setCollapsed((c) => ({ ...c, [id]: !c[id] })),
-    [],
+    (id: string) => setCollapsed((c) => ({ ...c, [id]: !(c[id] ?? folded(id)) })),
+    [folded],
   );
 
   return { isExpanded, toggle };

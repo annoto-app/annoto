@@ -37,6 +37,16 @@ describe('useTheme', () => {
     expect(localStorage.getItem('annoto-theme')).toBeNull();
   });
 
+  it('a phone colours its own bars like the page, in the theme chosen', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#fafafa">';
+    const around = () => document.querySelector('meta[name=theme-color]')?.getAttribute('content');
+    const { result } = renderHook(() => useTheme());
+    expect(around()).toBe('#fafafa');
+    act(() => result.current.setChoice('dark'));
+    expect(around()).toBe('#0a0a0a');
+    document.head.innerHTML = '';
+  });
+
   it('a stored choice stays', () => {
     localStorage.setItem('annoto-theme', 'light');
     systemDark = true;
