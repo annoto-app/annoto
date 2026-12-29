@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RECORDING_BARS, shape, shapeOf } from './shape';
+import { RECORDING_BARS, inBars, shape, shapeOf } from './shape';
 
 const samples = (n: number, at: (i: number) => number) => Float32Array.from({ length: n }, (_, i) => at(i));
 
@@ -22,6 +22,19 @@ describe('shape', () => {
     expect(shape(samples(2, (i) => (i + 1) / 4), 4)).toEqual([0.5, 0.5, 1, 1]);
     expect(shape(new Float32Array(9), 4)).toEqual([0, 0, 0, 0]);
     expect(shape(new Float32Array(0), 4)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('inBars', () => {
+  it('draws the same sound in fewer bars, each the average of its own', () => {
+    expect(inBars([0, 0, 1, 1], 2)).toEqual([0, 1]);
+    const bars = inBars(Array.from({ length: 160 }, (_, i) => (i < 80 ? 0 : 1)), 96);
+    expect(bars).toHaveLength(96);
+    expect([bars[0], bars[47], bars[48], bars[95]]).toEqual([0, 0, 1, 1]);
+  });
+
+  it('leaves a waveform with fewer bars as it is', () => {
+    expect(inBars([0, 0.5, 1], 96)).toEqual([0, 0.5, 1]);
   });
 });
 

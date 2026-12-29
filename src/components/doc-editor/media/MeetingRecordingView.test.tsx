@@ -56,7 +56,7 @@ describe('MeetingRecordingView', () => {
     vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = async () => ({ getChannelData: () => Float32Array.of(0.2, 0.4) }); });
     await renderBlock(new Blob(['sound'], { type: 'audio/webm' }));
     await waitFor(() => expect(new Set(bars())).toEqual(new Set(['50%', '100%'])));
-    expect(bars()).toHaveLength(160);
+    expect(bars()).toHaveLength(96);
     expect(editorOf().state.doc.firstChild!.attrs.peaks).toBeNull();
   });
 
@@ -73,10 +73,9 @@ describe('MeetingRecordingView', () => {
     await renderBlock('att-heard', [1, 1, 1, 1]);
     await audioReady();
     const wave = screen.getByRole('slider', { name: 'Seek' });
-    expect(wave).not.toHaveAttribute('data-heard');
+    expect(wave.style.getPropertyValue('--heard')).toBe('0%');
     expect(screen.getByText('3:00')).toBeInTheDocument();
     fireEvent.keyDown(wave, { key: 'ArrowRight' });
-    expect(wave).toHaveAttribute('data-heard');
     expect(wave.style.getPropertyValue('--heard')).toBe(`${(5 / 180) * 100}%`);
     expect(screen.getByText('0:05 / 3:00')).toBeInTheDocument();
   });

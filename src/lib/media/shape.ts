@@ -24,6 +24,15 @@ export function shape(samples: Float32Array, n: number): number[] {
   return bars.map((b) => (scale > 0 ? Math.min(1, b / scale) : 0));
 }
 
+/** The same waveform in `n` bars, each the average of those it stands for; one with fewer stays as it is. */
+export function inBars(bars: number[], n: number): number[] {
+  if (bars.length <= n) return bars;
+  return Array.from({ length: n }, (_, i) => {
+    const part = bars.slice(Math.floor((i * bars.length) / n), Math.ceil(((i + 1) * bars.length) / n));
+    return part.reduce((sum, b) => sum + b, 0) / part.length;
+  });
+}
+
 export async function shapeOf(audio: Blob): Promise<number[]> {
   const decoded = await new OfflineAudioContext(1, 1, DECODE_RATE).decodeAudioData(await audio.arrayBuffer());
   return shape(decoded.getChannelData(0), RECORDING_BARS);

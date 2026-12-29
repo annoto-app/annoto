@@ -9,19 +9,16 @@
 .rec-block .audio-note--busy { min-height: 46px; padding-block: 2px; }
 .rec-block .audio-note--busy > :only-child { margin-left: calc(var(--rec-text) - 12px); }
 
-/* The bars are drawn once. What is still to hear is the same bars, fainter, through a mask: one value a frame. */
-@property --rec-ahead { syntax: "<number>"; initial-value: 1; inherits: false; }
+/* Solid bars close together, so who speaks reads as blocks of colour. They are drawn once: what is still to hear is
+   the same bars, fainter, through a mask: one value a frame. */
 .rec-wave { position: relative; margin: 4px 0 2px; }
-.rec-wave__bars { container-type: inline-size; height: 52px; padding: 2px 0; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }
+.rec-wave__bars { height: 32px; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }
 .rec-wave__bars:focus-visible { outline: var(--focus-ring); outline-offset: var(--ring-offset); }
-.rec-wave__shape { display: flex; align-items: center; justify-content: space-between; height: 100%; transition: --rec-ahead var(--dur-base) var(--ease-standard);
-  mask-image: linear-gradient(to right, #000 var(--heard), rgb(0 0 0 / var(--rec-ahead)) 0); }
-.rec-wave__bars[data-heard] .rec-wave__shape { --rec-ahead: .35; }
-.rec-wave__bar { flex: none; width: 2px; min-height: 3px; border-radius: var(--radius-pill); background: var(--accent); }
+.rec-wave__shape { display: flex; align-items: center; gap: min(2px, .35%); height: 100%;
+  mask-image: linear-gradient(to right, #000 var(--heard), rgb(0 0 0 / .38) 0); }
+.rec-wave__bar { flex: 1; min-width: 0; min-height: 4px; border-radius: 1px; background: var(--accent); }
 .rec-wave__bar[data-who="you"] { background: var(--speaker-you); }
 .rec-wave__bar[data-who="others"] { background: var(--speaker-others); }
-/* No room for them all: every other one, so they stay bars. */
-@container (max-width: 480px) { .rec-wave__bar:nth-child(even) { display: none; } }
 
 /* The words at the point: above the waveform, over whatever is there. */
 .rec-wave__said { position: absolute; bottom: calc(100% + 6px); z-index: 3; width: max-content; max-width: min(320px, 90%); padding: 6px 12px;
