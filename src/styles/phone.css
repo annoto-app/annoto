@@ -154,9 +154,11 @@
   .app-view--browse .app-section__head { min-height: 32px; padding: 0 6px 4px 16px; }
   :is(.app-view--browse .app-section__rows, .app-view--browse .sidebar-favorites .fav-list, .settings__group) { display: block; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); background: var(--surface-raised); }
   :is(.app-view--browse .app-section__rows, .app-view--browse .fav-list, .settings__group) > * + *, .app-view--browse .app-section__rows .fav-list { border-top: 1px solid var(--border-subtle); }
-  :is(.app-view--browse, .settings__nav) .an-side { gap: 12px; width: 100%; height: auto; min-height: var(--row-height); padding: 0 16px !important; border-radius: 0; font-size: var(--text-base); color: var(--text-primary); }
+  :is(.app-view--browse, .settings__nav) .an-side { --_hover: transparent !important; /* a tap leaves the hover on */ gap: 12px; width: 100%; height: auto; min-height: var(--row-height); padding: 0 16px !important; border-radius: 0; font-size: var(--text-base); color: var(--text-primary); }
   .app-view--browse .app-section__rows .fav-list .an-side { padding-left: 46px !important; } /* under its type's name */
-  :is(.app-view--browse, .settings__nav) .an-side:active { background: var(--surface-active); }
+  .app-view--browse .type-rows .an-side::before { left: 25px; } /* the middle of the type's icon here */
+  .app-view--browse .sidebar-none { padding-left: 46px; }
+  :is(.app-view--browse, .settings__nav) .an-side:active { background: var(--surface-active) !important; }
   .app-view--browse .an-side__count { font-size: var(--text-sm); }
   .app-view--browse .an-side__twist { order: 1; }
   .app-view--browse .an-side__twist--hidden { display: none; }

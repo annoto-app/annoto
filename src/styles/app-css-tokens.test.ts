@@ -42,6 +42,15 @@ const everyCss = [
 ].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 const declarations = (prop: RegExp) => [...everyCss.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/g)].filter((m) => prop.test(m[1])).map((m) => `${m[1]}: ${m[2].trim()}`);
 
+describe('a sidebar row under the pointer', () => {
+  it('wears its type\'s color wherever a rule sets its hover, not a plain grey', () => {
+    const hovers = [...everyCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector, body]) => /:hover[^,]*\.an-side\b(?!__)|\.an-side:hover/.test(selector) && /background:/.test(body));
+    expect(hovers.length).toBeGreaterThan(1);
+    // The open row keeps its own, stronger tint (--_soft).
+    expect(hovers.filter(([, , body]) => !/background: var\(--_(hover|soft),/.test(body)).map(([, selector]) => selector.trim())).toEqual([]);
+  });
+});
+
 describe('every stylesheet stays on the design scale', () => {
   it('sizes text with the type scale (em stays allowed for text inside text)', () => {
     expect(declarations(/^font-size$/).filter((d) => /\d(px|rem)\b/.test(d))).toEqual([]);
