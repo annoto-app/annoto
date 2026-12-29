@@ -11,8 +11,9 @@ export interface MeetingActions {
   /** The meeting's note, made when it has none, dated `day`. @default the hook's `date` */
   openNotes(occ: Occurrence, day?: string): Promise<void>;
   /** Join (meeting recording spec §4.1): the call, the meeting's note, and recording into it. Where recording is not
-   *  possible, only the call. */
-  join(occ: Occurrence): Promise<void>;
+   *  possible, only the call. `day` as for openNotes. False when the note should be recording and is not (the stores
+   *  say why), for a caller that is not on Annoto's screen. */
+  join(occ: Occurrence, day?: string): Promise<boolean>;
 }
 
 /** What the Daily, the Home and the Calendar do with a meeting of `date`. */
@@ -45,13 +46,15 @@ export function useMeetingActions(date: string): MeetingActions {
       const id = await noteOf(occ, day);
       if (id) openTarget({ kind: 'object', objectId: id });
     },
-    join: async (occ) => {
+    join: async (occ, day) => {
       if (occ.videoUrl) openExternal(occ.videoUrl);
-      if (!canRecord) return;
-      const id = await noteOf(occ);
-      if (!id) return;
+      if (!canRecord) return true;
+      const id = await noteOf(occ, day);
+      if (!id) return false;
       await listen.getState().start(id, occ.title, { endsAt: occ.end });
       openTarget({ kind: 'object', objectId: id });
+      const { status, noteId } = listen.getState();
+      return status !== 'idle' && noteId === id;
     },
   };
 }
