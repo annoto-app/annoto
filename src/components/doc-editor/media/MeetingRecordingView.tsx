@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import { Selection } from '@tiptap/pm/state';
+import { Selection, type Transaction } from '@tiptap/pm/state';
 import { ChevronRight } from '../../../lib/icons/ui';
 import { saidAt } from '../../../lib/listen/playback';
 import type { Line } from '../../../lib/listen/types';
 import { RECORDING_SEEK_EVENT, NOW_CLASS, setPlayhead, transcriptOf, type RecordingSeek } from '../../../lib/editor/recordingTurns';
+import { REVEAL_META } from '../../../lib/editor/folding';
 import { useAttachmentUrl } from './useAttachmentUrl';
 import { AudioPlayer } from './AudioNoteView';
 import { RecordingWave } from './RecordingWave';
@@ -70,10 +71,9 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
     return () => document.removeEventListener(RECORDING_SEEK_EVENT, onSeek);
   }, [recordingId, follow, light]);
   // The cursor never sits in a closed transcript, where typing would go unseen: reaching it opens it.
-  const contains = useCallback(() => {
+  const contains = useCallback((at = editor.state.selection.from) => {
     const pos = getPos();
-    const { from } = editor.state.selection;
-    return typeof pos === 'number' && from > pos && from < pos + node.nodeSize;
+    return typeof pos === 'number' && at > pos && at < pos + node.nodeSize;
   }, [editor, getPos, node.nodeSize]);
   useEffect(() => {
     const onSelect = () => { if (contains()) setOpen(true); };
@@ -81,8 +81,13 @@ export function MeetingRecordingView({ node, updateAttributes, editor, getPos }:
     return () => { editor.off('selectionUpdate', onSelect); };
   }, [editor, contains]);
   useEffect(() => {
-    const onEdit = ({ transaction: tr }: { transaction: { selectionSet: boolean; docChanged: boolean } }) => {
+    const onEdit = ({ transaction: tr }: { transaction: Transaction }) => {
       if ((tr.selectionSet || tr.docChanged) && contains()) unfollow();
+      // Words found in the transcript: it opens, and the audio being heard does not scroll them away.
+      const found = tr.getMeta(REVEAL_META) as number | undefined;
+      if (found === undefined || !contains(found)) return;
+      setOpen(true);
+      if (time.current !== null) unfollow();
     };
     editor.on('transaction', onEdit);
     return () => { editor.off('transaction', onEdit); };

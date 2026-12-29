@@ -44,7 +44,7 @@ it needs Annoto allowed under Accessibility.
 
 | Type | Does |
 | ---- | ---- |
-| ⌘F | Find and replace in the note |
+| ⌘F | Find in the page, and replace in its note |
 | ⌘. | Fold or unfold the section, from its heading or any line under it; in a toggle, open or close it |
 | ⌘J | [Rewrite](rewrite.md) the selection (desktop app) |
 | `/` | Insert a block |

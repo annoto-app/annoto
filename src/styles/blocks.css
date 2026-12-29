@@ -309,9 +309,14 @@
 .table-bar .an-iconbtn { --_s: 30px; border-radius: var(--radius-pill); }
 @media (prefers-reduced-motion: reduce) { .table-bar { animation: none; } }
 
-/* ── Find in note (doc-editor/FindBar, lib/editor/findInDoc) ─────────────── */
+/* ── Find in page (doc-editor/FindBar, lib/editor/findInDoc and findInPage) ── */
 .find-match { background: var(--status-warning-soft); border-radius: 2px; }
 .find-match--current { background: color-mix(in oklch, var(--status-warning) 45%, transparent); box-shadow: 0 0 0 1px var(--status-warning); }
+/* The page around the note is painted, not marked up: only colours apply. */
+::highlight(find-page) { background-color: var(--status-warning-soft); }
+::highlight(find-page-current) { background-color: color-mix(in oklch, var(--status-warning) 45%, transparent); }
+/* The match that stands out is around the note: the note's own is one like the others. */
+.doc-find[data-aside] ~ * .find-match--current { background: var(--status-warning-soft); box-shadow: none; }
 /* Above the note, never over its first lines; sticks to the top of the scrolling view while the note scrolls under it. */
 .doc-find { position: sticky; top: 8px; z-index: var(--z-float); display: flex; justify-content: flex-end; margin-bottom: 8px; pointer-events: none; }
 .doc-find__bar { pointer-events: auto; }

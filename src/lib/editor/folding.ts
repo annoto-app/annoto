@@ -228,9 +228,13 @@ export function toggleFoldAtCaret(state: EditorState, dispatch: Dispatch): boole
   return pos !== null && toggleFold(state, pos, dispatch);
 }
 
+/** On the transaction that asks for a position to be seen: a closed block around it opens itself. */
+export const REVEAL_META = 'reveal';
+
 /** Opens whatever hides `pos` (a find match). */
 export function revealPos(view: EditorView, pos: number): void {
-  if (isHidden(view.state, pos)) view.dispatch(view.state.tr.setMeta(foldKey, { reveal: pos }));
+  const tr = view.state.tr.setMeta(REVEAL_META, pos);
+  view.dispatch(isHidden(view.state, pos) ? tr.setMeta(foldKey, { reveal: pos }) : tr);
 }
 
 /** This device's folds and open toggles in `doc` for `noteId`. */

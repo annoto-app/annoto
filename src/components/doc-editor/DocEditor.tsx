@@ -34,7 +34,7 @@ import { REVEAL_EVENT, takePendingReveal, todoLineEnd, type Reveal, type RevealR
 const DEBOUNCE_MS = 300;
 const DEFAULT_PLACEHOLDER = 'Type, or press / for commands';
 const PHONE_PLACEHOLDER = 'Type, or tap + for blocks';
-/** Find in note: fixed, as in every app (keymap.ts keeps it from the changeable shortcuts). */
+/** Find in page: fixed, as in every app (keymap.ts keeps it from the changeable shortcuts). */
 const FIND_COMBO = 'Mod+KeyF';
 
 export interface DocEditorProps {
@@ -282,7 +282,7 @@ export function DocEditor({ objectId, doc, onChange, placeholder, onSearchObject
     return () => document.removeEventListener(UPDATE_RECORDING_EVENT, onUpdate);
   }, [editor]);
 
-  // ⌘F opens Find in note; again while open, it selects the query. null: closed. On window, so it works from the
+  // ⌘F opens Find in page; again while open, it selects the query. null: closed. On window, so it works from the
   // title or a property too; a dialog (the search palette) keeps its own keys.
   const [find, setFindOpen] = useState<number | null>(null);
   useEffect(() => {
