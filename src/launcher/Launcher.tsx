@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import { AUDIO_BARS, analyseAudio, blobToBase64, imageMimeFromBytes } from '../lib/media/media';
 import { useRecorder } from '../components/doc-editor/media/useRecorder';
-import type { Dest, LauncherHit, LauncherReply } from '../lib/launcher/bridge';
-import { launcherItems, type Command, type Item } from './items';
+import type { Dest, LauncherHit, LauncherReply, LauncherStart } from '../lib/launcher/bridge';
+import { eventAct } from '../lib/launcher/events';
+import { isMac } from '../lib/keymap/keymap';
+import { TOOLS, captureItem, homeSections, itemKey, resultSections, type Command, type Item } from './items';
 import { request } from './client';
-import { RecordingField, ResultList, SearchField, Tools } from './parts';
+import { Foot, RecordingField, ResultList, SearchField } from './parts';
 
 const SEARCH_DEBOUNCE_MS = 120;
-const TOOLS = launcherItems('', []);
+const NOTHING_YET: LauncherStart = { events: [], recent: [] };
 const MIC_DENIED = "Annoto can't use the microphone: allow it in System Settings → Privacy & Security → Microphone";
-const isMac = navigator.userAgent.includes('Mac');
 
 function stamp(what: string): string {
   const d = new Date();
@@ -22,35 +23,56 @@ function stamp(what: string): string {
 
 export function Launcher(): ReactElement {
   const [q, setQ] = useState('');
-  const [hits, setHits] = useState<LauncherHit[]>([]);
-  const [selected, setSelected] = useState(0);
+  /** What the last search found, and for which words; null until the first answer to a new query. */
+  const [answer, setAnswer] = useState<{ q: string; hits: LauncherHit[] } | null>(null);
+  /** From the main window at each opening. Kept in between, so the next one has something to show at once. */
+  const [start, setStart] = useState(NOTHING_YET);
+  const [now, setNow] = useState(() => new Date());
+  /** The row the person moved to; null: the first one. */
+  const [picked, setPicked] = useState<string | null>(null);
   const [dest, setDest] = useState<Dest>('inbox');
   const [status, setStatus] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   /** A screenshot selection owns the focus: don't hide on blur. */
   const busy = useRef(false);
+  /** The words Enter was pressed on before their search answered: it runs when the rows are there. */
+  const waiting = useRef<string | null>(null);
   const recorder = useRecorder();
-  const items = launcherItems(q, hits);
 
-  const reset = useCallback(() => { setQ(''); setHits([]); setSelected(0); setStatus(null); }, []);
+  const typed = q.trim();
+  // Until the first answer the opening list stays: the rows change once, not twice.
+  const sections = useMemo(() => (typed && answer ? resultSections(q, answer.hits, start.events, now) : homeSections(start, now)), [typed, q, answer, start, now]);
+  const items = useMemo(() => [...sections.flatMap((s) => s.items), ...(typed ? [] : TOOLS)], [sections, typed]);
+  const selected = Math.max(0, items.findIndex((i) => itemKey(i) === picked));
+
+  /** Until the first answer the rows under the typed words are still the opening ones: nothing to pick there. */
+  const pick = (item: Item) => { if (!typed || answer) setPicked(itemKey(item)); };
+
+  const setQuery = useCallback((v: string) => {
+    if (v.trim() !== waiting.current) waiting.current = null; // that Enter was for other words
+    setQ(v);
+    setPicked(null);
+    setStatus(null);
+    if (!v.trim()) setAnswer(null);
+  }, []);
 
   /** Closing always starts the next opening fresh (query, selection, message). */
   const hide = useCallback(() => {
     busy.current = false;
-    reset();
+    setQuery('');
     void invoke('launcher_hide');
-  }, [reset]);
+  }, [setQuery]);
 
-  /** Hand an action to Annoto. Step aside right away; come back only to show a failure. */
-  const send = useCallback(async (pending: Promise<LauncherReply>) => {
+  /** Hand an action to Annoto. Step aside right away; come back only to show a failure, with the words it was for. */
+  const send = useCallback(async (pending: Promise<LauncherReply>, words = '') => {
     hide();
     const reply = await pending;
-    if ('error' in reply) {
-      setStatus(reply.error);
-      void invoke('launcher_show');
-    }
-  }, [hide]);
+    if (!('error' in reply)) return;
+    if (words && !inputRef.current?.value) setQuery(words);
+    setStatus(reply.error);
+    void invoke('launcher_show');
+  }, [hide, setQuery]);
 
   const sendMedia = useCallback(async (kind: 'image' | 'audio', blob: Blob, name: string, extra: { duration?: number; peaks?: number[] } = {}) => {
     const data = await blobToBase64(blob);
@@ -65,25 +87,44 @@ export function Launcher(): ReactElement {
     void invoke('launcher_show');
   }, []);
 
+  const search = useCallback(async (words: string) => {
+    const r = await request({ op: 'search', q: words });
+    if (inputRef.current?.value.trim() !== words) return; // changed or closed meanwhile
+    if ('results' in r) return setAnswer({ q: words, hits: r.results });
+    // Not "nothing found": with no answer the next Enter asks again, instead of capturing a note's name.
+    waiting.current = null;
+    if ('error' in r) setStatus(r.error);
+  }, []);
   useEffect(() => {
-    const id = setTimeout(() => {
-      void request({ op: 'search', q }).then((r) => { if ('results' in r) setHits(r.results); });
-    }, SEARCH_DEBOUNCE_MS);
+    if (!typed) return;
+    const id = setTimeout(() => void search(typed), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(id);
-  }, [q]);
+  }, [typed, search]);
+
+  const loadStart = useCallback(() => {
+    void request({ op: 'start' }).then((r) => {
+      if ('start' in r) setStart(r.start);
+      // The list of the last opening stays, and a search says it out loud.
+      else if ('error' in r) console.warn('[annoto] nothing new for the launcher:', r.error);
+    });
+  }, []);
+  useEffect(loadStart, [loadStart]);
 
   const recording = recorder.recording;
   useEffect(() => {
     // Rust forwards the panel's native become/resign-key (tao's focus events misreport it).
     const onKey = (focused: boolean) => {
-      if (focused) inputRef.current?.focus();
-      else if (!busy.current && !recording) hide();
+      if (focused) {
+        inputRef.current?.focus();
+        setNow(new Date());
+        loadStart();
+      } else if (!busy.current && !recording) hide();
     };
-    const unlisten = isMac
+    const unlisten = isMac()
       ? listen<boolean>('launcher://key', ({ payload }) => onKey(payload))
       : getCurrentWindow().onFocusChanged(({ payload }) => onKey(payload));
     return () => { void unlisten.then((f) => f()); };
-  }, [hide, recording]);
+  }, [hide, recording, loadStart]);
 
   useEffect(() => {
     // The native glass is the window itself: keep it hugging the content.
@@ -127,11 +168,33 @@ export function Launcher(): ReactElement {
   function run(item: Item | undefined): void {
     if (!item) return;
     const done = (p: Promise<unknown>) => void p.catch(fail);
-    if (item.kind === 'capture') done(send(request({ op: 'capture', dest, text: item.text })));
-    else if (item.kind === 'link') done(send(request({ op: 'link', dest, url: item.url })));
-    else if (item.kind === 'open') done(send(request({ op: 'open', objectId: item.hit.objectId })));
-    else done(runCommand(item.command));
+    switch (item.kind) {
+      case 'capture': return done(send(request({ op: 'capture', dest, text: item.text }), item.text));
+      case 'link': return done(send(request({ op: 'link', dest, url: item.url }), item.url));
+      case 'object': return done(send(request({ op: 'open', target: { kind: 'object', objectId: item.hit.objectId } })));
+      case 'place': return done(send(request({ op: 'open', target: item.place.target })));
+      case 'event': {
+        const { day, row } = item.event;
+        const act = eventAct(item.event, now); // as the row says it, however long it has been on screen
+        return done(send(request(act === 'day' ? { op: 'open', target: { kind: 'day', date: day } } : { op: 'event', act, day, key: row.occ.key })));
+      }
+      case 'command': return done(runCommand(item.command));
+    }
   }
+
+  /** Enter: the selected row. Typed faster than the search answers, it waits for the rows of these words, so that it
+   *  opens the note they name instead of capturing them (or the other way round). */
+  function enter(): void {
+    if (!typed || answer?.q === typed) return run(items[selected]);
+    if (waiting.current === typed) return;
+    waiting.current = typed;
+    void search(typed);
+  }
+  useEffect(() => {
+    if (!answer || waiting.current !== answer.q) return;
+    waiting.current = null;
+    run(items[selected]);
+  });
 
   async function stopRecording(): Promise<void> {
     const elapsed = recorder.elapsed;
@@ -157,14 +220,17 @@ export function Launcher(): ReactElement {
   }, [recording, recorder, fail]);
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
-    const n = Math.max(items.length, 1);
-    // Tiles sit in a row, so ←→ move too; in the field they'd only move the caret past nothing.
-    const sideways = !q && (e.key === 'ArrowRight' || e.key === 'ArrowLeft');
-    if (e.key === 'ArrowDown' || (sideways && e.key === 'ArrowRight')) setSelected((s) => (s + 1) % n);
-    else if (e.key === 'ArrowUp' || (sideways && e.key === 'ArrowLeft')) setSelected((s) => (s + n - 1) % n);
+    // An input method's Enter and arrows choose its characters.
+    if (e.nativeEvent.isComposing) return;
+    const move = (by: number) => pick(items[(selected + by + items.length) % items.length]);
+    // The tools sit in a row, so ←→ move between them too; with words in the field they move the caret.
+    const sideways = !q && items[selected].kind === 'command';
+    if (e.key === 'ArrowDown' || (sideways && e.key === 'ArrowRight')) move(1);
+    else if (e.key === 'ArrowUp' || (sideways && e.key === 'ArrowLeft')) move(-1);
     else if (e.key === 'Tab') toggleDest();
     else if (e.key === 'Escape') hide();
-    else if (e.key === 'Enter') run(items[Math.min(selected, items.length - 1)]);
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (typed) run(captureItem(typed)); }
+    else if (e.key === 'Enter') enter();
     else return;
     e.preventDefault();
   }
@@ -176,20 +242,18 @@ export function Launcher(): ReactElement {
     void sendMedia('image', image, stamp('Image')).catch(fail);
   }
 
-  const typing = q.trim() !== '';
+  const active = items[selected];
   return (
     <div ref={rootRef} className="lx" role="dialog" aria-label="Quick actions">
-      <div className="lx-top">
+      {/* A click on a row or a tool leaves the focus in the field. */}
+      <div className="lx-panel" onMouseDown={(e) => { if (e.target !== inputRef.current) e.preventDefault(); }}>
         {recording
           ? <RecordingField elapsed={recorder.elapsed} levels={recorder.levels} dest={dest} />
-          : <SearchField inputRef={inputRef} q={q} dest={dest} onKeyDown={onKeyDown} onPaste={onPaste} onToggleDest={toggleDest}
-              onQuery={(v) => { setQ(v); setSelected(0); setStatus(null); }} />}
-        <Tools items={TOOLS} selected={selected} hidden={typing && !recording} recording={recording} onRun={run} />
+          : <SearchField inputRef={inputRef} q={q} active={active} onKeyDown={onKeyDown} onPaste={onPaste} onQuery={setQuery} />}
+        {status && <div className="lx-status" role="status">{status}</div>}
+        {!recording && <ResultList sections={sections} active={active} q={typed} now={now} dest={dest} onHover={pick} onRun={run} />}
+        <Foot active={active} recording={recording} dest={dest} onRun={run} onToggleDest={toggleDest} />
       </div>
-      {status && <div className="lx-status" role="status">{status}</div>}
-      {typing && !recording && items.length > 0 && (
-        <ResultList items={items} selected={selected} dest={dest} onHover={setSelected} onRun={run} />
-      )}
     </div>
   );
 }

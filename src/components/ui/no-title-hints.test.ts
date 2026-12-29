@@ -4,8 +4,6 @@ import { join, relative, resolve, dirname } from 'node:path';
 import ts from 'typescript';
 
 const src = resolve(dirname(new URL(import.meta.url).pathname), '../..');
-/** The launcher's window is only as tall as its bar: its tools keep the system tooltip, drawn outside the window. */
-const ALLOWED = new Set(['launcher/parts.tsx']);
 /** Components that pass `title` on to their element as the HTML attribute. */
 const PASS_THROUGH = new Set(['Button', 'Badge']);
 
@@ -43,7 +41,7 @@ function titleHints(file: string): string[] {
 describe('hints', () => {
   // WebKit shows a title late and plain, never on keyboard focus and never with a shortcut: hints are data-tooltip.
   it('no element carries a title attribute as its hint', () => {
-    const offenders = files(src).filter((f) => !ALLOWED.has(relative(src, f))).flatMap(titleHints);
+    const offenders = files(src).flatMap(titleHints);
     expect(offenders).toEqual([]);
   });
 });

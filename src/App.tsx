@@ -24,7 +24,7 @@ import { createWorkspaceStore, type WorkspaceStore, type WorkspaceStoreOptions }
 import { WorkspaceProvider, useWorkspaceStoreApi } from './stores/WorkspaceContext';
 import { createFeedStore, type FeedStore } from './stores/useFeedStore';
 import { FeedProvider } from './stores/FeedContext';
-import { createCalendarStore, type CalendarStore } from './stores/useCalendarStore';
+import { CALENDAR_REFRESH_MS, createCalendarStore, type CalendarStore } from './stores/useCalendarStore';
 import { CalendarProvider } from './stores/CalendarContext';
 import { createListenStore, type ListenStore } from './stores/useListenStore';
 import { ListenProvider } from './stores/ListenContext';
@@ -110,8 +110,6 @@ type Boot =
   | { kind: 'ready'; booted: Booted }
   | { kind: 'unlock'; actions: UnlockActions; finish(v: StoredVault, how: 'joined' | 'created'): Promise<Booted> };
 
-/** Calendars refresh every 15 minutes while the window is shown (spec 2026-10-19 §4.2). */
-const CALENDAR_REFRESH_MS = 15 * 60_000;
 /** How often the recording's auto-stop rule is checked. */
 const LISTEN_TICK_MS = 30_000;
 /** MouseEvent.button of the mouse's side buttons. */
