@@ -41,7 +41,7 @@
 /* ---------- checklist: a native task list inside the card ---------- */
 .doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] { margin: 0; }
 /* Body size like the rest of the note; each todo gets its own breathing room, however many lines it has. */
-.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li { align-items: flex-start; padding: 5px 8px 5px 10px; border-radius: var(--radius-md); font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
+.doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li { align-items: flex-start; margin: 0; padding: 5px 8px 5px 10px; border-radius: var(--radius-md); font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
 /* Only the todo under the pointer lights up, not the parent around a child. */
 .doc-editor .ProseMirror .bk-cl ul[data-type="taskList"] li:hover:not(:has(li:hover)) { background: var(--surface-hover); }
 /* The box sits on the todo's first line, not in the middle of its notes or children. */
@@ -288,21 +288,53 @@
 :is(.bk__name, .bk-opt__t, .bk-opt__l input, .bk-dc__why, .bk-lp__t, .bk-lp__d, .bk-lp__url):focus { outline: none; background: var(--surface-sunken); }
 
 /* ---------- tables ----------
-   Note text in a grid: hairlines inside, one rounded edge outside, a tinted header row.
-   Columns share the width until one is dragged (prosemirror-tables' resize handle). */
-.doc-editor .ProseMirror .tableWrapper { margin: 4px 0 18px; overflow-x: auto; }
-.doc-editor .ProseMirror table { width: 100%; table-layout: fixed; margin: 0; overflow: hidden;
-  border-collapse: separate; border-spacing: 0; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
-.doc-editor .ProseMirror :is(td, th) { position: relative; box-sizing: border-box; min-width: 1em; padding: 6px 10px; vertical-align: top; text-align: left;
-  line-height: var(--leading-normal); border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
-.doc-editor .ProseMirror tr > :last-child { border-right: 0; }
+   Note text in rows: a hairline under each, quiet names over the columns, no box. A column is as wide as its words ask
+   (lib/editor/tableShape reads them), until someone drags its edge. */
+.doc-editor .ProseMirror .tableWrapper { container-type: inline-size; margin: 10px 0 22px; overflow-x: auto; }
+.doc-editor .ProseMirror table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.doc-editor .ProseMirror :is(td, th) { position: relative; box-sizing: border-box; min-width: 1em; padding: 8px 10px 8px 0; vertical-align: top; text-align: left;
+  line-height: var(--leading-normal); border-bottom: 1px solid var(--border-subtle); }
+.doc-editor .ProseMirror :is(td, th) + :is(td, th) { padding-left: 10px; }
+.doc-editor .ProseMirror tr > :last-child { padding-right: 0; }
 .doc-editor .ProseMirror tr:last-child > :is(td, th) { border-bottom: 0; }
-.doc-editor .ProseMirror th { font-weight: var(--weight-semibold); background: var(--surface-hover); }
+.doc-editor .ProseMirror th { padding-block: 4px 6px; vertical-align: bottom; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); border-bottom-color: var(--border-strong); }
 .doc-editor .ProseMirror :is(td, th) > p { margin: 0; }
 .doc-editor .ProseMirror :is(td, th) > p + p { margin-top: 4px; }
-.doc-editor .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--surface-selected); }
+.doc-editor .ProseMirror [data-dense] td { font-size: var(--text-sm); }
+/* The first cell names its row; in a timetable that is the one after the time. */
+.doc-editor .ProseMirror tr:has(> th) ~ tr > td:first-child,
+.doc-editor .ProseMirror [data-by-time] tr:has(> th) ~ tr > td:nth-child(2) { font-weight: var(--weight-medium); }
+.doc-editor .ProseMirror [data-by-time] tr:has(> th) ~ tr > td:first-child { font-weight: var(--weight-regular); color: var(--text-secondary); }
+.doc-editor .ProseMirror .is-short > p { white-space: pre; } /* on the paragraph: its own text-wrap would let it wrap again */
+.doc-editor .ProseMirror .is-long-word { overflow-wrap: anywhere; }
+.doc-editor .ProseMirror .is-amount { text-align: right; }
+/* The lines between columns: only to write in the cells or to drag an edge. */
+.doc-editor .ProseMirror .tableWrapper:hover :is(td, th):not(:last-child),
+.doc-editor .ProseMirror-focused .tableWrapper.is-active :is(td, th):not(:last-child) { box-shadow: inset -1px 0 0 var(--border-subtle); }
+.doc-editor .ProseMirror .selectedCell { background: var(--surface-selected); } /* behind the words, never over them */
 .doc-editor .ProseMirror .column-resize-handle { position: absolute; top: 0; bottom: -1px; right: -2px; z-index: 3; width: 3px; pointer-events: none; background: var(--accent); }
 .doc-editor .ProseMirror.resize-cursor { cursor: col-resize; }
+/* In a narrow place (a phone, the side peek) three columns or more do not fit: each row becomes an entry, its first
+   cell over the others, each with its column's name. A timetable keeps the time on the left and needs no names. */
+@container (max-width: 440px) {
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) :is(table, tbody) { display: block; min-width: 0 !important; width: auto !important; } /* over the widths TipTap writes on the table */
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) :is(colgroup, tr:first-child) { display: none; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr { display: grid; row-gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr:nth-child(2) { padding-top: 0; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr:last-child { border-bottom: 0; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr > td { padding: 0; border: 0; font-size: inherit; box-shadow: none !important; text-align: left; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) .is-short > p { white-space: inherit; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr > td:first-child { font-weight: var(--weight-semibold); }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr > td + td { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 12px; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr > td + td > * { grid-column: 2; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming) tr > td + td::before { content: attr(data-label); grid-area: 1 / 1; font-size: var(--text-sm); line-height: calc(var(--text-base) * var(--leading-normal)); color: var(--text-tertiary); }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr { grid-template-columns: max-content minmax(0, 1fr); column-gap: 16px; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr > td:first-child { font-weight: var(--weight-regular); }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr > td + td { display: block; grid-column: 2; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr > td + td::before { content: none; }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr > td:nth-child(2) { font-weight: var(--weight-semibold); }
+  .doc-editor .ProseMirror [data-stacks]:not(.is-naming)[data-by-time] tr > td:nth-child(n + 3) { color: var(--text-secondary); }
+}
 /* the table's bar: the block bar's pill under the table's right end, with room for its menu to drop below */
 .table-bar { transform: translate(-100%, 6px); clip-path: none; animation: block-bar-in var(--dur-fast) var(--ease-out) both; }
 .table-bar svg { width: 15px; height: 15px; stroke-width: 1.8; }

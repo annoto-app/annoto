@@ -72,7 +72,7 @@ Use a block when it adds a function. Most text stays paragraphs and lists. Put a
 - tracker: a step counter shown as pips, such as 3 of 4 deadlines met. Whole numbers, goal 1 to 24. Never for euros or other amounts: write those in a sentence.
 - link: an external page the reader opens often. One or two per page at most.
 - embed: a card for another note or project, usually at the end of a page or in an index.
-- table: several items compared on the same fields, such as three offers by rate, fee and term. The first row names the fields; each cell holds a number or a few words. Never for one list of facts, for one item's details, or for layout.
+- table: several items compared on the same fields, such as three offers by rate, fee and term. The first row names every field, and the first cell of a row says what the row is, or its time: on a phone each row becomes an entry under that cell. Each cell holds a number or a few words, with the unit next to every amount. Never for one list of facts, for one item's details, or for layout.
 - toggle: detail most readers skip, such as the raw data behind a figure, an answer in a FAQ, or minutes nobody reads twice. Its text says what is inside; the reader opens it. Never for the main point.
 - [[Title]]: a link inside a sentence.
 - quote and divider: rarely.
