@@ -51,20 +51,29 @@
   .wave i { width: 3px; border-radius: 3px; background: var(--status-danger); }
   .btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-primary); white-space: nowrap; }
 
-  /* Launcher, as in src/launcher: a pill field and round actions. */
-  .launch { display: flex; gap: 10px; align-items: center; }
-  .launch .field { flex: 1; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 8px 0 20px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); font-size: 18px; }
-  .launch .field .q { flex: 1; white-space: nowrap; overflow: hidden; }
-  .launch .field .q::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--accent); }
-  .launch .dest { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 8px 0 12px; border-radius: 999px; background: var(--surface-sunken); font-size: 14px; color: var(--text-secondary); }
-  .launch .dest .mono { padding: 1px 6px; border-radius: 6px; background: var(--surface-raised); }
-  .launch .round { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); color: var(--text-secondary); flex: none; }
+  /* Launcher, as in src/launcher: one panel with the field, the rows and the tools. */
+  .launch { border-radius: 18px; overflow: hidden; background: var(--surface-raised); border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); }
+  .launch .field { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 18px; border-bottom: 1px solid var(--border-subtle); font-size: 18px; }
+  .launch .field svg { color: var(--text-tertiary); }
+  .launch .q::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--accent); }
+  .launch .rows { padding: 7px; }
+  .launch .rows .eyebrow { padding: 5px 10px 4px; font-size: 11px; }
+  .launch .row { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 10px; border-radius: 11px; font-size: 15px; white-space: nowrap; }
+  .launch .row.on { background: color-mix(in oklch, var(--accent) 9%, transparent); }
+  .launch .row .what { flex: 1; }
+  .launch .row small { color: var(--text-tertiary); font-size: 13px; }
+  .launch .row small b { margin-left: 4px; color: var(--text-primary); font-weight: 600; }
+  .launch .mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; font-size: 14px; color: var(--c); background: color-mix(in oklch, var(--c) 13%, transparent); }
+  .launch .does { padding: 3px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-on-accent); background: var(--accent); }
+  .launch .foot { display: flex; align-items: center; gap: 20px; height: 42px; padding: 0 17px; border-top: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-secondary); }
+  .launch .foot span { display: inline-flex; align-items: center; gap: 7px; }
+  .launch .foot span:last-child { margin-left: auto; }
 
   /* ---------- Hero: the real Home, with the launcher and a meeting summary over it ---------- */
   .hero { width: 1200px; height: 660px; --wash-a: var(--type-indigo-solid); --wash-b: var(--type-orange-solid); }
   .window { position: absolute; left: 110px; top: 92px; width: 980px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-default); box-shadow: var(--shadow-xl); }
   .window img { display: block; width: 100%; }
-  .hero .launch { position: absolute; left: 40px; top: 28px; width: 640px; }
+  .hero .launch { position: absolute; left: 440px; top: 28px; width: 620px; }
   .summary { right: 28px; bottom: 30px; width: 360px; padding: 18px 18px 14px; }
   .summary header { display: flex; align-items: center; gap: 10px; }
   .summary h3 { margin: 0; flex: 1; font-family: "Apfel Grotezk"; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
@@ -110,12 +119,8 @@
   .turn .who.you { color: var(--accent); } .turn .who.oth { color: var(--type-violet-solid); }
 
   .launcher .head h2, .launcher .head p { color: var(--text-primary); }
-  .launcher .launch { position: absolute; left: 36px; right: 36px; top: 196px; }
-  .launcher .launch .field { font-size: 17px; }
-  .keys { position: absolute; left: 36px; top: 286px; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-secondary); }
-  .keys .kbd { height: 34px; min-width: 34px; font-size: 16px; }
-  .opts { position: absolute; left: 36px; right: 36px; top: 344px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .opts span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; background: color-mix(in oklch, var(--surface-raised) 80%, transparent); border: 1px solid var(--border-default); }
+  .launcher .launch { position: absolute; left: 36px; right: 36px; top: 150px; }
+  .keys { position: absolute; right: 36px; top: 32px; display: flex; gap: 6px; }
 
   .dict .text { font-size: 17px; line-height: 1.6; }
   .dict .text mark { background: color-mix(in oklch, var(--accent) 14%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
@@ -134,7 +139,6 @@
   <symbol id="scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
   <symbol id="clip" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/></symbol>
   <symbol id="mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
-  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
   <symbol id="square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
   <symbol id="cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
   <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
@@ -143,9 +147,10 @@
 <section data-v="hero" class="stage hero">
   <div class="window"><img data-shot="home" alt=""></div>
   <div class="launch">
-    <div class="field"><svg class="i" style="color:var(--text-tertiary)"><use href="#search"/></svg><span class="q">Ask Leo about the tile samples</span><span class="dest"><svg class="i"><use href="#inbox"/></svg>Inbox <span class="mono">tab</span></span></div>
-    <span class="round"><svg class="i"><use href="#scan"/></svg></span>
-    <span class="round"><svg class="i"><use href="#mic"/></svg></span>
+    <div class="field"><svg class="i"><use href="#search"/></svg><span class="q">Ask Leo about the tile samples</span></div>
+    <div class="rows">
+      <div class="row on"><span class="mark slate"><svg class="i"><use href="#inbox"/></svg></span><span class="what">Capture <small>to Inbox</small></span><span class="does">Capture ↵</span></div>
+    </div>
   </div>
   <div class="card summary">
     <header><span class="chip blue"><svg class="i"><use href="#users"/></svg>Meeting</span><h3>Design sync</h3><span class="mono">30m</span></header>
@@ -205,19 +210,19 @@
 <section data-v="launcher" class="stage tile launcher">
   <div class="head">
     <span class="chip blue"><svg class="i"><use href="#search"/></svg>Launcher</span>
-    <h2>Capture from any app</h2>
-    <p>One shortcut, over whatever you are doing.</p>
+    <h2>Your day, from any app</h2>
+    <p>Join the next call, open a note, or capture a thought.</p>
   </div>
+  <div class="keys"><span class="kbd">⌘</span><span class="kbd">⌥</span><span class="kbd">A</span></div>
   <div class="launch">
-    <div class="field"><svg class="i" style="color:var(--text-tertiary)"><use href="#search"/></svg><span class="q">Idea: a short video on the homepage</span><span class="dest"><svg class="i"><use href="#inbox"/></svg>Inbox <span class="mono">tab</span></span></div>
-    <span class="round"><svg class="i"><use href="#scan"/></svg></span>
-  </div>
-  <div class="keys"><span class="kbd">⌘</span><span class="kbd">⌥</span><span class="kbd">A</span><span style="margin-left:6px">Tab sends it to today's note instead</span></div>
-  <div class="opts">
-    <span><svg class="i"><use href="#link"/></svg>A link</span>
-    <span><svg class="i"><use href="#scan"/></svg>A screenshot</span>
-    <span><svg class="i"><use href="#clip"/></svg>An image</span>
-    <span><svg class="i"><use href="#mic"/></svg>An audio note</span>
+    <div class="field"><svg class="i"><use href="#search"/></svg><span style="color:var(--text-tertiary)">Search or capture…</span></div>
+    <div class="rows">
+      <div class="eyebrow">Up next</div>
+      <div class="row on"><span class="mark blue"><svg class="i"><use href="#users"/></svg></span><span class="what">Design sync</span><small>in 8 min <b>15:00</b></small><span class="does">Join ↵</span></div>
+      <div class="eyebrow">Go to</div>
+      <div class="row"><span class="mark slate"><svg class="i"><use href="#cal"/></svg></span><span class="what">Daily note</span><small>Mon, Nov 30</small></div>
+    </div>
+    <div class="foot"><span><svg class="i"><use href="#scan"/></svg>Screenshot</span><span><svg class="i"><use href="#clip"/></svg>Clipboard</span><span><svg class="i"><use href="#mic"/></svg>Audio note</span><span><svg class="i"><use href="#inbox"/></svg>Inbox <span class="mono">tab</span></span></div>
   </div>
 </section>
 

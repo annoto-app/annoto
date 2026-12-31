@@ -1,13 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { handleLauncherRequest, parseLauncherRequest, type LauncherDeps } from './bridge';
 
+const HELLO = { objectId: 'o1', title: 'Hello', icon: 'file-text', color: null, meta: '' };
+
 function deps(): LauncherDeps {
   return {
-    searchHits: vi.fn(async () => [{ objectId: 'o1', title: 'Hello', snippet: 'x' }]),
-    typeOf: vi.fn(() => ({ name: 'Page', icon: 'file-text', color: null })),
+    start: vi.fn(async () => ({ events: [], recent: [] })),
+    search: vi.fn(async () => [HELLO]),
     captureBlock: vi.fn(async () => {}),
     saveAttachment: vi.fn(async () => 'att1'),
-    openObject: vi.fn(),
+    open: vi.fn(),
+    event: vi.fn(async () => {}),
   };
 }
 
@@ -18,11 +21,37 @@ describe('parseLauncherRequest', () => {
     expect(parseLauncherRequest('{"id":1,"op":"capture","dest":"trash","text":"x"}')).toBeNull();
     expect(parseLauncherRequest('{"id":1,"op":"search","q":"a"}')).toEqual({ id: 1, op: 'search', q: 'a' });
   });
+
+  it('opens only an object, a real day or a page of the app', () => {
+    const open = (target: unknown) => parseLauncherRequest(JSON.stringify({ id: 1, op: 'open', target }));
+    expect(open({ kind: 'day', date: '2026-10-19' })).toMatchObject({ target: { kind: 'day', date: '2026-10-19' } });
+    expect(open({ kind: 'object', objectId: 'o1' })).not.toBeNull();
+    expect(open({ kind: 'calendar' })).not.toBeNull();
+    for (const bad of [undefined, null, { kind: 'day', date: 'today' }, { kind: 'object' }, { kind: 'nowhere' }]) expect(open(bad)).toBeNull();
+  });
+
+  it('an event needs its day, its key and something to do', () => {
+    const event = { id: 1, op: 'event', act: 'join', day: '2026-10-19', key: 'e1' };
+    expect(parseLauncherRequest(JSON.stringify(event))).toEqual(event);
+    expect(parseLauncherRequest(JSON.stringify({ ...event, act: 'delete' }))).toBeNull();
+    expect(parseLauncherRequest(JSON.stringify({ ...event, key: undefined }))).toBeNull();
+  });
 });
 
 describe('handleLauncherRequest', () => {
-  it('search returns id, title and the type to draw the row', async () => {
-    expect(await handleLauncherRequest({ id: 3, op: 'search', q: 'he' }, deps())).toEqual({ id: 3, results: [{ objectId: 'o1', title: 'Hello', type: { name: 'Page', icon: 'file-text', color: null } }] });
+  it('answers a search with its rows, and an empty one without asking', async () => {
+    const d = deps();
+    expect(await handleLauncherRequest({ id: 3, op: 'search', q: 'he' }, d)).toEqual({ id: 3, results: [HELLO] });
+    expect(await handleLauncherRequest({ id: 4, op: 'search', q: ' ' }, d)).toEqual({ id: 4, results: [] });
+    expect(d.search).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a day and hands an event over by its name', async () => {
+    const d = deps();
+    await handleLauncherRequest({ id: 1, op: 'open', target: { kind: 'day', date: '2026-10-19' } }, d);
+    expect(d.open).toHaveBeenCalledWith({ kind: 'day', date: '2026-10-19' });
+    await handleLauncherRequest({ id: 2, op: 'event', act: 'join', day: '2026-10-19', key: 'e1' }, d);
+    expect(d.event).toHaveBeenCalledWith('join', '2026-10-19', 'e1');
   });
 
   it('text to inbox is title-only; to today is a paragraph', async () => {

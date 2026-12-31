@@ -10,7 +10,7 @@
 - [Daily notes and tasks](daily-and-tasks.md): one note per day, and to-dos that don't get lost.
 - [Weekly review](weekly-review.md): a week read back: to-dos done and overdue, meetings, people, notes.
 - [Objects, links and collections](objects.md): types, properties, `[[` links, saved views and version history.
-- [Quick-actions launcher](launcher.md): capture from any app with a shortcut.
+- [Quick-actions launcher](launcher.md): next meetings, notes and capture from any app, with a shortcut.
 - [Meeting recording](recording.md): record, transcribe and summarize a call on your computer.
 - [Dictation](dictation.md): speak, and the words are typed where the cursor is.
 - [Rewrite](rewrite.md): shorten, fix, translate or turn into to-dos a selection, on your computer.

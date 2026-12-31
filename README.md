@@ -50,9 +50,9 @@ small open-source models, each picked for one job, and they run on your computer
   records it. You write your notes while the transcript fills in; at the end you get a summary of
   what was decided and who does what, with the key moments linked to the audio.
   [More](docs/recording.md)
-- **A launcher over every app.** Press ⌘⌥A (Win+Alt+A on Windows and Linux) anywhere to capture a
-  thought, a link, a screenshot or an audio note, or to open any object. **Tab** sends it to today's
-  note instead of the Inbox. [More](docs/launcher.md)
+- **A launcher over every app.** Press ⌘⌥A (Win+Alt+A on Windows and Linux) anywhere to see your next
+  meetings and join one, find a note, or go to a day. The same field captures a thought, a link, a
+  screenshot or an audio note, into the Inbox or today's note. [More](docs/launcher.md)
 - **Dictation.** Hold ⌘⇧D (Ctrl+Shift+D on Windows and Linux), speak, let go: the words are typed
   at the cursor, cleaned up, with your names spelled right. Select text and say how to change it.
   On macOS and Windows it also types into other apps. [More](docs/dictation.md)
@@ -83,7 +83,7 @@ small open-source models, each picked for one job, and they run on your computer
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/launcher-dark.webp">
-    <img src="docs/images/launcher-light.webp" alt="The launcher over any app: a capture field with Inbox as destination, and the shortcut" width="49%">
+    <img src="docs/images/launcher-light.webp" alt="The launcher over any app: the next meeting with Join, today's Daily note, and the tools to capture" width="49%">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/dictation-dark.webp">

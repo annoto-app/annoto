@@ -10,6 +10,8 @@ const DAY_MS = 86_400_000;
 /** Occurrences are kept from 90 days back to a year ahead of each fetch (spec §4.2). */
 const WINDOW_BACK_DAYS = 90;
 const WINDOW_AHEAD_DAYS = 365;
+/** Calendars refresh every 15 minutes while the window is shown (spec 2026-10-19 §4.2). */
+export const CALENDAR_REFRESH_MS = 15 * 60_000;
 /** New calendars take blue, then green, then the rest of the type palette (spec §4.1). */
 const COLOR_ORDER = ['blue', 'green', ...TYPE_COLORS.filter((c) => c !== 'blue' && c !== 'green')];
 
