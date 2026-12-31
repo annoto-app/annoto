@@ -3,9 +3,10 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import type { Node as PMNode, NodeType, Schema } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import { CellSelection } from '@tiptap/pm/tables';
+import { TableShapes } from './tableShape';
 
 /** Narrowest a column gets, when made or dragged (px). */
-const CELL_MIN_WIDTH = 80;
+const CELL_MIN_WIDTH = 48;
 
 /**
  * The cells of a typed Markdown table row (`| Name | Role |`), or null when the line is not one.
@@ -82,4 +83,5 @@ export const TABLE_NODES = [
   TableHeader,
   TableCell,
   TableKeys,
+  TableShapes,
 ];

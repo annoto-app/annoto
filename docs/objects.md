@@ -108,6 +108,13 @@ a column or the table. Inside a table the `/` menu lists the same actions under 
 - Esc selects the whole table, to move, duplicate or delete it like any block.
 - Drag a column's edge to change its width.
 
+Until you drag an edge, each column is as wide as its words need. Numbers and amounts line up on the
+right, and when the first column holds times the table reads as a timetable.
+
+In a narrow window or on a phone, a table with three columns or more and a named header row shows each
+row as an entry: the first cell is its title, and the others follow with the name of their column. To
+rename a column there, press ⇧Tab from the first cell: the header row comes back while you write in it.
+
 A table pasted from a web page or a document stays a table. So does a Markdown table pasted as text,
 from a chat's **Copy** button or a `.md` file: its header row, its rows and each column's alignment.
 
