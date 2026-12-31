@@ -262,8 +262,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 /* Single-document editor prose — real ProseMirror nodes (kit .kit-blocks treatment) */
 .doc-editor .ProseMirror { font: var(--type-body); color: var(--text-primary); outline: none; }
 .doc-editor .ProseMirror p { margin: 0 0 0.875em; }
-.doc-editor .ProseMirror h1 { font: var(--weight-bold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-snug); margin: 26px 0 12px; }
-.doc-editor .ProseMirror h2 { font: var(--weight-bold) var(--text-xl)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); margin: 22px 0 10px; }
+.doc-editor .ProseMirror h1 { font: var(--weight-bold) var(--text-2xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-snug); margin: 48px 0 10px; }
+.doc-editor .ProseMirror h2 { font: var(--weight-bold) var(--text-xl)/var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-snug); margin: 42px 0 8px; }
 
 /* Heading section icons (template headings — lib/editor/HeadingIcon). The glyph
    is a mask filled with a token, so it follows the theme. */
@@ -276,7 +276,10 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .ProseMirror [data-icon="pen"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%2020h9'/%3E%3Cpath%20d='M16.5%203.5a2.1%202.1%200%200%201%203%203L7%2019l-4%201%201-4z'/%3E%3C/svg%3E"); }
 .ProseMirror [data-icon="moon"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203a6%206%200%200%200%209%209%209%209%200%201%201-9-9z'/%3E%3C/svg%3E"); }
 .ProseMirror [data-icon="history"] { --_icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012a9%209%200%201%200%203-6.7L3%208'/%3E%3Cpath%20d='M3%203v5h5M12%207v5l4%202'/%3E%3C/svg%3E"); }
-.doc-editor .ProseMirror h3 { font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); margin: 18px 0 8px; }
+.doc-editor .ProseMirror h3 { font: var(--weight-semibold) var(--text-lg)/var(--leading-snug) var(--font-display); margin: 30px 0 6px; }
+/* A heading belongs to what follows it: far from the section before, close to its own first line. */
+.doc-editor .ProseMirror :is(h1, h2, h3) + :is(h1, h2, h3):not([data-icon]) { margin-top: 14px; }
+.doc-editor .ProseMirror > :is(h1, h2, h3):first-child { margin-top: 0; }
 .doc-editor .ProseMirror :is(h1, h2, h3) { scroll-margin-top: 24px; }
 /* Folding (lib/editor/folding): a chevron in the gutter left of a heading, shown on hover and kept while
    its section is folded. What a fold hides is display: none, whatever the block's own display. */
@@ -331,6 +334,9 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-editor .ProseMirror ol { list-style: decimal; }
 .doc-editor .ProseMirror li { padding-left: 4px; }
 .doc-editor .ProseMirror li > p { margin: 0; }
+.doc-editor .ProseMirror :is(ul:not([data-type="taskList"]), ol) > li + li > p:first-of-type { margin-top: 0.3em; } /* the paragraph: lists inside blocks have none */
+.doc-editor .ProseMirror a { text-decoration-thickness: 1px; text-decoration-color: color-mix(in oklch, currentColor 40%, transparent); text-underline-offset: 0.18em; transition: var(--transition-colors); }
+.doc-editor .ProseMirror a:hover { text-decoration-color: currentColor; }
 .doc-editor .ProseMirror li::marker { color: var(--text-tertiary); }
 .doc-editor .ProseMirror blockquote { border-left: 3px solid var(--border-strong); padding-left: var(--space-2); color: var(--text-secondary); margin: 0 0 0.875em; }
 .doc-editor .ProseMirror pre { font: var(--type-mono); background: var(--code-bg); color: var(--code-text); padding: 13px 15px; border-radius: var(--radius-lg); overflow-x: auto; margin: 0 0 14px; }
@@ -340,8 +346,12 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 /* To-do list: NOT a bulleted list; checkbox sits inline with its text (no wrap below). */
 .doc-editor .ProseMirror ul[data-type="taskList"] { list-style: none; padding: 0; margin: 0 0 14px; }
 .doc-editor .ProseMirror ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 8px; padding: 0; }
+.doc-editor .ProseMirror ul[data-type="taskList"] > li + li { margin-top: 0.3em; }
+/* A list inside an item keeps the rhythm of the items around it. ul[data-type] is there for its weight. */
+.doc-editor .ProseMirror li > :is(ul, ol, ul[data-type]),
+.doc-editor .ProseMirror li[data-type="taskItem"] > div > :is(ul, ol, ul[data-type]) { margin: 0.3em 0 0; }
 .doc-editor .ProseMirror ul[data-type="taskList"] li::marker { content: none; }
-.doc-editor .ProseMirror ul[data-type="taskList"] li > label { flex: none; margin-top: 2px; user-select: none; display: inline-flex; }
+.doc-editor .ProseMirror ul[data-type="taskList"] li > label { flex: none; margin-top: calc((1lh - 18px) / 2); user-select: none; display: inline-flex; }
 /* DS-styled checkbox (mirrors ui/Checkbox `an-check__box`): the native input is
    restyled in place so the NodeView's checked/indeterminate wiring keeps working.
    The mark is a mask filled with --accent-on so it follows both themes. */
