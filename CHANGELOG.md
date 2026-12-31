@@ -6,6 +6,33 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-31
+
+**What's new at a glance.** **Pages are easier to read.** Tables have columns as wide as their words, with no box around
+them, and on a phone each row becomes an entry. Headings, lists and links have an even rhythm. And in the sidebar, pages
+read as part of their type.
+
+**Nothing to do to update.** Nothing changed in how notes are saved or synced, so devices still on 0.9.0 keep syncing.
+The browser and the phone run the version your sync server serves, so update the server image to have this version
+there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
+### Changed
+
+- **Tables are easier to read.** Rows are divided by thin lines with no box around them, each column is as wide as its
+  words need until you drag it, amounts line up on the right, and a table that starts with times reads as a timetable.
+- **Tables fit a phone.** In a narrow place each row becomes an entry, with the name of the column before each value.
+- **Headings stand closer to their own text** and farther from the section before, and links have a lighter underline.
+- **Lists breathe.** Items stand a little apart, and a list inside another keeps the same distance above and below.
+- **Pages are easier to tell apart in the sidebar.** A line in the type's color runs from the type's icon down its
+  pages, thicker beside the open one, and each title starts under the name of its type.
+
+### Fixed
+
+- **Selected table cells keep their words visible.** The selection color covered them.
+- **Words in a narrow table column no longer break in the middle.**
+- **The box of a to-do sits on the line of its text.** It was a little too high.
+- **A page in the sidebar takes the type's color under the pointer.** It stayed grey.
+
 ## [0.9.0] — 2026-12-28
 
 **What's new at a glance.** **Annoto on a phone works like an app of its own**: places and search at the bottom, pages
