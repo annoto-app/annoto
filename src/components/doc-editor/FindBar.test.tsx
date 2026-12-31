@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { createTestClient } from '../../lib/db/testClient';
@@ -14,7 +15,7 @@ const doc = (...lines: string[]): ProseMirrorJSON => ({
   content: lines.map((t) => ({ type: 'paragraph', content: [{ type: 'text', text: t }] })),
 });
 
-async function renderEditor(findable: boolean, onChange = vi.fn(), content = doc('Call the marina about the berth.', 'The marina opens at nine.')) {
+async function renderEditor(findable: boolean, onChange = vi.fn(), content = doc('Call the marina about the berth.', 'The marina opens at nine.'), around: (editor: ReactElement) => ReactElement = (editor) => editor) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -23,7 +24,7 @@ async function renderEditor(findable: boolean, onChange = vi.fn(), content = doc
   render(
     <NavProvider>
       <WorkspaceProvider store={store}>
-        <DocEditor objectId="o1" doc={content} onChange={onChange} findable={findable} />
+        {around(<DocEditor objectId="o1" doc={content} onChange={onChange} findable={findable} />)}
       </WorkspaceProvider>
     </NavProvider>,
   );
@@ -34,7 +35,53 @@ async function renderEditor(findable: boolean, onChange = vi.fn(), content = doc
 const pressFind = () => fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrlKey: true });
 const marks = () => [...document.querySelectorAll('.find-match')];
 
-describe('Find in note', () => {
+/** The editor as a Meeting note has it: the title above, the live transcript beside. */
+const inPage = (editor: ReactElement) => (
+  <div className="app-doc"><h1>Marina call</h1>{editor}<ol data-testid="live"><li><p>The harbor master is out.</p></li></ol></div>
+);
+
+describe('Find in page', () => {
+  it('counts the words around the note too, and steps through all of them in page order', async () => {
+    await renderEditor(true, vi.fn(), undefined, inPage);
+    pressFind();
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
+    fireEvent.change(input, { target: { value: 'marina' } });
+    expect(await screen.findByText('2 of 3')).toBeInTheDocument(); // the title is the first; it starts at the cursor
+    fireEvent.click(screen.getByRole('button', { name: 'Replace…' }));
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeEnabled();
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(screen.getByText('1 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled(); // the title is not the note's text
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(screen.getByText('3 of 3')).toBeInTheDocument();
+    expect(marks()[1].classList).toContain('find-match--current');
+  });
+
+  it('finds what is said while it is open: the live transcript grows under it', async () => {
+    await renderEditor(true, vi.fn(), undefined, inPage);
+    pressFind();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in page' }), { target: { value: 'harbor' } });
+    expect(await screen.findByText('1 of 1')).toBeInTheDocument();
+    const line = document.createElement('li');
+    line.innerHTML = '<p>Then we call the harbor.</p>';
+    screen.getByTestId('live').append(line);
+    expect(await screen.findByText('1 of 2')).toBeInTheDocument();
+  });
+
+  it('stays on its match when the words also come up before it', async () => {
+    await renderEditor(true, vi.fn(), undefined, inPage);
+    pressFind();
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
+    fireEvent.change(input, { target: { value: 'the' } });
+    await screen.findByText('1 of 4');
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(screen.getByText('4 of 4')).toBeInTheDocument(); // the live transcript's
+    const related = document.createElement('p');
+    related.textContent = 'Notes on the quay.';
+    screen.getByTestId('live').before(related);
+    expect(await screen.findByText('5 of 5')).toBeInTheDocument();
+  });
+
   it('finds text in a folded section and opens it at that match', async () => {
     const folded: ProseMirrorJSON = {
       type: 'doc',
@@ -49,7 +96,7 @@ describe('Find in note', () => {
     fireEvent.click(document.querySelector('.fold-toggle')!);
     expect(lastLine().classList).toContain('fold-hidden');
     pressFind();
-    const input = await screen.findByRole('textbox', { name: 'Find in note' });
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
     fireEvent.change(input, { target: { value: 'marina' } });
     await screen.findByText('1 of 2'); // the folded one counts
     expect(lastLine().classList).toContain('fold-hidden');
@@ -61,18 +108,18 @@ describe('Find in note', () => {
   it('Ctrl/⌘F opens it; typing highlights every match and counts them', async () => {
     await renderEditor(true);
     pressFind();
-    const input = await screen.findByRole('textbox', { name: 'Find in note' });
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
     expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: 'MARINA' } });
-    await waitFor(() => expect(marks()).toHaveLength(2));
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 2')).toBeInTheDocument();
+    expect(marks()).toHaveLength(2);
     expect(marks()[0].classList).toContain('find-match--current');
   });
 
   it('Enter and Shift+Enter step through the matches, wrapping around', async () => {
     await renderEditor(true);
     pressFind();
-    const input = await screen.findByRole('textbox', { name: 'Find in note' });
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
     fireEvent.change(input, { target: { value: 'marina' } });
     await screen.findByText('1 of 2');
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -86,7 +133,7 @@ describe('Find in note', () => {
   it('says when nothing matches', async () => {
     await renderEditor(true);
     pressFind();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in note' }), { target: { value: 'harbor' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in page' }), { target: { value: 'harbor' } });
     expect(await screen.findByText('No results')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next match' })).toBeDisabled();
   });
@@ -94,7 +141,7 @@ describe('Find in note', () => {
   it('Esc closes it and clears the highlight', async () => {
     await renderEditor(true);
     pressFind();
-    const input = await screen.findByRole('textbox', { name: 'Find in note' });
+    const input = await screen.findByRole('textbox', { name: 'Find in page' });
     fireEvent.change(input, { target: { value: 'marina' } });
     await waitFor(() => expect(marks()).toHaveLength(2));
     fireEvent.keyDown(input, { key: 'Escape' });
@@ -105,7 +152,7 @@ describe('Find in note', () => {
   it('Replace all rewrites every match and saves the note', async () => {
     const onChange = await renderEditor(true);
     pressFind();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in note' }), { target: { value: 'marina' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in page' }), { target: { value: 'marina' } });
     fireEvent.click(screen.getByRole('button', { name: 'Replace…' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Replace with' }), { target: { value: 'harbor' } });
     fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
@@ -127,7 +174,7 @@ describe('Find in note', () => {
     window.addEventListener('error', onError);
     await renderEditor(true);
     pressFind();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in note' }), { target: { value: 'marina' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in page' }), { target: { value: 'marina' } });
     cleanup(); // the view goes away before the next frame scrolls to the match
     await new Promise((r) => setTimeout(r, 50));
     window.removeEventListener('error', onError);

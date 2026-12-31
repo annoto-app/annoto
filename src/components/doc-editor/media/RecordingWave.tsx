@@ -1,10 +1,13 @@
 import { memo, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { formatDuration } from '../../../lib/media/media';
+import { inBars } from '../../../lib/media/shape';
 import { speakerBars, type Speaker } from '../../../lib/listen/playback';
 import type { Line } from '../../../lib/listen/types';
 import type { WaveState } from './AudioNoteView';
 
 const STEP_S = 5;
+/** Wide enough to read as blocks of colour, one for each speaker. */
+const DRAWN_BARS = 96;
 
 interface Props extends WaveState {
   bars: number[];
@@ -24,7 +27,8 @@ const Bars = memo(function Bars({ bars, who }: { bars: number[]; who: Speaker[] 
 });
 
 /** A recording's waveform: each bar in the colour of who speaks, and the words at the point you hover or drag. */
-export function RecordingWave({ bars, lines, said, time, total, seek, toggle }: Props): ReactElement {
+export function RecordingWave({ bars: saved, lines, said, time, total, seek, toggle }: Props): ReactElement {
+  const bars = useMemo(() => inBars(saved, DRAWN_BARS), [saved]);
   // `key` by the keyboard: it shows at once, a pointer's fades in.
   const [peek, setPeek] = useState<{ ratio: number; key: boolean } | null>(null);
   const who = useMemo(() => (lines?.length && total ? speakerBars(lines, total, bars.length) : null), [lines, total, bars.length]);
@@ -66,7 +70,7 @@ export function RecordingWave({ bars, lines, said, time, total, seek, toggle }: 
   const now = useMemo(() => said(second), [said, second]);
   return (
     <div className="rec-wave">
-      <div className="rec-wave__bars" data-heard={time > 0 ? '' : undefined} style={{ '--heard': `${total ? (time / total) * 100 : 0}%` } as CSSProperties}
+      <div className="rec-wave__bars" style={{ '--heard': `${total ? (time / total) * 100 : 0}%` } as CSSProperties}
         role="slider" tabIndex={0} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(total)}
         aria-valuenow={Math.round(time)} aria-valuetext={now ? `${formatDuration(time)}, ${now}` : formatDuration(time)}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onKeyDown={onKeyDown}

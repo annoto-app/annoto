@@ -17,7 +17,7 @@ interface Group { title: string; rows: Row[]; about?: Partial<Record<ActionId, s
 // The web build has no launcher (the desktop app's system-wide hotkey) and no dictation (its speech model).
 function groups(web: boolean): Group[] {
   const mod = isMac() ? '⌘' : 'Ctrl';
-  const editor: Row[] = [{ what: 'Find in the note', keys: [[mod, 'F']] }, { what: 'Insert a block', keys: [['/']] }, { what: 'Link a note', keys: [['[['], ['@']] }, { what: 'Add a date', keys: [['!']] }];
+  const editor: Row[] = [{ what: 'Find in the page', keys: [[mod, 'F']] }, { what: 'Insert a block', keys: [['/']] }, { what: 'Link a note', keys: [['[['], ['@']] }, { what: 'Add a date', keys: [['!']] }];
   const app: Row[] = ['search', 'newObject', 'newTab', 'closeTab', 'reopenTab', 'copyLink', 'back', 'forward', 'sidebar', 'shortcuts', { what: 'Go to tab 1–9', keys: [[mod, '1–9']] }, { what: 'Open a result in a new tab', keys: [[mod, '↵']] }];
   return [
     {

@@ -28,9 +28,18 @@ const fold = (c: string) => {
   return lower.length === c.length ? lower : c;
 };
 
+export const foldCase = (text: string): string => Array.from(text, fold).join('');
+
+/** Where `needle` starts in `text`, one after the other; both already folded. */
+export function occurrences(text: string, needle: string): number[] {
+  const out: number[] = [];
+  for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + needle.length)) out.push(i);
+  return out;
+}
+
 /** Every place `query` appears in the doc's text, ignoring case, within one paragraph or heading each, in order. */
 export function findMatches(doc: PMNode, query: string): FindMatch[] {
-  const needle = Array.from(query, fold).join('');
+  const needle = foldCase(query);
   if (!needle) return [];
   const out: FindMatch[] = [];
   doc.descendants((node, pos) => {
@@ -42,15 +51,13 @@ export function findMatches(doc: PMNode, query: string): FindMatch[] {
       if (child.isText) {
         const t = child.text ?? '';
         for (let i = 0; i < t.length; i++) at.push(start + i);
-        text += Array.from(t, fold).join('');
+        text += foldCase(t);
       } else {
         at.push(start);
         text += OBJECT_CHAR;
       }
     });
-    for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + needle.length)) {
-      out.push({ from: at[i], to: at[i + needle.length - 1] + 1 });
-    }
+    for (const i of occurrences(text, needle)) out.push({ from: at[i], to: at[i + needle.length - 1] + 1 });
     return false;
   });
   return out;
@@ -90,7 +97,7 @@ export function replaceAll(editor: Editor, text: string): void {
   editor.view.dispatch(tr);
 }
 
-/** Highlights what Find in note looks for (FindBar drives it). */
+/** Highlights what Find in page looks for in the note (FindBar drives it). */
 export const FindInDoc = Extension.create({
   name: 'findInDoc',
   addProseMirrorPlugins() {

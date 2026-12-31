@@ -365,10 +365,12 @@ The same box goes anywhere in Annoto and starts anything:
 
 **Keyboard shortcuts** there is the list of every shortcut.
 
-⌘F (Ctrl+F) finds text in the open note, a daily note too. Every match is highlighted, with how
-many there are; Enter and ⇧Enter go to the next and the previous one, and Esc puts the cursor on
-the match you stopped at. The arrow at its left opens **Replace**: one match at a time, or
-**Replace all**, which one ⌘Z undoes.
+⌘F (Ctrl+F) finds text in the open page, a daily note too: in the note, and in what is around it,
+such as the title, the properties, or a meeting's live transcript, summary and key moments. Every
+match is highlighted, with how many there are; Enter and ⇧Enter go to the next and the previous one,
+and Esc puts the cursor on the match you stopped at. A recording's closed transcript opens at what was
+found in it. The arrow at its left opens **Replace**, for the note's own text: one match at a time,
+or **Replace all**, which one ⌘Z undoes.
 
 ## Tabs
 

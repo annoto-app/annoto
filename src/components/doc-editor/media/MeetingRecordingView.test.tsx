@@ -15,7 +15,7 @@ import { DocEditor } from '../DocEditor';
 const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const started = new Date(2026, 9, 19, 10, 0, 0).toISOString();
 
-async function renderBlock(attachmentId: string | null | Blob, peaks: number[] | null = null, duration = 180) {
+async function renderBlock(attachmentId: string | null | Blob, peaks: number[] | null = null, duration = 180, findable = false) {
   const db = createTestClient();
   await runMigrations(db);
   const repos = createRepos(db);
@@ -31,7 +31,7 @@ async function renderBlock(attachmentId: string | null | Blob, peaks: number[] |
       content: [p('10:00 You: Hi.'), p('10:01 Others: We start with the release.'), p('10:02 You: Good.')],
     }],
   };
-  render(<NavProvider><WorkspaceProvider store={store}><DocEditor objectId="n1" doc={doc} onChange={() => {}} /></WorkspaceProvider></NavProvider>);
+  render(<NavProvider><WorkspaceProvider store={store}><DocEditor objectId="n1" doc={doc} onChange={() => {}} findable={findable} /></WorkspaceProvider></NavProvider>);
   return await screen.findByRole('button', { name: /Transcript/ });
 }
 
@@ -56,7 +56,7 @@ describe('MeetingRecordingView', () => {
     vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = async () => ({ getChannelData: () => Float32Array.of(0.2, 0.4) }); });
     await renderBlock(new Blob(['sound'], { type: 'audio/webm' }));
     await waitFor(() => expect(new Set(bars())).toEqual(new Set(['50%', '100%'])));
-    expect(bars()).toHaveLength(160);
+    expect(bars()).toHaveLength(96);
     expect(editorOf().state.doc.firstChild!.attrs.peaks).toBeNull();
   });
 
@@ -73,10 +73,9 @@ describe('MeetingRecordingView', () => {
     await renderBlock('att-heard', [1, 1, 1, 1]);
     await audioReady();
     const wave = screen.getByRole('slider', { name: 'Seek' });
-    expect(wave).not.toHaveAttribute('data-heard');
+    expect(wave.style.getPropertyValue('--heard')).toBe('0%');
     expect(screen.getByText('3:00')).toBeInTheDocument();
     fireEvent.keyDown(wave, { key: 'ArrowRight' });
-    expect(wave).toHaveAttribute('data-heard');
     expect(wave.style.getPropertyValue('--heard')).toBe(`${(5 / 180) * 100}%`);
     expect(screen.getByText('0:05 / 3:00')).toBeInTheDocument();
   });
@@ -155,6 +154,18 @@ describe('MeetingRecordingView', () => {
     fireEvent.wheel(document.querySelector('.rec-block__body')!);
     fireEvent.click(screen.getByRole('button', { name: 'Back to now' }));
     expect(screen.queryByRole('button', { name: 'Back to now' })).toBeNull();
+  });
+
+  it('words found in a closed transcript open it, and the audio does not scroll them away', async () => {
+    const toggle = await renderBlock(null, null, 180, true);
+    act(() => seekRecording('r1', 0)); // being heard: the transcript follows
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrlKey: true });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Find in page' }), { target: { value: 'release' } });
+    expect(await screen.findByText('1 of 1')).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Back to now' })).toBeInTheDocument();
   });
 
   it('the cursor never sits in a closed transcript: reaching it opens it, closing it moves the cursor out', async () => {
