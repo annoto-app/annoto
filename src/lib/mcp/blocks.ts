@@ -1,6 +1,7 @@
 import type { ProseMirrorJSON } from '../../types/domain';
 import { newId } from '../db/ids';
 import { BLOCK_COLORS, BLOCK_ICONS, TRACKER_MAX_GOAL } from '../editor/blocks/blockModel';
+import { CALLOUT_KINDS, calloutKind, type CalloutKind } from '../editor/Callout';
 import { HEADING_ICONS } from '../editor/HeadingIcon';
 import { wikilinkNodeJSON } from '../editor/wikilink';
 import { formatDueLabel } from '../tasks/format';
@@ -27,7 +28,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TEXT = 2000;
 const MAX_ITEMS = 100;
 const MAX_COLUMNS = 20;
-/** Toggles inside toggles, at most this deep. */
+/** Toggles and callouts inside one another, at most this deep. */
 const MAX_DEPTH = 3;
 const INLINE_RE = /\*\*(.+?)\*\*|\*(.+?)\*|\[\[(.+?)\]\]|\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
 
@@ -239,7 +240,7 @@ function blockOf(n: ProseMirrorJSON): Raw | null {
   const lines = () => (n.content ?? []).map((i) => inlineText(i).trim()).filter(Boolean);
   switch (n.type) {
     case 'heading': return words ? { type: 'heading', level: n.attrs?.level ?? 2, text: words } : null;
-    case 'blockquote': return words ? { type: 'quote', text: words } : null;
+    case 'blockquote': return !words ? null : calloutKind(n.attrs) ? { ...calloutBlock(n) } : { type: 'quote', text: words };
     case 'bulletList': return listOf('bullets', lines());
     case 'orderedList': return listOf('numbered', lines());
     case 'taskList': return listOf('tasks', (n.content ?? []).map(taskBlock).filter((t) => t.text));
@@ -262,6 +263,23 @@ export function toggleBlocks(doc: ProseMirrorJSON | null | undefined): ToggleBlo
   return (doc.content ?? []).flatMap(toggleBlocks);
 }
 
+export interface CalloutBlock { type: 'callout'; kind: CalloutKind; text?: string; blocks?: Raw[] }
+
+/** A callout whose first line is a paragraph has it as its text; the rest, or all of a list, is in its blocks. */
+function calloutBlock(node: ProseMirrorJSON): CalloutBlock {
+  const [first, ...rest] = node.content ?? [];
+  const text = first?.type === 'paragraph' ? inlineText(first).trim() : '';
+  const blocks = (text ? rest : node.content ?? []).map(blockOf).filter((b): b is Raw => b !== null);
+  return { type: 'callout', kind: calloutKind(node.attrs) ?? 'note', ...(text ? { text } : {}), ...(blocks.length ? { blocks } : {}) };
+}
+
+/** The callouts in a note's body as MCP callout blocks. */
+export function calloutBlocks(doc: ProseMirrorJSON | null | undefined): CalloutBlock[] {
+  if (!doc) return [];
+  if (doc.type === 'blockquote' && calloutKind(doc.attrs)) return inlineText(doc).trim() ? [calloutBlock(doc)] : [];
+  return (doc.content ?? []).flatMap(calloutBlocks);
+}
+
 /** Converts MCP blocks to editor nodes. Returns the nodes and the ids of the todos it created. */
 export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSON[]; taskIds: string[] } {
   const taskIds: string[] = [];
@@ -269,6 +287,10 @@ export function toNodes(blocks: unknown, ctx: BlockCtx): { nodes: ProseMirrorJSO
 }
 
 function nodesOf(blocks: unknown, ctx: BlockCtx, taskIds: string[], depth: number): ProseMirrorJSON[] {
+  const inside = (r: Raw): ProseMirrorJSON[] => {
+    if (depth >= MAX_DEPTH) throw new BlockInputError(`${String(r.type)}s nest at most ${MAX_DEPTH} deep`);
+    return r.blocks === undefined || (Array.isArray(r.blocks) && r.blocks.length === 0) ? [] : nodesOf(r.blocks, ctx, taskIds, depth + 1);
+  };
   return list(blocks, 'blocks').map((b): ProseMirrorJSON => {
     const r = (b ?? {}) as Raw;
     switch (r.type) {
@@ -307,14 +329,17 @@ function nodesOf(blocks: unknown, ctx: BlockCtx, taskIds: string[], depth: numbe
       case 'table':
         return table(r, ctx);
       case 'toggle': {
-        if (depth >= MAX_DEPTH) throw new BlockInputError(`toggles nest at most ${MAX_DEPTH} deep`);
-        const inside = r.blocks === undefined || (Array.isArray(r.blocks) && r.blocks.length === 0) ? [] : nodesOf(r.blocks, ctx, taskIds, depth + 1);
-        return { type: 'toggle', content: [para(str(r.text, 'toggle text'), ctx), ...inside] };
+        return { type: 'toggle', content: [para(str(r.text, 'toggle text'), ctx), ...inside(r)] };
+      }
+      case 'callout': {
+        const lines = inside(r);
+        const first = r.text === undefined && lines.length ? [] : [para(str(r.text, 'callout text'), ctx)];
+        return { type: 'blockquote', attrs: { callout: oneOf(r.kind, CALLOUT_KINDS, 'callout kind') ?? 'note' }, content: [...first, ...lines] };
       }
       case 'divider':
         return { type: 'horizontalRule' };
       default:
-        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, table, toggle, divider`);
+        throw new BlockInputError(`unknown block type ${JSON.stringify(r.type)}: use heading, paragraph, quote, bullets, numbered, tasks, checklist, decision, tracker, link, embed, table, toggle, callout, divider`);
     }
   });
 }
@@ -330,7 +355,8 @@ export const BLOCKS_SCHEMA = {
     `tracker {name, value, goal 1-${TRACKER_MAX_GOAL}, icon, color} (step counter, whole numbers; not for amounts) · link {url https, title, desc} (preview card) · ` +
     'embed {title} (card of an existing note) · ' +
     `table {rows: [[cell text]], header: true} (first row is the header; at most ${MAX_COLUMNS} columns; get_object returns tables in this shape) · ` +
-    'toggle {text, blocks: [blocks]} (text is its first line, always shown; blocks show when the reader opens it; get_object returns toggles in this shape) · divider. ' +
+    'toggle {text, blocks: [blocks]} (text is its first line, always shown; blocks show when the reader opens it; get_object returns toggles in this shape) · ' +
+    `callout {kind: ${CALLOUT_KINDS.join('|')}, text, blocks: [blocks]} (a box for what the reader must not miss; blocks are optional; get_object returns callouts in this shape) · divider. ` +
     `Inline text: **bold**, *italic*, [label](https://…), [[Note title]] links an existing note. Block icons: ${BLOCK_ICONS.join(', ')}; colors: ${BLOCK_COLORS.join(', ')}.`,
   items: { type: 'object' },
 };

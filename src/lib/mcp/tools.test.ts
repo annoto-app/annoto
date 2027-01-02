@@ -480,6 +480,46 @@ describe('MCP tools', () => {
     });
   });
 
+  describe('callouts', () => {
+    it('writes callouts the editor accepts and returns them in the shape it takes', async () => {
+      const { tool, workspace } = await makeMcpDeps();
+      const written = [
+        { type: 'callout', kind: 'attention', text: 'Book by **Friday**.' },
+        { type: 'callout', kind: 'confirm', text: 'Which hotel?', blocks: [{ type: 'bullets', items: ['The lake hotel', 'The castle'] }] },
+        { type: 'callout', kind: 'note', blocks: [{ type: 'bullets', items: ['Bring a coat'] }] },
+      ];
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'Trip', blocks: [{ type: 'quote', text: 'A plain quote' }, ...written, { type: 'callout', text: 'No kind' }] });
+      const doc = await workspace.getState().getDoc(id);
+      getSchema(richDocExtensions('')).nodeFromJSON(doc).check();
+      expect(doc.content!.map((n) => n.attrs?.callout ?? null)).toEqual([null, 'attention', 'confirm', 'note', 'note']);
+      const got = await tool('get_object', { id });
+      expect(got.callouts).toEqual([...written, { type: 'callout', kind: 'note', text: 'No kind' }]);
+      expect(got.text).toContain('Which hotel?');
+      await tool('update_object', { id, mode: 'replace', blocks: got.callouts });
+      expect((await tool('get_object', { id })).callouts).toEqual(got.callouts);
+    });
+
+    it('keeps a callout inside a toggle, and rejects one of an unknown kind or with nothing in it', async () => {
+      const { tool } = await makeMcpDeps();
+      const inner = { type: 'callout', kind: 'note', text: 'Doors close at nine.' };
+      const { id } = await tool('create_object', { type_name: 'Page', title: 'FAQ', blocks: [{ type: 'toggle', text: 'When?', blocks: [inner] }] });
+      expect((await tool('get_object', { id })).toggles[0].blocks).toEqual([inner]);
+      for (const bad of [{ type: 'callout' }, { type: 'callout', kind: 'danger', text: 'x' }, { type: 'callout', blocks: [] }])
+        expect(await tool('create_object', { type_name: 'Page', title: 'y', blocks: [bad] })).toMatchObject({ isError: true });
+      const plain = await tool('create_object', { type_name: 'Page', title: 'Plain', text: 'none' });
+      expect(await tool('get_object', { id: plain.id })).not.toHaveProperty('callouts');
+    });
+
+    it('the blocks schema, get_object and the writing guide mention callouts', async () => {
+      const { rpc, tool } = await makeMcpDeps();
+      const { tools } = (await rpc('tools/list', {})).result;
+      const byName = (n: string) => tools.find((t: { name: string }) => t.name === n);
+      expect(byName('create_object').inputSchema.properties.blocks.description).toContain('callout {kind: note|attention|confirm, text');
+      expect(byName('get_object').description).toContain('callout blocks');
+      expect((await tool('get_writing_guide')).guide).toMatch(/- callout: /);
+    });
+  });
+
   describe('toggles', () => {
     const schema = getSchema(richDocExtensions(''));
 

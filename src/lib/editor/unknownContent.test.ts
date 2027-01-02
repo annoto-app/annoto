@@ -116,7 +116,7 @@ describe('content from a newer Annoto', () => {
   it('a note it fully knows saves exactly as before, with no trace of the placeholders', () => {
     const known = doc(
       { type: 'heading', attrs: { level: 3 }, content: [text('Plan')] },
-      { type: 'blockquote', content: [p(text('Quote', [{ type: 'link', attrs: { href: 'https://example.com' } }]))] },
+      { type: 'bulletList', content: [{ type: 'listItem', content: [p(text('Item', [{ type: 'link', attrs: { href: 'https://example.com' } }]))] }] },
       { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [p(text('Cell'))] }] }] },
     );
     const first = saved(open(known));

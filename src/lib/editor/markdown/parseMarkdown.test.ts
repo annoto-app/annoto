@@ -119,6 +119,22 @@ describe('parseMarkdown tables', () => {
     expect(parse('Title\n---').map((n) => n.type)).toEqual(['paragraph', 'horizontalRule']);
   });
 
+  it('reads the callouts of Obsidian and GitHub, each name as the nearest kind', () => {
+    const callout = (kind: string | null, ...content: object[]) => ({ type: 'blockquote', ...(kind ? { attrs: { callout: kind } } : {}), content });
+    expect(parse('> [!WARNING]\n> Book by Friday.')).toEqual([callout('attention', p(t('Book by Friday.')))]);
+    expect(parse('> [!question]- Which hotel?\n> Ask **Marta**.')).toEqual([
+      callout('confirm', p(t('Which hotel?', 'bold')), p(t('Ask '), t('Marta', 'bold'), t('.'))),
+    ]);
+    expect(parse('> [!tip]')).toEqual([callout('note', { type: 'paragraph' })]);
+    expect(parse('> [!my-own] Title')).toEqual([callout('note', p(t('Title', 'bold')))]);
+    expect(parse('> [!constructor] x')).toEqual([callout('note', p(t('x', 'bold')))]);
+  });
+
+  it('a quote callout is a quote, and a link in brackets is no callout', () => {
+    expect(parse('> [!quote]- Transcript\n> Alex: hello')).toEqual([{ type: 'blockquote', content: [p(t('Transcript', 'bold')), p(t('Alex: hello'))] }]);
+    expect(parse('> [!] hm')).toEqual([{ type: 'blockquote', content: [p(t('[!] hm'))] }]);
+  });
+
   it('a table in a quote stays a table', () => {
     expect(parse('> | a | b |\n> |---|---|\n> | 1 | 2 |')[0]).toMatchObject({ type: 'blockquote', content: [{ type: 'table' }] });
   });

@@ -3,7 +3,7 @@ import {
   Pilcrow, Heading1, Heading2, Heading3, ListOrdered, ListChecks, ArrowUpRight, LayoutTemplate, ListChecks as ChecklistIcon, AtSign, Scale, Droplet, Mic, AudioLines,
   BetweenHorizontalStart, BetweenHorizontalEnd, BetweenVerticalStart, BetweenVerticalEnd, PanelTop, ListCollapse,
 } from 'lucide-react';
-import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Image as ImageIcon, Table as TableIcon, Trash2 } from '../icons/ui';
+import { List, Quote, Code, Minus, Search, Box, Heading, LayoutGrid, Globe, Image as ImageIcon, Table as TableIcon, Trash2, Info, Warning, Question } from '../icons/ui';
 import { formatCombo, isMac } from '../keymap/keymap';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import type { Selection } from '@tiptap/pm/state';
@@ -11,6 +11,7 @@ import type { ObjectTemplate } from '../../types/domain';
 import { instantiateTemplate, type TemplateVars } from './template';
 import { toEditorDoc } from './unknownContent';
 import { NEW_BLOCK } from './blocks/BlockNodes';
+import { setCallout } from './Callout';
 import { DICTATE_EVENT } from '../dictation/targets';
 
 const ICON = 16;
@@ -99,6 +100,9 @@ export const SLASH_ITEMS: SlashItem[] = [
   kind('orderedList', 'Numbered list', <ListOrdered size={ICON} />, (c) => c.toggleOrderedList(), '1.', ['ol', 'number']),
   kind('taskList', 'To-do', <ListChecks size={ICON} />, (c) => c.toggleTaskList(), '[ ]', ['todo', 'task', 'checkbox', '[]']),
   kind('blockquote', 'Quote', <Quote size={ICON} />, (c) => c.setBlockquote(), '>', ['blockquote', 'citation']),
+  kind('callout', 'Callout', <Info size={ICON} />, (c) => c.command(setCallout('note')), undefined, ['note', 'info', 'tip', 'aside', 'box', 'highlight']),
+  kind('callout:attention', 'Attention', <Warning size={ICON} />, (c) => c.command(setCallout('attention')), undefined, ['callout', 'warning', 'important', 'caution', 'alert']),
+  kind('callout:confirm', 'To confirm', <Question size={ICON} />, (c) => c.command(setCallout('confirm')), undefined, ['callout', 'question', 'unsure', 'check', 'open']),
   // No typed shortcut: `>` is the quote, as in Markdown. The line (or lines) at the caret become the toggle's.
   kind('toggle', 'Toggle', <ListCollapse size={ICON} />, (c) => c.wrapIn('toggle'), undefined, ['details', 'collapse', 'expand', 'fold', 'accordion', 'spoiler']),
   kind('codeBlock', 'Code', <Code size={ICON} />, (c) => c.setCodeBlock(), '```', ['snippet']),
@@ -144,6 +148,9 @@ const LINK_OBJECT: SlashItem = item('linkObject', 'Link object', <AtSign size={I
 const DICTATE: SlashItem = item('dictate', 'Dictate', <AudioLines size={ICON} />,
   (e) => { e.view.dom.dispatchEvent(new CustomEvent(DICTATE_EVENT, { bubbles: true })); }, undefined, ['voice', 'speak', 'talk', 'dictation', 'speech']);
 
+/** The callout's other two kinds, found by typing: Block has one row for all three, and the callout's icon changes them. */
+const CALLOUT_KINDS_TYPED = ['callout:attention', 'callout:confirm'].map(byKey);
+
 /** Contextual: only offered while the caret is inside a to-do. Emits a
  *  CustomEvent that bubbles to ObjectView/DayView, which host the TypePicker. */
 const PROMOTE_TODO: SlashItem = item('promoteTodo', 'Promote to object', <ArrowUpRight size={ICON} />, (editor) => {
@@ -175,7 +182,7 @@ export function slashMenu(ctx: SlashContext): SlashEntry[] {
     { key: 'group:heading', label: 'Heading', icon: <Heading size={ICON} />, children: ['heading1', 'heading2', 'heading3'].map(byKey) },
     { key: 'group:list', label: 'List', icon: <List size={ICON} />, children: ['bulletList', 'orderedList', 'taskList'].map(byKey) },
     { key: 'group:block', label: 'Block', icon: <LayoutGrid size={ICON} />,
-      children: [...MEDIA_SLASH_ITEMS, ...(ctx.inTable ? [] : [TABLE]), ...BLOCK_SLASH_ITEMS, ...['toggle', 'blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
+      children: [...MEDIA_SLASH_ITEMS, ...(ctx.inTable ? [] : [TABLE]), ...BLOCK_SLASH_ITEMS, ...['callout', 'toggle', 'blockquote', 'codeBlock', 'horizontalRule', 'objectEmbed', 'queryEmbed'].map(byKey)] },
     LINK_OBJECT,
     { key: 'group:template', label: 'Template', icon: <LayoutTemplate size={ICON} />, children: ctx.templates },
     ...(ctx.inTodo ? [PROMOTE_TODO] : []),
@@ -188,7 +195,7 @@ export function slashMenu(ctx: SlashContext): SlashEntry[] {
  *  matched on label or alias; label prefixes rank first. */
 export function searchSlash(query: string, ctx: SlashContext): SlashItem[] {
   const q = query.trim().toLowerCase();
-  const leaves = [...slashMenu(ctx).flatMap((e) => (isSlashGroup(e) ? e.children.map((c) => ({ ...c, crumb: e.label })) : [e])), DICTATE];
+  const leaves = [...slashMenu(ctx).flatMap((e) => (isSlashGroup(e) ? e.children.map((c) => ({ ...c, crumb: e.label })) : [e])), ...CALLOUT_KINDS_TYPED, DICTATE];
   const score = (i: SlashItem): number => {
     const label = i.label.toLowerCase();
     if (label.startsWith(q)) return 0;

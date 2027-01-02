@@ -16,7 +16,7 @@ import { describeRule, parseRule } from '../tasks/repeat';
 import { isTime, TIME_RE } from '../tasks/time';
 import { TASK_STATES } from '../tasks/types';
 import type { PropertyValue } from '../types/propertyValues';
-import { BLOCKS_SCHEMA, BlockInputError, tableBlocks, toggleBlocks, toNodes } from './blocks';
+import { BLOCKS_SCHEMA, BlockInputError, calloutBlocks, tableBlocks, toggleBlocks, toNodes } from './blocks';
 import { WRITING_GUIDE } from './writingGuide';
 import { dayMeetings } from '../calendar/today';
 import { noteForOccurrence, selfAddresses } from '../calendar/meetingNotes';
@@ -267,7 +267,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_object',
-    description: 'One object: title, type, property values by name, and its body as plain text (a table row per line, cells split by |). When the body has tables, `tables` holds them as table blocks, and toggles are in `toggles` as toggle blocks: the shapes create_object and update_object take.',
+    description: 'One object: title, type, property values by name, and its body as plain text (a table row per line, cells split by |). When the body has tables, `tables` holds them as table blocks, toggles are in `toggles` as toggle blocks, and callouts in `callouts` as callout blocks: the shapes create_object and update_object take.',
     scope: 'full',
     effect: 'reads',
     inputSchema: obj({ id: str('Object id from search or list_tasks.') }, ['id']),
@@ -281,9 +281,10 @@ export const TOOLS: ToolDef[] = [
       const doc = withLiveLabels(await st.getDoc(o.id), titleLookup(st.objects));
       const tables = tableBlocks(doc);
       const toggles = toggleBlocks(doc);
+      const callouts = calloutBlocks(doc);
       return {
         id: o.id, title: o.title, type: type?.name ?? null, properties, text: docPlainText(doc),
-        ...(tables.length ? { tables } : {}), ...(toggles.length ? { toggles } : {}),
+        ...(tables.length ? { tables } : {}), ...(toggles.length ? { toggles } : {}), ...(callouts.length ? { callouts } : {}),
       };
     },
   },

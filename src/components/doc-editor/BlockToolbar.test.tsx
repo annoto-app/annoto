@@ -50,6 +50,13 @@ describe('BlockToolbar — Turn into', () => {
     expect(texts(doc, 'paragraph')).toEqual(['one', 'two', 'three', '']);
   });
 
+  it('turns a list into one callout holding every line', async () => {
+    const doc = await turnListInto('Callout');
+    expect(blocks(doc)).toEqual(['blockquote']);
+    expect(doc.content![0].attrs!.callout).toBe('note');
+    expect(texts(doc, 'paragraph')).toEqual(['one', 'two', 'three', '']);
+  });
+
   it('turns a bulleted list into a to-do list with every line', async () => {
     const doc = await turnListInto('To-do');
     expect(blocks(doc)).toEqual(['taskList']);

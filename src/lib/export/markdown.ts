@@ -2,6 +2,7 @@ import type { ProseMirrorJSON } from '../../types/domain';
 import { asTaskState, type TaskState } from '../tasks/types';
 import { describeRule } from '../tasks/repeat';
 import { pillRule, pillTime } from '../editor/repeatTodo';
+import { calloutKind, CALLOUT_NAMES } from '../editor/Callout';
 
 type Node = ProseMirrorJSON;
 type Mark = NonNullable<Node['marks']>[number];
@@ -50,7 +51,11 @@ function block(node: Node, ctx: MarkdownContext): string | null {
       return items(node, (i) => `${start + i}. `, ctx);
     }
     case 'taskList': return items(node, (_, item) => `- [${TASK_MARK[asTaskState(item.attrs?.state, item.attrs?.checked)]}] `, ctx);
-    case 'blockquote': return quote(blocks(node.content ?? [], ctx));
+    case 'blockquote': {
+      const kind = calloutKind(a);
+      const text = blocks(node.content ?? [], ctx);
+      return quote(kind ? `[!${CALLOUT_NAMES[kind]}]\n${text}` : text);
+    }
     case 'toggle': return details(node, ctx);
     case 'codeBlock': return codeBlock(textOf(node), str(a.language));
     case 'horizontalRule': return '---';

@@ -2,8 +2,18 @@ import { Extension, getChangedRanges, isNodeEmpty } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { calloutKind, calloutLabel } from './Callout';
 
 const hintKey = new PluginKey<DecorationSet>('emptyHint');
+
+/** What an empty line of this block is for, when its block has a hint of its own. */
+function blockHint(parent: PMNode | null, index: number): string | null {
+  if (parent?.type.name === 'taskItem') return 'To-do';
+  if (index > 0) return null;
+  if (parent?.type.name === 'toggle') return 'Toggle';
+  const kind = parent?.type.name === 'blockquote' ? calloutKind(parent.attrs) : null;
+  return kind && calloutLabel(kind);
+}
 
 /** The hints of the empty lines between two positions. */
 function hintsIn(doc: PMNode, from: number, to: number, placeholder: string): Decoration[] {
@@ -12,8 +22,7 @@ function hintsIn(doc: PMNode, from: number, to: number, placeholder: string): De
   doc.nodesBetween(from, to, (node, pos, parent, index) => {
     if (!node.isTextblock) return true;
     if (!isNodeEmpty(node)) return false;
-    const own = parent?.type.name === 'taskItem' ? 'To-do' : parent?.type.name === 'toggle' && index === 0 ? 'Toggle' : placeholder;
-    hints.push(Decoration.node(pos, pos + node.nodeSize, { class: noteClass, 'data-placeholder': own }));
+    hints.push(Decoration.node(pos, pos + node.nodeSize, { class: noteClass, 'data-placeholder': blockHint(parent, index) ?? placeholder }));
     return false;
   });
   return hints;
@@ -42,7 +51,7 @@ function hintsAfter(tr: Transaction, before: DecorationSet, placeholder: string)
 }
 
 /**
- * The grey hint of an empty line: every empty to-do and toggle has its own, not only the one with the caret; the
+ * The grey hint of an empty line: every empty to-do, toggle and callout has its own, not only the one with the caret; the
  * others show the note's hint, on the first line of an empty note (app.css picks which hints show).
  *
  * Not TipTap's Placeholder: since 3.35 that one asks for the text while `editor.state` is still the note before the
