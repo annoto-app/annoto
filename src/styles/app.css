@@ -339,6 +339,8 @@ section[aria-label="Blocks"] li > ul { padding-left: 22px; }
 .doc-editor .ProseMirror a:hover { text-decoration-color: currentColor; }
 .doc-editor .ProseMirror li::marker { color: var(--text-tertiary); }
 .doc-editor .ProseMirror blockquote { border-left: 3px solid var(--border-strong); padding-left: var(--space-2); color: var(--text-secondary); margin: 0 0 0.875em; }
+/* An amount and its unit, or a phone number, never break over two lines (lib/editor/keepTogether). */
+.ProseMirror .keep-together { white-space: pre; }
 .doc-editor .ProseMirror pre { font: var(--type-mono); background: var(--code-bg); color: var(--code-text); padding: 13px 15px; border-radius: var(--radius-lg); overflow-x: auto; margin: 0 0 14px; }
 .doc-editor .ProseMirror hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 20px 0; }
 .doc-editor .ProseMirror mark { background: var(--highlight-bg); padding: 0 3px; border-radius: 3px; }
