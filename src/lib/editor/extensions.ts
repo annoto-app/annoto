@@ -12,6 +12,7 @@ import { ObjectEmbedNode } from './ObjectEmbedNode';
 import { DueDate } from './DueDateNode';
 import { TodoRepeat } from './TodoRepeat';
 import { HeadingIconAttr } from './HeadingIcon';
+import { OpenLinks } from './openLinks';
 import { EmptyHint } from './EmptyHint';
 import { BLOCK_NODES } from './blocks/BlockNodes';
 import { BlockKeymap, CardClicks } from './blockOps';
@@ -59,6 +60,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     ObjectEmbedNode,
     DueDate,
     HeadingIconAttr,
+    OpenLinks,
     BlockKeymap,
     CardClicks,
     ...BLOCK_NODES,
