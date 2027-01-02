@@ -6,6 +6,28 @@ All notable changes to Annoto are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.11.0] — 2027-01-02
+
+**What's new at a glance.** **Callouts**: a box for the one thing on a page that should not be missed, such as a deadline
+or a question still open. And **links in a note now open with a click**.
+
+**Nothing to do to update.** Nothing changed in how notes sync, so devices still on 0.10.0 keep syncing: they show a
+callout as a quote and keep its kind. The browser and the phone run the version your sync server serves, so update the
+server image to have this version there too ([Upgrades](docs/self-hosting/upgrading.md)).
+
+### Added
+
+- **Callouts**: a box for what should not be missed on a page, in three kinds. **Note** for an aside, **Attention** for a
+  deadline or a risk, **To confirm** for what nobody has checked yet. Type `/callout`, or the kind (`/attention`); a
+  click on the box's icon changes it. Obsidian and GitHub callouts (`> [!warning]`) come in and go out as callouts, and
+  an AI connected to Annoto can write them.
+- **Phone numbers call** with a tap, on a phone, when they have their country code.
+
+### Fixed
+
+- **Links in a note open** with a click. Before, a click only put the caret there.
+- **"14 €" stays on one line**: an amount and its unit, or a phone number, no longer break at the end of a line.
+
 ## [0.10.0] — 2026-12-31
 
 **What's new at a glance.** **Pages are easier to read.** Tables have columns as wide as their words, with no box around
