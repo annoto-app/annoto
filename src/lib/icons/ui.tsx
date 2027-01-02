@@ -49,3 +49,6 @@ export function Bold({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { re
 export function Italic({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="Italic" size={size} {...p} />; }
 export function ArrowDown({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="ArrowR" rotate={90} size={size} {...p} />; }
 export function ArrowUp({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="ArrowR" rotate={-90} size={size} {...p} />; }
+export function Info({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="Info" size={size} {...p} />; }
+export function Warning({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="Warning" size={size} {...p} />; }
+export function Question({ size = LUCIDE_SIZE, ...p }: IconProps): ReactElement { return <DsIcon name="Question" size={size} {...p} />; }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProseMirrorJSON } from '../../types/domain';
+import { parseMarkdown } from '../editor/markdown/parseMarkdown';
 import { docToMarkdown, type MarkdownContext } from './markdown';
 
 type Mark = NonNullable<ProseMirrorJSON['marks']>[number];
@@ -112,6 +113,15 @@ describe('docToMarkdown', () => {
 
   it('quotes every line of a blockquote', () => {
     expect(md({ type: 'blockquote', content: [p(t('one')), p(t('two'))] })).toBe('> one\n>\n> two');
+  });
+
+  it('writes a callout as Obsidian and GitHub do, and reads it back as the same one', () => {
+    for (const [kind, name] of [['note', 'note'], ['attention', 'warning'], ['confirm', 'question']]) {
+      const callout = { type: 'blockquote', attrs: { callout: kind }, content: [p(t('one')), p(t('two'))] };
+      const written = md(callout);
+      expect(written).toBe(`> [!${name}]\n> one\n>\n> two`);
+      expect(parseMarkdown(written)).toEqual([callout]);
+    }
   });
 
   it('writes a toggle as <details>, its first line the summary, never open', () => {

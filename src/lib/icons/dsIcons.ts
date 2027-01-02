@@ -51,6 +51,10 @@ export const DS_ICONS = {
   Toggle: [['path', {'d': 'm7 8 4 4-4 4M13 16h4'}]],
   Minus: [['path', {'d': 'M5 12h14'}]],
   Trash: [['path', {'d': 'M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13'}]],
+  // The kinds of a callout.
+  Info: [['circle', {'cx': '12', 'cy': '12', 'r': '8.5'}], ['path', {'d': 'M12 11.5v4.5M12 8h.01'}]],
+  Warning: [['path', {'d': 'M10.4 4.9 3.3 17.2A1.85 1.85 0 0 0 4.9 20h14.2a1.85 1.85 0 0 0 1.6-2.8L13.6 4.9a1.85 1.85 0 0 0-3.2 0Z'}], ['path', {'d': 'M12 9.5v4M12 16.8h.01'}]],
+  Question: [['circle', {'cx': '12', 'cy': '12', 'r': '8.5'}], ['path', {'d': 'M9.6 9.6a2.5 2.5 0 0 1 4.85.8c0 1.7-2.45 2.3-2.45 3.3M12 16.5h.01'}]],
   // Lucide's repeat and repeat-off (ISC): a to-do that repeats, and stopping it.
   Repeat: [['path', {'d': 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3'}]],
   RepeatOff: [['path', {'d': 'M11.656 6H21l-4-4M17.898 17.898A4 4 0 0 1 17 18H3l4-4M2 2l20 20M21 13v1a4 4 0 0 1-.171 1.159M21 6l-4 4M3 11v-1a4 4 0 0 1 3.102-3.898M7 22l-4-4'}]],

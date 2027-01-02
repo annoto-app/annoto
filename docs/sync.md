@@ -90,7 +90,7 @@ newer Annoto**, with the block's words. The block stays in the note exactly as i
 edit the rest of the note or cut, copy and paste it inside Annoto, and syncs back unchanged. The same goes
 for formatting and settings the device does not know, and for a template a newer Annoto wrote when you insert
 it from the `/` menu. A toggle is such a block for versions older than the one that added it: they show its words in
-the placeholder and keep it.
+the placeholder and keep it. A callout is a quote with a kind, so those versions show it as a quote and keep the kind.
 
 Which headings are folded and which toggles are open is each device's own and never syncs: opening a toggle on the
 phone changes nothing on the computer.

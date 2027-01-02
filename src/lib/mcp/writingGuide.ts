@@ -74,13 +74,14 @@ Use a block when it adds a function. Most text stays paragraphs and lists. Put a
 - embed: a card for another note or project, usually at the end of a page or in an index.
 - table: several items compared on the same fields, such as three offers by rate, fee and term. The first row names every field, and the first cell of a row says what the row is, or its time: on a phone each row becomes an entry under that cell. Each cell holds a number or a few words, with the unit next to every amount. Never for one list of facts, for one item's details, or for layout.
 - toggle: detail most readers skip, such as the raw data behind a figure, an answer in a FAQ, or minutes nobody reads twice. Its text says what is inside; the reader opens it. Never for the main point.
+- callout: a fact the reader must not miss at that point. kind "attention" for a deadline, a risk or a mistake easy to make; "confirm" for something not checked yet, with who or what will settle it; "note" for a useful aside. One or two sentences. At most three on a page, and never for the main point or for decoration.
 - [[Title]]: a link inside a sentence.
 - quote and divider: rarely.
 
 ## 7. Tool mechanics
 
 - update_object appends by default. mode "replace" rewrites the body and gives tasks new ids. Before you replace a page, read it with get_object: the person may have edited it.
-- get_object returns the page's tables in \`tables\` and its toggles in \`toggles\`, as blocks. To change one, edit its block and write the page again with mode "replace".
+- get_object returns the page's tables in \`tables\`, its toggles in \`toggles\` and its callouts in \`callouts\`, as blocks. To change one, edit its block and write the page again with mode "replace".
 - [[Title]] and embed resolve only to notes that already exist. Create or rename pages first, then write the pages that link to them.
 - Set properties by name. Labels accept only their listed choices.
 - Nothing can be deleted through MCP. Reuse pages instead of creating new ones.

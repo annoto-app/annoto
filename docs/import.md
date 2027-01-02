@@ -63,7 +63,7 @@ day's text as a list (`- mood: 7`), so nothing is lost. `aliases` find links and
 has no aliases; `cssclasses` only styles a note in Obsidian.
 
 The text keeps headings, bullet, numbered and task lists (`- [ ]`, `- [/]` doing, `- [x]` done, a
-`📅 2026-12-04` due date, a `⏰ 09:30` time before it, a `🔁 every Monday` repeat), quotes, code blocks, dividers, tables,
+`📅 2026-12-04` due date, a `⏰ 09:30` time before it, a `🔁 every Monday` repeat), quotes, callouts, code blocks, dividers, tables,
 `<details>` (a toggle, its `<summary>` the first line), bold, italic, strikethrough, `code`,
 `==highlight==`, underline and links. A line break stays a line break, as in Obsidian.
 
@@ -71,8 +71,11 @@ What stays as text:
 
 - a link to a note that is neither in the folder nor in Annoto, like `[[Old wiki page]]`;
 - a link or embed of a file a note can't show: PDFs, videos, office documents;
-- HTML, footnotes, math and Obsidian comments;
-- callouts, which become quotes.
+- HTML, footnotes, math and Obsidian comments.
+
+A callout (`> [!tip] Title`) becomes the nearest of Annoto's [three kinds](objects.md#callouts), open, with its title
+as a first line in bold: `warning`, `caution`, `important`, `danger`, `failure` and `bug` are Attention, `question`,
+`help` and `faq` are To confirm, `quote` is a quote, and any other is a Note.
 
 ## Round trip
 

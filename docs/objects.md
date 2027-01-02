@@ -137,6 +137,22 @@ open it.
 [imported](import.md) or pasted Markdown, or copied from a web page, becomes a toggle. An older
 Annoto keeps a toggle and shows its words in a placeholder ([Versions](sync.md#versions)).
 
+## Callouts
+
+A callout is a box for what should not be missed on a page. There are three kinds:
+
+- **Note**: a useful aside.
+- **Attention**: a deadline, a risk, a mistake that is easy to make. The only one with a color.
+- **To confirm**: something nobody has checked yet, in a dashed outline.
+
+Choose **Callout** in the `/` menu, or type the kind (`/attention`, `/confirm`): the line at the cursor
+goes in the box. Click the box's icon to go to the next kind. ↵ on an empty last line leaves the box, and ⌫ at the
+start of its first line takes the line out of it. A callout holds what a quote does: text, lists, to-dos, tables.
+**Turn into** in the block bar makes a callout of a block, and a quote or plain text of a callout.
+
+Callouts [export](export.md) as Obsidian and GitHub write them (`> [!warning]`), and come back from
+[imported](import.md) or pasted Markdown. An older Annoto shows a callout as a quote and keeps its kind.
+
 ## Images
 
 Paste, drop or choose an image and it sits in the note, as wide as the text. To see it larger, rest on it and
@@ -240,7 +256,10 @@ not its recordings and images: one you deleted shows as missing in a restored ve
 
 ## Links
 
-Type `[[` or `@` and start typing a name: pick an object to link it, or create a new one on the
+A click on a web or mail link in a note opens it. To change one, select its words and press the link button in the bar.
+A phone number written with its country code (`+39 0461 000 000`) calls with a tap on a phone.
+
+Type `[[ or `@` and start typing a name: pick an object to link it, or create a new one on the
 spot, as a Page or any of your types. The link shows as a chip with the object's icon and color.
 
 Links work in both directions. The object you link to lists your note in **Linked references**,

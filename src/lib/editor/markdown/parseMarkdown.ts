@@ -2,11 +2,12 @@ import type { ProseMirrorJSON } from '../../../types/domain';
 import { parseRepeatText } from '../../tasks/repeat';
 import { pillAttrs } from '../repeatTodo';
 import { isTime } from '../../tasks/time';
+import { calloutNamed } from '../Callout';
 
 /*
  * Markdown text → editor nodes, for pasting (markdownPaste.ts) and for importing notes (lib/import). Covers what chat
  * answers, READMEs, Obsidian and Annoto's own export (lib/export/markdown.ts) write: headings, paragraphs, bullet,
- * numbered and task lists (nested, with paragraphs and code inside an item), quotes, fenced code, rules, tables,
+ * numbered and task lists (nested, with paragraphs and code inside an item), quotes, callouts (`> [!note]`), fenced code, rules, tables,
  * `<details>` (a toggle, its `<summary>` the first line); inline
  * bold, italic, strikethrough, highlight, underline, code, links, backslash escapes, 📅 due dates, their ⏰ times and 🔁 repeats. With a context it
  * also reads [[wikilinks]], ![[embeds]], images, relative links to other notes and #tags. Anything else (HTML,
@@ -35,6 +36,8 @@ const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s{0,3}>\s?(.*)$/;
+/** The first line of a quote that is a callout in Obsidian and GitHub: `[!warning]`, maybe folded (`-`), maybe with a title. */
+const CALLOUT = /^\[!([\w-]+)\][+-]?(?:\s+(.*))?$/;
 /** `<details>` or `<details open>` starting a line, maybe with its `<summary>` after it; `</details>` on a line of its own. */
 const DETAILS_OPEN = /^\s{0,3}<details(?:\s[^>]*)?>\s*(.*)$/i;
 const DETAILS_CLOSE = /^\s*<\/details>\s*$/i;
@@ -353,8 +356,7 @@ export function parseMarkdown(text: string, ctx: MarkdownReadContext = {}): Node
     if (QUOTE.test(line)) {
       const inner: string[] = [];
       for (; i < lines.length && QUOTE.test(lines[i]); i++) inner.push(QUOTE.exec(lines[i])![1]);
-      const content = parseMarkdown(inner.join('\n'), ctx);
-      out.push({ type: 'blockquote', content: content.length ? content : [{ type: 'paragraph' }] });
+      out.push(quote(inner, ctx));
       continue;
     }
     const head = itemHead(line);
@@ -376,6 +378,26 @@ export function parseMarkdown(text: string, ctx: MarkdownReadContext = {}): Node
 
 function startsBlock(line: string): boolean {
   return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || DETAILS_OPEN.test(line) || itemHead(line) !== null;
+}
+
+/** The lines of a quote or callout without their `>`. A callout's title becomes its first line, in bold. */
+function quote(inner: string[], ctx: MarkdownReadContext): Node {
+  const [, name, title] = CALLOUT.exec(inner[0].trim()) ?? [];
+  const kind = name ? calloutNamed(name) : null;
+  const content = [
+    ...(title ? textblocks('paragraph', title, ctx).map(inBold) : []),
+    ...parseMarkdown((name ? inner.slice(1) : inner).join('\n'), ctx),
+  ];
+  return { type: 'blockquote', ...(kind ? { attrs: { callout: kind } } : {}), content: content.length ? content : [{ type: 'paragraph' }] };
+}
+
+/** The same line with its words in bold; code keeps its own look (it takes no other mark). */
+function inBold(line: Node): Node {
+  if (line.type !== 'paragraph' || !line.content) return line;
+  return { ...line, content: line.content.map((n) => {
+    const marks = n.marks ?? [];
+    return n.type !== 'text' || marks.some((m) => m.type === 'bold' || m.type === 'code') ? n : { ...n, marks: [...marks, { type: 'bold' }] };
+  }) };
 }
 
 /** A toggle from the `<details>` at lines[i] to its `</details>` (a nested one counts), or to the end. Its `<summary>`

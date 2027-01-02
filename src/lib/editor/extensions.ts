@@ -12,6 +12,7 @@ import { ObjectEmbedNode } from './ObjectEmbedNode';
 import { DueDate } from './DueDateNode';
 import { TodoRepeat } from './TodoRepeat';
 import { HeadingIconAttr } from './HeadingIcon';
+import { Callout } from './Callout';
 import { KeepTogether } from './keepTogether';
 import { OpenLinks } from './openLinks';
 import { EmptyHint } from './EmptyHint';
@@ -61,6 +62,7 @@ export function richDocExtensions(placeholder: string): Extensions {
     ObjectEmbedNode,
     DueDate,
     HeadingIconAttr,
+    Callout,
     KeepTogether,
     OpenLinks,
     BlockKeymap,
